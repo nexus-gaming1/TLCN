@@ -1,4 +1,4 @@
-import React from 'react';
+//import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useNavigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './shared/context/AuthContext';
 
@@ -14,10 +14,11 @@ import StaffDashboardPage from './pages/staff/StaffDashboardPage';
 import CustomerDashboardPage from './pages/customer/CustomerDashboardPage';
 import CustomerProfilePage from './pages/customer/CustomerProfilePage';
 import CustomerComboPage from './pages/customer/CustomerComboPage';
+import CustomerFoodPage from './pages/customer/CustomerFoodPage';
 import ServiceCatalogPage from './pages/admin/ServiceCatalogPage';
 import RevenueReportPage from './pages/admin/RevenueReportPage';
 import GameManagementPage from './pages/admin/GameManagementPage';
-
+import CustomerRemoteRentalPage from './pages/customer/CustomerRemoteRentalPage';
 // Protected Route Wrapper
 const ProtectedRoute = ({ children, allowedRoles }) => {
   const { currentUser, role, loading } = useAuth();
@@ -66,7 +67,7 @@ const RoleRedirect = () => {
 
 // Login Page Wrapper with Auth Context
 const LoginWrapper = () => {
-  const { currentUser, role, login } = useAuth();
+  const { currentUser, role } = useAuth();
   const navigate = useNavigate();
 
   if (currentUser) {
@@ -136,6 +137,15 @@ const CustomerComboWrapper = () => {
   return <CustomerComboPage user={currentUser} onLogout={logout} />;
 };
 
+const CustomerRemoteRentalWrapper = () => {
+  const { currentUser, logout } = useAuth();
+  return <CustomerRemoteRentalPage user={currentUser} onLogout={logout} />;
+};
+const CustomerFoodWrapper = () => {
+  const { currentUser, logout } = useAuth();
+  return <CustomerFoodPage user={currentUser} onLogout={logout} />;
+};
+
 const ServiceCatalogWrapper = () => {
   const { currentUser, logout } = useAuth();
   return <ServiceCatalogPage user={currentUser} onLogout={logout} />;
@@ -163,7 +173,7 @@ function App() {
           <Route
             path="/admin/members"
             element={
-              <ProtectedRoute allowedRoles={['ADMIN']}>
+              <ProtectedRoute allowedRoles={['ADMIN', 'STAFF']}>
                 <AccountMembersWrapper />
               </ProtectedRoute>
             }
@@ -208,7 +218,7 @@ function App() {
           <Route
             path="/admin/transactions"
             element={
-              <ProtectedRoute allowedRoles={['ADMIN']}>
+              <ProtectedRoute allowedRoles={['ADMIN', 'STAFF']}>
                 <TransactionManagementWrapper />
               </ProtectedRoute>
             }
@@ -225,7 +235,7 @@ function App() {
           <Route
             path="/admin/reports"
             element={
-              <ProtectedRoute allowedRoles={['ADMIN']}>
+              <ProtectedRoute allowedRoles={['ADMIN', 'STAFF']}>
                 <RevenueReportWrapper />
               </ProtectedRoute>
             }
@@ -243,7 +253,7 @@ function App() {
           <Route
             path="/admin/*"
             element={
-              <ProtectedRoute allowedRoles={['ADMIN']}>
+              <ProtectedRoute allowedRoles={['ADMIN', 'STAFF']}>
                 <AdminWrapper />
               </ProtectedRoute>
             }
@@ -277,6 +287,24 @@ function App() {
           />
 
           <Route
+            path="/customer/orders"
+            element={
+              <ProtectedRoute allowedRoles={['CUSTOMER', 'MEMBER']}>
+                <CustomerFoodWrapper />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/customer/food"
+            element={
+              <ProtectedRoute allowedRoles={['CUSTOMER', 'MEMBER']}>
+                <CustomerFoodWrapper />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
             path="/customer/*"
             element={
               <ProtectedRoute allowedRoles={['CUSTOMER', 'MEMBER']}>
@@ -284,6 +312,14 @@ function App() {
               </ProtectedRoute>
             }
           />
+          <Route
+            path="/customer/remote-rental"
+            element={
+              <ProtectedRoute allowedRoles={['CUSTOMER', 'MEMBER']}>
+                <CustomerRemoteRentalWrapper />
+              </ProtectedRoute>
+            }
+          />  
 
           {/* Root & Catch-all Redirect */}
           <Route path="/" element={<RoleRedirect />} />

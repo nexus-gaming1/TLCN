@@ -1,5 +1,6 @@
 const db = require('../models');
 const rentalSessionMigration = require('../migrations/20241024000006-create-rental-session');
+const remotePairingMigration = require('../migrations/20241024000007-create-remote-pairing');
 
 /**
  * Migration Runner for NEXUS Cyber Command
@@ -111,8 +112,10 @@ const runMigrations = async () => {
     await ensureColumn('financial_transaction', 'member_id', 'used_by', 'INT NOT NULL DEFAULT 1');
     await ensureColumn('financial_transaction', null, 'processed_by', 'INT NULL');
 
-    // Thêm cột order_id để liên kết với đơn F&B
+    // Thêm cột order_id, txn_code, notes cho financial_transaction
     await ensureColumn('financial_transaction', null, 'order_id', 'INT NULL');
+    await ensureColumn('financial_transaction', null, 'txn_code', 'VARCHAR(50) NULL');
+    await ensureColumn('financial_transaction', null, 'notes', 'TEXT NULL');
     // Ép MySQL cập nhật lại ENUM của cột payment_method
     try {
       //// Dọn rác dữ liệu cũ trước khi ép kiểu ENUM mới để tránh lỗi "Data truncated"
@@ -125,6 +128,7 @@ const runMigrations = async () => {
     // Keep the billing table available on application startup as well as through
     // sequelize-cli. The migration is idempotent and repairs partial schemas.
     await rentalSessionMigration.up(queryInterface, db.Sequelize);
+    await remotePairingMigration.up(queryInterface, db.Sequelize);
     // 8. game: cover_image_url LONGTEXT, is_remote_supported, is_available
     await ensureColumn('game', null, 'is_remote_supported', 'TINYINT(1) DEFAULT 0');
     await ensureColumn('game', null, 'is_available', 'TINYINT(1) DEFAULT 1');
@@ -133,6 +137,20 @@ const runMigrations = async () => {
     } catch (e) {
       // Ignored if table does not exist yet or already up to date
     }
+
+    // 9. pricing_plan, computer, hardware_profile, users: is_deleted, deleted_at (Soft Delete)
+    await ensureColumn('pricing_plan', null, 'is_deleted', 'TINYINT(1) NOT NULL DEFAULT 0');
+    await ensureColumn('pricing_plan', null, 'deleted_at', 'DATETIME NULL DEFAULT NULL');
+
+    await ensureColumn('computer', null, 'is_deleted', 'TINYINT(1) NOT NULL DEFAULT 0');
+    await ensureColumn('computer', null, 'deleted_at', 'DATETIME NULL DEFAULT NULL');
+
+    await ensureColumn('hardware_profile', null, 'is_deleted', 'TINYINT(1) NOT NULL DEFAULT 0');
+    await ensureColumn('hardware_profile', null, 'deleted_at', 'DATETIME NULL DEFAULT NULL');
+    await ensureColumn('hardware_profile', null, 'is_active', 'TINYINT(1) NOT NULL DEFAULT 1');
+
+    await ensureColumn('users', null, 'is_deleted', 'TINYINT(1) NOT NULL DEFAULT 0');
+    await ensureColumn('users', null, 'deleted_at', 'DATETIME NULL DEFAULT NULL');
 
     // Perform Sequelize sync with alter fallback
     await db.sequelize.sync({ alter: true }).catch((err) => {
