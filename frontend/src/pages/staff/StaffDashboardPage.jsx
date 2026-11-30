@@ -55,8 +55,8 @@ export default function StaffDashboardPage({ user, onLogout }) {
   const [cancelSubmitting, setCancelSubmitting] = useState(false);
 
   const [refundModalOrder, setRefundModalOrder] = useState(null);
-  const [refundAmount, setRefundAmount] = useState('');
-  const [refundReason, setRefundReason] = useState('');
+  //const [refundAmount, setRefundAmount] = useState('');
+  //const [refundReason, setRefundReason] = useState('');
   const [refundSubmitting, setRefundSubmitting] = useState(false);
 
   const [isCreateCounterModalOpen, setIsCreateCounterModalOpen] = useState(false);
@@ -243,11 +243,15 @@ export default function StaffDashboardPage({ user, onLogout }) {
     };
   }, [playChimeSound, fetchOrders, fetchSupportTickets]);
 
-  const handleConfirmCash = async (orderId) => {
+  const handleConfirmCash = async (orderId, options = {}) => {
     setActionLoadingId(orderId);
     try {
-      await orderService.confirmCashPayment(orderId);
-      setToast({ type: 'success', title: 'Đã thu tiền mặt', message: `Đơn #${orderId} đã được xác nhận!` });
+      await orderService.confirmCashPayment(orderId, options);
+      setToast({
+        type: 'success',
+        title: options.completeOrder ? 'Đã thu tiền & giao xong' : 'Đã thu tiền mặt',
+        message: `Đơn #${orderId} đã được cập nhật thành công!`
+      });
       fetchOrders(true);
     } catch (error) {
       setToast({ type: 'error', title: 'Thao tác thất bại', message: error.message });
@@ -299,33 +303,45 @@ export default function StaffDashboardPage({ user, onLogout }) {
     }
   };
 
-  const handleConfirmRefundSubmit = async (e) => {
-    e.preventDefault();
-    const parsedAmount = parseFloat(refundAmount);
-    if (!refundModalOrder || !refundReason.trim() || isNaN(parsedAmount) || parsedAmount <= 0) return;
+  const handleConfirmRefundSubmit = async (payload) => {
+    if (!refundModalOrder) return;
     setRefundSubmitting(true);
     try {
-      await orderService.refundCompletedOrder(refundModalOrder.order_id, {
-        amount: parsedAmount,
-        reason: refundReason.trim(),
-      });
+      const res = await orderService.refundCompletedOrder(refundModalOrder.order_id, payload);
       setToast({
         type: 'success',
         title: 'Hoàn tiền thành công',
-        message: `Đã hoàn ${parsedAmount.toLocaleString('vi-VN')}đ.`,
+        message: res?.message || 'Đã ghi nhận giao dịch hoàn tiền.'
       });
       setRefundModalOrder(null);
-      setRefundAmount('');
-      setRefundReason('');
       fetchOrders(true);
     } catch (error) {
       setToast({
         type: 'error',
         title: 'Hoàn tiền thất bại',
-        message: error.message || 'Không thể thực hiện hoàn tiền đơn hàng',
+        message: error.message || 'Không thể thực hiện hoàn tiền đơn hàng'
       });
     } finally {
       setRefundSubmitting(false);
+    }
+  };
+
+  const handleReverseRefund = async (orderId, transactionId, reason) => {
+    try {
+      const res = await orderService.reverseOrderRefund(orderId, transactionId, reason);
+      setToast({
+        type: 'success',
+        title: 'Đã đảo bút toán hoàn nhầm',
+        message: res?.message || `Đã đảo giao dịch #${transactionId}.`
+      });
+      setRefundModalOrder(null);
+      fetchOrders(true);
+    } catch (error) {
+      setToast({
+        type: 'error',
+        title: 'Đảo bút toán thất bại',
+        message: error.message || 'Không thể đảo bút toán hoàn tiền'
+      });
     }
   };
 
@@ -627,6 +643,7 @@ export default function StaffDashboardPage({ user, onLogout }) {
                         <StaffOrderCard
                           key={order.order_id}
                           order={order}
+                          isAdmin={user?.role === 'ADMIN'}
                           actionLoadingId={actionLoadingId}
                           onConfirmCash={handleConfirmCash}
                           onStartCooking={handleStartCooking}
@@ -635,15 +652,7 @@ export default function StaffDashboardPage({ user, onLogout }) {
                             setCancelModalOrder(ord);
                             setCancelReason('');
                           }}
-                          onOpenRefundModal={(ord) => {
-                            const remaining =
-                              ord.remaining_refundable !== undefined
-                                ? parseFloat(ord.remaining_refundable)
-                                : parseFloat(ord.total_amount || 0);
-                            setRefundModalOrder(ord);
-                            setRefundAmount(remaining > 0 ? String(remaining) : '');
-                            setRefundReason('');
-                          }}
+                          onOpenRefundModal={(ord) => setRefundModalOrder(ord)}
                         />
                       ))}
                     </div>
@@ -663,14 +672,12 @@ export default function StaffDashboardPage({ user, onLogout }) {
           onClose={() => setCancelModalOrder(null)}
         />
 
-        <RefundOrderModal
+         <RefundOrderModal
           order={refundModalOrder}
-          amount={refundAmount}
-          onAmountChange={setRefundAmount}
-          reason={refundReason}
-          onReasonChange={setRefundReason}
+          isAdmin={user?.role === 'ADMIN'}
           submitting={refundSubmitting}
-          onSubmit={handleConfirmRefundSubmit}
+          onSubmitRefund={handleConfirmRefundSubmit}
+          onReverseRefund={handleReverseRefund}
           onClose={() => setRefundModalOrder(null)}
         />
 

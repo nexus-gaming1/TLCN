@@ -18,8 +18,14 @@ const HISTORY_PAGE_SIZE = 10;
 
 const getOrderRefundInfo = (ticket) => {
   const orderTotal = parseFloat(ticket?.order?.total_amount || 0);
-  const refundedTxns = ticket?.order?.transactions || [];
-  const alreadyRefunded = refundedTxns.reduce((sum, tx) => sum + parseFloat(tx.amount || 0), 0);
+  const txList = ticket?.order?.transactions || [];
+  const totalRefunded = txList
+    .filter((tx) => tx.category !== 'REFUND_REVERSAL')
+    .reduce((sum, tx) => sum + parseFloat(tx.amount || 0), 0);
+  const totalReversed = txList
+    .filter((tx) => tx.category === 'REFUND_REVERSAL')
+    .reduce((sum, tx) => sum + parseFloat(tx.amount || 0), 0);
+  const alreadyRefunded = Math.max(0, totalRefunded - totalReversed);
   const remainingRefundable = Math.max(0, orderTotal - alreadyRefunded);
   return { orderTotal, alreadyRefunded, remainingRefundable };
 };

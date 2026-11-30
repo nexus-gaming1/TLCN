@@ -98,9 +98,9 @@ class OrderService {
     }
   }
 
-  async confirmCashPayment(orderId) {
+    async confirmCashPayment(orderId, options = {}) {
     try {
-      const response = await apiClient.post(`/orders/staff/${orderId}/confirm-cash`);
+      const response = await apiClient.post(`/orders/staff/${orderId}/confirm-cash`, options);
       return response?.data;
     } catch (error) {
       console.error(`[OrderService] Lỗi xác nhận thu tiền đơn #${orderId}:`, error);
@@ -128,15 +128,29 @@ class OrderService {
     }
   }
 
-  async refundCompletedOrder(orderId, { amount, reason }) {
+  async refundCompletedOrder(orderId, payload) {
     try {
-      const response = await apiClient.post(`/orders/staff/${orderId}/refund`, { amount, reason });
+      const response = await apiClient.post(`/orders/staff/${orderId}/refund`, payload);
       return response?.data;
     } catch (error) {
       console.error(`[OrderService] Lỗi hoàn tiền sự cố đơn #${orderId}:`, error);
       throw error;
     }
   }
+
+  async reverseOrderRefund(orderId, transactionId, reason) {
+    try {
+      const response = await apiClient.post(
+        `/orders/staff/${orderId}/refunds/${transactionId}/reverse`,
+        { reason }
+      );
+      return response?.data;
+    } catch (error) {
+      console.error(`[OrderService] Lỗi đảo bút toán hoàn tiền #${transactionId}:`, error);
+      throw error;
+    }
+  }
+
 }
 
 export default new OrderService();

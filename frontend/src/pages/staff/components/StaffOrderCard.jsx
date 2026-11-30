@@ -2,6 +2,7 @@ import { AlertTriangle, CheckCheck, DollarSign, ChefHat, RotateCcw } from 'lucid
 
 export default function StaffOrderCard({
   order,
+  isAdmin = false,
   actionLoadingId,
   onConfirmCash,
   onStartCooking,
@@ -99,7 +100,7 @@ export default function StaffOrderCard({
           </span>
         </div>
 
-        <div className="flex items-center gap-2">
+         <div className="flex flex-wrap items-center gap-2">
           {!isCompleted && (
             <button
               type="button"
@@ -112,18 +113,31 @@ export default function StaffOrderCard({
             </button>
           )}
 
+          {/* PENDING + UNPAID: Cho phép nhận chuẩn bị trước HOẶC thu tiền mặt ngay */}
           {isPending && isCashUnpaid && (
-            <button
-              type="button"
-              disabled={isLoading}
-              onClick={() => onConfirmCash(order.order_id)}
-              className="flex-1 py-1.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
-            >
-              <DollarSign className="w-3.5 h-3.5" />
-              <span>{isLoading ? 'Đang xử lý...' : 'Thu Tiền & Chuẩn Bị'}</span>
-            </button>
+            <>
+              <button
+                type="button"
+                disabled={isLoading}
+                onClick={() => onStartCooking(order.order_id)}
+                className="flex-1 py-1.5 px-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white font-extrabold text-xs shadow-xs transition flex items-center justify-center gap-1 cursor-pointer"
+              >
+                <ChefHat className="w-3.5 h-3.5 shrink-0" />
+                <span>{isLoading ? 'Đang nhận...' : 'Nhận & Chuẩn Bị'}</span>
+              </button>
+              <button
+                type="button"
+                disabled={isLoading}
+                onClick={() => onConfirmCash(order.order_id)}
+                className="flex-1 py-1.5 px-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shadow-xs transition flex items-center justify-center gap-1 cursor-pointer"
+              >
+                <DollarSign className="w-3.5 h-3.5 shrink-0" />
+                <span>{isLoading ? 'Đang thu...' : 'Thu Tiền Mặt'}</span>
+              </button>
+            </>
           )}
 
+          {/* PENDING + PAID (Ví hoặc đã thu tiền trước) */}
           {isPending && isWalletPaid && (
             <button
               type="button"
@@ -136,7 +150,36 @@ export default function StaffOrderCard({
             </button>
           )}
 
-          {isPreparing && (
+          {/* PREPARING + UNPAID: Cảnh báo chưa thu tiền + 2 lựa chọn Thu tiền / Thu tiền & Giao xong */}
+          {isPreparing && isCashUnpaid && (
+            <>
+              <div className="w-full px-2.5 py-1 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-[11px] font-extrabold flex items-center gap-1.5">
+                <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                <span>CHƯA THU TIỀN — Cần thu trước khi giao xong</span>
+              </div>
+              <button
+                type="button"
+                disabled={isLoading}
+                onClick={() => onConfirmCash(order.order_id)}
+                className="flex-1 py-1.5 px-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-extrabold text-xs shadow-xs transition flex items-center justify-center gap-1 cursor-pointer"
+              >
+                <DollarSign className="w-3.5 h-3.5 shrink-0" />
+                <span>Thu Tiền Mặt</span>
+              </button>
+              <button
+                type="button"
+                disabled={isLoading}
+                onClick={() => onConfirmCash(order.order_id, { completeOrder: true })}
+                className="flex-1 py-1.5 px-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shadow-xs transition flex items-center justify-center gap-1 cursor-pointer"
+              >
+                <CheckCheck className="w-3.5 h-3.5 shrink-0" />
+                <span>Thu Tiền &amp; Giao Xong</span>
+              </button>
+            </>
+          )}
+
+          {/* PREPARING + PAID */}
+          {isPreparing && isWalletPaid && (
             <button
               type="button"
               disabled={isLoading}
@@ -144,12 +187,13 @@ export default function StaffOrderCard({
               className="flex-1 py-1.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <CheckCheck className="w-3.5 h-3.5" />
-              <span>{isLoading ? 'Đang cập nhật...' : 'Hoàn tất đơn'}</span>
+              <span>{isLoading ? 'Đang cập nhật...' : 'Giao Hàng & Xong'}</span>
             </button>
           )}
 
+          {/* COMPLETED: Hoàn tiền sự cố / Admin vẫn mở được để Đảo bút toán kể cả khi đã hoàn 100% */}
           {isCompleted && (
-            isFullyRefunded ? (
+            isFullyRefunded && !isAdmin ? (
               <button
                 type="button"
                 disabled
@@ -162,11 +206,17 @@ export default function StaffOrderCard({
               <button
                 type="button"
                 onClick={() => onOpenRefundModal(order)}
-                className="w-full py-1.5 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 font-extrabold text-xs border border-amber-300 transition flex items-center justify-center gap-1.5 shadow-2xs cursor-pointer"
+                className={`w-full py-1.5 px-3 rounded-xl font-extrabold text-xs border transition flex items-center justify-center gap-1.5 shadow-2xs cursor-pointer ${
+                  isFullyRefunded
+                    ? 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-300'
+                    : 'bg-amber-50 hover:bg-amber-100 text-amber-800 border-amber-300'
+                }`}
               >
                 <RotateCcw className="w-3.5 h-3.5 text-amber-600" />
                 <span>
-                  {alreadyRefunded > 0
+                  {isFullyRefunded
+                    ? 'Đã hoàn 100% (Xem / Đảo bút toán)'
+                    : alreadyRefunded > 0
                     ? `Hoàn Tiếp (Còn ${remainingRefundable.toLocaleString('vi-VN')}đ)`
                     : 'Hoàn Tiền Sự Cố'}
                 </span>
