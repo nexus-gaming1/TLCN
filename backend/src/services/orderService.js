@@ -28,6 +28,124 @@ class OrderService {
     }, 0);
   }
 
+
+    // Helper 1: Tìm phương thức thanh toán gốc của đơn hàng (CASH hoặc WALLET)
+  _resolveOriginalPaymentMethod(txList = []) {
+    const saleTxn = txList.find(
+      (tx) => tx.type === TransactionType.INCOME && tx.category === TransactionCategory.SERVICE_SALE
+    );
+    return saleTxn ? saleTxn.payment_method : PaymentMethodEnum.WALLET;
+  }
+
+  // Helper 2: Tính toán số liệu hoàn tiền chuẩn (SUM(REFUND) - SUM(REFUND_REVERSAL)) và lịch sử hoàn
+  _computeOrderRefundMetrics(txList = [], orderTotal = 0) {
+    const reversedOriginIds = new Set(
+      txList
+        .filter((tx) => tx.type === TransactionType.INCOME && tx.category === TransactionCategory.REFUND_REVERSAL)
+        .map((tx) => {
+          const match = String(tx.txn_code || '').match(/^REV-(\d+)$/);
+          return match ? Number(match[1]) : null;
+        })
+        .filter(Boolean)
+    );
+
+    const totalRefundedRaw = txList
+      .filter((tx) => tx.type === TransactionType.EXPENSE && tx.category === TransactionCategory.REFUND)
+      .reduce((sum, tx) => sum + parseFloat(tx.amount || 0), 0);
+
+    const totalReversed = txList
+      .filter((tx) => tx.type === TransactionType.INCOME && tx.category === TransactionCategory.REFUND_REVERSAL)
+      .reduce((sum, tx) => sum + parseFloat(tx.amount || 0), 0);
+
+    const alreadyRefunded = Math.max(0, totalRefundedRaw - totalReversed);
+    const remainingRefundable = Math.max(0, orderTotal - alreadyRefunded);
+
+    const refundTransactions = txList
+      .filter((tx) => tx.type === TransactionType.EXPENSE && tx.category === TransactionCategory.REFUND)
+      .map((tx) => ({
+        transaction_id: tx.transaction_id,
+        amount: parseFloat(tx.amount || 0),
+        payment_method: tx.payment_method,
+        notes: tx.notes || tx.description || '',
+        created_at: tx.created_at,
+        is_reversed: reversedOriginIds.has(Number(tx.transaction_id))
+      }));
+
+    return { alreadyRefunded, remainingRefundable, refundTransactions };
+  }
+
+  // Helper 3: Xử lý hoàn theo từng món + nhập lại kho tùy chọn (chỉ cho hàng track_inventory = true)
+  async _applyItemLevelRefunds(orderItems, requestedItems, transaction) {
+    const itemMap = new Map(orderItems.map((oi) => [Number(oi.service_item_id), oi]));
+    let calculatedAmount = 0;
+    const summaryParts = [];
+    const restockedParts = [];
+
+    for (const reqItem of requestedItems) {
+      const itemId = Number(reqItem.service_item_id);
+      const refundQty = parseInt(reqItem.refund_quantity, 10);
+      const restockQty = parseInt(reqItem.restock_quantity || 0, 10);
+
+      if (!Number.isSafeInteger(itemId) || !Number.isSafeInteger(refundQty) || refundQty <= 0) {
+        throw new ValidationError('Dữ liệu món hoàn trả không hợp lệ (số lượng hoàn phải > 0)');
+      }
+      if (!Number.isSafeInteger(restockQty) || restockQty < 0 || restockQty > refundQty) {
+        throw new ValidationError('Số lượng nhập lại kho không hợp lệ (không được âm hoặc vượt quá số lượng hoàn)');
+      }
+
+      const orderItem = itemMap.get(itemId);
+      if (!orderItem) {
+        throw new NotFoundError(`Món #${itemId} không thuộc đơn hàng này`);
+      }
+
+      const alreadyRefundedQty = parseInt(orderItem.refunded_quantity || 0, 10);
+      const maxRefundableQty = orderItem.quantity - alreadyRefundedQty;
+      if (refundQty > maxRefundableQty) {
+        throw new BusinessLogicError(
+          `Món "${orderItem.item_name}" chỉ còn tối đa ${maxRefundableQty} phần có thể hoàn tiền`
+        );
+      }
+
+      orderItem.refunded_quantity = alreadyRefundedQty + refundQty;
+      calculatedAmount += parseFloat(orderItem.price || 0) * refundQty;
+      summaryParts.push(`${refundQty}x ${orderItem.item_name}`);
+
+      // Chỉ cộng kho khi nhân viên chủ động chọn restockQty > 0 VÀ món có quản lý tồn kho
+      if (restockQty > 0) {
+        const dbItem = await this.orderRepo.models.ServiceItem.findByPk(itemId, {
+          lock: transaction.LOCK ? transaction.LOCK.UPDATE : true,
+          transaction
+        });
+        if (!dbItem || !dbItem.track_inventory) {
+          throw new BusinessLogicError(
+            `Món "${orderItem.item_name}" là món chế biến không quản lý tồn kho, không thể nhập lại kho`
+          );
+        }
+        const alreadyRestockedQty = parseInt(orderItem.restocked_quantity || 0, 10);
+        if (alreadyRestockedQty + restockQty > orderItem.quantity) {
+          throw new BusinessLogicError(
+            `Số lượng nhập lại kho của "${orderItem.item_name}" vượt quá số lượng đã mua`
+          );
+        }
+        dbItem.stock_quantity = (dbItem.stock_quantity || 0) + restockQty;
+        if (dbItem.stock_quantity > 0) dbItem.is_available = true;
+        await this.orderRepo.save(dbItem, transaction);
+
+        orderItem.restocked_quantity = alreadyRestockedQty + restockQty;
+        restockedParts.push(`${restockQty}x ${orderItem.item_name}`);
+      }
+
+      await this.orderRepo.save(orderItem, transaction);
+    }
+
+    return {
+      calculatedAmount: Math.round(calculatedAmount * 100) / 100,
+      summaryText: summaryParts.join(', '),
+      restockText: restockedParts.join(', ')
+    };
+  }
+
+
   //Tạo đơn hàng mới (Hỗ trợ Khách tại máy trạm và nhân viên tạo tại quầy )
   // memberId - ID hội viên đặt món
   // payload - { paymentMethod: 'WALLET'|'CASH', items: [{ service_item_id, quantity }] }
@@ -286,12 +404,8 @@ class OrderService {
         throw new BusinessLogicError(`Không thể chuyển trạng thái đơn hàng từ "${order.status}" sang "${newStatus}"`);
       }
 
-      // Ràng buộc thanh toán: Không cho chuyển vào bếp nếu đơn tiền mặt chưa thu
-      if (order.status === OrderStatus.PENDING && newStatus === OrderStatus.PREPARING && order.payment_status !== PaymentStatus.PAID) {
-        throw new BusinessLogicError('Đơn hàng chưa thanh toán không thể chuyển sang chế biến. Vui lòng xác nhận thu tiền mặt trước');
-      }
-
-      // Ràng buộc: Không cho hoàn tất đơn hàng khi chưa thanh toán tiền
+      // Tách biệt thanh toán: cho phép PENDING -> PREPARING ngay cả khi khách chọn tiền mặt trả sau (UNPAID)
+      // Giữ chốt chặn chống thất thoát: chỉ cho chốt COMPLETED khi đơn đã thanh toán (PAID)
       if (newStatus === OrderStatus.COMPLETED && order.payment_status !== PaymentStatus.PAID) {
         throw new BusinessLogicError('Không thể hoàn tất đơn hàng khi chưa được thanh toán');
       }
@@ -315,37 +429,34 @@ class OrderService {
     return updatedResult;
   }
 
-  //Xác nhận thu tiền mặt tại quầy -> Chuyển sang PAID và PREPARING
-  async confirmCashPayment(orderId, staffId) {
+  
+  // Xác nhận thu tiền mặt (độc lập với trạng thái đơn: cho phép ở cả PENDING & PREPARING)
+  async confirmCashPayment(orderId, staffId, options = {}) {
+    const { startPreparing = false, completeOrder = false } = options || {};
     const cashResult = await this.orderRepo.runInTransaction(async (t) => {
       const order = await this.orderRepo.findOrderByIdWithLock(orderId, t);
       if (!order) {
         throw new NotFoundError(`Không tìm thấy đơn hàng #${orderId}`);
       }
-
       if (order.payment_status === PaymentStatus.PAID) {
         throw new BusinessLogicError('Đơn hàng này đã được thanh toán rồi');
       }
-
-      if (order.status === OrderStatus.CANCELLED) {
-        throw new BusinessLogicError('Không thể thu tiền cho đơn hàng đã bị hủy');
+      if (order.status === OrderStatus.CANCELLED || order.status === OrderStatus.COMPLETED) {
+        throw new BusinessLogicError('Không thể thu tiền cho đơn hàng đã kết thúc hoặc đã hủy');
       }
 
-      if (order.status !== OrderStatus.PENDING) {
-        throw new BusinessLogicError('Chỉ có thể xác nhận thu tiền mặt cho đơn hàng đang ở trạng thái chờ (PENDING)');
-      }
-
-      // Tính tổng tiền đơn từ các món đã đặt
       const orderItems = order.orderItems || order.ServiceOrderItems || [];
       const totalAmount = this.calculateTotal(orderItems);
 
-      // Cập nhật thanh toán và chuyển sang chế biến
       order.payment_status = PaymentStatus.PAID;
-      order.status = OrderStatus.PREPARING;
+      if (completeOrder) {
+        order.status = OrderStatus.COMPLETED;
+      } else if (startPreparing && order.status === OrderStatus.PENDING) {
+        order.status = OrderStatus.PREPARING;
+      }
       order.processed_by = staffId;
       await this.orderRepo.save(order, t);
 
-      // Ghi sổ  thu tiền mặt
       const txn = await this.orderRepo.createFinancialTransaction({
         type: TransactionType.INCOME,
         category: TransactionCategory.SERVICE_SALE,
@@ -355,7 +466,7 @@ class OrderService {
         order_id: order.order_id,
         used_by: order.used_by,
         processed_by: staffId,
-        description: `[Đơn hàng F&B #${order.order_id}] Thu tiền mặt tại quầy bởi nhân viên #${staffId}`
+        description: `[Đơn hàng #${order.order_id}] Thu tiền mặt tại quầy bởi nhân viên #${staffId}`
       }, { transaction: t });
 
       return {
@@ -369,7 +480,7 @@ class OrderService {
       };
     });
 
-    // Bắn Socket cập nhật
+    //Bắn socket cập nhật
     orderSocketService.notifyOrderUpdated(cashResult, cashResult.used_by);
     return cashResult;
   }
@@ -402,24 +513,30 @@ class OrderService {
           await this.orderRepo.save(item, t);
         }
       }
-      // 2. Hoàn tiền ví nếu đã thanh toán
+      // 2. Hoàn tiền theo đúng phương thức thanh toán gốc nếu đã thanh toán
       if (order.payment_status === PaymentStatus.PAID) {
         const refundAmount = this.calculateTotal(orderItems);
-        const member = await this.orderRepo.findMemberByIdWithLock(parsedMemberId, t);
-        if (member) {
-          member.real_balance = parseFloat(member.real_balance || 0) + refundAmount;
-          await this.orderRepo.save(member, t);
+        const txList = order.transactions || order.financialTransactions || [];
+        const originalMethod = this._resolveOriginalPaymentMethod(txList);
+
+        if (originalMethod === PaymentMethodEnum.WALLET) {
+          const member = await this.orderRepo.findMemberByIdWithLock(parsedMemberId, t);
+          if (member) {
+            member.real_balance = parseFloat(member.real_balance || 0) + refundAmount;
+            await this.orderRepo.save(member, t);
+          }
         }
+        const methodText = originalMethod === PaymentMethodEnum.WALLET ? 'Hoàn tiền ví tự động' : 'Hoàn tiền mặt tại quầy';
         await this.orderRepo.createFinancialTransaction({
           type: TransactionType.EXPENSE,
           category: TransactionCategory.REFUND,
           amount: refundAmount,
-          payment_method: PaymentMethodEnum.WALLET,
+          payment_method: originalMethod,
           status: TransactionStatusEnum.COMPLETED,
           order_id: order.order_id,
           used_by: parsedMemberId,
           processed_by: null,
-          description: `[Khách tự hủy #${order.order_id}] Hoàn tiền ví tự động do khách hủy khi đơn đang chờ xử lý`,
+          description: `[Khách tự hủy #${order.order_id}] ${methodText} do khách hủy khi đơn đang chờ xử lý`,
           notes: 'Khách hàng chủ động hủy đơn khi đang chờ xử lý'
         }, { transaction: t });
       }
@@ -462,7 +579,7 @@ class OrderService {
           lock: t.LOCK ? t.LOCK.UPDATE : true,
           transaction: t
         });
-        if (item) {
+        if (item && item.track_inventory) {
           item.stock_quantity = (item.stock_quantity || 0) + oi.quantity;
           if (item.stock_quantity > 0) item.is_available = true;
           await this.orderRepo.save(item, t);
@@ -515,95 +632,200 @@ class OrderService {
     return cancelResult;
   }
 
-  // Hàm hoàn tiền sự cố cho đơn đã hoàn thành
-  async refundCompletedOrder(orderId, staffId, { amount, reason }) {
+ 
+  // Hoàn tiền sự cố cho đơn đã hoàn thành (hỗ trợ theo món + hoàn kho tùy chọn + chọn phương thức hoàn)
+  async refundCompletedOrder(orderId, staffId, payload = {}) {
+    const { amount, reason, refund_method, items } = payload;
     const parsedOrderId = parseInt(orderId, 10);
-    const refundAmount = parseFloat(amount);
+    const hasItemRefund = Array.isArray(items) && items.length > 0;
+
     if (!parsedOrderId || isNaN(parsedOrderId)) {
       throw new ValidationError('Mã đơn hàng không hợp lệ');
-    }
-    if (isNaN(refundAmount) || refundAmount <= 0) {
-      throw new ValidationError('Số tiền hoàn trả phải là số dương hợp lệ');
     }
     if (!reason || !String(reason).trim()) {
       throw new ValidationError('Vui lòng nhập lý do hoàn tiền sự cố');
     }
+    if (!hasItemRefund) {
+      const manualAmount = parseFloat(amount);
+      if (isNaN(manualAmount) || manualAmount <= 0) {
+        throw new ValidationError('Số tiền hoàn trả phải là số dương hợp lệ');
+      }
+    }
+
     const refundResult = await this.orderRepo.runInTransaction(async (t) => {
-      // Khóa đơn hàng để tránh race condition
       const order = await this.orderRepo.findOrderByIdWithLock(parsedOrderId, t);
       if (!order) throw new NotFoundError(`Không tìm thấy đơn hàng #${parsedOrderId}`);
-      // Chỉ áp dụng cho đơn đã hoàn thành 
-      if (order.status !== OrderStatus.COMPLETED ) {
+      if (order.status !== OrderStatus.COMPLETED) {
         throw new BusinessLogicError('Chỉ có thể hoàn tiền sự cố cho đơn hàng đã hoàn tất (COMPLETED)');
       }
       if (order.payment_status !== PaymentStatus.PAID) {
         throw new BusinessLogicError('Đơn hàng chưa thanh toán không thể thực hiện hoàn tiền');
       }
-      // Kiểm tra tổng số tiền đã hoàn trước đó (hỗ trợ hoàn một phần nhiều lần)
-      const existingRefunds = await this.orderRepo.models.FinancialTransaction.findAll({
-        where: {
-          order_id: order.order_id,
-          type: TransactionType.EXPENSE,
-          category: TransactionCategory.REFUND
-        },
-        transaction: t
-      });
-      const totalAlreadyRefunded = existingRefunds.reduce((sum, tx) => sum + parseFloat(tx.amount || 0), 0);
-      const orderTotal = parseFloat(order.total_amount || 0);
-      const remainingRefundable = orderTotal - totalAlreadyRefunded;
+
+      const orderItems = order.orderItems || order.ServiceOrderItems || [];
+      const orderTotal = this.calculateTotal(orderItems) || parseFloat(order.total_amount || 0);
+      const txList = order.transactions || order.financialTransactions || [];
+      const { remainingRefundable } = this._computeOrderRefundMetrics(txList, orderTotal);
+
+      let refundAmount = parseFloat(amount || 0);
+      let detailSuffix = '';
+      if (hasItemRefund) {
+        const itemRes = await this._applyItemLevelRefunds(orderItems, items, t);
+        refundAmount = itemRes.calculatedAmount;
+        detailSuffix = ` [Món: ${itemRes.summaryText}${itemRes.restockText ? ` | Nhập kho: ${itemRes.restockText}` : ''}]`;
+      }
+
+      if (refundAmount <= 0) {
+        throw new ValidationError('Số tiền hoàn trả phải lớn hơn 0đ');
+      }
       if (refundAmount > remainingRefundable) {
         throw new BusinessLogicError(
           `Số tiền yêu cầu hoàn (${refundAmount.toLocaleString('vi-VN')}đ) vượt quá số tiền có thể hoàn còn lại (${remainingRefundable.toLocaleString('vi-VN')}đ)`
         );
       }
-      // Tìm lại phương thức thanh toán gốc
-      const saleTxn = await this.orderRepo.models.FinancialTransaction.findOne({
-        where: {
-          order_id: order.order_id,
-          type: TransactionType.INCOME,
-          category: TransactionCategory.SERVICE_SALE
-        },
-        transaction: t
-      });
-      const paymentMethod = saleTxn ? saleTxn.payment_method : PaymentMethodEnum.WALLET;
-      // Nếu thanh toán bằng ví, cộng hoàn trả lại ví hội viên
-      if (paymentMethod === PaymentMethodEnum.WALLET) {
+
+      // Quy tắc phương thức hoàn: đơn WALLET chỉ hoàn WALLET; đơn CASH được chọn CASH hoặc WALLET
+      const originalMethod = this._resolveOriginalPaymentMethod(txList);
+      let targetMethod = originalMethod;
+      if (refund_method) {
+        const requestedMethod = String(refund_method).toUpperCase().trim();
+        if (![PaymentMethodEnum.CASH, PaymentMethodEnum.WALLET].includes(requestedMethod)) {
+          throw new ValidationError('Phương thức hoàn tiền không hợp lệ (Chỉ chấp nhận CASH hoặc WALLET)');
+        }
+        if (originalMethod === PaymentMethodEnum.WALLET && requestedMethod === PaymentMethodEnum.CASH) {
+          throw new BusinessLogicError('Đơn hàng thanh toán bằng Ví hội viên chỉ được hoàn tiền về Ví, không được chi tiền mặt');
+        }
+        targetMethod = requestedMethod;
+      }
+
+      if (targetMethod === PaymentMethodEnum.WALLET) {
         const member = await this.orderRepo.findMemberByIdWithLock(order.used_by, t);
         if (member) {
           member.real_balance = parseFloat(member.real_balance || 0) + refundAmount;
           await this.orderRepo.save(member, t);
         }
       }
-      // Ghi nhận giao dịch chi hoàn tiền vào sổ cái (Lưu lý do vào cột notes mới của PR #33)
+
+      const finalReason = `${reason.trim()}${detailSuffix}`;
       const refundTxn = await this.orderRepo.createFinancialTransaction({
         type: TransactionType.EXPENSE,
         category: TransactionCategory.REFUND,
         amount: refundAmount,
-        payment_method: paymentMethod,
+        payment_method: targetMethod,
         status: TransactionStatusEnum.COMPLETED,
         order_id: order.order_id,
         used_by: order.used_by,
         processed_by: staffId,
-        description: `[Hoàn tiền đơn F&B #${order.order_id}] ${paymentMethod === PaymentMethodEnum.WALLET ? 'Hoàn vào ví hội viên' : 'Xuất quỹ tiền mặt trả khách'} bởi NV #${staffId}`,
-        notes: reason.trim()
+        description: `[Hoàn tiền đơn #${order.order_id}] ${targetMethod === PaymentMethodEnum.WALLET ? 'Hoàn vào ví hội viên' : 'Xuất quỹ tiền mặt trả khách'} bởi NV #${staffId}`,
+        notes: finalReason
       }, { transaction: t });
-      // Lưu ý:
-      // 1. order.status giữ nguyên là COMPLETED (không đổi sang CANCELLED)
-      // 2. không hoàn trả tồn kho (vì món ăn đã giao ra bàn, khách đã sử dụng hoặc đã hủy bỏ)
+
       return {
         order_id: order.order_id,
         status: order.status,
         refund_amount: refundAmount,
-        remaining_refundable: remainingRefundable - refundAmount,
-        payment_method: paymentMethod,
+        remaining_refundable: Math.max(0, remainingRefundable - refundAmount),
+        payment_method: targetMethod,
         transaction_id: refundTxn.transaction_id,
-        reason: reason.trim(),
+        reason: finalReason,
         used_by: order.used_by,
-        message: `Đã hoàn tiền ${refundAmount.toLocaleString('vi-VN')}đ (${paymentMethod === PaymentMethodEnum.WALLET ? 'Ví hội viên' : 'Tiền mặt'}) thành công`
+        message: `Đã hoàn tiền ${refundAmount.toLocaleString('vi-VN')}đ (${targetMethod === PaymentMethodEnum.WALLET ? 'Ví hội viên' : 'Tiền mặt'}) thành công`
       };
     });
+
     orderSocketService.notifyOrderUpdated(refundResult, refundResult.used_by);
     return refundResult;
+  }
+
+  //Đảo ngược bút toán khi nhân viên hoàn tiền nhầm (chỉ ADMIN được phép, không xóa lịch sử giao dịch)
+  async reverseOrderRefund(orderId, transactionId, adminId, reason) {
+    const parsedOrderId = parseInt(orderId, 10);
+    const parsedTxnId = parseInt(transactionId, 10);
+    if (!parsedOrderId || isNaN(parsedOrderId) || !parsedTxnId || isNaN(parsedTxnId)) {
+      throw new ValidationError('Mã đơn hàng hoặc mã giao dịch hoàn tiền không hợp lệ');
+    }
+    if (!reason || !String(reason).trim()) {
+      throw new ValidationError('Vui lòng nhập lý do đảo bút toán hoàn tiền nhầm');
+    }
+
+    const reversalResult = await this.orderRepo.runInTransaction(async (t) => {
+      const order = await this.orderRepo.findOrderByIdWithLock(parsedOrderId, t);
+      if (!order) throw new NotFoundError(`Không tìm thấy đơn hàng #${parsedOrderId}`);
+
+      const txList = order.transactions || order.financialTransactions || [];
+      const originalRefund = txList.find(
+        (tx) =>
+          Number(tx.transaction_id) === parsedTxnId &&
+          tx.type === TransactionType.EXPENSE &&
+          tx.category === TransactionCategory.REFUND
+      );
+      if (!originalRefund) {
+        throw new NotFoundError(`Không tìm thấy giao dịch hoàn tiền #${parsedTxnId} thuộc đơn hàng #${parsedOrderId}`);
+      }
+
+      const reversalCode = `REV-${parsedTxnId}`;
+      const alreadyReversed = txList.some(
+        (tx) => tx.category === TransactionCategory.REFUND_REVERSAL && tx.txn_code === reversalCode
+      );
+      if (alreadyReversed) {
+        throw new BusinessLogicError(`Giao dịch hoàn tiền #${parsedTxnId} đã được đảo bút toán trước đó`);
+      }
+
+      const reversalAmount = parseFloat(originalRefund.amount || 0);
+      if (originalRefund.payment_method === PaymentMethodEnum.WALLET) {
+        const member = await this.orderRepo.findMemberByIdWithLock(order.used_by, t);
+        if (!member) throw new NotFoundError('Không tìm thấy tài khoản hội viên để thu hồi tiền hoàn nhầm');
+        const currentBal = parseFloat(member.real_balance || 0);
+        if (currentBal < reversalAmount) {
+          throw new BusinessLogicError(
+            `Số dư ví hội viên (${currentBal.toLocaleString('vi-VN')}đ) không đủ để thu hồi khoản hoàn nhầm (${reversalAmount.toLocaleString('vi-VN')}đ)`
+          );
+        }
+        member.real_balance = currentBal - reversalAmount;
+        await this.orderRepo.save(member, t);
+      }
+
+      const reversalTxn = await this.orderRepo.createFinancialTransaction({
+        txn_code: reversalCode,
+        type: TransactionType.INCOME,
+        category: TransactionCategory.REFUND_REVERSAL,
+        amount: reversalAmount,
+        payment_method: originalRefund.payment_method,
+        status: TransactionStatusEnum.COMPLETED,
+        order_id: order.order_id,
+        used_by: order.used_by,
+        processed_by: adminId,
+        description: `[Đảo bút toán #${parsedTxnId} - Đơn #${order.order_id}] Thu hồi hoàn tiền nhầm bởi Admin #${adminId}`,
+        notes: reason.trim()
+      }, { transaction: t });
+
+      // Nếu tổng hoàn ròng về lại 0 thì đặt lại refunded_quantity của các món để Admin thao tác lại chính xác
+      const orderItems = order.orderItems || order.ServiceOrderItems || [];
+      const orderTotal = this.calculateTotal(orderItems) || parseFloat(order.total_amount || 0);
+      const { alreadyRefunded: netAfter } = this._computeOrderRefundMetrics([...txList, reversalTxn], orderTotal);
+      if (netAfter === 0) {
+        for (const oi of orderItems) {
+          if (parseInt(oi.refunded_quantity || 0, 10) > 0) {
+            oi.refunded_quantity = 0;
+            await this.orderRepo.save(oi, t);
+          }
+        }
+      }
+
+      return {
+        order_id: order.order_id,
+        reversed_transaction_id: parsedTxnId,
+        reversal_transaction_id: reversalTxn.transaction_id,
+        amount: reversalAmount,
+        payment_method: originalRefund.payment_method,
+        remaining_refundable: Math.max(0, orderTotal - netAfter),
+        used_by: order.used_by,
+        message: `Đã đảo bút toán hoàn tiền #${parsedTxnId} (${reversalAmount.toLocaleString('vi-VN')}đ) thành công`
+      };
+    });
+
+    orderSocketService.notifyOrderUpdated(reversalResult, reversalResult.used_by);
+    return reversalResult;
   }
 
   // Lấy danh sách đơn hàng cho nhân viên
@@ -638,23 +860,28 @@ class OrderService {
       const memberObj = order.member || order.Member;
       const txList = order.transactions || order.financialTransactions || [];
       const orderTotal = this.calculateTotal(orderItemsList);
-      const alreadyRefunded = txList
-        .filter((tx) => tx.type === TransactionType.EXPENSE && tx.category === TransactionCategory.REFUND)
-        .reduce((sum, tx) => sum + parseFloat(tx.amount || 0), 0);
-      const remainingRefundable = Math.max(0, orderTotal - alreadyRefunded);
+      const { alreadyRefunded, remainingRefundable, refundTransactions } =
+        this._computeOrderRefundMetrics(txList, orderTotal);
+      const paymentMethod = this._resolveOriginalPaymentMethod(txList);
       return {
         order_id: order.order_id,
         status: order.status,
         payment_status: order.payment_status,
+        payment_method: order.payment_status === PaymentStatus.UNPAID ? PaymentMethodEnum.CASH : paymentMethod,
         total_amount: orderTotal,
         already_refunded: alreadyRefunded,
         remaining_refundable: remainingRefundable,
+        refund_transactions: refundTransactions,
         created_at: order.created_at,
         computer_name: memberComputerMap.get(order.used_by) || 'Đã đăng xuất máy',
         customer_name: memberObj?.userInfo?.full_name || memberObj?.userInfo?.username || `Khách #${order.used_by}`,
         items: orderItemsList.map(oi => ({
+          service_item_id: oi.service_item_id,
           item_name: oi.item_name,
           quantity: oi.quantity,
+          refunded_quantity: parseInt(oi.refunded_quantity || 0, 10),
+          restocked_quantity: parseInt(oi.restocked_quantity || 0, 10),
+          track_inventory: oi.serviceItem ? Boolean(oi.serviceItem.track_inventory) : true,
           price: parseFloat(oi.price || 0)
         }))
       };

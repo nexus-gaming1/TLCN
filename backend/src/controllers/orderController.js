@@ -140,8 +140,7 @@ class OrderController {
     try {
       const orderId = req.params.id;
       const staffId = req.user.user_id;
-
-      const result = await this.orderService.confirmCashPayment(orderId, staffId);
+      const result = await this.orderService.confirmCashPayment(orderId, staffId, req.body || {});
       return res.json({
         status: 'success',
         data: result,
@@ -174,8 +173,30 @@ class OrderController {
     try {
       const orderId = req.params.id;
       const staffId = req.user.user_id;
-      const { amount, reason } = req.body;
-      const result = await this.orderService.refundCompletedOrder(orderId, staffId, { amount, reason });
+      const { amount, reason, refund_method, items } = req.body || {};
+      const result = await this.orderService.refundCompletedOrder(orderId, staffId, {
+        amount,
+        reason,
+        refund_method,
+        items
+      });
+      return res.json({
+        status: 'success',
+        data: result,
+        message: result.message
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  // Đảo bút toán hoàn tiền nhầm (CHỈ ADMIN)
+  async reverseOrderRefund(req, res, next) {
+    try {
+      const { orderId, transactionId } = req.params;
+      const adminId = req.user.user_id;
+      const { reason } = req.body || {};
+      const result = await this.orderService.reverseOrderRefund(orderId, transactionId, adminId, reason);
       return res.json({
         status: 'success',
         data: result,

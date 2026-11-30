@@ -66,7 +66,14 @@ class OrderRepository {
       include: [
         {
           model: this.models.ServiceOrderItem,
-          as: 'orderItems'
+          as: 'orderItems',
+          include: [
+            {
+              model: this.models.ServiceItem,
+              as: 'serviceItem',
+              attributes: ['service_item_id', 'track_inventory']
+            }
+          ]
         },
         {
           model: this.models.Member,
@@ -171,7 +178,14 @@ class OrderRepository {
       include: [
         {
           model: this.models.ServiceOrderItem,
-          as: 'orderItems'    
+          as: 'orderItems',
+          include: [
+            {
+              model: this.models.ServiceItem,
+              as: 'serviceItem',
+              attributes: ['service_item_id', 'track_inventory']
+            }
+          ]
         },
         memberInclude,
         {

@@ -83,6 +83,13 @@ router.post(
 // ----------------------------------------------------------------------------
 // 3. Route của admin (Web Admin Console) - Quyền: Admin
 
+// Đảo bút toán hoàn tiền nhầm (Chỉ ADMIN để giữ nguyên lịch sử giao dịch)
+router.post(
+  '/staff/:orderId/refunds/:transactionId/reverse',
+  authorizeRoles(UserRole.ADMIN),
+  orderController.reverseOrderRefund.bind(orderController)
+);
+
 router.get(
   '/admin/history',
   authorizeRoles(UserRole.ADMIN),
