@@ -118,8 +118,16 @@ jobs:
           cd backend
           npm ci
           node src/utils/initTestDb.js
-          echo "🧪 Chạy toàn bộ Unit & Integration Test Backend..."
-          npm test
+          echo "🧪 Chạy toàn bộ Unit & Integration Test Backend kèm tạo báo cáo Coverage..."
+          npm run coverage
+
+      - name: Upload Backend Coverage Report Artifact
+        if: always()
+        uses: actions/upload-artifact@b4b15b8c7c6ac21ea08fcf65892d2ee8f75cf882 # v4.4.3
+        with:
+          name: backend-coverage
+          path: backend/coverage/lcov.info
+          retention-days: 1
 
       - name: Execute Frontend Unit Tests
         run: |
@@ -170,6 +178,13 @@ jobs:
           format: 'table'
           severity: 'CRITICAL'
           exit-code: '1'
+
+      - name: Download Backend Coverage Report Artifact
+        uses: actions/download-artifact@fa0a91b85d4f404e444e00e005971372dc801d16 # v4.1.8
+        with:
+          name: backend-coverage
+          path: backend/coverage
+        continue-on-error: true
 
       # SonarQube / SonarCloud phân tích chất lượng code & bảo mật SAST
       - name: SonarQube Code Quality & Security Analysis
