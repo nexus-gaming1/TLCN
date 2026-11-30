@@ -412,5 +412,5 @@ test('[Support-12] SupportRepository.findAll: Ép kiểu parseInt an toàn cho l
   const txnInclude = orderInclude.include.find((inc) => inc.as === 'transactions');
   assert.ok(txnInclude, 'Order phải include quan hệ transactions hoàn tiền');
   assert.strictEqual(txnInclude.separate, true);
-  assert.deepStrictEqual(txnInclude.where, { type: 'EXPENSE', category: 'REFUND' });
+  assert.deepStrictEqual(txnInclude.where, { category: { [Op.in]: ['REFUND', 'REFUND_REVERSAL'] } });
 });

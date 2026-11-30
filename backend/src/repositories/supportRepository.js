@@ -30,12 +30,11 @@ class SupportRepository {
               model: this.models.FinancialTransaction,
               as: 'transactions',
               where: {
-                type: 'EXPENSE',
-                category: 'REFUND'
+                category: { [Op.in]: ['REFUND', 'REFUND_REVERSAL'] }
               },
               required: false,
               separate: true,
-              attributes: ['transaction_id', 'amount']
+              attributes: ['transaction_id', 'type', 'category', 'amount']
             }
           ]
         },
@@ -83,16 +82,15 @@ class SupportRepository {
           as: 'order',
           attributes: ['order_id', 'status', 'total_amount', 'payment_status'],
           include: [
-            {
+             {
               model: this.models.FinancialTransaction,
               as: 'transactions',
               where: {
-                type: 'EXPENSE',
-                category: 'REFUND'
+                category: { [Op.in]: ['REFUND', 'REFUND_REVERSAL'] }
               },
               required: false,
               separate: true,
-              attributes: ['transaction_id', 'amount']
+              attributes: ['transaction_id', 'type', 'category', 'amount']
             }
           ]
         },
