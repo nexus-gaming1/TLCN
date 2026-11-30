@@ -89,7 +89,12 @@ class MemberController {
 
   async createMember(req, res, next) {
     try {
-      const newMember = await memberService.createMember(req.body);
+      const payload = {
+        ...(req.body || {}),
+        processed_by: req.user?.user_id || req.body?.processed_by || null
+      };
+      const newMember = await memberService.createMember(payload);
+      
       return res.status(201).json({
         status: 'success',
         data: newMember,

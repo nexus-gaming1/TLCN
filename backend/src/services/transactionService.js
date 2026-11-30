@@ -20,6 +20,9 @@ const CATEGORY_ALIAS = Object.freeze({
   COMBO_PURCHASE: TransactionCategory.COMBO_PURCHASE,
   MEMBER_WITHDRAW: TransactionCategory.MEMBER_WITHDRAW,
   REFUND: TransactionCategory.REFUND,
+  BONUS_TOPUP: TransactionCategory.BONUS_TOPUP,
+  BONUS_WITHDRAW: TransactionCategory.BONUS_WITHDRAW,
+  REFUND_REVERSAL: TransactionCategory.REFUND_REVERSAL,
   OTHER: TransactionCategory.OTHER,
   'NẠP GIỜ CHƠI': TransactionCategory.MEMBER_TOPUP,
   'DỊCH VỤ F&B': TransactionCategory.SERVICE_SALE,
@@ -357,32 +360,52 @@ async createBonusWithdrawTransaction(data) {
 }
 
 async createBonusBalanceTransaction(data, isTopUp) {
-  const { member_id, amount, description, processed_by } = data;
-  const bonusAmount = parseFloat(amount || 0);
+  if (!data || typeof data !== 'object' || Array.isArray(data)) {
+    throw new ValidationError('Dữ liệu giao dịch tiền Bonus không hợp lệ');
+  }
 
-  if (!Number.isFinite(bonusAmount) || bonusAmount <= 0) {
+  const { member_id, customer_identifier, amount, description, notes, processed_by } = data;
+  const bonusAmount = Number(amount);
+
+  if (amount === undefined || amount === null || amount === '' || !Number.isFinite(bonusAmount) || bonusAmount <= 0) {
     throw new ValidationError('Số tiền miễn phí không hợp lệ (phải lớn hơn 0)');
   }
-
-  if (!member_id) {
-    throw new ValidationError('Thiếu thông tin mã hội viên cần cập nhật tiền miễn phí');
+  if (bonusAmount > MAX_TRANSACTION_AMOUNT) {
+    throw new ValidationError(
+      `Số tiền miễn phí vượt quá hạn mức tối đa (${MAX_TRANSACTION_AMOUNT.toLocaleString('vi-VN')}đ)`
+    );
   }
 
+  const identifier = member_id || (
+    customer_identifier ? validateSafeText(String(customer_identifier), 'Mã khách hàng') : ''
+  );
+  if (!identifier) {
+    throw new ValidationError('Thiếu thông tin mã hội viên cần cập nhật tiền miễn phí');
+  }
   if (!processed_by) {
     throw new ValidationError(
       'Thiếu thông tin nhân viên thực hiện giao dịch tiền miễn phí (processed_by)'
     );
   }
 
+  const safeDescription = validateSafeText(description, 'Mô tả giao dịch');
+  const safeNotes = validateSafeText(notes, 'Lý do giao dịch');
+
   return this.transactionRepo.runInTransaction(async (t) => {
-    const member = await this.memberRepo.findMemberWithLock(member_id, t);
+    let member = null;
+    if (member_id) {
+      member = await this.memberRepo.findMemberWithLock(member_id, t);
+    } else if (typeof this.memberRepo.findMemberByIdentifierWithLock === 'function') {
+      member = await this.memberRepo.findMemberByIdentifierWithLock(identifier, t);
+    } else {
+      member = await this.memberRepo.findMemberWithLock(identifier, t);
+    }
 
     if (!member) {
       throw new NotFoundError('Không tìm thấy tài khoản hội viên');
     }
 
     const currentBonusBalance = parseFloat(member.bonus_balance || 0);
-
     if (!isTopUp && currentBonusBalance < bonusAmount) {
       throw new BusinessLogicError('Số dư miễn phí không đủ để trừ');
     }
@@ -393,16 +416,17 @@ async createBonusBalanceTransaction(data, isTopUp) {
 
     await this.memberRepo.saveMember(member, t);
 
+    const actionLabel = isTopUp ? 'Tặng' : 'Thu hồi';
+    const memberName = member.userInfo ? member.userInfo.full_name : 'hội viên';
+
     return this.transactionRepo.create({
       type: isTopUp ? TransactionType.INCOME : TransactionType.EXPENSE,
-      category: TransactionCategory.OTHER,
+      category: isTopUp ? TransactionCategory.BONUS_TOPUP : TransactionCategory.BONUS_WITHDRAW,
       amount: bonusAmount,
-      payment_method: 'CASH',
+      payment_method: PaymentMethodEnum.WALLET,
       status: TransactionStatusEnum.COMPLETED,
-      description: description ||
-        `${isTopUp ? 'Tặng' : 'Trừ'} tiền miễn phí cho ${
-          member.userInfo ? member.userInfo.full_name : 'hội viên'
-        }`,
+      description: safeDescription || `${actionLabel} tiền miễn phí (Bonus) cho ${memberName}`,
+      notes: safeNotes || '',
       used_by: member.member_id,
       processed_by,
       created_at: new Date()

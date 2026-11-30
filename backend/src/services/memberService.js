@@ -1,6 +1,6 @@
 const bcrypt = require('bcryptjs');
 const db = require('../models');
-const { UserRole, UserStatus } = require('../constants/enums');
+const { UserRole, UserStatus,TransactionType, TransactionCategory, PaymentMethodEnum, TransactionStatusEnum } = require('../constants/enums');
 
 class MemberService {
   /**
@@ -188,7 +188,7 @@ class MemberService {
   /**
    * Tạo tài khoản hội viên mới và lưu trực tiếp vào CSDL MySQL
    */
-  async createMember({ username, fullName, password, phone, tier, deposit, rank_id, rankId }) {
+  async createMember({username, fullName, password, phone, tier, deposit, rank_id, rankId, processed_by = null }) {
     try {
       if (!username || !username.trim()) {
         throw new Error('Tên đăng nhập không được để trống');
@@ -258,6 +258,38 @@ class MemberService {
         point: points,
         rank_id: rank.rank_id
       });
+
+      //Ghi nhận sổ cái cho tiền nạp khởi tạo (và Bonus khởi tạo nếu có) để không bị lọt sổ báo cáo
+      const now = new Date();
+      if (depositAmount > 0) {
+        await db.FinancialTransaction.create({
+          type: TransactionType.INCOME,
+          category: TransactionCategory.MEMBER_TOPUP,
+          amount: depositAmount,
+          payment_method: PaymentMethodEnum.CASH,
+          status: TransactionStatusEnum.COMPLETED,
+          description: `Nạp tiền khởi tạo tài khoản cho ${newUser.full_name}`,
+          notes: 'Tiền nạp ban đầu khi mở tài khoản hội viên',
+          used_by: newMember.member_id,
+          processed_by: processed_by || null,
+          created_at: now
+        });
+      }
+
+      if (bonusAmount > 0) {
+        await db.FinancialTransaction.create({
+          type: TransactionType.INCOME,
+          category: TransactionCategory.BONUS_TOPUP,
+          amount: bonusAmount,
+          payment_method: PaymentMethodEnum.WALLET,
+          status: TransactionStatusEnum.COMPLETED,
+          description: `Tặng tiền Bonus khởi tạo hạng ${rank.name} cho ${newUser.full_name}`,
+          notes: `Thưởng ${rank.discount_percent || 0}% theo hạng khi tạo tài khoản`,
+          used_by: newMember.member_id,
+          processed_by: processed_by || null,
+          created_at: now
+        });
+      }
 
       return {
         id: newMember.member_id,

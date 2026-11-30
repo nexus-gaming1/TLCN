@@ -578,6 +578,7 @@ test('[TC-08] [Service] MemberService.createMember - Nghiệp vụ tạo hội v
   const origFindOne = db.User.findOne;
   const origUserCreate = db.User.create;
   const origMemberCreate = db.Member.create;
+  const origTxnCreate = db.FinancialTransaction.create;
 
   try {
     // 1. Validation lỗi bỏ trống username hoặc fullName
@@ -609,6 +610,12 @@ test('[TC-08] [Service] MemberService.createMember - Nghiệp vụ tạo hội v
     db.Member.create = async (memberData) => {
       createdMemberRecord = memberData;
       return createdMemberRecord;
+    };
+
+    const createdTxns = [];
+    db.FinancialTransaction.create = async (txnData) => {
+      createdTxns.push(txnData);
+      return { transaction_id: createdTxns.length, ...txnData };
     };
 
     // Case Diamond (15% bonus)
@@ -658,9 +665,18 @@ test('[TC-08] [Service] MemberService.createMember - Nghiệp vụ tạo hội v
     assert.strictEqual(resultNormal.rank_name, 'Đồng');
     assert.strictEqual(resultNormal.bonus_balance, 0);
     assert.strictEqual(resultNormal.phone, 'Chưa cập nhật');
+
+        // Kiểm chứng ghi sổ cái cho tiền nạp khởi tạo (4 case có deposit > 0) & bonus khởi tạo (3 case có bonus > 0)
+    const topupTxns = createdTxns.filter((t) => t.category === 'MEMBER_TOPUP');
+    const bonusTxns = createdTxns.filter((t) => t.category === 'BONUS_TOPUP');
+    assert.strictEqual(topupTxns.length, 4);
+    assert.strictEqual(bonusTxns.length, 3);
+    assert.strictEqual(topupTxns[0].amount, 1000000);
+    assert.strictEqual(bonusTxns[0].amount, 150000);
   } finally {
     db.User.findOne = origFindOne;
     db.User.create = origUserCreate;
     db.Member.create = origMemberCreate;
+    db.FinancialTransaction.create = origTxnCreate;
   }
 });
