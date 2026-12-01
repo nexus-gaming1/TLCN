@@ -1,7 +1,8 @@
 const db = require('../models');
 const { Op } = require('sequelize');
-const { ComboTimeStatus, ComputerStatus } = require('../constants/enums');
+const { ComboTimeStatus, ComputerStatus, RemotePairingStatus, SessionType } = require('../constants/enums');
 const computerSocketService = require('./computerSocketService');
+const machineStore = require('../stores/machineStore');
 
 const RentalSession = db.RentalSession;
 const { Status, BillingMode } = RentalSession;
@@ -228,6 +229,21 @@ class BillingService {
           computerSocketService.logout(computer.computer_name);
           computer.status = ComputerStatus.ONLINE;
           await computer.save();
+          computerSocketService.broadcastMachineStatus(computer.computer_id, ComputerStatus.ONLINE);
+          computerSocketService.broadcastMachineUpdate({
+            machineId: computer.computer_name,
+            computerId: computer.computer_id,
+            status: ComputerStatus.ONLINE,
+            currentUser: null,
+            memberId: null
+          });
+          computerSocketService.emitCustomerSessionEnded(session.member_id, {
+            rentalSessionId: session.rental_session_id,
+            computerId: computer.computer_id,
+            computerName: computer.computer_name,
+            status: Status.INSUFFICIENT_BALANCE,
+            reason: 'INSUFFICIENT_BALANCE'
+          });
         } catch (error) {
           console.warn(`[Billing] Không thể khóa máy ${computer.computer_name}:`, error.message);
         }
@@ -245,6 +261,303 @@ class BillingService {
       await this.billSession(session.rental_session_id);
     }
     return sessions.length;
+  }
+
+  /**
+   * Tìm máy đang kết nối trong machineStore tương ứng với bản ghi Computer
+   */
+  _findConnectedMachine(computer) {
+    if (!computer) return null;
+    const allMachines = Object.values(machineStore.getAll() || {});
+    const normIp = (v) => String(v || '').trim().toLowerCase().replace('::ffff:', '');
+    const normMac = (v) => String(v || '').replace(/[:-]/g, '').toUpperCase();
+    const targetIp = normIp(computer.ip_address);
+    const targetMac = normMac(computer.mac_address);
+
+    return allMachines.find((m) => {
+      if (!m) return false;
+      if (targetIp && normIp(m.localIp) === targetIp) return true;
+      if (targetMac && normMac(m.macAddress) === targetMac) return true;
+      if (String(m.machineId) === String(computer.computer_id) || m.machineId === computer.computer_name) return true;
+      return false;
+    }) || null;
+  }
+
+  /**
+   * Lấy thông tin phiên thuê ACTIVE hiện tại của khách hàng
+   */
+  async getMemberActiveSession(memberId) {
+    const parsedMemberId = Number(memberId);
+    if (!Number.isFinite(parsedMemberId) || parsedMemberId <= 0) {
+      return { hasActiveSession: false, session: null };
+    }
+
+    const activeSession = await RentalSession.findOne({
+      where: {
+        member_id: parsedMemberId,
+        status: Status.ACTIVE
+      },
+      include: [
+        {
+          model: db.Computer,
+          as: 'computer',
+          include: [{
+            model: db.ComputerZone,
+            include: [{
+              model: db.PricingPlan,
+              where: { is_active: true },
+              required: false
+            }]
+          }]
+        },
+        {
+          model: db.ComboTime,
+          as: 'comboTime'
+        },
+        {
+          model: db.Member,
+          as: 'member'
+        },
+        {
+          model: db.RemotePairing,
+          as: 'remotePairings',
+          where: {
+            status: { [Op.in]: [RemotePairingStatus.PENDING, RemotePairingStatus.CONFIRMING, RemotePairingStatus.PAIRED] }
+          },
+          required: false
+        }
+      ],
+      order: [['started_at', 'DESC']]
+    });
+
+    if (!activeSession) {
+      return { hasActiveSession: false, session: null };
+    }
+
+    const computer = activeSession.computer;
+    const member = activeSession.member;
+    const now = new Date();
+    const realBal = Number(member?.real_balance || 0);
+    const bonusBal = Number(member?.bonus_balance || 0);
+    const totalBal = money(realBal + bonusBal);
+
+    const activePairings = activeSession.remotePairings || [];
+    const isRemote = activePairings.length > 0 || computer?.status === ComputerStatus.REMOTE;
+    const rentalType = isRemote ? 'REMOTE' : 'LOCAL';
+
+    let hourlyRate = null;
+    if (computer) {
+      try {
+        const plan = await this.findPricingPlan(computer, now, rentalType);
+        hourlyRate = plan?.price_per_hour != null ? Number(plan.price_per_hour) : null;
+      } catch {
+        hourlyRate = null;
+      }
+    }
+
+    const comboEndTime = activeSession.comboTime?.end_time
+      ? new Date(activeSession.comboTime.end_time)
+      : null;
+
+    const remainingMinutes = comboEndTime
+      ? Math.max(0, Math.ceil((comboEndTime.getTime() - now.getTime()) / 60000))
+      : hourlyRate && hourlyRate > 0
+        ? Math.max(0, Math.floor((totalBal / hourlyRate) * 60))
+        : null;
+
+    return {
+      hasActiveSession: true,
+      session: {
+        rental_session_id: activeSession.rental_session_id,
+        computer_id: activeSession.computer_id,
+        computer_name: computer?.computer_name || `Máy #${activeSession.computer_id}`,
+        computer_status: computer?.status || ComputerStatus.IN_USE,
+        zone_name: computer?.ComputerZone?.zone_name || null,
+        member_id: parsedMemberId,
+        status: activeSession.status,
+        billing_mode: activeSession.billing_mode,
+        rental_type: rentalType,
+        started_at: activeSession.started_at,
+        remaining_minutes: remainingMinutes,
+        has_active_combo: Boolean(activeSession.comboTime),
+        hourly_rate: hourlyRate,
+        real_balance: realBal,
+        bonus_balance: bonusBal,
+        total_balance: totalBal
+      }
+    };
+  }
+
+  /**
+   * Khách hàng chủ động kết thúc (logout) phiên thuê đang ACTIVE của chính mình
+   */
+  async logoutMemberActiveSession(memberId, rentalSessionId = null) {
+    const parsedMemberId = Number(memberId);
+    if (!Number.isFinite(parsedMemberId) || parsedMemberId <= 0) {
+      const err = new Error('Không xác định được thông tin hội viên.');
+      err.statusCode = 401;
+      throw err;
+    }
+
+    const transaction = await db.sequelize.transaction();
+    let computer = null;
+    let activePairings = [];
+    let sessionRecord = null;
+
+    try {
+      const whereClause = rentalSessionId
+        ? { rental_session_id: rentalSessionId }
+        : { member_id: parsedMemberId, status: Status.ACTIVE };
+
+      sessionRecord = await RentalSession.findOne({
+        where: whereClause,
+        include: [{ model: db.Computer, as: 'computer' }],
+        transaction,
+        lock: transaction.LOCK.UPDATE
+      });
+
+      if (!sessionRecord) {
+        const err = new Error('Không tìm thấy phiên thuê máy đang hoạt động.');
+        err.statusCode = 404;
+        throw err;
+      }
+
+      if (Number(sessionRecord.member_id) !== parsedMemberId) {
+        const err = new Error('Bạn không có quyền kết thúc phiên thuê của tài khoản khác.');
+        err.statusCode = 403;
+        throw err;
+      }
+
+      if (sessionRecord.status !== Status.ACTIVE) {
+        const err = new Error('Phiên thuê này đã kết thúc trước đó.');
+        err.statusCode = 409;
+        throw err;
+      }
+
+      computer = sessionRecord.computer;
+      const endedAt = new Date();
+
+      await this.endSession(sessionRecord, Status.LOGGED_OUT, endedAt, transaction);
+
+      // Hủy các RemotePairing đang hoạt động nếu có (cả phiên thuê từ xa)
+      activePairings = await db.RemotePairing.findAll({
+        where: {
+          [Op.or]: [
+            { rental_session_id: sessionRecord.rental_session_id },
+            { computer_id: sessionRecord.computer_id }
+          ],
+          status: { [Op.in]: [RemotePairingStatus.PENDING, RemotePairingStatus.CONFIRMING, RemotePairingStatus.PAIRED] }
+        },
+        transaction
+      });
+
+      if (activePairings.length > 0) {
+        await db.RemotePairing.update(
+          {
+            status: RemotePairingStatus.CANCELLED,
+            completed_at: endedAt,
+            failure_reason: 'Khách hàng chủ động đăng xuất phiên thuê'
+          },
+          {
+            where: {
+              id: { [Op.in]: activePairings.map((p) => p.id) }
+            },
+            transaction
+          }
+        );
+      }
+
+      if (computer && computer.status !== ComputerStatus.MAINTENANCE && computer.status !== ComputerStatus.OFFLINE) {
+        computer.status = ComputerStatus.ONLINE;
+        await computer.save({ transaction });
+
+        await db.ComputerStatusLog.create({
+          computer_id: computer.computer_id,
+          member_id: parsedMemberId,
+          status: ComputerStatus.ONLINE,
+          session_type: SessionType.SYSTEM,
+          start_time: endedAt,
+          notes: 'Khách hàng chủ động kết thúc phiên thuê từ Website'
+        }, { transaction });
+      }
+
+      await transaction.commit();
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    }
+
+    // Đồng bộ ngoài transaction: machineStore, NetClient logout, Sunshine stop, Socket.IO broadcast
+    const connMachine = this._findConnectedMachine(computer);
+    const targetMachineId = connMachine?.machineId || computer?.computer_name;
+
+    if (connMachine) {
+      connMachine.status = ComputerStatus.ONLINE;
+      connMachine.currentUser = null;
+      connMachine.memberId = null;
+      connMachine.sessionStartedAt = null;
+      connMachine.remainingMinutes = null;
+      connMachine.lastStatusChange = new Date().toISOString();
+    }
+
+    if (targetMachineId) {
+      try {
+        computerSocketService.logout(targetMachineId);
+      } catch (err) {
+        console.warn(`[BillingService] Không thể gửi session:logout tới ${targetMachineId}:`, err.message);
+      }
+
+      for (const pairing of activePairings) {
+        if (pairing.status === RemotePairingStatus.PENDING) {
+          try {
+            computerSocketService.stopPairingDetection(targetMachineId, { intentId: pairing.id });
+          } catch {
+            // ignore
+          }
+        }
+      }
+    }
+
+    for (const pairing of activePairings) {
+      computerSocketService.broadcastPairingEvent('remote:pairing:cancelled', {
+        intentId: pairing.id,
+        computerId: sessionRecord.computer_id,
+        rentalSessionId: sessionRecord.rental_session_id,
+        status: RemotePairingStatus.CANCELLED,
+        reason: 'Khách hàng chủ động kết thúc phiên thuê'
+      });
+    }
+
+    if (computer) {
+      computerSocketService.broadcastMachineStatus(computer.computer_id, ComputerStatus.ONLINE);
+      computerSocketService.broadcastMachineUpdate({
+        machineId: targetMachineId,
+        computerId: computer.computer_id,
+        computerName: computer.computer_name,
+        status: ComputerStatus.ONLINE,
+        currentUser: null,
+        memberId: null,
+        sessionStartedAt: null,
+        remainingMinutes: null
+      });
+    }
+
+    computerSocketService.emitCustomerSessionEnded(parsedMemberId, {
+      rentalSessionId: sessionRecord.rental_session_id,
+      computerId: sessionRecord.computer_id,
+      computerName: computer?.computer_name || null,
+      status: Status.LOGGED_OUT,
+      reason: 'USER_LOGOUT'
+    });
+
+    return {
+      success: true,
+      rental_session_id: sessionRecord.rental_session_id,
+      status: Status.LOGGED_OUT,
+      computer_id: sessionRecord.computer_id,
+      computer_name: computer?.computer_name || null,
+      message: 'Đã kết thúc phiên thuê máy thành công.'
+    };
   }
 }
 

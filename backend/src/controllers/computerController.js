@@ -2,6 +2,7 @@ const computerService = require('../services/computerService');
 const stationControlService = require('../services/stationControlService');
 const computerSocketService = require('../services/computerSocketService');
 const pairingManagementService = require('../services/pairingManagementService');
+const billingService = require('../services/billingService');
 const machineStore = require('../stores/machineStore');
 const db = require('../models');
 
@@ -754,6 +755,45 @@ class ComputerController {
       return res.status(400).json({
         status: 'error',
         message: 'Không tìm thấy yêu cầu pairing đang chờ. Vui lòng khởi tạo pairing intent trước.'
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
+   * GET /api/computers/my-session
+   * Lấy thông tin phiên thuê đang ACTIVE của chính khách hàng đăng nhập
+   */
+  async getMyActiveSession(req, res, next) {
+    try {
+      const memberId = req.user?.member_id || req.user?.user_id || req.user?.id;
+      const result = await billingService.getMemberActiveSession(memberId);
+      return res.json({
+        status: 'success',
+        data: result,
+        message: result.hasActiveSession
+          ? 'Lấy thông tin phiên thuê đang hoạt động thành công'
+          : 'Hiện không có phiên thuê máy nào đang hoạt động'
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
+   * POST /api/computers/my-session/logout
+   * Khách hàng chủ động kết thúc phiên thuê đang ACTIVE của chính mình
+   */
+  async logoutMyActiveSession(req, res, next) {
+    try {
+      const memberId = req.user?.member_id || req.user?.user_id || req.user?.id;
+      const rentalSessionId = req.body?.rental_session_id || req.body?.rentalSessionId || null;
+      const result = await billingService.logoutMemberActiveSession(memberId, rentalSessionId);
+      return res.json({
+        status: 'success',
+        data: result,
+        message: result.message || 'Đã kết thúc phiên thuê máy thành công.'
       });
     } catch (error) {
       next(error);

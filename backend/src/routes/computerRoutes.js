@@ -12,7 +12,9 @@ router.post(
     computerController.broadcastCommand
 );
 
-// Remote computer
+// Remote computer & Active customer session
+router.get('/my-session', authenticateToken, computerController.getMyActiveSession);
+router.post('/my-session/logout', authenticateToken, computerController.logoutMyActiveSession);
 router.get('/remote', authenticateToken, computerController.getRemoteComputers);
 router.post('/remote/pair', authenticateToken, computerController.pairRemoteComputer);
 router.post('/remote/pairing/intent', authenticateToken, computerController.startPairingIntent);

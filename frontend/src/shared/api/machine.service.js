@@ -251,6 +251,24 @@ class MachineService {
     });
     return response.data;
   }
+
+  /**
+   * Lấy thông tin phiên thuê đang ACTIVE của khách hàng hiện tại
+   */
+  async getMyActiveSession() {
+    const response = await apiClient.get('/computers/my-session');
+    return response?.data || { hasActiveSession: false, session: null };
+  }
+
+  /**
+   * Khách hàng chủ động kết thúc phiên thuê đang ACTIVE của mình
+   */
+  async logoutMySession(rentalSessionId = null) {
+    const response = await apiClient.post('/computers/my-session/logout', {
+      rental_session_id: rentalSessionId
+    });
+    return response?.data || response;
+  }
 }
 
 export default new MachineService();

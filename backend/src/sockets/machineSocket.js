@@ -521,6 +521,16 @@ function registerMachineSocket(io) {
 
                         await cancelActiveRemotePairings(computer.computer_id, 'Người dùng đã đăng xuất');
                         await syncComputerStatus(computer, ComputerStatus.ONLINE, memberId);
+
+                        if (memberId) {
+                            const computerSocketService = require('../services/computerSocketService');
+                            computerSocketService.emitCustomerSessionEnded(memberId, {
+                                computerId: computer.computer_id,
+                                computerName: computer.computer_name,
+                                status: db.RentalSession.Status.LOGGED_OUT,
+                                reason: 'CLIENT_LOGOUT'
+                            });
+                        }
                     }
                     machine.status = ComputerStatus.ONLINE;
                     machine.currentUser = null;

@@ -348,6 +348,19 @@ class ComputerSocketService {
         if (!this.io) return;
         this.io.emit('machine:updated', machineData);
     }
+
+    /**
+     * Thông báo trực tiếp tới tất cả tab của khách hàng khi phiên thuê kết thúc
+     */
+    emitCustomerSessionEnded(memberId, payload = {}) {
+        if (!this.io || !memberId) return;
+        const data = {
+            memberId: Number(memberId),
+            endedAt: new Date().toISOString(),
+            ...payload
+        };
+        this.io.to(`customer:${memberId}`).emit('rental:session_ended', data);
+    }
 }
 
 module.exports = new ComputerSocketService();
