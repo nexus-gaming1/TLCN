@@ -1,5 +1,6 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { X, ArrowRight, ShieldCheck, AlertCircle, Loader2, Sparkles, Plus, RotateCcw } from 'lucide-react';
+import { useState, useEffect, useMemo } from 'react';
+import { createPortal } from 'react-dom';
+import { X, ArrowRight, ShieldCheck, AlertCircle, Loader2, Plus, RotateCcw } from 'lucide-react';
 import transactionService from '../../../shared/api/transaction.service';
 import memberService from '../../../shared/api/member.service';
 import { toVietnameseWords } from '../../../shared/utils/formatters';
@@ -22,15 +23,18 @@ export default function AmountInputModal({
     const [loadingBalance, setLoadingBalance] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [errorMessage, setErrorMessage] = useState('');
+    const [notes, setNotes] = useState('');
 
     const isBonusAction = action === 'BONUS_ADD' || action === 'BONUS_DEDUCT';
     const isAddAction = action === 'TOPUP' || action === 'BONUS_ADD';
+    const isReasonRequired = action !== 'TOPUP';
 
     // Tải số dư hội viên tươi mới nhất từ backend khi mở modal (bám sát ComputersScreen.cs:456)
     useEffect(() => {
         if (!isOpen || !station) {
             setAmount(0);
             setErrorMessage('');
+            setNotes('');
             return;
         }
 
@@ -38,6 +42,7 @@ export default function AmountInputModal({
         if (!memberId) {
             setRealBalance(Number(station.real_balance || 0));
             setBonusBalance(Number(station.bonus_balance || 0));
+            setNotes('');
             return;
         }
 
@@ -90,8 +95,11 @@ export default function AmountInputModal({
         if (action === 'WITHDRAW' && numAmount > realBalance) {
             return `Số tiền rút (${numAmount.toLocaleString('vi-VN')}đ) vượt quá số dư tài khoản hiện có (${realBalance.toLocaleString('vi-VN')}đ)`;
         }
+        if (isReasonRequired && !notes.trim()) {
+            return 'Vui lòng nhập lý do thực hiện giao dịch này';
+        }
         return '';
-    }, [numAmount, action, bonusBalance, realBalance]);
+    }, [numAmount, action, bonusBalance, realBalance, isReasonRequired, notes]);
 
     const isValid = !validationError && numAmount > 0;
 
@@ -134,33 +142,23 @@ export default function AmountInputModal({
         const computerName = station?.id || station?.computer_name || `Máy #${station?.computer_id || ''}`;
         const staffName = currentUser?.full_name || currentUser?.username || 'Thu ngân';
         const description = `Máy ${computerName} - nhân viên ${staffName}`;
+        const commonPayload = {
+                member_id: memberId,
+                amount: numAmount,
+                description,
+                notes: notes.trim()
+            };
 
         try {
             let res;
             if (action === 'TOPUP') {
-                res = await transactionService.createTopUp({
-                    member_id: memberId,
-                    amount: numAmount,
-                    description
-                });
+                res = await transactionService.createTopUp(commonPayload);
             } else if (action === 'WITHDRAW') {
-                res = await transactionService.createWithdraw({
-                    member_id: memberId,
-                    amount: numAmount,
-                    description
-                });
+                res = await transactionService.createWithdraw(commonPayload);
             } else if (action === 'BONUS_ADD') {
-                res = await transactionService.createBonusTopUp({
-                    member_id: memberId,
-                    amount: numAmount,
-                    description
-                });
+                res = await transactionService.createBonusTopUp(commonPayload);
             } else if (action === 'BONUS_DEDUCT') {
-                res = await transactionService.createBonusWithdraw({
-                    member_id: memberId,
-                    amount: numAmount,
-                    description
-                });
+                res = await transactionService.createBonusWithdraw(commonPayload);
             }
 
             const actionName = action === 'TOPUP'
@@ -180,17 +178,27 @@ export default function AmountInputModal({
         }
     };
 
+    useEffect(() => {
+        if (!isOpen) return;
+        const handleKeyDown = (e) => {
+            if (e.key === 'Escape' && !isSubmitting) onClose();
+        };
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+    }, [isOpen, isSubmitting, onClose]);
+
     if (!isOpen || !station) return null;
 
     const computerName = station.id || station.computer_name || 'Máy trạm';
     const userName = station.user || station.userName || 'Chưa đăng nhập';
 
-    return (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-            <div
-                className="w-full max-w-lg bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden animate-in fade-in zoom-in-95 duration-200"
-                onClick={(e) => e.stopPropagation()}
+    return createPortal(
+        <div className="fixed inset-0 z-[9999] overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
+             onMouseDown={(e) => {
+                    if (e.target === e.currentTarget && !isSubmitting) onClose();
+                }}
             >
+             <div className="w-full max-w-lg bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden animate-in fade-in zoom-in-95 duration-200 max-h-[90vh] overflow-y-auto">
                 {/* Header Modal */}
                 <div className="p-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
                     <div className="flex items-center gap-2.5">
@@ -342,6 +350,37 @@ export default function AmountInputModal({
                         </div>
                     </div>
 
+                    {/* Lý do / Ghi chú (bắt buộc cho Rút Real, Tặng Bonus, Thu hồi Bonus) */}
+                    <div className="space-y-1.5">
+                        <label className="text-xs font-bold text-slate-700 block">
+                            Lý do / Ghi chú {isReasonRequired ? <span className="text-rose-500">*</span> : <span className="text-slate-400 font-normal">(Tùy chọn)</span>}
+                        </label>
+                        <input
+                            type="text"
+                            value={notes}
+                            onChange={(e) => {
+                                setNotes(e.target.value);
+                                setErrorMessage('');
+                            }}
+                            maxLength={500}
+                            placeholder={
+                                action === 'WITHDRAW'
+                                    ? 'VD: Khách nạp 50k nhưng gõ nhầm 500k, rút lại 450k...'
+                                    : action === 'BONUS_DEDUCT'
+                                    ? 'VD: Thu hồi do tặng nhầm số tiền khuyến mãi...'
+                                    : action === 'BONUS_ADD'
+                                    ? 'VD: Thưởng sự kiện cuối tuần, đền bù rớt mạng...'
+                                    : 'VD: Khách nạp tiền mặt trực tiếp tại quầy...'
+                            }
+                            className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-medium text-slate-900 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500/30"
+                        />
+                        {isBonusAction && (
+                            <p className="text-[11px] font-semibold text-purple-700">
+                                * Lưu ý: Giao dịch tiền Bonus chỉ ghi nhận lịch sử ví thưởng, không cộng vào doanh thu.
+                            </p>
+                        )}
+                    </div>
+
                     {/* Thông báo lỗi nếu có */}
                     {(validationError && numAmount > 0 || errorMessage) && (
                         <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center gap-2 font-semibold">
@@ -384,7 +423,7 @@ export default function AmountInputModal({
                     </div>
                 </form>
             </div>
-        </div>
+        </div>, document.body
     );
 }
 
