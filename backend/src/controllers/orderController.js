@@ -191,13 +191,19 @@ class OrderController {
     }
   }
 
-  // Đảo bút toán hoàn tiền nhầm (CHỈ ADMIN)
+  // Hủy giao dịch hoàn tiền nhập nhầm (ADMIN và EMPLOYEE)
   async reverseOrderRefund(req, res, next) {
     try {
       const { orderId, transactionId } = req.params;
       const staffId = req.user.user_id;
-      const { reason } = req.body || {};
-      const result = await this.orderService.reverseOrderRefund(orderId, transactionId, staffId, reason);
+      const { reason, restock_deductions } = req.body || {};
+      const result = await this.orderService.reverseOrderRefund(
+        orderId,
+        transactionId,
+        staffId,
+        reason,
+        { restock_deductions: Array.isArray(restock_deductions) ? restock_deductions : [] }
+      );
       return res.json({
         status: 'success',
         data: result,

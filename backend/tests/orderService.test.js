@@ -281,3 +281,55 @@ test('Phase 2.7 - getStaffPendingOrders hỗ trợ lọc paymentStatus=UNPAID (l
   assert.strictEqual(res.data.length, 1);
   assert.strictEqual(res.data[0].payment_method, PaymentMethodEnum.CASH);
 });
+
+test('Phase 2.8 - Ghi rõ Nhập kho & Hủy bỏ; Hủy hoàn tiền trừ kho đích danh từng món và log trung thực khi kho không đủ', async () => {
+  const sting = { service_item_id: 2, name: 'Sting', track_inventory: true, stock_quantity: 1, is_available: true };
+  const snack = { service_item_id: 3, name: 'Snack', track_inventory: true, stock_quantity: 5, is_available: true };
+  const order = {
+    order_id: 70,
+    used_by: 5,
+    status: OrderStatus.COMPLETED,
+    payment_status: PaymentStatus.PAID,
+    total_amount: 40000,
+    orderItems: [
+      { service_item_id: 2, item_name: 'Sting', quantity: 2, price: 15000, refunded_quantity: 0, restocked_quantity: 0 },
+      { service_item_id: 3, item_name: 'Snack', quantity: 1, price: 10000, refunded_quantity: 1, restocked_quantity: 1 }
+    ],
+    transactions: [
+      { transaction_id: 700, type: TransactionType.INCOME, category: TransactionCategory.SERVICE_SALE, payment_method: PaymentMethodEnum.CASH, amount: 40000 },
+      { transaction_id: 701, type: TransactionType.EXPENSE, category: TransactionCategory.REFUND, payment_method: PaymentMethodEnum.CASH, amount: 10000 }
+    ]
+  };
+  const { service, createdTxns } = createOrderHarness(order, {}, { 2: sting, 3: snack });
+
+  // 1. Hoàn 2 lon Sting: 1 lon nguyên vẹn nhập lại kho, 1 lon hỏng hủy bỏ
+  const refundRes = await service.refundCompletedOrder(70, 2, {
+    items: [{ service_item_id: 2, refund_quantity: 2, restock_quantity: 1 }],
+    reason: '1 lon bẹp hỏng, 1 lon nguyên seal'
+  });
+  assert.ok(refundRes.reason.includes('Nhập kho: 1x Sting'));
+  assert.ok(refundRes.reason.includes('Hủy bỏ: 1x Sting'));
+  assert.strictEqual(sting.stock_quantity, 2);
+  assert.strictEqual(order.orderItems[0].restocked_quantity, 1);
+
+  // 2. Giả lập Sting đã bán hết về 0; Hủy hoàn giao dịch Sting và CHỈ chọn trừ 1x Sting (KHÔNG trừ Snack của lần hoàn #701)
+  sting.stock_quantity = 0;
+  order.transactions.push(createdTxns[0]);
+  const revRes = await service.reverseOrderRefund(
+    70,
+    createdTxns[0].transaction_id,
+    2,
+    'Hoàn nhầm đơn',
+    { restock_deductions: [{ service_item_id: 2, quantity: 1 }] }
+  );
+
+  assert.strictEqual(sting.stock_quantity, 0, 'Kho Sting không được âm');
+  assert.strictEqual(order.orderItems[0].restocked_quantity, 0, 'restocked_quantity của Sting giảm đúng 1');
+  assert.strictEqual(snack.stock_quantity, 5, 'Kho Snack của lần hoàn khác KHÔNG bị trừ oan');
+  assert.strictEqual(order.orderItems[1].restocked_quantity, 1, 'restocked_quantity của Snack giữ nguyên 1');
+  assert.ok(
+    createdTxns[1].notes.includes('[Trừ lại kho nhập nhầm: 0/1x Sting (kho không đủ)]'),
+    'Audit log phải ghi trung thực số thực trừ 0/1x khi kho không đủ'
+  );
+  assert.strictEqual(revRes.deducted_restock, '0/1x Sting (kho không đủ)');
+});
