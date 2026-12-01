@@ -122,11 +122,15 @@ class OrderRepository {
 
   //Lấy danh sách đơn hàng có phân trang và bộ lọc (Dùng cho Web Admin và Staff C#)
   async findOrders(filters = {}, pagination = {}) {
-    const { status, paymentStatus, startDate, endDate, search, memberId } = filters;
+    const { status, excludeStatus, paymentStatus, startDate, endDate, search, memberId } = filters;
     const { limit = 20, offset = 0 } = pagination;
 
     const where = {};
-    if (status && status !== 'ALL') where.status = status;
+    if (status && status !== 'ALL') {
+      where.status = status;
+    } else if (excludeStatus) {
+      where.status = { [Op.ne]: excludeStatus };
+    }
     if (paymentStatus && paymentStatus !== 'ALL') where.payment_status = paymentStatus;
     if (memberId) where.used_by = memberId;
 
@@ -204,6 +208,22 @@ class OrderRepository {
       offset: parseInt(offset, 10),
       distinct: true // Đảm bảo count chính xác khi có quan hệ 1-N (include items)
     });
+  }
+
+
+  // Đếm nhanh số đơn cho các badge trên thanh Tab quầy nhân viên
+  async getStaffOrderCounts() {
+    const [pending, preparing, unpaid] = await Promise.all([
+      this.models.ServiceOrder.count({ where: { status: 'PENDING' } }),
+      this.models.ServiceOrder.count({ where: { status: 'PREPARING' } }),
+      this.models.ServiceOrder.count({
+        where: {
+          payment_status: 'UNPAID',
+          status: { [Op.ne]: 'CANCELLED' }
+        }
+      })
+    ]);
+    return { pending, preparing, unpaid };
   }
 
   //Lưu thay đổi của entity (Member, ServiceItem, ServiceOrder)

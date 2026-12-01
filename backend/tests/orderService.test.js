@@ -41,7 +41,7 @@ function createOrderHarness(orderFixture, membersMap = {}, itemsMap = {}) {
   return { service: new OrderService(mockRepo), createdTxns, savedInstances };
 }
 
-test('Phase 2.1 - Tách trạng thái đơn & thanh toán: cho phép PENDING -> PREPARING khi UNPAID, chặn COMPLETED khi UNPAID', async () => {
+test('Phase 2.1 - Tách độc lập 100% trạng thái đơn & thanh toán: cho phép PENDING -> PREPARING -> COMPLETED khi UNPAID', async () => {
   const order = {
     order_id: 10,
     used_by: 5,
@@ -52,16 +52,14 @@ test('Phase 2.1 - Tách trạng thái đơn & thanh toán: cho phép PENDING -> 
   };
   const { service } = createOrderHarness(order);
 
-  // 1. Cho phép nhận chuẩn bị dù chưa thu tiền mặt
   const prepRes = await service.updateOrderStatus(10, OrderStatus.PREPARING, 2);
   assert.strictEqual(prepRes.status, OrderStatus.PREPARING);
   assert.strictEqual(prepRes.payment_status, PaymentStatus.UNPAID);
 
-  // 2. Chặn chốt COMPLETED khi vẫn UNPAID
-  await assert.rejects(
-    () => service.updateOrderStatus(10, OrderStatus.COMPLETED, 2),
-    (err) => err.statusCode === 400 && err.message.includes('chưa được thanh toán')
-  );
+  // Cho phép giao xong trước (COMPLETED) dù khách trả tiền mặt sau (UNPAID)
+  const doneRes = await service.updateOrderStatus(10, OrderStatus.COMPLETED, 2);
+  assert.strictEqual(doneRes.status, OrderStatus.COMPLETED);
+  assert.strictEqual(doneRes.payment_status, PaymentStatus.UNPAID);
 });
 
 test('Phase 2.2 - confirmCashPayment hoạt động ở cả PENDING và PREPARING, hỗ trợ completeOrder 1 bấm', async () => {
@@ -177,7 +175,7 @@ test('Phase 2.4 - refundCompletedOrder theo từng món: hoàn kho tùy chọn c
   );
 });
 
-test('Phase 2.5 - Chặn đơn WALLET hoàn bằng tiền mặt & Đảo bút toán REFUND_REVERSAL chống đảo 2 lần', async () => {
+test('Phase 2.5 - Chặn đơn WALLET hoàn bằng tiền mặt và hủy hoàn tiền REFUND_REVERSAL chống đảo 2 lần', async () => {
   const member = { member_id: 5, real_balance: 50000 };
   const order = {
     order_id: 40,
@@ -205,8 +203,8 @@ test('Phase 2.5 - Chặn đơn WALLET hoàn bằng tiền mặt & Đảo bút to
   // 2. Chống đảo trùng lần 2 trên cùng giao dịch #101
   order.transactions.push(createdTxns[0]);
   await assert.rejects(
-    () => service.reverseOrderRefund(40, 101, 1, 'Đảo lại lần 2'),
-    (err) => err.statusCode === 400 && err.message.includes('đã được đảo bút toán trước đó')
+    () => service.reverseOrderRefund(40, 101, 2, 'Hủy hoàn lần 2'),
+    (err) => err.statusCode === 400 && err.message.includes('đã được hủy hoàn trước đó')
   );
 
   // 3. Chặn hoàn tiền mặt cho đơn gốc thanh toán bằng WALLET
@@ -218,4 +216,68 @@ test('Phase 2.5 - Chặn đơn WALLET hoàn bằng tiền mặt & Đảo bút to
     }),
     (err) => err.statusCode === 400 && err.message.includes('chỉ được hoàn tiền về Ví')
   );
+});
+
+test('Phase 2.6 - Thu tiền mặt trên đơn đã COMPLETED (trả sau) & chặn hoàn tiền khi chưa thu tiền', async () => {
+  const order = {
+    order_id: 50,
+    used_by: 5,
+    status: OrderStatus.COMPLETED,
+    payment_status: PaymentStatus.UNPAID,
+    total_amount: 40000,
+    orderItems: [{ service_item_id: 1, item_name: 'Cơm chiên', quantity: 1, price: 40000 }],
+    transactions: []
+  };
+  const { service, createdTxns } = createOrderHarness(order);
+
+  // 1. Chặn hoàn tiền khi đơn đã COMPLETED nhưng vẫn UNPAID
+  await assert.rejects(
+    () => service.refundCompletedOrder(50, 2, { amount: 20000, reason: 'Hoàn đơn chưa trả tiền' }),
+    (err) => err.statusCode === 400 && err.message.includes('chưa thanh toán')
+  );
+
+  // 2. Thu tiền mặt thành công trên đơn đã COMPLETED -> chuyển PAID, giữ nguyên COMPLETED, ghi SERVICE_SALE/CASH
+  const payRes = await service.confirmCashPayment(50, 2);
+  assert.strictEqual(payRes.status, OrderStatus.COMPLETED);
+  assert.strictEqual(payRes.payment_status, PaymentStatus.PAID);
+  assert.strictEqual(createdTxns.length, 1);
+  assert.strictEqual(createdTxns[0].category, TransactionCategory.SERVICE_SALE);
+  assert.strictEqual(createdTxns[0].payment_method, PaymentMethodEnum.CASH);
+});
+
+test('Phase 2.7 - getStaffPendingOrders hỗ trợ lọc paymentStatus=UNPAID (loại CANCELLED) và trả về counts', async () => {
+  let capturedFilter = null;
+  const mockRepo = {
+    findOrders: async (filter) => {
+      capturedFilter = filter;
+      return {
+        count: 1,
+        rows: [{
+          order_id: 60,
+          used_by: 5,
+          status: OrderStatus.COMPLETED,
+          payment_status: PaymentStatus.UNPAID,
+          created_at: new Date(),
+          orderItems: [{ service_item_id: 1, item_name: 'Sting', quantity: 1, price: 15000, serviceItem: { track_inventory: true } }],
+          transactions: []
+        }]
+      };
+    },
+    getStaffOrderCounts: async () => ({ pending: 2, preparing: 1, unpaid: 3 }),
+    models: {
+      RentalSession: {
+        Status: { ACTIVE: 'ACTIVE' },
+        findAll: async () => []
+      }
+    }
+  };
+
+  const svc = new OrderService(mockRepo);
+  const res = await svc.getStaffPendingOrders({ paymentStatus: 'UNPAID' });
+
+  assert.strictEqual(capturedFilter.paymentStatus, 'UNPAID');
+  assert.strictEqual(capturedFilter.excludeStatus, OrderStatus.CANCELLED);
+  assert.deepStrictEqual(res.counts, { pending: 2, preparing: 1, unpaid: 3 });
+  assert.strictEqual(res.data.length, 1);
+  assert.strictEqual(res.data[0].payment_method, PaymentMethodEnum.CASH);
 });

@@ -112,6 +112,7 @@ class OrderController {
         status: 'success',
         data: result.data,
         total: result.total,
+        counts: result.counts,
         message: 'Lấy danh sách đơn hàng cho bếp thành công'
       });
     } catch (error) {
@@ -194,9 +195,9 @@ class OrderController {
   async reverseOrderRefund(req, res, next) {
     try {
       const { orderId, transactionId } = req.params;
-      const adminId = req.user.user_id;
+      const staffId = req.user.user_id;
       const { reason } = req.body || {};
-      const result = await this.orderService.reverseOrderRefund(orderId, transactionId, adminId, reason);
+      const result = await this.orderService.reverseOrderRefund(orderId, transactionId, staffId, reason);
       return res.json({
         status: 'success',
         data: result,

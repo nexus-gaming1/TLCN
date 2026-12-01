@@ -404,11 +404,8 @@ class OrderService {
         throw new BusinessLogicError(`Không thể chuyển trạng thái đơn hàng từ "${order.status}" sang "${newStatus}"`);
       }
 
-      // Tách biệt thanh toán: cho phép PENDING -> PREPARING ngay cả khi khách chọn tiền mặt trả sau (UNPAID)
-      // Giữ chốt chặn chống thất thoát: chỉ cho chốt COMPLETED khi đơn đã thanh toán (PAID)
-      if (newStatus === OrderStatus.COMPLETED && order.payment_status !== PaymentStatus.PAID) {
-        throw new BusinessLogicError('Không thể hoàn tất đơn hàng khi chưa được thanh toán');
-      }
+      // Tách biệt hoàn toàn trạng thái phục vụ (status) và thanh toán (payment_status):
+      // Cho phép PENDING -> PREPARING -> COMPLETED bình thường kể cả khi khách trả tiền mặt sau (UNPAID)
 
       // Cập nhật trạng thái và nhân viên phụ trách
       order.status = newStatus;
@@ -441,8 +438,8 @@ class OrderService {
       if (order.payment_status === PaymentStatus.PAID) {
         throw new BusinessLogicError('Đơn hàng này đã được thanh toán rồi');
       }
-      if (order.status === OrderStatus.CANCELLED || order.status === OrderStatus.COMPLETED) {
-        throw new BusinessLogicError('Không thể thu tiền cho đơn hàng đã kết thúc hoặc đã hủy');
+      if (order.status === OrderStatus.CANCELLED) {
+        throw new BusinessLogicError('Không thể thu tiền cho đơn hàng đã bị hủy');
       }
 
       const orderItems = order.orderItems || order.ServiceOrderItems || [];
@@ -737,15 +734,16 @@ class OrderService {
     return refundResult;
   }
 
-  //Đảo ngược bút toán khi nhân viên hoàn tiền nhầm (chỉ ADMIN được phép, không xóa lịch sử giao dịch)
-  async reverseOrderRefund(orderId, transactionId, adminId, reason) {
+  
+  // Hủy giao dịch hoàn tiền nhập nhầm (Mở cho cả ADMIN & EMPLOYEE - giữ nguyên sổ cái bất biến)
+  async reverseOrderRefund(orderId, transactionId, staffId, reason) {
     const parsedOrderId = parseInt(orderId, 10);
     const parsedTxnId = parseInt(transactionId, 10);
     if (!parsedOrderId || isNaN(parsedOrderId) || !parsedTxnId || isNaN(parsedTxnId)) {
       throw new ValidationError('Mã đơn hàng hoặc mã giao dịch hoàn tiền không hợp lệ');
     }
     if (!reason || !String(reason).trim()) {
-      throw new ValidationError('Vui lòng nhập lý do đảo bút toán hoàn tiền nhầm');
+      throw new ValidationError('Vui lòng nhập lý do hủy hoàn tiền');
     }
 
     const reversalResult = await this.orderRepo.runInTransaction(async (t) => {
@@ -768,7 +766,7 @@ class OrderService {
         (tx) => tx.category === TransactionCategory.REFUND_REVERSAL && tx.txn_code === reversalCode
       );
       if (alreadyReversed) {
-        throw new BusinessLogicError(`Giao dịch hoàn tiền #${parsedTxnId} đã được đảo bút toán trước đó`);
+        throw new BusinessLogicError(`Giao dịch hoàn tiền #${parsedTxnId} đã được hủy hoàn trước đó`);
       }
 
       const reversalAmount = parseFloat(originalRefund.amount || 0);
@@ -794,8 +792,8 @@ class OrderService {
         status: TransactionStatusEnum.COMPLETED,
         order_id: order.order_id,
         used_by: order.used_by,
-        processed_by: adminId,
-        description: `[Đảo bút toán #${parsedTxnId} - Đơn #${order.order_id}] Thu hồi hoàn tiền nhầm bởi Admin #${adminId}`,
+        processed_by: staffId,
+        description: `[Hủy hoàn tiền #${parsedTxnId} - Đơn #${order.order_id}] Thu hồi hoàn tiền nhập nhầm bởi #${staffId}`,
         notes: reason.trim()
       }, { transaction: t });
 
@@ -820,7 +818,7 @@ class OrderService {
         payment_method: originalRefund.payment_method,
         remaining_refundable: Math.max(0, orderTotal - netAfter),
         used_by: order.used_by,
-        message: `Đã đảo bút toán hoàn tiền #${parsedTxnId} (${reversalAmount.toLocaleString('vi-VN')}đ) thành công`
+        message: `Đã hủy giao dịch hoàn tiền #${parsedTxnId} (${reversalAmount.toLocaleString('vi-VN')}đ) thành công`
       };
     });
 
@@ -828,16 +826,30 @@ class OrderService {
     return reversalResult;
   }
 
-  // Lấy danh sách đơn hàng cho nhân viên
-  async getStaffPendingOrders(query = {}) {
-    const { status } = query;
+  // Lấy danh sách đơn hàng cho nhân viên (hỗ trợ lọc status hoặc paymentStatus + đếm badge tab)
+   async getStaffPendingOrders(query = {}) {
+    const { status, paymentStatus } = query;
     const filter = {};
-    if (status && status !== 'ALL') {
+
+    if (paymentStatus && paymentStatus !== 'ALL') {
+      filter.paymentStatus = paymentStatus;
+      if (status && status !== 'ALL') {
+        filter.status = status;
+      } else {
+        filter.excludeStatus = OrderStatus.CANCELLED;
+      }
+    } else if (status && status !== 'ALL') {
       filter.status = status;
     } else {
       filter.status = [OrderStatus.PENDING, OrderStatus.PREPARING];
     }
-    const { count, rows } = await this.orderRepo.findOrders(filter, { limit: 50, offset: 0 });
+
+    const [{ count, rows }, counts] = await Promise.all([
+      this.orderRepo.findOrders(filter, { limit: 50, offset: 0 }),
+      typeof this.orderRepo.getStaffOrderCounts === 'function'
+        ? this.orderRepo.getStaffOrderCounts()
+        : Promise.resolve({ pending: 0, preparing: 0, unpaid: 0 })
+    ]);
 
     //Query lấy tên máy trạm của khách từ RentalSession active
     const memberIds = Array.from(new Set(rows.map(o => o.used_by).filter(Boolean)));
@@ -887,7 +899,7 @@ class OrderService {
       };
     });
 
-    return { total: count, data };
+    return { total: count, data, counts };
   }
 
     //Chi tiết đơn hàng
