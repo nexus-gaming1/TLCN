@@ -1,4 +1,3 @@
-import React from 'react';
 import SplitScreenLayout from '../../shared/ui/SplitScreenLayout';
 import LoginForm from '../../features/auth/ui/LoginForm';
 import SocialAuthOptions from '../../features/auth/ui/SocialAuthOptions';
@@ -9,9 +8,10 @@ export default function LoginPage({ onLoginSuccess }) {
     <>
       {/* Top Header Navigation */}
       <header className="flex items-center justify-between pb-4" data-purpose="brand-header">
-        <a className="flex items-center space-x-3 group" href="#" title="NEXUS Cyber Command Home">
+        <a className="flex items-center space-x-3 group" href="/" title="NEXUS Cyber Command Home">
           <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-brand-600 via-brand-500 to-sky-400 flex items-center justify-center shadow-md shadow-brand-500/25 group-hover:scale-105 transition-transform duration-200">
             <svg
+              aria-hidden="true"
               className="w-5 h-5 text-white"
               fill="none"
               stroke="currentColor"
@@ -66,13 +66,16 @@ export default function LoginPage({ onLoginSuccess }) {
 
         <div className="mt-6 pt-5 border-t border-slate-100 text-center">
           <p className="text-xs text-slate-700 font-medium flex flex-wrap items-center justify-center gap-1.5">
-            Chưa có tài khoản?
-            <a className="font-bold text-brand-600 hover:text-brand-700 transition inline-flex items-center space-x-2 group" href="#">
+            Chưa có tài khoản?{' '}
+            <button
+              type="button"
+              className="font-bold text-brand-600 hover:text-brand-700 transition inline-flex items-center space-x-2 group cursor-pointer"
+            >
               <span className="underline underline-offset-2">Đăng ký hội viên mới</span>
               <span className="text-[11px] bg-emerald-500 text-white font-bold px-2.5 py-0.5 rounded-full border border-emerald-500 shadow-sm transition-transform duration-200 group-hover:scale-105">
                 +2 Giờ Miễn Phí
               </span>
-            </a>
+            </button>
           </p>
         </div>
       </div>
@@ -84,7 +87,7 @@ export default function LoginPage({ onLoginSuccess }) {
       >
         <div className="flex items-center space-x-3 text-xs text-slate-700 font-medium">
           <span className="inline-flex items-center">
-            <svg className="w-4 h-4 text-emerald-500 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg aria-hidden="true" className="w-4 h-4 text-emerald-500 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path
                 d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"
                 strokeLinecap="round"

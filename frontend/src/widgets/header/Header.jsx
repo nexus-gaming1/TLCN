@@ -1,7 +1,7 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { Search, Bell, Sliders, Gamepad2, ShieldCheck, LogOut, Home, ChevronDown, User, Settings, Menu } from 'lucide-react';
+import { useState, useRef, useEffect } from 'react';
+import { Search, Bell, Gamepad2, ShieldCheck, LogOut, Home, ChevronDown, User, Settings, Menu, ClipboardList, ExternalLink } from 'lucide-react';
 
-export default function Header({ user, searchQuery, setSearchQuery, metrics, onLogout, variant = 'full' }) {
+export default function Header({ user, searchQuery, setSearchQuery, onLogout, variant = 'full' }) {
     const [isProfileOpen, setIsProfileOpen] = useState(false);
     const profileDropdownRef = useRef(null);
 
@@ -19,7 +19,7 @@ export default function Header({ user, searchQuery, setSearchQuery, metrics, onL
     if (variant === 'simple') {
         return (
             <header className="flex items-center justify-between pb-4">
-                <a className="flex items-center space-x-3 group" href="#" title="NEXUS Cyber Command Home">
+                <a className="flex items-center space-x-3 group" href="/" title="NEXUS Cyber Command Home">
                     <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-brand-600 via-brand-500 to-sky-400 flex items-center justify-center shadow-md shadow-brand-500/25 group-hover:scale-105 transition-transform duration-200">
                         <Gamepad2 className="w-5 h-5 text-white" />
                     </div>
@@ -37,7 +37,7 @@ export default function Header({ user, searchQuery, setSearchQuery, metrics, onL
                         <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
                         <span className="font-semibold text-xs text-slate-800">VIE / VNĐ</span>
                     </div>
-                    <a className="inline-flex items-center text-slate-700 hover:text-brand-600 font-medium transition-colors" href="#">
+                    <a className="inline-flex items-center text-slate-700 hover:text-brand-600 font-medium transition-colors" href="/">
                         <span>Trở về trang chủ</span>
                         <Home className="w-3.5 h-3.5 ml-1" />
                     </a>
@@ -45,8 +45,6 @@ export default function Header({ user, searchQuery, setSearchQuery, metrics, onL
             </header>
         );
     }
-
-    const m = metrics || { totalStations: 120, localCount: 56, cloudCount: 28, readyCount: 28, maintCount: 8, shiftRevenue: 14850000 };
 
     return (
         <header className="fixed top-0 left-0 right-0 z-40 h-16 bg-white border-b border-slate-300 shadow-[0_1px_2px_0_rgba(0,0,0,0.05)] px-4 sm:px-6 flex items-center justify-between gap-4">
@@ -162,6 +160,20 @@ export default function Header({ user, searchQuery, setSearchQuery, metrics, onL
                                     <Settings className="w-4 h-4 text-slate-500" />
                                     <span>Cài Đặt Hệ Thống</span>
                                 </button>
+
+                                <a
+                                    href="https://docs.google.com/forms/d/e/1FAIpQLSd6-4ei_mewc3Gcmj5XoHM2PXIGTlcVo_wASW3QLEGDPlythw/viewform?usp=header"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    onClick={() => setIsProfileOpen(false)}
+                                    className="w-full flex items-center justify-between px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 hover:text-slate-900 rounded-lg transition-colors cursor-pointer"
+                                >
+                                    <span className="flex items-center gap-2.5">
+                                        <ClipboardList className="w-4 h-4 text-sky-600" />
+                                        <span>Khảo Sát Cải Thiện</span>
+                                    </span>
+                                    <ExternalLink className="w-3.5 h-3.5 text-slate-400" />
+                                </a>
                             </div>
 
                             {/* Logout Action */}
