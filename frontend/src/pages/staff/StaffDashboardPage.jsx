@@ -339,9 +339,9 @@ export default function StaffDashboardPage({ user, onLogout }) {
     }
   };
 
-  const handleReverseRefund = async (orderId, transactionId, reason) => {
+  const handleReverseRefund = async (orderId, transactionId, reason, options = {}) => {
     try {
-      const res = await orderService.reverseOrderRefund(orderId, transactionId, reason);
+      const res = await orderService.reverseOrderRefund(orderId, transactionId, reason, options);
       setToast({
         type: 'success',
         title: 'Đã hủy hoàn tiền',

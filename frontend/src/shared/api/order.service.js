@@ -141,15 +141,19 @@ class OrderService {
     }
   }
 
-  async reverseOrderRefund(orderId, transactionId, reason) {
+  async reverseOrderRefund(orderId, transactionId, reason, options = {}) {
     try {
+      const payload = { reason };
+      if (Array.isArray(options.restock_deductions) && options.restock_deductions.length > 0) {
+        payload.restock_deductions = options.restock_deductions;
+      }
       const response = await apiClient.post(
         `/orders/staff/${orderId}/refunds/${transactionId}/reverse`,
-        { reason }
+        payload
       );
       return response?.data;
     } catch (error) {
-      console.error(`[OrderService] Lỗi đảo bút toán hoàn tiền #${transactionId}:`, error);
+      console.error(`[OrderService] Lỗi hủy hoàn tiền #${transactionId}:`, error);
       throw error;
     }
   }

@@ -16,10 +16,11 @@ export default function RefundOrderModal({
   const [reason, setReason] = useState('');
   const [validationError, setValidationError] = useState('');
 
-  // State đảo bút toán (chỉ ADMIN)
+ // State hủy hoàn tiền (Staff và Admin)
   const [reversingTxnId, setReversingTxnId] = useState(null);
   const [reverseReason, setReverseReason] = useState('');
   const [reverseLoading, setReverseLoading] = useState(false);
+  const [reverseRestockMap, setReverseRestockMap] = useState({});
 
   const orderTotal = parseFloat(order?.total_amount || 0);
   const alreadyRefunded = parseFloat(order?.already_refunded || 0);
@@ -31,6 +32,7 @@ export default function RefundOrderModal({
   const originalMethod = order?.payment_method === 'CASH' ? 'CASH' : 'WALLET';
   const orderItems = useMemo(() => order?.items || [], [order]);
   const refundHistory = useMemo(() => order?.refund_transactions || [], [order]);
+  const restockedItems = useMemo( () => orderItems.filter((it) => it.track_inventory && parseInt(it.restocked_quantity || 0, 10) > 0), [orderItems] );
 
   useEffect(() => {
     if (!order) return;
@@ -49,6 +51,7 @@ export default function RefundOrderModal({
     setValidationError('');
     setReversingTxnId(null);
     setReverseReason('');
+    setReverseRestockMap({});
   }, [order, remainingRefundable]);
 
   useEffect(() => {
@@ -129,7 +132,7 @@ export default function RefundOrderModal({
     }
 
     const parsedAmount = parseFloat(manualAmount);
-    if (isNaN(parsedAmount) || parsedAmount <= 0) {
+    if (Number.isNaN(parsedAmount) || parsedAmount <= 0){
       setValidationError('Số tiền hoàn trả phải lớn hơn 0đ.');
       return;
     }
@@ -151,12 +154,22 @@ export default function RefundOrderModal({
       setValidationError('Vui lòng nhập lý do hủy hoàn tiền.');
       return;
     }
+    const restockDeductions = restockedItems
+      .map((it) => ({
+        service_item_id: it.service_item_id,
+        quantity: parseInt(reverseRestockMap[it.service_item_id] || 0, 10)
+      }))
+      .filter((entry) => entry.quantity > 0);
+
     setReverseLoading(true);
     setValidationError('');
     try {
-      await onReverseRefund(order.order_id, txnId, reverseReason.trim());
+      await onReverseRefund(order.order_id, txnId, reverseReason.trim(), {
+        restock_deductions: restockDeductions
+      });
       setReversingTxnId(null);
       setReverseReason('');
+      setReverseRestockMap({});
     } finally {
       setReverseLoading(false);
     }
@@ -277,37 +290,56 @@ export default function RefundOrderModal({
                         </div>
                       </div>
 
-                      {/* Checkbox nhập lại kho CHỈ hiện khi track_inventory === true và đang chọn hoàn > 0 */}
+                      {/* Xác nhận tình trạng hàng CHỈ hiện khi track_inventory === true và SL hoàn > 0 */}
                       {it.track_inventory && sel.refundQty > 0 && (
-                        <div className="pt-2 border-t border-slate-200/80 flex items-center justify-between gap-2">
-                          <label className="flex items-center gap-1.5 text-[11px] font-bold text-sky-800 cursor-pointer">
-                            <input
-                              type="checkbox"
-                              checked={sel.restock}
-                              onChange={(e) =>
-                                updateItemSel(it.service_item_id, {
-                                  restock: e.target.checked,
-                                  restockQty: e.target.checked ? sel.refundQty : 0
-                                })
-                              }
-                              className="rounded border-sky-400 text-sky-600"
-                            />
-                            <PackageCheck className="w-3.5 h-3.5 text-sky-600" />
-                            <span>Nhập lại kho (hàng còn nguyên vẹn)</span>
-                          </label>
+                        <div className="pt-2 border-t border-slate-200/80 space-y-2">
+                          <div className="grid grid-cols-2 gap-1.5 text-[11px] font-bold">
+                            <button
+                              type="button"
+                              onClick={() => updateItemSel(it.service_item_id, { restock: false, restockQty: 0 })}
+                              className={`py-1.5 px-2 rounded-lg border text-center transition cursor-pointer ${
+                                !sel.restock
+                                  ? 'bg-rose-50 text-rose-800 border-rose-300'
+                                  : 'bg-white text-slate-500 border-slate-200 hover:bg-slate-50'
+                              }`}
+                            >
+                              Hủy bỏ (không nhập kho)
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => updateItemSel(it.service_item_id, { restock: true, restockQty: sel.refundQty })}
+                              className={`py-1.5 px-2 rounded-lg border text-center transition cursor-pointer flex items-center justify-center gap-1 ${
+                                sel.restock
+                                  ? 'bg-sky-50 text-sky-800 border-sky-300'
+                                  : 'bg-white text-slate-500 border-slate-200 hover:bg-slate-50'
+                              }`}
+                            >
+                              <PackageCheck className="w-3.5 h-3.5 shrink-0" />
+                              <span>Nguyên vẹn (nhập kho)</span>
+                            </button>
+                          </div>
+
                           {sel.restock && (
-                            <input
-                              type="number"
-                              min={1}
-                              max={sel.refundQty}
-                              value={sel.restockQty}
-                              onChange={(e) => {
-                                const val = Math.min(sel.refundQty, Math.max(1, parseInt(e.target.value, 10) || 1));
-                                updateItemSel(it.service_item_id, { restockQty: val });
-                              }}
-                              className="w-12 px-1.5 py-0.5 rounded bg-white border border-sky-300 font-mono text-[11px] font-bold text-center"
-                              title="Số lượng nhập lại kho"
-                            />
+                            <div className="flex items-center justify-between gap-2 text-[11px] text-sky-800 bg-sky-50/70 px-2.5 py-1.5 rounded-lg border border-sky-200">
+                              <span className="font-semibold">
+                                Nhập lại kho: <strong>{sel.restockQty}</strong>
+                                {sel.refundQty - sel.restockQty > 0 && (
+                                  <span className="text-rose-700"> • Hủy bỏ: {sel.refundQty - sel.restockQty}</span>
+                                )}
+                              </span>
+                              <input
+                                type="number"
+                                min={1}
+                                max={sel.refundQty}
+                                value={sel.restockQty}
+                                onChange={(e) => {
+                                  const val = Math.min(sel.refundQty, Math.max(1, parseInt(e.target.value, 10) || 1));
+                                  updateItemSel(it.service_item_id, { restockQty: val });
+                                }}
+                                className="w-14 px-1.5 py-0.5 rounded bg-white border border-sky-300 font-mono text-[11px] font-bold text-center"
+                                title="Số lượng nguyên vẹn nhập lại kho"
+                              />
+                            </div>
                           )}
                         </div>
                       )}
@@ -439,6 +471,7 @@ export default function RefundOrderModal({
                         onClick={() => {
                           setReversingTxnId(reversingTxnId === tx.transaction_id ? null : tx.transaction_id);
                           setReverseReason('');
+                          setReverseRestockMap({});
                         }}
                         className="px-2 py-0.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-extrabold cursor-pointer"
                       >
@@ -457,6 +490,36 @@ export default function RefundOrderModal({
                         placeholder="Lý do hủy hoàn tiền (VD: bấm nhầm đơn, nhập sai số lượng)..."
                         className="w-full px-2.5 py-1.5 rounded-lg bg-white border border-rose-300 text-xs focus:outline-none"
                       />
+                      {restockedItems.length > 0 && (
+                        <div className="p-2.5 rounded-lg bg-amber-50/80 border border-amber-200 space-y-1.5">
+                          <p className="text-[11px] font-extrabold text-amber-900">
+                            Trừ lại tồn kho đã nhập nhầm (tùy chọn — để 0 nếu không trừ):
+                          </p>
+                          {restockedItems.map((it) => {
+                            const maxDeduct = parseInt(it.restocked_quantity || 0, 10);
+                            const currentVal = parseInt(reverseRestockMap[it.service_item_id] || 0, 10);
+                            return (
+                              <div key={it.service_item_id} className="flex items-center justify-between gap-2 text-[11px]">
+                                <span className="text-slate-800 font-semibold truncate">
+                                  {it.item_name} <span className="text-slate-500 font-mono">(đã nhập kho: {maxDeduct})</span>
+                                </span>
+                                <input
+                                  type="number"
+                                  min={0}
+                                  max={maxDeduct}
+                                  value={currentVal}
+                                  onChange={(e) => {
+                                    const val = Math.min(maxDeduct, Math.max(0, parseInt(e.target.value, 10) || 0));
+                                    setReverseRestockMap((prev) => ({ ...prev, [it.service_item_id]: val }));
+                                  }}
+                                  className="w-14 px-1.5 py-0.5 rounded bg-white border border-amber-300 font-mono font-bold text-center text-slate-900"
+                                  title="Số lượng cần trừ lại khỏi kho"
+                                />
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
                       <div className="flex justify-end gap-1.5">
                         <button
                           type="button"
