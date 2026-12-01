@@ -91,7 +91,10 @@ class OrderService {
   async getStaffPendingOrders(params = {}) {
     try {
       const response = await apiClient.get('/orders/staff/pending', { params });
-      return response?.data || [];
+      return {
+        orders: Array.isArray(response?.data) ? response.data : [],
+        counts: response?.counts || { pending: 0, preparing: 0, unpaid: 0 }
+      };
     } catch (error) {
       console.error('[OrderService] Lỗi khi lấy danh sách đơn chờ:', error);
       throw error;

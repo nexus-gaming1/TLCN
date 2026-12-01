@@ -4,7 +4,6 @@ import { RotateCcw, X, AlertCircle, PackageCheck, ShieldAlert } from 'lucide-rea
 
 export default function RefundOrderModal({
   order,
-  isAdmin = false,
   submitting = false,
   onSubmitRefund,
   onReverseRefund,
@@ -149,7 +148,7 @@ export default function RefundOrderModal({
 
   const handleConfirmReverse = async (txnId) => {
     if (!reverseReason.trim()) {
-      setValidationError('Vui lòng nhập lý do đảo bút toán hoàn tiền nhầm.');
+      setValidationError('Vui lòng nhập lý do hủy hoàn tiền.');
       return;
     }
     setReverseLoading(true);
@@ -416,7 +415,7 @@ export default function RefundOrderModal({
           </form>
         )}
 
-        {/* Lịch sử hoàn tiền của đơn & Đảo bút toán (CHỈ ADMIN) */}
+        {/* Lịch sử hoàn tiền của đơn & Hủy hoàn tiền (Mở cho cả Staff & Admin) */}
         {refundHistory.length > 0 && (
           <div className="pt-3 border-t border-slate-200 space-y-2">
             <h4 className="text-xs font-black text-slate-800 flex items-center gap-1.5">
@@ -432,32 +431,30 @@ export default function RefundOrderModal({
                     </span>
                     {tx.is_reversed ? (
                       <span className="px-2 py-0.5 rounded-full bg-slate-200 text-slate-600 text-[10px] font-bold">
-                        Đã đảo bút toán
+                        Đã hủy hoàn
                       </span>
                     ) : (
-                      isAdmin && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setReversingTxnId(reversingTxnId === tx.transaction_id ? null : tx.transaction_id);
-                            setReverseReason('');
-                          }}
-                          className="px-2 py-0.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-extrabold cursor-pointer"
-                        >
-                          Đảo bút toán
-                        </button>
-                      )
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setReversingTxnId(reversingTxnId === tx.transaction_id ? null : tx.transaction_id);
+                          setReverseReason('');
+                        }}
+                        className="px-2 py-0.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-extrabold cursor-pointer"
+                      >
+                        Hủy Hoàn Tiền
+                      </button>
                     )}
                   </div>
                   <p className="text-[11px] text-slate-600">{tx.notes}</p>
 
-                  {isAdmin && reversingTxnId === tx.transaction_id && !tx.is_reversed && (
+                  {reversingTxnId === tx.transaction_id && !tx.is_reversed && (
                     <div className="pt-2 border-t border-slate-200 space-y-2">
                       <input
                         type="text"
                         value={reverseReason}
                         onChange={(e) => setReverseReason(e.target.value)}
-                        placeholder="Nhập lý do đảo bút toán hoàn nhầm (bắt buộc)..."
+                        placeholder="Lý do hủy hoàn tiền (VD: bấm nhầm đơn, nhập sai số lượng)..."
                         className="w-full px-2.5 py-1.5 rounded-lg bg-white border border-rose-300 text-xs focus:outline-none"
                       />
                       <div className="flex justify-end gap-1.5">
@@ -466,7 +463,7 @@ export default function RefundOrderModal({
                           onClick={() => setReversingTxnId(null)}
                           className="px-2.5 py-1 rounded-lg bg-slate-200 text-slate-700 text-[11px] font-bold cursor-pointer"
                         >
-                          Hủy
+                          Đóng
                         </button>
                         <button
                           type="button"
@@ -474,7 +471,7 @@ export default function RefundOrderModal({
                           onClick={() => handleConfirmReverse(tx.transaction_id)}
                           className="px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-extrabold cursor-pointer disabled:opacity-50"
                         >
-                          {reverseLoading ? 'Đang đảo...' : 'Xác Nhận Đảo'}
+                          {reverseLoading ? 'Đang xử lý...' : 'Xác Nhận Hủy Hoàn'}
                         </button>
                       </div>
                     </div>

@@ -30,7 +30,7 @@ import CreateCounterOrderModal from './components/CreateCounterOrderModal';
 import AnnouncementManagementModal from './components/AnnouncementManagementModal';
 import StaffSupportTicketSection from './components/StaffSupportTicketSection';
 
-const VALID_STAFF_TABS = ['PENDING', 'PREPARING', 'COMPLETED', 'TICKETS'];
+const VALID_STAFF_TABS = ['PENDING', 'PREPARING', 'UNPAID', 'COMPLETED', 'TICKETS'];
 
 export default function StaffDashboardPage({ user, onLogout }) {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -41,6 +41,7 @@ export default function StaffDashboardPage({ user, onLogout }) {
   const [topupSuccess, setTopupSuccess] = useState(false);
 
   const [orders, setOrders] = useState([]);
+  const [orderCounts, setOrderCounts] = useState({ pending: 0, preparing: 0, unpaid: 0 });
   const [activeTab, setActiveTab] = useState(
     VALID_STAFF_TABS.includes(initialTabParam) ? initialTabParam : 'PENDING'
   );
@@ -98,21 +99,32 @@ export default function StaffDashboardPage({ user, onLogout }) {
     }
   }, []);
 
-  // 1. Tải danh sách đơn hàng F&B
+    // 1. Tải danh sách đơn hàng + luôn đồng bộ bộ đếm badge cho cả 3 tab (kể cả khi đang ở tab TICKETS)
   const fetchOrders = useCallback(async (isSilent = false) => {
-    if (activeTab === 'TICKETS') return; // Không gọi API đơn hàng khi đang ở tab hỗ trợ
-    if (!isSilent) setLoadingOrders(true);
+    if (!isSilent && activeTab !== 'TICKETS') setLoadingOrders(true);
     try {
-      const data = await orderService.getStaffPendingOrders({ status: activeTab });
-      setOrders(Array.isArray(data) ? data : []);
+      const queryParams =
+        activeTab === 'UNPAID'
+          ? { paymentStatus: 'UNPAID' }
+          : activeTab === 'TICKETS'
+          ? { status: 'PENDING' }
+          : { status: activeTab };
+
+      const res = await orderService.getStaffPendingOrders(queryParams);
+      setOrderCounts(res.counts || { pending: 0, preparing: 0, unpaid: 0 });
+      if (activeTab !== 'TICKETS') {
+        setOrders(Array.isArray(res.orders) ? res.orders : []);
+      }
     } catch (error) {
-      setToast({
-        type: 'error',
-        title: 'Lỗi tải đơn hàng',
-        message: error.message || 'Không thể lấy danh sách đơn từ máy chủ',
-      });
+      if (activeTab !== 'TICKETS') {
+        setToast({
+          type: 'error',
+          title: 'Lỗi tải đơn hàng',
+          message: error.message || 'Không thể lấy danh sách đơn từ máy chủ',
+        });
+      }
     } finally {
-      if (!isSilent) setLoadingOrders(false);
+      if (!isSilent && activeTab !== 'TICKETS') setLoadingOrders(false);
     }
   }, [activeTab]);
 
@@ -223,6 +235,7 @@ export default function StaffDashboardPage({ user, onLogout }) {
         message: `${newTicket.title} - ${newTicket.description || 'Khách cần hỗ trợ tại máy'}`,
       });
       fetchSupportTickets();
+      fetchOrders(true);
     };
 
     socket.on('connect', handleConnect);
@@ -331,16 +344,16 @@ export default function StaffDashboardPage({ user, onLogout }) {
       const res = await orderService.reverseOrderRefund(orderId, transactionId, reason);
       setToast({
         type: 'success',
-        title: 'Đã đảo bút toán hoàn nhầm',
-        message: res?.message || `Đã đảo giao dịch #${transactionId}.`
+        title: 'Đã hủy hoàn tiền',
+        message: res?.message || `Đã hủy giao dịch hoàn tiền #${transactionId}.`
       });
       setRefundModalOrder(null);
       fetchOrders(true);
     } catch (error) {
       setToast({
         type: 'error',
-        title: 'Đảo bút toán thất bại',
-        message: error.message || 'Không thể đảo bút toán hoàn tiền'
+        title: 'Hủy hoàn tiền thất bại',
+        message: error.message || 'Không thể hủy giao dịch hoàn tiền'
       });
     }
   };
@@ -364,14 +377,11 @@ export default function StaffDashboardPage({ user, onLogout }) {
   // Mảng tab điều phối bao gồm cả Tab Hỗ Trợ / Khiếu Nại
   const pendingTicketsCount = supportTickets.filter((t) => t.status === 'PENDING').length;
   const tabs = [
-    { id: 'PENDING', label: 'Chờ Xử Lý' },
-    { id: 'PREPARING', label: 'Đang Chuẩn Bị' },
+    { id: 'PENDING', label: 'Chờ Xử Lý', badge: orderCounts.pending, badgeCls: 'bg-amber-500 text-white' },
+    { id: 'PREPARING', label: 'Đang Chuẩn Bị', badge: orderCounts.preparing, badgeCls: 'bg-sky-600 text-white' },
+    { id: 'UNPAID', label: 'Chưa Thu Tiền', badge: orderCounts.unpaid, badgeCls: 'bg-rose-600 text-white' },
     { id: 'COMPLETED', label: 'Lịch Sử Đã Giao' },
-    {
-      id: 'TICKETS',
-      label: 'Hỗ Trợ / Khiếu Nại',
-      badge: pendingTicketsCount,
-    },
+    { id: 'TICKETS', label: 'Hỗ Trợ / Khiếu Nại', badge: pendingTicketsCount, badgeCls: 'bg-rose-600 text-white animate-pulse' },
   ];
 
   // Lọc nhanh đơn đã giao theo mã đơn, tên khách hoặc tên máy (pure Frontend)
@@ -560,7 +570,7 @@ export default function StaffDashboardPage({ user, onLogout }) {
                       >
                         <span>{tab.label}</span>
                         {tab.badge > 0 && (
-                          <span className="px-1.5 py-0.5 rounded-full bg-rose-600 text-white text-[10px] leading-none animate-pulse font-mono font-black">
+                          <span className={`px-1.5 py-0.5 rounded-full text-[10px] leading-none font-mono font-black ${tab.badgeCls || 'bg-rose-600 text-white'}`}>
                             {tab.badge}
                           </span>
                         )}
@@ -643,7 +653,7 @@ export default function StaffDashboardPage({ user, onLogout }) {
                         <StaffOrderCard
                           key={order.order_id}
                           order={order}
-                          isAdmin={user?.role === 'ADMIN'}
+                          showStatusPill={activeTab === 'UNPAID'}
                           actionLoadingId={actionLoadingId}
                           onConfirmCash={handleConfirmCash}
                           onStartCooking={handleStartCooking}
@@ -674,7 +684,6 @@ export default function StaffDashboardPage({ user, onLogout }) {
 
          <RefundOrderModal
           order={refundModalOrder}
-          isAdmin={user?.role === 'ADMIN'}
           submitting={refundSubmitting}
           onSubmitRefund={handleConfirmRefundSubmit}
           onReverseRefund={handleReverseRefund}
