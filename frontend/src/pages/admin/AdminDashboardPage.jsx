@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import Header from '../../widgets/header/Header';
 import Sidebar from '../../widgets/sidebar/Sidebar';
 import Footer from '../../widgets/footer/Footer';
@@ -8,13 +8,16 @@ import ZoneSection from '../../widgets/station-grid/ZoneSection';
 import StationListView from '../../widgets/station-grid/StationListView';
 import StationDrawer from '../../features/station-drawer/ui/StationDrawer';
 import BootromLogModal from '../../features/bootrom/BootromLogModal';
+import ZoneManagementModal from '../../features/machines/ui/ZoneManagementModal';
 import AmountInputModal from '../../features/transactions/ui/AmountInputModal';
 import SendNotificationModal from '../../features/notifications/SendNotificationModal';
 import dashboardService from '../../shared/api/dashboard.service';
 import machineService from '../../shared/api/machine.service';
-import { CheckCircle2, AlertCircle, RotateCw, Power, LogOut, Info, Lock, Unlock, ArrowRightLeft, Wallet, Coins, Gift, CreditCard, Bell } from 'lucide-react';
+import { CheckCircle2, AlertCircle, RotateCw, Power, LogOut, Info, Lock, Unlock, ArrowRightLeft, Wallet, Coins, Gift, CreditCard, Bell, Megaphone } from 'lucide-react';
 import { useMachines } from '../../shared/hooks/useMachines';
 import { useMachineSocket } from '../../shared/hooks/useMachineSocket';
+import AnnouncementManagementModal from '../staff/components/AnnouncementManagementModal';
+
 export default function AdminDashboardPage({ user, onLogout }) {
     const [filter, setFilter] = useState('all');
     const [sortBy, setSortBy] = useState('name_asc');
@@ -25,16 +28,20 @@ export default function AdminDashboardPage({ user, onLogout }) {
     const [allStationsList, setAllStationsList] = useState([]);
     const [loading, setLoading] = useState(true);
     const [isBootromModalOpen, setIsBootromModalOpen] = useState(false);
+    const [isZoneModalOpen, setIsZoneModalOpen] = useState(false);
+    const [zoneModalMode, setZoneModalMode] = useState('list');
+    const [selectedZoneForEdit, setSelectedZoneForEdit] = useState(null);
     const [notificationModal, setNotificationModal] = useState({ isOpen: false, station: null });
     const [toastMessage, setToastMessage] = useState(null);
+    const [isAnnouncementModalOpen, setIsAnnouncementModalOpen] = useState(false);
     const [contextMenu, setContextMenu] = useState(null);
     const [balanceModal, setBalanceModal] = useState({ isOpen: false, action: 'TOPUP', station: null });
+
 
     const showGlobalToast = (text, isError = false) => {
         setToastMessage({ text, isError });
         setTimeout(() => setToastMessage(null), 3500);
     };
-
     const openBalanceModal = (action, station) => {
         if (!station) return;
         if (!station.user && !station.member_id) {
@@ -46,11 +53,7 @@ export default function AdminDashboardPage({ user, onLogout }) {
         setContextMenu(null);
     };
 
-    const {
-        data: machines = {},
-        isLoading,
-        isError,
-    } = useMachines();
+    const { data: machines = {} } = useMachines();
     const loadDashboardData = useCallback(async (showLoading = true) => {
         if (showLoading) setLoading(true);
         const data = await dashboardService.getOverview();
@@ -411,8 +414,8 @@ export default function AdminDashboardPage({ user, onLogout }) {
             {toastMessage && (
                 <div
                     className={`fixed top-20 right-6 z-50 p-4 rounded-xl border font-bold text-xs flex items-center gap-2.5 shadow-xl animate-in slide-in-from-right duration-200 ${toastMessage.isError
-                            ? 'bg-rose-50 border-rose-200 text-rose-800'
-                            : 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                        ? 'bg-rose-50 border-rose-200 text-rose-800'
+                        : 'bg-emerald-50 border-emerald-200 text-emerald-800'
                         }`}
                 >
                     {toastMessage.isError ? (
@@ -450,6 +453,18 @@ export default function AdminDashboardPage({ user, onLogout }) {
                             onOpenBroadcastModal={() => setNotificationModal({ isOpen: true, station: null })}
                         />
 
+                        <div className="flex justify-end my-3">
+                            <button
+                                type="button"
+                                onClick={() => setIsAnnouncementModalOpen(true)}
+                                className="px-3.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-extrabold text-xs transition shadow-xs flex items-center gap-1.5 shrink-0 cursor-pointer"
+                                title="Quản lý banner thông báo toàn hệ thống"
+                            >
+                                <Megaphone className="w-4 h-4" />
+                                <span>Quản Lý Banner</span>
+                            </button>
+                        </div>
+
                         <KpiCards
                             metrics={metrics}
                             filter={filter}
@@ -483,6 +498,11 @@ export default function AdminDashboardPage({ user, onLogout }) {
                                         filter={filter}
                                         searchQuery={searchQuery}
                                         onSelectStation={(st) => setSelectedStation(st)}
+                                        onEditZone={(z) => {
+                                            setZoneModalMode('edit');
+                                            setSelectedZoneForEdit(z);
+                                            setIsZoneModalOpen(true);
+                                        }}
                                         onContextMenu={(event, station) => {
                                             event.preventDefault();
                                             setContextMenu({ x: event.clientX, y: event.clientY, station });
@@ -516,6 +536,27 @@ export default function AdminDashboardPage({ user, onLogout }) {
             <BootromLogModal
                 isOpen={isBootromModalOpen}
                 onClose={() => setIsBootromModalOpen(false)}
+            />
+
+            {/* ZONE & CAPACITY MANAGEMENT MODAL */}
+            <ZoneManagementModal
+                isOpen={isZoneModalOpen}
+                onClose={() => {
+                    setIsZoneModalOpen(false);
+                    setSelectedZoneForEdit(null);
+                    setZoneModalMode('list');
+                }}
+                initialMode={zoneModalMode}
+                initialEditZone={selectedZoneForEdit}
+                onSuccess={() => {
+                    loadDashboardData(false);
+                    showGlobalToast('Đã cập nhật danh sách phân khu & sức chứa phòng máy!');
+                }}
+            />
+            {/* ANNOUNCEMENT MANAGEMENT MODAL */}
+            <AnnouncementManagementModal
+                isOpen={isAnnouncementModalOpen}
+                onClose={() => setIsAnnouncementModalOpen(false)}
             />
 
             {/* SEND NOTIFICATION MODAL */}
@@ -602,6 +643,7 @@ export default function AdminDashboardPage({ user, onLogout }) {
                     </button>
                 </div>
             )}
+
         </div>
     );
 }

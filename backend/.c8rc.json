@@ -5,7 +5,16 @@
   "exclude": [
     "tests/**",
     "node_modules/**",
-    "coverage/**"
+    "coverage/**",
+    "src/config/**",
+    "src/models/**",
+    "src/migrations/**",
+    "src/seeders/**",
+    "src/utils/initTestDb.js",
+    "src/utils/seeder.js",
+    "src/utils/migrationRunner.js",
+    ".eslintrc.cjs",
+    "index.js"
   ],
   "check-coverage": false,
   "lines": 70,
