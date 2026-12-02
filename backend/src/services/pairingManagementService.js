@@ -33,6 +33,62 @@ class PairingManagementService {
   }
 
   /**
+   * Helper to sync computer status across DB, machineStore, and Socket.IO
+   */
+  async syncComputerStatus(computer, computerId, status, currentUser = null) {
+    const targetCompId = computerId || computer?.computer_id;
+    if (!targetCompId) return;
+
+    await db.Computer.update(
+      { status },
+      { where: { computer_id: targetCompId } }
+    );
+
+    const connMachine = this.findConnectedMachine(computer);
+    if (connMachine && connMachine.machineId) {
+      machineStore.updateStatus(connMachine.machineId, status);
+    }
+
+    computerSocketService.broadcastMachineStatus(targetCompId, status);
+    computerSocketService.broadcastMachineUpdate({
+      machineId: connMachine?.machineId || computer?.computer_name,
+      computerId: targetCompId,
+      status,
+      currentUser
+    });
+  }
+
+  /**
+   * Helper to end rental session safely
+   */
+  async endRentalSession(rentalSessionId, status = db.RentalSession.Status.ENDED, totalAmount = 0) {
+    if (!rentalSessionId) return;
+    const updateData = {
+      status,
+      ended_at: new Date()
+    };
+    if (totalAmount !== undefined && totalAmount !== null) {
+      updateData.total_amount = totalAmount;
+    }
+
+    await db.RentalSession.update(updateData, {
+      where: {
+        rental_session_id: rentalSessionId,
+        status: db.RentalSession.Status.ACTIVE
+      }
+    });
+  }
+
+  /**
+   * Helper to rollback pairing resources (revert computer to ONLINE & end active session with zero amount)
+   */
+  async rollbackPairingResources(intent) {
+    if (!intent) return;
+    await this.endRentalSession(intent.rental_session_id, db.RentalSession.Status.ENDED, 0);
+    await this.syncComputerStatus(intent.computer, intent.computer_id, ComputerStatus.ONLINE, null);
+  }
+
+  /**
    * 1. Create a pairing intent attached to RentalSessionId and ComputerId
    */
   async createPairingIntent({ memberId, computerId, timeoutSeconds = 300 }) {
@@ -123,8 +179,8 @@ class PairingManagementService {
           combo: authorization.combo
         }, transaction);
 
-        // Update computer status to IN_USE
-        computer.status = ComputerStatus.IN_USE;
+        // Update computer status to LOCKED (tạm giữ chỗ để người khác không thuê trùng)
+        computer.status = ComputerStatus.LOCKED;
         await computer.save({ transaction });
       }
 
@@ -180,7 +236,10 @@ class PairingManagementService {
         });
       }
 
-      // 7. Emit socket event remote:pairing:started
+      // 7. Cập nhật machineStore & phát socket trạng thái LOCKED đến toàn bộ khách khác (Khách B)
+      await this.syncComputerStatus(computer, computer.computer_id, ComputerStatus.LOCKED, member.userInfo?.username || null);
+
+      // Emit socket event remote:pairing:started
       computerSocketService.broadcastPairingEvent('remote:pairing:started', {
         intentId: newIntent.id,
         computerId: computer.computer_id,
@@ -196,12 +255,20 @@ class PairingManagementService {
           computerId: newIntent.computer_id,
           status: newIntent.status,
           expiresAt: newIntent.expires_at,
-          createdAt: newIntent.created_at
+          createdAt: newIntent.created_at,
+          ipAddress: connectedMachine?.localIp || computer.ip_address,
+          ipv6: connectedMachine?.ipv6 || null
         },
         session: {
           rentalSessionId: rentalSession.rental_session_id,
           status: rentalSession.status,
           startedAt: rentalSession.started_at
+        },
+        computer: {
+          computerId: computer.computer_id,
+          computerName: computer.computer_name,
+          ipAddress: connectedMachine?.localIp || computer.ip_address,
+          ipv6: connectedMachine?.ipv6 || null
         }
       };
     } catch (err) {
@@ -250,6 +317,8 @@ class PairingManagementService {
       intent.failure_reason = 'Hết hạn thời gian ghép nối';
       await intent.save();
 
+      await this.rollbackPairingResources(intent);
+
       computerSocketService.broadcastPairingEvent('remote:pairing:failed', {
         intentId: intent.id,
         computerId: intent.computer_id,
@@ -258,6 +327,8 @@ class PairingManagementService {
         reason: 'Hết hạn thời gian ghép nối'
       });
     }
+
+    const connectedMachine = this.findConnectedMachine(intent.computer);
 
     return {
       id: intent.id,
@@ -269,7 +340,9 @@ class PairingManagementService {
       expiresAt: intent.expires_at,
       createdAt: intent.created_at,
       completedAt: intent.completed_at,
-      failureReason: intent.failure_reason
+      failureReason: intent.failure_reason,
+      ipAddress: connectedMachine?.localIp || intent.computer?.ip_address,
+      ipv6: connectedMachine?.ipv6 || null
     };
   }
 
@@ -362,7 +435,19 @@ class PairingManagementService {
     try {
       intent = await db.RemotePairing.findByPk(intentId, {
         include: [
-          { model: db.RentalSession, as: 'rentalSession' },
+          {
+            model: db.RentalSession,
+            as: 'rentalSession',
+            include: [{
+              model: db.Member,
+              as: 'member',
+              include: [{
+                model: db.User,
+                as: 'userInfo',
+                attributes: ['user_id', 'username', 'full_name']
+              }]
+            }]
+          },
           { model: db.Computer, as: 'computer' }
         ],
         transaction,
@@ -485,6 +570,14 @@ class PairingManagementService {
           failure_reason: null
         });
 
+        // Ghép nối thành công -> chính thức chuyển trạng thái máy sang IN_USE
+        await this.syncComputerStatus(
+          intent.computer,
+          intent.computer_id,
+          ComputerStatus.IN_USE,
+          intent.rentalSession?.member?.userInfo?.username || null
+        );
+
         computerSocketService.broadcastPairingEvent('remote:pairing:completed', {
           intentId: intent.id,
           computerId: intent.computer_id,
@@ -492,6 +585,26 @@ class PairingManagementService {
           status: RemotePairingStatus.PAIRED,
           completedAt: intent.completed_at
         });
+
+        // Tự động đăng nhập (Auto-login) cho khách thuê từ xa trên máy trạm
+        try {
+          let username = intent.rentalSession?.member?.userInfo?.username;
+          if (!username && intent.rentalSession?.member_id) {
+            const member = await db.Member.findByPk(intent.rentalSession.member_id, {
+              include: [{ model: db.User, as: 'userInfo', attributes: ['username'] }]
+            });
+            username = member?.userInfo?.username;
+          }
+
+          if (username && connectedMachine.machineId) {
+            computerSocketService.login(connectedMachine.machineId, username, true);
+            console.log(`[PairingManagement] Auto-login triggered for remote user '${username}' on machine '${connectedMachine.machineId}'`);
+          } else {
+            console.warn(`[PairingManagement] Cannot trigger auto-login: username=${username}, machineId=${connectedMachine?.machineId}`);
+          }
+        } catch (autoLoginErr) {
+          console.error('[PairingManagement] Error triggering auto-login after pairing:', autoLoginErr);
+        }
 
         return {
           success: true,
@@ -508,6 +621,9 @@ class PairingManagementService {
           status: RemotePairingStatus.FAILED,
           failure_reason: failureReason
         });
+
+        // Ghép nối thất bại -> hoàn trả trạng thái máy về ONLINE và hủy session
+        await this.rollbackPairingResources(intent);
 
         computerSocketService.broadcastPairingEvent('remote:pairing:failed', {
           intentId: intent.id,
@@ -527,6 +643,9 @@ class PairingManagementService {
         status: RemotePairingStatus.FAILED,
         failure_reason: errorMsg
       }).catch(() => {});
+
+      // Hoàn trả trạng thái máy về ONLINE và hủy session khi lỗi ngoại lệ
+      await this.rollbackPairingResources(intent).catch(() => {});
 
       computerSocketService.broadcastPairingEvent('remote:pairing:failed', {
         intentId: intent.id,
@@ -566,7 +685,15 @@ class PairingManagementService {
 
     // Authorization
     if (role !== 'ADMIN' && role !== 'EMPLOYEE') {
-      if (Number(intent.rentalSession?.member_id) !== Number(memberId)) {
+      const sessionMemberId = intent.rentalSession?.member_id;
+      let isOwner = sessionMemberId && (Number(sessionMemberId) === Number(memberId));
+      if (!isOwner && sessionMemberId) {
+        const memberRec = await db.Member.findByPk(sessionMemberId);
+        if (memberRec && Number(memberRec.user_id || memberRec.member_id) === Number(memberId)) {
+          isOwner = true;
+        }
+      }
+      if (!isOwner) {
         const err = new Error('Bạn không có quyền hủy yêu cầu ghép nối này.');
         err.statusCode = 403;
         throw err;
@@ -574,9 +701,43 @@ class PairingManagementService {
     }
 
     if (intent.status === RemotePairingStatus.PAIRED) {
-      const err = new Error('Không thể hủy yêu cầu ghép nối đã hoàn tất.');
-      err.statusCode = 400;
-      throw err;
+      // Hủy phiên thuê từ xa đã ghép nối: kết thúc session và logout máy trạm
+      intent.status = RemotePairingStatus.CANCELLED;
+      intent.completed_at = new Date();
+      intent.failure_reason = 'Người dùng đã hủy phiên thuê từ xa';
+      await intent.save();
+
+      await this.endRentalSession(intent.rental_session_id, db.RentalSession.Status.LOGGED_OUT, null);
+      await this.syncComputerStatus(intent.computer, intent.computer_id, ComputerStatus.ONLINE, null);
+
+      const connectedMachine = this.findConnectedMachine(intent.computer);
+      if (connectedMachine && connectedMachine.machineId) {
+        computerSocketService.logout(connectedMachine.machineId);
+      }
+
+      computerSocketService.broadcastPairingEvent('remote:pairing:cancelled', {
+        intentId: intent.id,
+        computerId: intent.computer_id,
+        rentalSessionId: intent.rental_session_id,
+        status: RemotePairingStatus.CANCELLED,
+        reason: 'Người dùng đã hủy phiên thuê từ xa'
+      });
+
+      const sessionOwnerId = intent.rentalSession?.member_id || memberId;
+      if (sessionOwnerId) {
+        computerSocketService.emitCustomerSessionEnded(sessionOwnerId, {
+          rentalSessionId: intent.rental_session_id,
+          computerId: intent.computer_id,
+          computerName: intent.computer?.computer_name || null,
+          status: db.RentalSession.Status.LOGGED_OUT,
+          reason: 'REMOTE_CANCELLED'
+        });
+      }
+
+      return {
+        success: true,
+        message: 'Đã hủy phiên thuê từ xa thành công.'
+      };
     }
 
     if (intent.status !== RemotePairingStatus.CANCELLED) {
@@ -584,6 +745,9 @@ class PairingManagementService {
       intent.completed_at = new Date();
       intent.failure_reason = 'Người dùng đã hủy';
       await intent.save();
+
+      // Hủy RentalSession và đặt lại trạng thái máy trạm về ONLINE vì chưa hoàn tất thuê
+      await this.rollbackPairingResources(intent);
 
       // Notify NetClient to stop detection
       const connectedMachine = this.findConnectedMachine(intent.computer);
@@ -597,7 +761,8 @@ class PairingManagementService {
         intentId: intent.id,
         computerId: intent.computer_id,
         rentalSessionId: intent.rental_session_id,
-        status: RemotePairingStatus.CANCELLED
+        status: RemotePairingStatus.CANCELLED,
+        reason: 'Người dùng đã hủy'
       });
     }
 

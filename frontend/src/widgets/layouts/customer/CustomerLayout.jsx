@@ -1,6 +1,7 @@
 import React from 'react';
 import CustomerSidebar from './CustomerSidebar';
 import CustomerHeader from './CustomerHeader';
+import FloatingRentalWidget from '../../floating-rental-widget/FloatingRentalWidget';
 import AnnouncementBanner from './AnnouncementBanner';
 
 /**
@@ -20,6 +21,8 @@ export default function CustomerLayout({ user, onLogout, activeTab = 'profile', 
           {children}
         </main>
       </div>
+
+      <FloatingRentalWidget />
     </div>
   );
 }
