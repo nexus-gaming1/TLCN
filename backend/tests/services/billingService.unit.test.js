@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const db = require('../../src/models');
 const billingService = require('../../src/services/billingService');
 const computerSocketService = require('../../src/services/computerSocketService');
+const machineStore = require('../../src/stores/machineStore');
 const { ComputerStatus } = require('../../src/constants/enums');
 
 function transaction() {
@@ -53,6 +54,32 @@ test('findPricingPlan uses same-day LOCAL plan as REMOTE fallback and finds zone
     async getPricingPlans() { return []; }
   }));
   assert.equal(await billingService.findPricingPlan({ computer_id: 9, zone_id: 7 }, at), null);
+});
+
+test('findPricingPlan falls back to the associated zone ID when its plans are not loaded', async (t) => {
+  const at = new Date('2026-12-02T10:00:00.000Z');
+  const plans = [{ isApplicable: () => true, apply_date: null }];
+  const zone = {
+    zone_id: 7,
+    async getPricingPlans(options) {
+      assert.deepEqual(options.where, { is_active: true });
+      return plans;
+    }
+  };
+  let queriedZoneId;
+
+  t.mock.method(db.ComputerZone, 'findByPk', async (zoneId) => {
+    queriedZoneId = zoneId;
+    return zone;
+  });
+
+  const result = await billingService.findPricingPlan({
+    ComputerZone: { zone_id: 7 },
+    is_remote_enabled: false
+  }, at);
+
+  assert.equal(queriedZoneId, 7);
+  assert.equal(result, plans[0]);
 });
 
 test('authorizeLogin returns machine, member, session, combo, plan, and balance decisions', async (t) => {
@@ -153,10 +180,71 @@ test('getActiveCombo selects a tier-compatible combo and returns null when none 
   assert.equal((await billingService.getActiveCombo(10, {})).combo_time_id, 4);
 });
 
+test('getMemberActiveSession handles missing relations and nullable pricing plans', async (t) => {
+  let activeSession = {
+    rental_session_id: 21,
+    computer_id: 7,
+    status: db.RentalSession.Status.ACTIVE,
+    billing_mode: db.RentalSession.BillingMode.PAY_AS_YOU_GO
+  };
+  let planResult = null;
+  const requestedRentalTypes = [];
+  t.mock.method(db.RentalSession, 'findOne', async () => activeSession);
+  t.mock.method(billingService, 'findPricingPlan', async (_computer, _at, rentalType) => {
+    requestedRentalTypes.push(rentalType);
+    if (planResult instanceof Error) throw planResult;
+    return planResult;
+  });
+
+  const noRelations = await billingService.getMemberActiveSession(7);
+  assert.equal(noRelations.hasActiveSession, true);
+  assert.equal(noRelations.session.computer_name, 'Máy #7');
+  assert.equal(noRelations.session.computer_status, ComputerStatus.IN_USE);
+  assert.equal(noRelations.session.zone_name, null);
+  assert.equal(noRelations.session.total_balance, 0);
+  assert.equal(noRelations.session.rental_type, 'LOCAL');
+  assert.equal(noRelations.session.remaining_minutes, null);
+
+  activeSession = {
+    ...activeSession,
+    computer: { computer_name: 'REMOTE-7', status: ComputerStatus.REMOTE },
+    member: { real_balance: 300, bonus_balance: 100 },
+    remotePairings: null,
+    comboTime: { end_time: new Date(Date.now() - 60000) }
+  };
+  const remoteWithExpiredCombo = await billingService.getMemberActiveSession(7);
+  assert.equal(remoteWithExpiredCombo.session.rental_type, 'REMOTE');
+  assert.equal(remoteWithExpiredCombo.session.has_active_combo, true);
+  assert.equal(remoteWithExpiredCombo.session.remaining_minutes, 0);
+  assert.equal(remoteWithExpiredCombo.session.total_balance, 400);
+
+  activeSession = {
+    ...activeSession,
+    computer: { computer_name: 'REMOTE-7', status: ComputerStatus.IN_USE },
+    remotePairings: [{ id: 'pair-7' }],
+    comboTime: null
+  };
+  planResult = { price_per_hour: 1200 };
+  const remotePairingSession = await billingService.getMemberActiveSession(7);
+  assert.equal(remotePairingSession.session.rental_type, 'REMOTE');
+  assert.equal(remotePairingSession.session.remaining_minutes, 20);
+  assert.equal(requestedRentalTypes[0], 'REMOTE');
+  assert.equal(requestedRentalTypes[1], 'REMOTE');
+
+  activeSession.computer = { computer_name: 'PC-7', status: ComputerStatus.IN_USE };
+  planResult = new Error('pricing unavailable');
+  const pricingError = await billingService.getMemberActiveSession(7);
+  assert.equal(pricingError.session.hourly_rate, null);
+  assert.equal(pricingError.session.remaining_minutes, null);
+});
+
 test('connected-machine matching returns null when no address or identifier matches', (t) => {
-  t.mock.method(require('../../src/stores/machineStore'), 'getAll', () => ({
-    stale: { machineId: 'stale-machine', localIp: '10.0.0.10', macAddress: 'AA:BB:CC:DD:EE:10' }
-  }));
+  const machines = [
+    null,
+    { machineId: 'stale-machine', localIp: '10.0.0.10', macAddress: 'AA:BB:CC:DD:EE:10' }
+  ];
+  let connectedMachines = machines;
+  t.mock.method(machineStore, 'getAll', () => connectedMachines);
   assert.equal(billingService._findConnectedMachine(null), null);
   assert.equal(billingService._findConnectedMachine({
     computer_id: 12,
@@ -164,10 +252,58 @@ test('connected-machine matching returns null when no address or identifier matc
     ip_address: '10.0.0.12',
     mac_address: 'AA:BB:CC:DD:EE:12'
   }), null);
+
+  machines.push({ machineId: 'ip-match', localIp: ' 10.0.0.20 ', macAddress: 'AA:BB:CC:DD:EE:20' });
+  assert.equal(billingService._findConnectedMachine({
+    computer_id: 20,
+    ip_address: '::ffff:10.0.0.20',
+    mac_address: '00:00:00:00:00:20'
+  }).machineId, 'ip-match');
+
+  machines.splice(0, machines.length, {
+    machineId: 'mac-match',
+    localIp: '10.0.0.30',
+    macAddress: 'aa-bb-cc-dd-ee-30'
+  });
+  assert.equal(billingService._findConnectedMachine({
+    computer_id: 30,
+    ip_address: null,
+    mac_address: 'AA:BB:CC:DD:EE:30'
+  }).machineId, 'mac-match');
+
+  machines.splice(0, machines.length, {
+    machineId: '31',
+    localIp: '10.0.0.99',
+    macAddress: 'AA:BB:CC:DD:EE:99'
+  });
+  assert.equal(billingService._findConnectedMachine({
+    computer_id: 31,
+    computer_name: 'PC-31',
+    ip_address: null,
+    mac_address: 'AA:BB:CC:DD:EE:31'
+  }).machineId, '31');
+
+  machines[0].machineId = 'PC-32';
+  assert.equal(billingService._findConnectedMachine({
+    computer_id: 32,
+    computer_name: 'PC-32',
+    ip_address: null,
+    mac_address: 'AA:BB:CC:DD:EE:32'
+  }).machineId, 'PC-32');
+
+  machines.splice(0, machines.length);
+  connectedMachines = null;
+  assert.equal(billingService._findConnectedMachine({
+    computer_id: 33,
+    ip_address: null,
+    mac_address: null
+  }), null);
 });
 
 test('startSession creates a PAYG or combo session, while endSession updates it', async (t) => {
-  t.mock.method(db.RentalSession, 'findOne', async () => null);
+  const existingSession = { rental_session_id: 99 };
+  let activeSession = null;
+  t.mock.method(db.RentalSession, 'findOne', async () => activeSession);
   const create = t.mock.method(db.RentalSession, 'create', async (data) => data);
   const startedAt = new Date('2026-12-02T10:00:00.000Z');
   const payg = await billingService.startSession({ memberId: 3, computerId: 4, startedAt });
@@ -182,6 +318,9 @@ test('startSession creates a PAYG or combo session, while endSession updates it'
   });
   assert.equal(combo.billing_mode, db.RentalSession.BillingMode.COMBO);
   assert.equal(combo.combo_time_id, 12);
+  assert.equal(create.mock.callCount(), 2);
+  activeSession = existingSession;
+  assert.equal(await billingService.startSession({ memberId: 3, computerId: 4 }), existingSession);
   assert.equal(create.mock.callCount(), 2);
 
   const session = { async save(options) { this.options = options; } };
@@ -271,6 +410,62 @@ test('billSession skips inactive sessions, ends on insufficient balance, and rol
     /Không tìm thấy bảng giá/
   );
   assert.equal(failedTx.rolledBack, true);
+});
+
+test('logoutMemberActiveSession safely handles offline computers and sessions without a computer', async (t) => {
+  const transactions = [transaction(), transaction()];
+  let txIndex = 0;
+  const offlineComputer = {
+    computer_id: 50,
+    computer_name: 'PC-OFFLINE',
+    status: ComputerStatus.OFFLINE,
+    saves: 0,
+    async save() { this.saves++; }
+  };
+  const sessions = [
+    {
+      rental_session_id: 501,
+      computer_id: 50,
+      member_id: 50,
+      status: db.RentalSession.Status.ACTIVE,
+      computer: offlineComputer,
+      async save() { return this; }
+    },
+    {
+      rental_session_id: 502,
+      computer_id: 51,
+      member_id: 50,
+      status: db.RentalSession.Status.ACTIVE,
+      computer: null,
+      async save() { return this; }
+    }
+  ];
+  const logoutCalls = [];
+  const statusEvents = [];
+  const endedEvents = [];
+  t.mock.method(db.sequelize, 'transaction', async () => transactions[txIndex++]);
+  t.mock.method(db.RentalSession, 'findOne', async () => sessions.shift());
+  t.mock.method(db.RemotePairing, 'findAll', async () => []);
+  const statusLog = t.mock.method(db.ComputerStatusLog, 'create', async () => ({}));
+  t.mock.method(machineStore, 'getAll', () => ({}));
+  t.mock.method(computerSocketService, 'logout', (machineId) => logoutCalls.push(machineId));
+  t.mock.method(computerSocketService, 'broadcastPairingEvent', () => {});
+  t.mock.method(computerSocketService, 'broadcastMachineStatus', (...args) => statusEvents.push(args));
+  t.mock.method(computerSocketService, 'broadcastMachineUpdate', () => {});
+  t.mock.method(computerSocketService, 'emitCustomerSessionEnded', (...args) => endedEvents.push(args));
+
+  const offlineResult = await billingService.logoutMemberActiveSession(50, 501);
+  const missingComputerResult = await billingService.logoutMemberActiveSession(50, 502);
+  assert.equal(offlineResult.success, true);
+  assert.equal(missingComputerResult.computer_name, null);
+  assert.equal(offlineComputer.status, ComputerStatus.OFFLINE);
+  assert.equal(offlineComputer.saves, 0);
+  assert.equal(statusLog.mock.callCount(), 0);
+  assert.deepEqual(logoutCalls, ['PC-OFFLINE']);
+  assert.deepEqual(statusEvents, [[50, ComputerStatus.ONLINE]]);
+  assert.equal(endedEvents.length, 2);
+  assert.equal(endedEvents[1][1].computerName, null);
+  assert.equal(transactions.every((tx) => tx.committed), true);
 });
 
 test('billActiveSessions processes each active session and returns the count', async (t) => {
