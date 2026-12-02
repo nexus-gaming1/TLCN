@@ -18,8 +18,8 @@ export function findPricingPlan(station, at = new Date(), preferredType = 'REMOT
 
   const normalizePlan = (p) => {
     if (!p) return null;
-    const rate = p.price_per_hour != null 
-      ? Number(p.price_per_hour) 
+    const rate = p.price_per_hour != null
+      ? Number(p.price_per_hour)
       : (p.hourly_rate != null ? Number(p.hourly_rate) : (p.price != null ? Number(p.price) : 0));
     const title = p.name || p.plan_name || 'Gói cước theo giờ';
     return {
@@ -125,6 +125,6 @@ export function findPricingPlan(station, at = new Date(), preferredType = 'REMOT
  */
 export function formatCurrency(amount) {
   const num = Number(amount);
-  if (isNaN(num)) return '0đ';
+  if (Number.isNaN(num)) return '0đ';
   return `${num.toLocaleString('vi-VN')}đ`;
 }

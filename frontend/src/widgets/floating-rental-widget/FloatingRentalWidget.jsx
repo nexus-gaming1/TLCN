@@ -64,8 +64,6 @@ export default function FloatingRentalWidget() {
     const res = await logoutSession();
     if (res?.ok) {
       setShowLogoutConfirm(false);
-    } else {
-      setShowLogoutConfirm(false);
     }
   };
 
