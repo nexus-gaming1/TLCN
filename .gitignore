@@ -157,3 +157,5 @@ graphify/
 /graphify/
 graphify-out/
 .graphify/
+
+.scannerwork/
