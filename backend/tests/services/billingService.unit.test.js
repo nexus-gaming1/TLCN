@@ -1,11 +1,12 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { Op } = require('sequelize');
 
 const db = require('../../src/models');
 const billingService = require('../../src/services/billingService');
 const computerSocketService = require('../../src/services/computerSocketService');
 const machineStore = require('../../src/stores/machineStore');
-const { ComputerStatus } = require('../../src/constants/enums');
+const { ComputerStatus, RemotePairingStatus } = require('../../src/constants/enums');
 
 function transaction() {
   return {
@@ -238,6 +239,30 @@ test('getMemberActiveSession handles missing relations and nullable pricing plan
   assert.equal(pricingError.session.remaining_minutes, null);
 });
 
+test('getMemberActiveSession rejects invalid member IDs and returns no session when none is active', async (t) => {
+  let queries = 0;
+  t.mock.method(db.RentalSession, 'findOne', async () => {
+    queries++;
+    return null;
+  });
+
+  assert.deepEqual(await billingService.getMemberActiveSession('not-a-member'), {
+    hasActiveSession: false,
+    session: null
+  });
+  assert.deepEqual(await billingService.getMemberActiveSession(0), {
+    hasActiveSession: false,
+    session: null
+  });
+  assert.equal(queries, 0);
+
+  assert.deepEqual(await billingService.getMemberActiveSession(15), {
+    hasActiveSession: false,
+    session: null
+  });
+  assert.equal(queries, 1);
+});
+
 test('connected-machine matching returns null when no address or identifier matches', (t) => {
   const machines = [
     null,
@@ -412,6 +437,65 @@ test('billSession skips inactive sessions, ends on insufficient balance, and rol
   assert.equal(failedTx.rolledBack, true);
 });
 
+test('billSession broadcasts session termination when insufficient balance logout succeeds', async (t) => {
+  const tx = transaction();
+  const startedAt = new Date('2026-12-02T10:00:00.000Z');
+  const computer = {
+    computer_id: 24,
+    computer_name: 'PC-24',
+    status: ComputerStatus.IN_USE,
+    async save() { this.saved = true; }
+  };
+  const session = {
+    rental_session_id: 124,
+    status: db.RentalSession.Status.ACTIVE,
+    member_id: 14,
+    computer,
+    last_billed_at: startedAt,
+    total_amount: 0,
+    async save() { return this; }
+  };
+  const member = {
+    bonus_balance: 0,
+    real_balance: 0,
+    async save() { return this; }
+  };
+  t.mock.method(db.sequelize, 'transaction', async () => tx);
+  t.mock.method(db.RentalSession, 'findByPk', async () => session);
+  t.mock.method(db.Member, 'findByPk', async () => member);
+  t.mock.method(billingService, 'getActiveCombo', async () => null);
+  t.mock.method(billingService, 'findPricingPlan', async () => ({ price_per_hour: 600 }));
+  const logout = t.mock.method(computerSocketService, 'logout', () => {});
+  const status = t.mock.method(computerSocketService, 'broadcastMachineStatus', () => {});
+  const update = t.mock.method(computerSocketService, 'broadcastMachineUpdate', () => {});
+  const ended = t.mock.method(computerSocketService, 'emitCustomerSessionEnded', () => {});
+
+  const result = await billingService.billSession(124, new Date(startedAt.getTime() + 60000));
+
+  assert.equal(result.ended, true);
+  assert.equal(result.charged, 0);
+  assert.equal(session.status, db.RentalSession.Status.INSUFFICIENT_BALANCE);
+  assert.equal(computer.status, ComputerStatus.ONLINE);
+  assert.equal(computer.saved, true);
+  assert.equal(tx.committed, true);
+  assert.deepEqual(logout.mock.calls[0].arguments, ['PC-24']);
+  assert.deepEqual(status.mock.calls[0].arguments, [24, ComputerStatus.ONLINE]);
+  assert.deepEqual(update.mock.calls[0].arguments[0], {
+    machineId: 'PC-24',
+    computerId: 24,
+    status: ComputerStatus.ONLINE,
+    currentUser: null,
+    memberId: null
+  });
+  assert.deepEqual(ended.mock.calls[0].arguments, [14, {
+    rentalSessionId: 124,
+    computerId: 24,
+    computerName: 'PC-24',
+    status: db.RentalSession.Status.INSUFFICIENT_BALANCE,
+    reason: 'INSUFFICIENT_BALANCE'
+  }]);
+});
+
 test('logoutMemberActiveSession safely handles offline computers and sessions without a computer', async (t) => {
   const transactions = [transaction(), transaction()];
   let txIndex = 0;
@@ -466,6 +550,125 @@ test('logoutMemberActiveSession safely handles offline computers and sessions wi
   assert.equal(endedEvents.length, 2);
   assert.equal(endedEvents[1][1].computerName, null);
   assert.equal(transactions.every((tx) => tx.committed), true);
+});
+
+test('logoutMemberActiveSession validates ownership and active-session state with rollback', async (t) => {
+  const transactions = [transaction(), transaction(), transaction()];
+  let txIndex = 0;
+  const records = [
+    null,
+    { rental_session_id: 61, member_id: 999, status: db.RentalSession.Status.ACTIVE },
+    { rental_session_id: 62, member_id: 60, status: db.RentalSession.Status.ENDED }
+  ];
+  t.mock.method(db.sequelize, 'transaction', async () => transactions[txIndex++]);
+  t.mock.method(db.RentalSession, 'findOne', async () => records.shift());
+
+  await assert.rejects(
+    billingService.logoutMemberActiveSession('invalid', 60),
+    (error) => error.statusCode === 401
+  );
+  await assert.rejects(
+    billingService.logoutMemberActiveSession(60, 60),
+    (error) => error.statusCode === 404
+  );
+  await assert.rejects(
+    billingService.logoutMemberActiveSession(60, 61),
+    (error) => error.statusCode === 403
+  );
+  await assert.rejects(
+    billingService.logoutMemberActiveSession(60, 62),
+    (error) => error.statusCode === 409
+  );
+
+  assert.equal(txIndex, 3);
+  assert.equal(transactions.every((tx) => tx.rolledBack), true);
+});
+
+test('logoutMemberActiveSession resets a connected machine and cancels active remote pairings despite socket errors', async (t) => {
+  const tx = transaction();
+  const computer = {
+    computer_id: 70,
+    computer_name: 'PC-70',
+    ip_address: '10.0.0.70',
+    mac_address: 'AA:BB:CC:DD:EE:70',
+    status: ComputerStatus.LOCKED,
+    async save(options) { this.saveOptions = options; }
+  };
+  const session = {
+    rental_session_id: 170,
+    computer_id: 70,
+    member_id: 70,
+    status: db.RentalSession.Status.ACTIVE,
+    computer,
+    async save(options) { this.saveOptions = options; }
+  };
+  const pairings = [
+    { id: 'pending-70', status: RemotePairingStatus.PENDING },
+    { id: 'paired-70', status: RemotePairingStatus.PAIRED }
+  ];
+  const machine = {
+    machineId: 'connected-70',
+    localIp: '10.0.0.70',
+    status: ComputerStatus.IN_USE,
+    currentUser: 'member70',
+    memberId: 70,
+    sessionStartedAt: 'started',
+    remainingMinutes: 5
+  };
+  const updatePairings = t.mock.method(db.RemotePairing, 'update', async () => [2]);
+  const statusLog = t.mock.method(db.ComputerStatusLog, 'create', async () => ({}));
+  const warnings = t.mock.method(console, 'warn', () => {});
+  const logout = t.mock.method(computerSocketService, 'logout', () => {
+    throw new Error('socket unavailable');
+  });
+  const stopDetection = t.mock.method(computerSocketService, 'stopPairingDetection', () => {
+    throw new Error('socket unavailable');
+  });
+  const pairingEvents = [];
+  t.mock.method(computerSocketService, 'broadcastPairingEvent', (...args) => pairingEvents.push(args));
+  const statusEvent = t.mock.method(computerSocketService, 'broadcastMachineStatus', () => {});
+  const updateEvent = t.mock.method(computerSocketService, 'broadcastMachineUpdate', () => {});
+  t.mock.method(computerSocketService, 'emitCustomerSessionEnded', () => {});
+  t.mock.method(db.sequelize, 'transaction', async () => tx);
+  t.mock.method(db.RentalSession, 'findOne', async ({ where }) => {
+    assert.deepEqual(where, { rental_session_id: 170 });
+    return session;
+  });
+  t.mock.method(db.RemotePairing, 'findAll', async () => pairings);
+  t.mock.method(machineStore, 'getAll', () => ({ 'connected-70': machine }));
+
+  const result = await billingService.logoutMemberActiveSession(70, 170);
+
+  assert.equal(result.success, true);
+  assert.equal(tx.committed, true);
+  assert.equal(computer.status, ComputerStatus.ONLINE);
+  assert.equal(session.status, db.RentalSession.Status.LOGGED_OUT);
+  assert.equal(updatePairings.mock.callCount(), 1);
+  assert.deepEqual(updatePairings.mock.calls[0].arguments[0], {
+    status: RemotePairingStatus.CANCELLED,
+    completed_at: session.ended_at,
+    failure_reason: 'Khách hàng chủ động đăng xuất phiên thuê'
+  });
+  assert.deepEqual(updatePairings.mock.calls[0].arguments[1].where, {
+    id: { [Op.in]: ['pending-70', 'paired-70'] }
+  });
+  assert.equal(statusLog.mock.callCount(), 1);
+
+  assert.equal(machine.status, ComputerStatus.ONLINE);
+  assert.equal(machine.currentUser, null);
+  assert.equal(machine.memberId, null);
+  assert.equal(machine.sessionStartedAt, null);
+  assert.equal(machine.remainingMinutes, null);
+  assert.ok(Number.isFinite(Date.parse(machine.lastStatusChange)));
+  assert.deepEqual(logout.mock.calls[0].arguments, ['connected-70']);
+  assert.deepEqual(stopDetection.mock.calls[0].arguments, ['connected-70', { intentId: 'pending-70' }]);
+  assert.equal(warnings.mock.callCount(), 1);
+  assert.deepEqual(pairingEvents.map(([event, payload]) => [event, payload.intentId]), [
+    ['remote:pairing:cancelled', 'pending-70'],
+    ['remote:pairing:cancelled', 'paired-70']
+  ]);
+  assert.deepEqual(statusEvent.mock.calls[0].arguments, [70, ComputerStatus.ONLINE]);
+  assert.equal(updateEvent.mock.callCount(), 1);
 });
 
 test('billActiveSessions processes each active session and returns the count', async (t) => {
