@@ -4,10 +4,9 @@ const reportController = require('../controllers/reportController');
 const { authenticateToken, authorizeRoles } = require('../middleware/authMiddleware');
 const { UserRole } = require('../constants/enums');
 
-//Định tuyến tab báo cáo doanh thu (chỉ admin)
-//Prefix: /api/reports
+// Prefix: /api/reports (Phân quyền chung cho Quản trị viên và Nhân viên)
 
-// 1. Route Xuất file Excel báo cáo ( cả admin và nhân viên)
+// 1. Xuất file Excel báo cáo đa sheet
 router.get(
   '/revenue/export',
   authenticateToken,
@@ -15,12 +14,20 @@ router.get(
   reportController.exportRevenueReport.bind(reportController)
 );
 
-// 2. Route Lấy dữ liệu JSON báo cáo
+// 2. Lấy dữ liệu tổng quan (tương thích ngược)
 router.get(
   '/revenue',
   authenticateToken,
   authorizeRoles(UserRole.ADMIN, UserRole.EMPLOYEE),
   reportController.getRevenueReport.bind(reportController)
+);
+
+// 3. Lấy dữ liệu báo cáo tài chính chi tiết 4 Tab
+router.get(
+  '/details',
+  authenticateToken,
+  authorizeRoles(UserRole.ADMIN, UserRole.EMPLOYEE),
+  reportController.getDetailedReport.bind(reportController)
 );
 
 module.exports = router;
