@@ -32,6 +32,13 @@ import StaffSupportTicketSection from './components/StaffSupportTicketSection';
 
 const VALID_STAFF_TABS = ['PENDING', 'PREPARING', 'UNPAID', 'COMPLETED', 'TICKETS'];
 
+//Helper
+function getStaffOrdersQueryParams(tab) {
+  if (tab === 'UNPAID') return { paymentStatus: 'UNPAID' };
+  if (tab === 'TICKETS') return { status: 'PENDING' };
+  return { status: tab };
+}
+
 export default function StaffDashboardPage({ user, onLogout }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const initialTabParam = (searchParams.get('tab') || '').toUpperCase();
@@ -56,8 +63,6 @@ export default function StaffDashboardPage({ user, onLogout }) {
   const [cancelSubmitting, setCancelSubmitting] = useState(false);
 
   const [refundModalOrder, setRefundModalOrder] = useState(null);
-  //const [refundAmount, setRefundAmount] = useState('');
-  //const [refundReason, setRefundReason] = useState('');
   const [refundSubmitting, setRefundSubmitting] = useState(false);
 
   const [isCreateCounterModalOpen, setIsCreateCounterModalOpen] = useState(false);
@@ -103,12 +108,7 @@ export default function StaffDashboardPage({ user, onLogout }) {
   const fetchOrders = useCallback(async (isSilent = false) => {
     if (!isSilent && activeTab !== 'TICKETS') setLoadingOrders(true);
     try {
-      const queryParams =
-        activeTab === 'UNPAID'
-          ? { paymentStatus: 'UNPAID' }
-          : activeTab === 'TICKETS'
-          ? { status: 'PENDING' }
-          : { status: activeTab };
+      const queryParams = getStaffOrdersQueryParams(activeTab);
 
       const res = await orderService.getStaffPendingOrders(queryParams);
       setOrderCounts(res.counts || { pending: 0, preparing: 0, unpaid: 0 });
@@ -417,6 +417,62 @@ export default function StaffDashboardPage({ user, onLogout }) {
     if (tabId === 'TICKETS') fetchSupportTickets();
   };
 
+  //helper
+  const renderOrdersContent = () => {
+    if (loadingOrders && orders.length === 0) {
+      return (
+        <div className="p-16 text-center text-slate-400 font-medium text-xs">
+          <RefreshCw className="w-6 h-6 animate-spin mx-auto text-cyan-600 mb-2" />
+          Đang đồng bộ dữ liệu đơn hàng...
+        </div>
+      );
+    }
+    if (orders.length === 0) {
+      return (
+        <div className="p-16 text-center text-slate-400 text-xs font-medium bg-slate-50 rounded-2xl border border-dashed border-slate-200">
+          🎉 Không có đơn hàng nào trong mục này!
+        </div>
+      );
+    }
+    if (displayedOrders.length === 0) {
+      return (
+        <div className="p-12 text-center text-slate-500 text-xs font-medium bg-slate-50 rounded-2xl border border-dashed border-slate-200 space-y-2">
+          <p>
+            Không tìm thấy đơn đã giao nào khớp với{' '}
+            <span className="font-bold text-slate-800">"{historySearchQuery.trim()}"</span>.
+          </p>
+          <button
+            type="button"
+            onClick={() => setHistorySearchQuery('')}
+            className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 font-bold text-xs transition cursor-pointer"
+          >
+            Xóa bộ lọc tìm kiếm
+          </button>
+        </div>
+      );
+    }
+    return (
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+        {displayedOrders.map((order) => (
+          <StaffOrderCard
+            key={order.order_id}
+            order={order}
+            showStatusPill={activeTab === 'UNPAID'}
+            actionLoadingId={actionLoadingId}
+            onConfirmCash={handleConfirmCash}
+            onStartCooking={handleStartCooking}
+            onCompleteOrder={handleCompleteOrder}
+            onOpenCancelModal={(ord) => {
+              setCancelModalOrder(ord);
+              setCancelReason('');
+            }}
+            onOpenRefundModal={(ord) => setRefundModalOrder(ord)}
+          />
+        ))}
+      </div>
+    );
+  };
+
   return (
     <div className="bg-[#F8F9FA] min-h-screen text-slate-800 font-sans antialiased">
       <Header user={user} onLogout={handleLogout} />
@@ -623,51 +679,7 @@ export default function StaffDashboardPage({ user, onLogout }) {
                   onCloseHistory={() => setIsTicketHistoryOpen(false)}
                 />
               ) : (
-                <>
-                  {loadingOrders && orders.length === 0 ? (
-                    <div className="p-16 text-center text-slate-400 font-medium text-xs">
-                      <RefreshCw className="w-6 h-6 animate-spin mx-auto text-cyan-600 mb-2" />
-                      Đang đồng bộ dữ liệu đơn hàng...
-                    </div>
-                  ) : orders.length === 0 ? (
-                    <div className="p-16 text-center text-slate-400 text-xs font-medium bg-slate-50 rounded-2xl border border-dashed border-slate-200">
-                      🎉 Không có đơn hàng nào trong mục này!
-                    </div>
-                  ) : displayedOrders.length === 0 ? (
-                    <div className="p-12 text-center text-slate-500 text-xs font-medium bg-slate-50 rounded-2xl border border-dashed border-slate-200 space-y-2">
-                      <p>
-                        Không tìm thấy đơn đã giao nào khớp với{' '}
-                        <span className="font-bold text-slate-800">"{historySearchQuery.trim()}"</span>.
-                      </p>
-                      <button
-                        type="button"
-                        onClick={() => setHistorySearchQuery('')}
-                        className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 font-bold text-xs transition cursor-pointer"
-                      >
-                        Xóa bộ lọc tìm kiếm
-                      </button>
-                    </div>
-                  ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-                      {displayedOrders.map((order) => (
-                        <StaffOrderCard
-                          key={order.order_id}
-                          order={order}
-                          showStatusPill={activeTab === 'UNPAID'}
-                          actionLoadingId={actionLoadingId}
-                          onConfirmCash={handleConfirmCash}
-                          onStartCooking={handleStartCooking}
-                          onCompleteOrder={handleCompleteOrder}
-                          onOpenCancelModal={(ord) => {
-                            setCancelModalOrder(ord);
-                            setCancelReason('');
-                          }}
-                          onOpenRefundModal={(ord) => setRefundModalOrder(ord)}
-                        />
-                      ))}
-                    </div>
-                  )}
-                </>
+                renderOrdersContent()
               )}
             </div>
         </main>

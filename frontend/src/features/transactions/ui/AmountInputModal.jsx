@@ -9,6 +9,29 @@ const MAX_AMOUNT = 100000000; // 100,000,000 VNĐ
 
 const PRESET_AMOUNTS = [10000, 20000, 50000, 100000, 200000, 500000];
 
+const ACTION_CONFIG = {
+    TOPUP: {
+        name: 'Nạp tiền tài khoản',
+        placeholder: 'VD: Khách nạp tiền mặt trực tiếp tại quầy...',
+        submitBtnCls: 'bg-blue-600 hover:bg-blue-700',
+    },
+    WITHDRAW: {
+        name: 'Rút tiền tài khoản',
+        placeholder: 'VD: Khách nạp 50k nhưng gõ nhầm 500k, rút lại 450k...',
+        submitBtnCls: 'bg-rose-600 hover:bg-rose-700',
+    },
+    BONUS_ADD: {
+        name: 'Tặng tiền miễn phí',
+        placeholder: 'VD: Thưởng sự kiện cuối tuần, đền bù rớt mạng...',
+        submitBtnCls: 'bg-purple-600 hover:bg-purple-700',
+    },
+    BONUS_DEDUCT: {
+        name: 'Trừ tiền miễn phí',
+        placeholder: 'VD: Thu hồi do tặng nhầm số tiền khuyến mãi...',
+        submitBtnCls: 'bg-rose-600 hover:bg-rose-700',
+    },
+};
+
 export default function AmountInputModal({
     isOpen,
     onClose,
@@ -28,6 +51,7 @@ export default function AmountInputModal({
     const isBonusAction = action === 'BONUS_ADD' || action === 'BONUS_DEDUCT';
     const isAddAction = action === 'TOPUP' || action === 'BONUS_ADD';
     const isReasonRequired = action !== 'TOPUP';
+    const actionConfig = ACTION_CONFIG[action] || ACTION_CONFIG.TOPUP;
 
     // Tải số dư hội viên tươi mới nhất từ backend khi mở modal (bám sát ComputersScreen.cs:456)
     useEffect(() => {
@@ -161,13 +185,7 @@ export default function AmountInputModal({
                 res = await transactionService.createBonusWithdraw(commonPayload);
             }
 
-            const actionName = action === 'TOPUP'
-                ? 'Nạp tiền tài khoản'
-                : action === 'WITHDRAW'
-                    ? 'Rút tiền tài khoản'
-                    : action === 'BONUS_ADD'
-                        ? 'Tặng tiền miễn phí'
-                        : 'Trừ tiền miễn phí';
+            const actionName = actionConfig.name;
 
             onSuccess?.(`${actionName} ${numAmount.toLocaleString('vi-VN')}đ thành công!`, res);
             onClose();
@@ -218,12 +236,7 @@ export default function AmountInputModal({
                     <div className="flex items-center gap-2">
                         {/* Shield Action Tag (ConfigShield bám sát AmountInputForm.cs:46-69) */}
                         <div className="flex items-center text-xs font-bold rounded-lg overflow-hidden border shadow-xs">
-                            <span className={`px-2.5 py-1 ${isAddAction ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white'}`}>
-                                {isAddAction ? 'Thêm' : 'Trừ'}
-                            </span>
-                            <span className={`px-2.5 py-1 ${isBonusAction ? 'bg-purple-50 text-purple-700 border-l border-purple-200' : 'bg-blue-50 text-blue-700 border-l border-blue-200'}`}>
-                                {isBonusAction ? 'Tiền miễn phí' : 'Tiền tài khoản'}
-                            </span>
+                            className={`px-6 py-2.5 rounded-xl text-white font-bold text-xs transition flex items-center gap-2 cursor-pointer shadow-md active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed ${actionConfig.submitBtnCls}`}
                         </div>
 
                         <button
@@ -363,15 +376,7 @@ export default function AmountInputModal({
                                 setErrorMessage('');
                             }}
                             maxLength={500}
-                            placeholder={
-                                action === 'WITHDRAW'
-                                    ? 'VD: Khách nạp 50k nhưng gõ nhầm 500k, rút lại 450k...'
-                                    : action === 'BONUS_DEDUCT'
-                                    ? 'VD: Thu hồi do tặng nhầm số tiền khuyến mãi...'
-                                    : action === 'BONUS_ADD'
-                                    ? 'VD: Thưởng sự kiện cuối tuần, đền bù rớt mạng...'
-                                    : 'VD: Khách nạp tiền mặt trực tiếp tại quầy...'
-                            }
+                            placeholder={actionConfig.placeholder}
                             className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-medium text-slate-900 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500/30"
                         />
                         {isBonusAction && (

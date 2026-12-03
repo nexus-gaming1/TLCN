@@ -6,6 +6,20 @@ const STATUS_BADGE_MAP = {
   COMPLETED: { label: 'Đã giao', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
 };
 
+//2 helper
+function getCardThemeClass({ isPending, isCashUnpaid, isPreparing, isCompleted }) {
+  if (isPending && isCashUnpaid) return 'bg-rose-50/30 border-rose-200 ring-1 ring-rose-200/60';
+  if (isPreparing) return 'bg-cyan-50/30 border-cyan-300 ring-1 ring-cyan-200';
+  if (isCompleted) return 'bg-slate-50/80 border-slate-200 opacity-90';
+  return 'bg-white border-slate-200';
+}
+
+function getRefundButtonLabel({ isFullyRefunded, alreadyRefunded, remainingRefundable }) {
+  if (isFullyRefunded) return 'Đã hoàn 100% (Xem / Hủy hoàn)';
+  if (alreadyRefunded > 0) return `Hoàn Tiếp (Còn ${remainingRefundable.toLocaleString('vi-VN')}đ)`;
+  return 'Hoàn Tiền Sự Cố';
+}
+
 export default function StaffOrderCard({
   order,
   showStatusPill = false,
@@ -23,24 +37,15 @@ export default function StaffOrderCard({
   const isCompleted = order.status === 'COMPLETED';
   const isLoading = actionLoadingId === order.order_id;
   const remainingRefundable =
-    order.remaining_refundable !== undefined
-      ? parseFloat(order.remaining_refundable)
-      : parseFloat(order.total_amount || 0);
-  const alreadyRefunded = parseFloat(order.already_refunded || 0);
+    order.remaining_refundable === undefined
+      ? Number.parseFloat(order.total_amount || 0)
+      : Number.parseFloat(order.remaining_refundable);
+  const alreadyRefunded = Number.parseFloat(order.already_refunded || 0);
   const isFullyRefunded = isCompleted && remainingRefundable <= 0;
+  const cardThemeClass = getCardThemeClass({ isPending, isCashUnpaid, isPreparing, isCompleted });
 
   return (
-    <div
-      className={`p-4 rounded-2xl border transition-all flex flex-col justify-between shadow-xs ${
-        isPending && isCashUnpaid
-          ? 'bg-rose-50/30 border-rose-200 ring-1 ring-rose-200/60'
-          : isPreparing
-          ? 'bg-cyan-50/30 border-cyan-300 ring-1 ring-cyan-200'
-          : isCompleted
-          ? 'bg-slate-50/80 border-slate-200 opacity-90'
-          : 'bg-white border-slate-200'
-      }`}
-    >
+    <div className={`p-4 rounded-2xl border transition-all flex flex-col justify-between shadow-xs ${cardThemeClass}`}>
       {/* 1. Header: Vị trí máy trạm + Badge thanh toán */}
       <div>
         <div className="flex items-start justify-between gap-2 pb-2.5 border-b border-slate-100">
@@ -84,8 +89,8 @@ export default function StaffOrderCard({
 
         {/* 2. Danh sách món ăn */}
         <div className="py-2.5 space-y-1.5 min-h-[56px] max-h-[140px] overflow-y-auto">
-          {order.items?.map((it, idx) => (
-            <div key={idx} className="flex items-center justify-between text-xs gap-2">
+          {order.items?.map((it) => (
+            <div key={it.service_item_id} className="flex items-center justify-between text-xs gap-2">
               <div className="flex items-center gap-1.5 min-w-0 pr-1">
                 <span className="font-bold font-mono text-cyan-700 bg-cyan-50 px-1.5 py-0.5 rounded text-[11px] shrink-0 border border-cyan-200/60">
                   {it.quantity}x
@@ -95,7 +100,7 @@ export default function StaffOrderCard({
                 </span>
               </div>
               <span className="font-mono font-semibold text-slate-700 shrink-0 text-xs">
-                {(parseFloat(it.price || 0) * it.quantity).toLocaleString('vi-VN')} đ
+                {(Number.parseFloat(it.price || 0) * it.quantity).toLocaleString('vi-VN')} đ
               </span>
             </div>
           ))}
@@ -107,7 +112,7 @@ export default function StaffOrderCard({
         <div className="flex items-center justify-between gap-2 mb-3">
           <span className="text-[10px] font-mono font-bold uppercase text-slate-400">Tổng thanh toán</span>
           <span className="text-sm font-black text-slate-900 font-mono">
-            {parseFloat(order.total_amount || 0).toLocaleString('vi-VN')} đ
+            {Number.parseFloat(order.total_amount || 0).toLocaleString('vi-VN')} đ
           </span>
         </div>
 
@@ -224,11 +229,7 @@ export default function StaffOrderCard({
             >
               <RotateCcw className="w-3.5 h-3.5 text-amber-600" />
               <span>
-                {isFullyRefunded
-                  ? 'Đã hoàn 100% (Xem / Hủy hoàn)'
-                  : alreadyRefunded > 0
-                  ? `Hoàn Tiếp (Còn ${remainingRefundable.toLocaleString('vi-VN')}đ)`
-                  : 'Hoàn Tiền Sự Cố'}
+                {getRefundButtonLabel({ isFullyRefunded, alreadyRefunded, remainingRefundable })}
               </span>
             </button>
           )}

@@ -13,6 +13,29 @@ const ACTION_TABS = [
   { id: 'BONUS_DEDUCT', label: 'Thu hồi Bonus', activeCls: 'bg-amber-600 text-white' },
 ];
 
+const ACTION_UI_CONFIG = {
+  TOPUP: {
+    iconBgCls: 'bg-sky-600',
+    submitBtnCls: 'bg-sky-600 hover:bg-sky-700',
+    notesPlaceholder: 'VD: Khách nạp tiền mặt trực tiếp tại quầy...',
+  },
+  WITHDRAW: {
+    iconBgCls: 'bg-rose-600',
+    submitBtnCls: 'bg-rose-600 hover:bg-rose-700',
+    notesPlaceholder: 'VD: Nạp nhầm 500k thay vì 50k, rút điều chỉnh 450k...',
+  },
+  BONUS_ADD: {
+    iconBgCls: 'bg-purple-600',
+    submitBtnCls: 'bg-purple-600 hover:bg-purple-700',
+    notesPlaceholder: 'VD: Khuyến mãi nạp cuối tuần, tặng khách VIP...',
+  },
+  BONUS_DEDUCT: {
+    iconBgCls: 'bg-purple-600',
+    submitBtnCls: 'bg-purple-600 hover:bg-purple-700',
+    notesPlaceholder: 'VD: Tặng nhầm Bonus, thu hồi điều chỉnh...',
+  },
+};
+
 const PAYMENT_OPTIONS = [
   { value: 'CASH', label: 'Tiền Mặt', icon: Banknote, iconColor: 'text-amber-600' },
   { value: 'VIETQR', label: 'VietQR', icon: QrCode, iconColor: 'text-sky-600' },
@@ -30,6 +53,7 @@ export default function CreateTopUpModal({ isOpen, onClose, onSubmit }) {
   const isBonus = actionType === 'BONUS_ADD' || actionType === 'BONUS_DEDUCT';
   const isReasonRequired = actionType !== 'TOPUP';
   const minAmount = actionType === 'TOPUP' ? 10000 : 1000;
+  const actionUi = ACTION_UI_CONFIG[actionType] || ACTION_UI_CONFIG.TOPUP;
 
   useEffect(() => {
     if (!isOpen) return;
@@ -97,12 +121,7 @@ export default function CreateTopUpModal({ isOpen, onClose, onSubmit }) {
   };
 
   return createPortal(
-    <div
-      className="fixed inset-0 z-[9999] bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4"
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget && !submitting) onClose();
-      }}
-    >
+    <div className={`w-10 h-10 rounded-xl text-white flex items-center justify-center shadow-xs shrink-0 ${actionUi.iconBgCls}`}>
       <div className="bg-white rounded-2xl p-4 sm:p-6 max-w-lg w-full max-h-[92vh] overflow-y-auto shadow-2xl flex flex-col gap-4 border border-slate-200 animate-in fade-in zoom-in-95">
         {/* Header */}
         <div className="flex items-center justify-between gap-3 border-b border-slate-100 pb-3">
@@ -246,15 +265,7 @@ export default function CreateTopUpModal({ isOpen, onClose, onSubmit }) {
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               required={isReasonRequired}
-              placeholder={
-                actionType === 'WITHDRAW'
-                  ? 'VD: Nạp nhầm 500k thay vì 50k, rút điều chỉnh 450k...'
-                  : actionType === 'BONUS_DEDUCT'
-                  ? 'VD: Tặng nhầm Bonus, thu hồi điều chỉnh...'
-                  : actionType === 'BONUS_ADD'
-                  ? 'VD: Khuyến mãi nạp cuối tuần, tặng khách VIP...'
-                  : 'VD: Khách nạp tiền mặt trực tiếp tại quầy...'
-              }
+              placeholder={actionUi.notesPlaceholder}
               maxLength={500}
               className="w-full px-3 py-2 bg-slate-50 rounded-lg text-xs text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500/20 border border-slate-200"
             />
@@ -272,13 +283,7 @@ export default function CreateTopUpModal({ isOpen, onClose, onSubmit }) {
             <button
               type="submit"
               disabled={submitting}
-              className={`px-5 py-2 rounded-lg text-white font-semibold text-sm shadow-md transition-all flex items-center gap-1.5 disabled:opacity-50 cursor-pointer ${
-                actionType === 'WITHDRAW'
-                  ? 'bg-rose-600 hover:bg-rose-700'
-                  : isBonus
-                  ? 'bg-purple-600 hover:bg-purple-700'
-                  : 'bg-sky-600 hover:bg-sky-700'
-              }`}
+              className={`px-5 py-2 rounded-lg text-white font-semibold text-sm shadow-md transition-all flex items-center gap-1.5 disabled:opacity-50 cursor-pointer ${actionUi.submitBtnCls}`}
             >
               {submitting ? (
                 <>

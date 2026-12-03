@@ -2,6 +2,245 @@ import { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { RotateCcw, X, AlertCircle, PackageCheck, ShieldAlert } from 'lucide-react';
 
+function buildRefundPayload({ mode, orderItems, itemSelections, itemModeTotal, manualAmount, remainingRefundable, reason, refundMethod }) {
+  if (remainingRefundable <= 0) {
+    return { error: 'Đơn hàng này đã được hoàn đủ 100% trước đó.' };
+  }
+  if (!reason.trim()) {
+    return { error: 'Vui lòng nhập lý do sự cố hoàn tiền.' };
+  }
+
+  if (mode === 'ITEM') {
+    const selectedItems = orderItems
+      .map((it) => {
+        const sel = itemSelections[it.service_item_id];
+        const rQty = Number.parseInt(sel?.refundQty || 0, 10);
+        if (rQty <= 0) return null;
+        const restockQty = it.track_inventory && sel?.restock ? Number.parseInt(sel.restockQty || rQty, 10) : 0;
+        return { service_item_id: it.service_item_id, refund_quantity: rQty, restock_quantity: restockQty };
+      })
+      .filter(Boolean);
+
+    if (selectedItems.length === 0) {
+      return { error: 'Vui lòng chọn số lượng ít nhất 1 món bị lỗi để hoàn tiền.' };
+    }
+    if (itemModeTotal > remainingRefundable) {
+      return {
+        error: `Tổng tiền món chọn (${itemModeTotal.toLocaleString('vi-VN')}đ) vượt quá mức còn lại có thể hoàn (${remainingRefundable.toLocaleString('vi-VN')}đ).`
+      };
+    }
+    return { payload: { items: selectedItems, reason: reason.trim(), refund_method: refundMethod } };
+  }
+
+  const parsedAmount = Number.parseFloat(manualAmount);
+  if (Number.isNaN(parsedAmount) || parsedAmount <= 0) {
+    return { error: 'Số tiền hoàn trả phải lớn hơn 0đ.' };
+  }
+  if (parsedAmount > remainingRefundable) {
+    return {
+      error: `Số tiền hoàn (${parsedAmount.toLocaleString('vi-VN')}đ) vượt quá mức còn lại (${remainingRefundable.toLocaleString('vi-VN')}đ).`
+    };
+  }
+  return { payload: { amount: parsedAmount, reason: reason.trim(), refund_method: refundMethod } };
+}
+
+function RefundItemRow({ item, selection, onUpdate }) {
+  const maxQty = Math.max(0, item.quantity - (item.refunded_quantity || 0));
+  const sel = selection || { refundQty: 0, restock: false, restockQty: 0 };
+  const discardQty = sel.refundQty - sel.restockQty;
+
+  return (
+    <div className="p-3 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2 text-xs">
+      <div className="flex items-center justify-between gap-2">
+        <div className="min-w-0">
+          <p className="font-bold text-slate-900 truncate">{item.item_name}</p>
+          <p className="text-[11px] text-slate-500 font-mono">
+            {Number.parseFloat(item.price || 0).toLocaleString('vi-VN')}đ • Còn được hoàn: {maxQty}/{item.quantity}
+          </p>
+        </div>
+        <div className="flex items-center gap-1.5 shrink-0">
+          <span className="text-[11px] text-slate-500 font-semibold">SL hoàn:</span>
+          <input
+            type="number"
+            min={0}
+            max={maxQty}
+            disabled={maxQty <= 0}
+            value={sel.refundQty}
+            onChange={(e) => {
+              const val = Math.min(maxQty, Math.max(0, Number.parseInt(e.target.value, 10) || 0));
+              onUpdate(item.service_item_id, { refundQty: val, restockQty: sel.restock ? val : 0 });
+            }}
+            className="w-14 px-2 py-1 rounded-lg bg-white border border-slate-300 font-mono font-bold text-center text-slate-900 disabled:bg-slate-100"
+          />
+        </div>
+      </div>
+
+      {item.track_inventory && sel.refundQty > 0 && (
+        <div className="pt-2 border-t border-slate-200/80 space-y-2">
+          <div className="grid grid-cols-2 gap-1.5 text-[11px] font-bold">
+            <button
+              type="button"
+              onClick={() => onUpdate(item.service_item_id, { restock: false, restockQty: 0 })}
+              className={`py-1.5 px-2 rounded-lg border text-center transition cursor-pointer ${
+                !sel.restock
+                  ? 'bg-rose-50 text-rose-800 border-rose-300'
+                  : 'bg-white text-slate-500 border-slate-200 hover:bg-slate-50'
+              }`}
+            >
+              Hủy bỏ (không nhập kho)
+            </button>
+            <button
+              type="button"
+              onClick={() => onUpdate(item.service_item_id, { restock: true, restockQty: sel.refundQty })}
+              className={`py-1.5 px-2 rounded-lg border text-center transition cursor-pointer flex items-center justify-center gap-1 ${
+                sel.restock
+                  ? 'bg-sky-50 text-sky-800 border-sky-300'
+                  : 'bg-white text-slate-500 border-slate-200 hover:bg-slate-50'
+              }`}
+            >
+              <PackageCheck className="w-3.5 h-3.5 shrink-0" />
+              <span>Nguyên vẹn (nhập kho)</span>
+            </button>
+          </div>
+
+          {sel.restock && (
+            <div className="flex items-center justify-between gap-2 text-[11px] text-sky-800 bg-sky-50/70 px-2.5 py-1.5 rounded-lg border border-sky-200">
+              <span className="font-semibold">
+                Nhập lại kho: <strong>{sel.restockQty}</strong>
+                {discardQty > 0 && <span className="text-rose-700"> • Hủy bỏ: {discardQty}</span>}
+              </span>
+              <input
+                type="number"
+                min={1}
+                max={sel.refundQty}
+                value={sel.restockQty}
+                onChange={(e) => {
+                  const val = Math.min(sel.refundQty, Math.max(1, Number.parseInt(e.target.value, 10) || 1));
+                  onUpdate(item.service_item_id, { restockQty: val });
+                }}
+                className="w-14 px-1.5 py-0.5 rounded bg-white border border-sky-300 font-mono text-[11px] font-bold text-center"
+                title="Số lượng nguyên vẹn nhập lại kho"
+              />
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function RefundHistorySection({
+  refundHistory,
+  restockedItems,
+  reversingTxnId,
+  reverseReason,
+  reverseRestockMap,
+  reverseLoading,
+  onToggleReverse,
+  onCloseReverse,
+  onChangeReason,
+  onChangeRestockQty,
+  onConfirmReverse,
+}) {
+  if (refundHistory.length === 0) return null;
+
+  return (
+    <div className="pt-3 border-t border-slate-200 space-y-2">
+      <h4 className="text-xs font-black text-slate-800 flex items-center gap-1.5">
+        <ShieldAlert className="w-4 h-4 text-rose-600" />
+        <span>Lịch Sử Hoàn Tiền Của Đơn ({refundHistory.length})</span>
+      </h4>
+      <div className="space-y-2">
+        {refundHistory.map((tx) => {
+          const isEditingThisTxn = reversingTxnId === tx.transaction_id && !tx.is_reversed;
+          return (
+            <div key={tx.transaction_id} className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-mono font-extrabold text-slate-900">
+                  #{tx.transaction_id} • {tx.amount.toLocaleString('vi-VN')}đ ({tx.payment_method === 'WALLET' ? 'Ví' : 'Tiền mặt'})
+                </span>
+                {tx.is_reversed ? (
+                  <span className="px-2 py-0.5 rounded-full bg-slate-200 text-slate-600 text-[10px] font-bold">
+                    Đã hủy hoàn
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => onToggleReverse(tx.transaction_id)}
+                    className="px-2 py-0.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-extrabold cursor-pointer"
+                  >
+                    Hủy Hoàn Tiền
+                  </button>
+                )}
+              </div>
+              <p className="text-[11px] text-slate-600">{tx.notes}</p>
+
+              {isEditingThisTxn && (
+                <div className="pt-2 border-t border-slate-200 space-y-2">
+                  <input
+                    type="text"
+                    value={reverseReason}
+                    onChange={(e) => onChangeReason(e.target.value)}
+                    placeholder="Lý do hủy hoàn tiền (VD: bấm nhầm đơn, nhập sai số lượng)..."
+                    className="w-full px-2.5 py-1.5 rounded-lg bg-white border border-rose-300 text-xs focus:outline-none"
+                  />
+                  {restockedItems.length > 0 && (
+                    <div className="p-2.5 rounded-lg bg-amber-50/80 border border-amber-200 space-y-1.5">
+                      <p className="text-[11px] font-extrabold text-amber-900">
+                        Trừ lại tồn kho đã nhập nhầm (tùy chọn — để 0 nếu không trừ):
+                      </p>
+                      {restockedItems.map((it) => {
+                        const maxDeduct = Number.parseInt(it.restocked_quantity || 0, 10);
+                        const currentVal = Number.parseInt(reverseRestockMap[it.service_item_id] || 0, 10);
+                        return (
+                          <div key={it.service_item_id} className="flex items-center justify-between gap-2 text-[11px]">
+                            <span className="text-slate-800 font-semibold truncate">
+                              {it.item_name} <span className="text-slate-500 font-mono">(đã nhập kho: {maxDeduct})</span>
+                            </span>
+                            <input
+                              type="number"
+                              min={0}
+                              max={maxDeduct}
+                              value={currentVal}
+                              onChange={(e) => {
+                                const val = Math.min(maxDeduct, Math.max(0, Number.parseInt(e.target.value, 10) || 0));
+                                onChangeRestockQty(it.service_item_id, val);
+                              }}
+                              className="w-14 px-1.5 py-0.5 rounded bg-white border border-amber-300 font-mono font-bold text-center text-slate-900"
+                              title="Số lượng cần trừ lại khỏi kho"
+                            />
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                  <div className="flex justify-end gap-1.5">
+                    <button
+                      type="button"
+                      onClick={onCloseReverse}
+                      className="px-2.5 py-1 rounded-lg bg-slate-200 text-slate-700 text-[11px] font-bold cursor-pointer"
+                    >
+                      Đóng
+                    </button>
+                    <button
+                      type="button"
+                      disabled={reverseLoading}
+                      onClick={() => onConfirmReverse(tx.transaction_id)}
+                      className="px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-extrabold cursor-pointer disabled:opacity-50"
+                    >
+                      {reverseLoading ? 'Đang xử lý...' : 'Xác Nhận Hủy Hoàn'}
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 export default function RefundOrderModal({
   order,
   submitting = false,
@@ -9,30 +248,32 @@ export default function RefundOrderModal({
   onReverseRefund,
   onClose,
 }) {
-  const [mode, setMode] = useState('ITEM'); // 'ITEM' | 'MANUAL'
+  const [mode, setMode] = useState('ITEM');
   const [itemSelections, setItemSelections] = useState({});
   const [manualAmount, setManualAmount] = useState('');
   const [refundMethod, setRefundMethod] = useState('WALLET');
   const [reason, setReason] = useState('');
   const [validationError, setValidationError] = useState('');
 
- // State hủy hoàn tiền (Staff và Admin)
   const [reversingTxnId, setReversingTxnId] = useState(null);
   const [reverseReason, setReverseReason] = useState('');
   const [reverseLoading, setReverseLoading] = useState(false);
   const [reverseRestockMap, setReverseRestockMap] = useState({});
 
-  const orderTotal = parseFloat(order?.total_amount || 0);
-  const alreadyRefunded = parseFloat(order?.already_refunded || 0);
+  const orderTotal = Number.parseFloat(order?.total_amount || 0);
+  const alreadyRefunded = Number.parseFloat(order?.already_refunded || 0);
   const remainingRefundable =
-    order?.remaining_refundable !== undefined
-      ? Math.max(0, parseFloat(order.remaining_refundable))
-      : Math.max(0, orderTotal - alreadyRefunded);
+    order?.remaining_refundable === undefined
+      ? Math.max(0, orderTotal - alreadyRefunded)
+      : Math.max(0, Number.parseFloat(order.remaining_refundable));
 
   const originalMethod = order?.payment_method === 'CASH' ? 'CASH' : 'WALLET';
   const orderItems = useMemo(() => order?.items || [], [order]);
   const refundHistory = useMemo(() => order?.refund_transactions || [], [order]);
-  const restockedItems = useMemo( () => orderItems.filter((it) => it.track_inventory && parseInt(it.restocked_quantity || 0, 10) > 0), [orderItems] );
+  const restockedItems = useMemo(
+    () => orderItems.filter((it) => it.track_inventory && Number.parseInt(it.restocked_quantity || 0, 10) > 0),
+    [orderItems]
+  );
 
   useEffect(() => {
     if (!order) return;
@@ -66,8 +307,8 @@ export default function RefundOrderModal({
   const itemModeTotal = useMemo(() => {
     return orderItems.reduce((sum, it) => {
       const sel = itemSelections[it.service_item_id];
-      const qty = parseInt(sel?.refundQty || 0, 10);
-      return sum + (qty > 0 ? parseFloat(it.price || 0) * qty : 0);
+      const qty = Number.parseInt(sel?.refundQty || 0, 10);
+      return sum + (qty > 0 ? Number.parseFloat(it.price || 0) * qty : 0);
     }, 0);
   }, [orderItems, itemSelections]);
 
@@ -91,62 +332,21 @@ export default function RefundOrderModal({
   const handleSubmit = async (e) => {
     e.preventDefault();
     setValidationError('');
-
-    if (remainingRefundable <= 0) {
-      setValidationError('Đơn hàng này đã được hoàn đủ 100% trước đó.');
-      return;
-    }
-    if (!reason.trim()) {
-      setValidationError('Vui lòng nhập lý do sự cố hoàn tiền.');
-      return;
-    }
-
-    if (mode === 'ITEM') {
-      const selectedItems = orderItems
-        .map((it) => {
-          const sel = itemSelections[it.service_item_id];
-          const rQty = parseInt(sel?.refundQty || 0, 10);
-          const restockQty = it.track_inventory && sel?.restock ? parseInt(sel.restockQty || rQty, 10) : 0;
-          return rQty > 0
-            ? { service_item_id: it.service_item_id, refund_quantity: rQty, restock_quantity: restockQty }
-            : null;
-        })
-        .filter(Boolean);
-
-      if (selectedItems.length === 0) {
-        setValidationError('Vui lòng chọn số lượng ít nhất 1 món bị lỗi để hoàn tiền.');
-        return;
-      }
-      if (itemModeTotal > remainingRefundable) {
-        setValidationError(
-          `Tổng tiền món chọn (${itemModeTotal.toLocaleString('vi-VN')}đ) vượt quá mức còn lại có thể hoàn (${remainingRefundable.toLocaleString('vi-VN')}đ).`
-        );
-        return;
-      }
-      await onSubmitRefund({
-        items: selectedItems,
-        reason: reason.trim(),
-        refund_method: refundMethod
-      });
-      return;
-    }
-
-    const parsedAmount = parseFloat(manualAmount);
-    if (Number.isNaN(parsedAmount) || parsedAmount <= 0){
-      setValidationError('Số tiền hoàn trả phải lớn hơn 0đ.');
-      return;
-    }
-    if (parsedAmount > remainingRefundable) {
-      setValidationError(
-        `Số tiền hoàn (${parsedAmount.toLocaleString('vi-VN')}đ) vượt quá mức còn lại (${remainingRefundable.toLocaleString('vi-VN')}đ).`
-      );
-      return;
-    }
-    await onSubmitRefund({
-      amount: parsedAmount,
-      reason: reason.trim(),
-      refund_method: refundMethod
+    const { error, payload } = buildRefundPayload({
+      mode,
+      orderItems,
+      itemSelections,
+      itemModeTotal,
+      manualAmount,
+      remainingRefundable,
+      reason,
+      refundMethod
     });
+    if (error) {
+      setValidationError(error);
+      return;
+    }
+    await onSubmitRefund(payload);
   };
 
   const handleConfirmReverse = async (txnId) => {
@@ -157,7 +357,7 @@ export default function RefundOrderModal({
     const restockDeductions = restockedItems
       .map((it) => ({
         service_item_id: it.service_item_id,
-        quantity: parseInt(reverseRestockMap[it.service_item_id] || 0, 10)
+        quantity: Number.parseInt(reverseRestockMap[it.service_item_id] || 0, 10)
       }))
       .filter((entry) => entry.quantity > 0);
 
@@ -234,10 +434,8 @@ export default function RefundOrderModal({
           </div>
         )}
 
-        {/* Form hoàn tiền (nếu còn số dư hoàn) */}
         {remainingRefundable > 0 && (
           <form onSubmit={handleSubmit} className="space-y-3.5">
-            {/* Chuyển chế độ Hoàn theo món vs Hoàn theo số tiền */}
             <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-100 border border-slate-200 text-xs font-bold">
               <button
                 type="button"
@@ -261,91 +459,14 @@ export default function RefundOrderModal({
 
             {mode === 'ITEM' ? (
               <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
-                {orderItems.map((it) => {
-                  const maxQty = Math.max(0, it.quantity - (it.refunded_quantity || 0));
-                  const sel = itemSelections[it.service_item_id] || { refundQty: 0, restock: false, restockQty: 0 };
-                  return (
-                    <div key={it.service_item_id} className="p-3 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2 text-xs">
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="min-w-0">
-                          <p className="font-bold text-slate-900 truncate">{it.item_name}</p>
-                          <p className="text-[11px] text-slate-500 font-mono">
-                            {parseFloat(it.price || 0).toLocaleString('vi-VN')}đ • Còn được hoàn: {maxQty}/{it.quantity}
-                          </p>
-                        </div>
-                        <div className="flex items-center gap-1.5 shrink-0">
-                          <span className="text-[11px] text-slate-500 font-semibold">SL hoàn:</span>
-                          <input
-                            type="number"
-                            min={0}
-                            max={maxQty}
-                            disabled={maxQty <= 0}
-                            value={sel.refundQty}
-                            onChange={(e) => {
-                              const val = Math.min(maxQty, Math.max(0, parseInt(e.target.value, 10) || 0));
-                              updateItemSel(it.service_item_id, { refundQty: val, restockQty: sel.restock ? val : 0 });
-                            }}
-                            className="w-14 px-2 py-1 rounded-lg bg-white border border-slate-300 font-mono font-bold text-center text-slate-900 disabled:bg-slate-100"
-                          />
-                        </div>
-                      </div>
-
-                      {/* Xác nhận tình trạng hàng CHỈ hiện khi track_inventory === true và SL hoàn > 0 */}
-                      {it.track_inventory && sel.refundQty > 0 && (
-                        <div className="pt-2 border-t border-slate-200/80 space-y-2">
-                          <div className="grid grid-cols-2 gap-1.5 text-[11px] font-bold">
-                            <button
-                              type="button"
-                              onClick={() => updateItemSel(it.service_item_id, { restock: false, restockQty: 0 })}
-                              className={`py-1.5 px-2 rounded-lg border text-center transition cursor-pointer ${
-                                !sel.restock
-                                  ? 'bg-rose-50 text-rose-800 border-rose-300'
-                                  : 'bg-white text-slate-500 border-slate-200 hover:bg-slate-50'
-                              }`}
-                            >
-                              Hủy bỏ (không nhập kho)
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => updateItemSel(it.service_item_id, { restock: true, restockQty: sel.refundQty })}
-                              className={`py-1.5 px-2 rounded-lg border text-center transition cursor-pointer flex items-center justify-center gap-1 ${
-                                sel.restock
-                                  ? 'bg-sky-50 text-sky-800 border-sky-300'
-                                  : 'bg-white text-slate-500 border-slate-200 hover:bg-slate-50'
-                              }`}
-                            >
-                              <PackageCheck className="w-3.5 h-3.5 shrink-0" />
-                              <span>Nguyên vẹn (nhập kho)</span>
-                            </button>
-                          </div>
-
-                          {sel.restock && (
-                            <div className="flex items-center justify-between gap-2 text-[11px] text-sky-800 bg-sky-50/70 px-2.5 py-1.5 rounded-lg border border-sky-200">
-                              <span className="font-semibold">
-                                Nhập lại kho: <strong>{sel.restockQty}</strong>
-                                {sel.refundQty - sel.restockQty > 0 && (
-                                  <span className="text-rose-700"> • Hủy bỏ: {sel.refundQty - sel.restockQty}</span>
-                                )}
-                              </span>
-                              <input
-                                type="number"
-                                min={1}
-                                max={sel.refundQty}
-                                value={sel.restockQty}
-                                onChange={(e) => {
-                                  const val = Math.min(sel.refundQty, Math.max(1, parseInt(e.target.value, 10) || 1));
-                                  updateItemSel(it.service_item_id, { restockQty: val });
-                                }}
-                                className="w-14 px-1.5 py-0.5 rounded bg-white border border-sky-300 font-mono text-[11px] font-bold text-center"
-                                title="Số lượng nguyên vẹn nhập lại kho"
-                              />
-                            </div>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
+                {orderItems.map((it) => (
+                  <RefundItemRow
+                    key={it.service_item_id}
+                    item={it}
+                    selection={itemSelections[it.service_item_id]}
+                    onUpdate={updateItemSel}
+                  />
+                ))}
                 <div className="flex justify-between items-center px-1 pt-1 text-xs font-extrabold text-amber-800">
                   <span>Tổng tiền hoàn theo món:</span>
                   <span className="font-mono text-sm">{itemModeTotal.toLocaleString('vi-VN')}đ</span>
@@ -377,7 +498,6 @@ export default function RefundOrderModal({
               </div>
             )}
 
-            {/* Chọn phương thức hoàn tiền (đơn CASH cho phép hoàn Tiền mặt hoặc Ví; đơn WALLET chỉ hoàn Ví) */}
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">Phương thức hoàn tiền</label>
               {originalMethod === 'CASH' ? (
@@ -447,103 +567,23 @@ export default function RefundOrderModal({
           </form>
         )}
 
-        {/* Lịch sử hoàn tiền của đơn & Hủy hoàn tiền (Mở cho cả Staff & Admin) */}
-        {refundHistory.length > 0 && (
-          <div className="pt-3 border-t border-slate-200 space-y-2">
-            <h4 className="text-xs font-black text-slate-800 flex items-center gap-1.5">
-              <ShieldAlert className="w-4 h-4 text-rose-600" />
-              <span>Lịch Sử Hoàn Tiền Của Đơn ({refundHistory.length})</span>
-            </h4>
-            <div className="space-y-2">
-              {refundHistory.map((tx) => (
-                <div key={tx.transaction_id} className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono font-extrabold text-slate-900">
-                      #{tx.transaction_id} • {tx.amount.toLocaleString('vi-VN')}đ ({tx.payment_method === 'WALLET' ? 'Ví' : 'Tiền mặt'})
-                    </span>
-                    {tx.is_reversed ? (
-                      <span className="px-2 py-0.5 rounded-full bg-slate-200 text-slate-600 text-[10px] font-bold">
-                        Đã hủy hoàn
-                      </span>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setReversingTxnId(reversingTxnId === tx.transaction_id ? null : tx.transaction_id);
-                          setReverseReason('');
-                          setReverseRestockMap({});
-                        }}
-                        className="px-2 py-0.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-extrabold cursor-pointer"
-                      >
-                        Hủy Hoàn Tiền
-                      </button>
-                    )}
-                  </div>
-                  <p className="text-[11px] text-slate-600">{tx.notes}</p>
-
-                  {reversingTxnId === tx.transaction_id && !tx.is_reversed && (
-                    <div className="pt-2 border-t border-slate-200 space-y-2">
-                      <input
-                        type="text"
-                        value={reverseReason}
-                        onChange={(e) => setReverseReason(e.target.value)}
-                        placeholder="Lý do hủy hoàn tiền (VD: bấm nhầm đơn, nhập sai số lượng)..."
-                        className="w-full px-2.5 py-1.5 rounded-lg bg-white border border-rose-300 text-xs focus:outline-none"
-                      />
-                      {restockedItems.length > 0 && (
-                        <div className="p-2.5 rounded-lg bg-amber-50/80 border border-amber-200 space-y-1.5">
-                          <p className="text-[11px] font-extrabold text-amber-900">
-                            Trừ lại tồn kho đã nhập nhầm (tùy chọn — để 0 nếu không trừ):
-                          </p>
-                          {restockedItems.map((it) => {
-                            const maxDeduct = parseInt(it.restocked_quantity || 0, 10);
-                            const currentVal = parseInt(reverseRestockMap[it.service_item_id] || 0, 10);
-                            return (
-                              <div key={it.service_item_id} className="flex items-center justify-between gap-2 text-[11px]">
-                                <span className="text-slate-800 font-semibold truncate">
-                                  {it.item_name} <span className="text-slate-500 font-mono">(đã nhập kho: {maxDeduct})</span>
-                                </span>
-                                <input
-                                  type="number"
-                                  min={0}
-                                  max={maxDeduct}
-                                  value={currentVal}
-                                  onChange={(e) => {
-                                    const val = Math.min(maxDeduct, Math.max(0, parseInt(e.target.value, 10) || 0));
-                                    setReverseRestockMap((prev) => ({ ...prev, [it.service_item_id]: val }));
-                                  }}
-                                  className="w-14 px-1.5 py-0.5 rounded bg-white border border-amber-300 font-mono font-bold text-center text-slate-900"
-                                  title="Số lượng cần trừ lại khỏi kho"
-                                />
-                              </div>
-                            );
-                          })}
-                        </div>
-                      )}
-                      <div className="flex justify-end gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => setReversingTxnId(null)}
-                          className="px-2.5 py-1 rounded-lg bg-slate-200 text-slate-700 text-[11px] font-bold cursor-pointer"
-                        >
-                          Đóng
-                        </button>
-                        <button
-                          type="button"
-                          disabled={reverseLoading}
-                          onClick={() => handleConfirmReverse(tx.transaction_id)}
-                          className="px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-extrabold cursor-pointer disabled:opacity-50"
-                        >
-                          {reverseLoading ? 'Đang xử lý...' : 'Xác Nhận Hủy Hoàn'}
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
+        <RefundHistorySection
+          refundHistory={refundHistory}
+          restockedItems={restockedItems}
+          reversingTxnId={reversingTxnId}
+          reverseReason={reverseReason}
+          reverseRestockMap={reverseRestockMap}
+          reverseLoading={reverseLoading}
+          onToggleReverse={(txnId) => {
+            setReversingTxnId(reversingTxnId === txnId ? null : txnId);
+            setReverseReason('');
+            setReverseRestockMap({});
+          }}
+          onCloseReverse={() => setReversingTxnId(null)}
+          onChangeReason={setReverseReason}
+          onChangeRestockQty={(itemId, val) => setReverseRestockMap((prev) => ({ ...prev, [itemId]: val }))}
+          onConfirmReverse={handleConfirmReverse}
+        />
       </div>
     </div>,
     document.body
