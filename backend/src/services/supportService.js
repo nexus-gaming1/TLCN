@@ -134,6 +134,50 @@ class SupportService {
     return fullTicket;
   }
 
+
+    // 1b. Nhân viên ghi nhận sự cố đơn dịch vụ trực tiếp tại quầy (đổi bù hàng / khiếu nại miệng không hoàn tiền)
+  async createStaffOrderIncident(staffId, payload = {}) {
+    const { order_id, title, description, resolution_note } = payload;
+    const parsedOrderId = Number.parseInt(order_id, 10);
+    if (!Number.isSafeInteger(parsedOrderId) || parsedOrderId <= 0) {
+      throw new ValidationError('Mã đơn hàng không hợp lệ');
+    }
+
+    const cleanResolutionNote = resolution_note ? String(resolution_note).trim() : '';
+    if (!cleanResolutionNote) {
+      throw new ValidationError('Vui lòng nhập cách xử lý sự cố tại quầy');
+    }
+
+    const order = await this.repository.findOrderById(parsedOrderId);
+    if (!order) {
+      throw new NotFoundError(`Không tìm thấy đơn hàng #${parsedOrderId}`);
+    }
+    if (order.status !== OrderStatus.COMPLETED) {
+      throw new BusinessLogicError('Chỉ có thể ghi nhận sự cố sau giao cho đơn hàng đã hoàn tất (COMPLETED)');
+    }
+
+    const cleanTitle = title && String(title).trim()
+      ? String(title).trim()
+      : `Ghi nhận sự cố đơn #${order.order_id}`;
+    const cleanDescription = description && String(description).trim()
+      ? String(description).trim()
+      : 'Khách phản ánh trực tiếp tại quán';
+
+    const created = await this.repository.create({
+      member_id: order.used_by,
+      order_id: order.order_id,
+      computer_id: null,
+      type: SupportRequestType.ORDER_DISPUTE,
+      title: cleanTitle,
+      description: cleanDescription,
+      status: SupportRequestStatus.RESOLVED,
+      resolved_by: staffId,
+      resolution_note: `[Tại quầy] ${cleanResolutionNote}`
+    });
+
+    return this.repository.findById(created.request_id);
+  }
+
   //2. Lấy danh sách ticket cho Staff/Admin
   async getStaffRequests(query = {}) {
     return await this.repository.findAll(query);
@@ -180,7 +224,7 @@ class SupportService {
 
   async _executeRefundAction(ticket, staffId, refundAmountRaw, incomingNote, transaction) {
     if (ticket.type !== SupportRequestType.ORDER_DISPUTE || !ticket.order_id) {
-      throw new BusinessLogicError('Chỉ có thể thực hiện hoàn tiền cho các khiếu nại sự cố đơn hàng F&B (ORDER_DISPUTE)');
+      throw new BusinessLogicError('Chỉ có thể thực hiện hoàn tiền cho các khiếu nại sự cố đơn dịch vụ (ORDER_DISPUTE)');
     }
     const order = await this.repository.findOrderById(ticket.order_id, transaction);
     if (!order) {
@@ -191,18 +235,24 @@ class SupportService {
     const amountToRefund = hasCustomAmount
       ? Number.parseFloat(refundAmountRaw)
       : Number.parseFloat(order.total_amount || 0);
-    const refundReason = incomingNote || `Xử lý sự cố khiếu nại ticket #${ticket.request_id}`;
+    const refundReason = incomingNote || `Xử lý sự cố khiếu nại phiếu #${ticket.request_id}`;
+    const reasonForOrder = refundReason.startsWith('[Phiếu #')
+      ? refundReason
+      : `[Phiếu #${ticket.request_id}] ${refundReason}`;
 
     const refundResult = await this.orderService.refundCompletedOrder(
       ticket.order_id,
       staffId,
-      { amount: amountToRefund, reason: refundReason },
+      { amount: amountToRefund, reason: reasonForOrder },
       transaction
     );
 
+    const formattedAmount = amountToRefund.toLocaleString('vi-VN');
+    const txSuffix = refundResult?.transaction_id ? ` | GD #${refundResult.transaction_id}` : '';
+
     return {
       updatedStatus: SupportRequestStatus.RESOLVED,
-      finalNote: `[ĐÃ HOÀN TIỀN ${amountToRefund.toLocaleString('vi-VN')}đ] ${refundReason}`,
+      finalNote: `[ĐÃ HOÀN TIỀN ${formattedAmount}đ${txSuffix}] ${refundReason}`,
       refundResult
     };
   }

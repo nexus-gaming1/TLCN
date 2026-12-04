@@ -203,7 +203,6 @@ class ServiceCatalogService {
         throw err;
       }
 
-      const requestedAvailable = toBoolean(is_available, true);
       // Chỉ ép is_available = false khi món có quản lý tồn kho và tồn kho bằng 0
       const availableStatus = toBoolean(is_available, true);
       return await this.repository.createItem({
