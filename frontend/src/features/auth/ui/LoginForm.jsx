@@ -49,10 +49,10 @@ export default function LoginForm({ onSuccess }) {
         </div>
       )}
 
-      {/* Username / Email / Phone Field */}
+      {/* Username Field */}
       <div className="w-full">
         <label className="block text-xs font-bold text-slate-900 mb-1.5" htmlFor="identity_input">
-          Tài khoản / Email / SĐT
+          Tên đăng nhập
         </label>
         <div className="relative rounded-xl shadow-sm">
           <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
@@ -62,7 +62,7 @@ export default function LoginForm({ onSuccess }) {
             className="block w-full h-10 pl-10 pr-4 sm:text-xs text-slate-900 placeholder-slate-400 bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition shadow-sm"
             id="identity_input"
             name="identity"
-            placeholder="Nhập tài khoản, email hoặc SĐT"
+            placeholder="Nhập tên đăng nhập"
             required
             type="text"
             value={formData.identity}
@@ -123,9 +123,12 @@ export default function LoginForm({ onSuccess }) {
           </label>
         </div>
         <div>
-          <a className="text-xs font-bold text-brand-600 hover:text-brand-700 transition" href="#">
+          <button
+            type="button"
+            className="text-xs font-bold text-brand-600 hover:text-brand-700 transition cursor-pointer bg-transparent border-0 p-0"
+          >
             Quên mật khẩu?
-          </a>
+          </button>
         </div>
       </div>
 
