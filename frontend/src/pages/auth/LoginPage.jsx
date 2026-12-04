@@ -63,12 +63,9 @@ export default function LoginPage({ onLoginSuccess }) {
             Chưa có tài khoản?{' '}
             <button
               type="button"
-              className="font-bold text-brand-600 hover:text-brand-700 transition inline-flex items-center space-x-2 group cursor-pointer"
+              className="font-bold text-brand-600 hover:text-brand-700 transition inline-flex items-center cursor-pointer"
             >
               <span className="underline underline-offset-2">Đăng ký hội viên mới</span>
-              <span className="text-[11px] bg-emerald-500 text-white font-bold px-2 py-0.5 rounded-full shadow-sm transition-transform duration-200 group-hover:scale-105">
-                +2 Giờ Miễn Phí
-              </span>
             </button>
           </p>
         </div>
@@ -89,10 +86,10 @@ export default function LoginPage({ onLoginSuccess }) {
                 strokeWidth="2"
               ></path>
             </svg>
-            TLS 1.3 End-to-End
+            Kết nối bảo mật
           </span>
           <span className="text-slate-400">•</span>
-          <span className="hover:text-slate-900 transition-colors">Hỗ trợ tại quầy 24/7</span>
+          <span className="hover:text-slate-900 transition-colors">Hỗ trợ tại quầy</span>
         </div>
         <div className="text-xs font-mono font-medium text-slate-600">Build v4.8.2-cloud</div>
       </footer>

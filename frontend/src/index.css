@@ -6,6 +6,12 @@
   html {
     scrollbar-gutter: stable;
   }
+
+  /* Ẩn icon con mắt mặc định của trình duyệt (Edge/Windows) để không bị trùng với nút custom */
+  input[type='password']::-ms-reveal,
+  input[type='password']::-ms-clear {
+    display: none;
+  }
 }
 
 @layer components {
