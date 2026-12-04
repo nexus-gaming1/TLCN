@@ -21,6 +21,11 @@ class SupportService {
     return response?.data;
   }
 
+  async createStaffIncident(payload) {
+    const response = await apiClient.post('/support/staff/incidents', payload);
+    return response?.data;
+  }
+
   async getStats() {
     const response = await apiClient.get('/support/stats');
     return response?.data || { averageRating: '0.0', totalReviews: 0, pendingRequests: 0 };
