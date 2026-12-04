@@ -488,7 +488,7 @@ class ReportService {
       paymentMethod: tx.payment_method,
       amount: Number.parseFloat(tx.amount || 0),
       memberId: tx.used_by,
-      memberName: userInfo?.full_name || userInfo?.username || 'Khách vãng lai',
+      memberName: userInfo?.full_name || userInfo?.username || 'Hội viên',
       username: userInfo?.username || '',
       staffId: tx.processed_by || null,
       staffName: staffInfo?.full_name || 'Hệ thống / Tự động',
@@ -599,7 +599,7 @@ class ReportService {
   async _buildOverviewPayload(rangeInfo, overviewAgg, topMemberRows, soldItems, supportStats) {
     const formattedMembers = (topMemberRows || []).map((row) => ({
       memberId: row.memberId,
-      name: row.name || 'Khách vãng lai',
+      name: row.name || 'Hội viên',
       username: row.username || '',
       totalTopup: Number.parseFloat(row.totalTopup || 0)
     }));

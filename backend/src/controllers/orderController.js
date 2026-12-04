@@ -1,4 +1,5 @@
 const orderService = require('../services/orderService');
+const { ValidationError, NotFoundError } = require('../utils/errors');
 
 class OrderController {
   constructor(service = orderService) {
@@ -22,29 +23,41 @@ class OrderController {
     }
   }
 
+  async _resolveOrderMemberId(req) {
+    const isStaffOrAdmin = req.user.role === 'EMPLOYEE' || req.user.role === 'ADMIN';
+    if (!isStaffOrAdmin) {
+      return req.user.user_id;
+    }
+
+    const rawTarget = req.body?.target_member_id;
+    const targetText = rawTarget === undefined || rawTarget === null ? '' : String(rawTarget).trim();
+    if (!targetText) {
+      throw new ValidationError(
+        'Nhân viên tạo đơn tại quầy bắt buộc phải chọn tài khoản hội viên (target_member_id)'
+      );
+    }
+
+    if (/^\d+$/.test(targetText)) {
+      const parsedId = Number.parseInt(targetText, 10);
+      if (!Number.isSafeInteger(parsedId) || parsedId <= 0) {
+        throw new ValidationError('Mã hội viên (target_member_id) phải là số nguyên dương hợp lệ');
+      }
+      return parsedId;
+    }
+
+    const userObj = await this.orderService.orderRepo.models.User.findOne({
+      where: { username: targetText },
+      include: [{ model: this.orderService.orderRepo.models.Member, as: 'memberProfile' }]
+    });
+    if (!userObj?.memberProfile) {
+      throw new NotFoundError(`Không tìm thấy tài khoản hội viên có tên '${targetText}'`);
+    }
+    return userObj.memberProfile.member_id;
+  }
+
   async createOrder(req, res, next) {
     try {
-      const isStaffOrAdmin = req.user.role === 'EMPLOYEE' || req.user.role === 'ADMIN';
-      let memberId = req.user.user_id;
-      // Nếu nhân viên tạo đơn hộ: hỗ trợ truyền cả username hoặc member_id
-      if (isStaffOrAdmin && req.body.target_member_id) {
-        const rawTarget = req.body.target_member_id;
-        if (typeof rawTarget === 'string' && isNaN(Number(rawTarget))) {
-          const userObj = await this.orderService.orderRepo.models.User.findOne({
-            where: { username: rawTarget.trim() },
-            include: [{ model: this.orderService.orderRepo.models.Member, as: 'memberProfile' }]
-          });
-          if (!userObj || !userObj.memberProfile) {
-            return res.status(404).json({
-              status: 'error',
-              message: `Không tìm thấy tài khoản hội viên có tên '${rawTarget}'`
-            });
-          }
-          memberId = userObj.memberProfile.member_id;
-        } else {
-          memberId = Number(rawTarget);
-        }
-      }
+      const memberId = await this._resolveOrderMemberId(req);
       const order = await this.orderService.createOrder(memberId, req.body, req.user);
       return res.status(201).json({
         status: 'success',
@@ -52,7 +65,7 @@ class OrderController {
         message: 'Đặt món thành công'
       });
     } catch (error) {
-      next(error);
+      return next(error);
     }
   }
 

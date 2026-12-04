@@ -5,6 +5,8 @@ const { Op } = require('sequelize');
 const { SupportService } = require('../src/services/supportService');
 const { SupportRepository } = require('../src/repositories/supportRepository');
 const { SupportRequestType, SupportRequestStatus, OrderStatus } = require('../src/constants/enums');
+const orderSocketService = require('../src/services/orderSocketService');
+orderSocketService.notifyOrderUpdated = () => {};
 
 /**
  * Factory tạo bộ Mock độc lập cho SupportService (Zero DB Dependency)
@@ -12,6 +14,7 @@ const { SupportRequestType, SupportRequestStatus, OrderStatus } = require('../sr
 const createSupportTestEnv = (overrides = {}) => {
   let createdData = null;
   let updatedData = null;
+  const mockTransaction = { LOCK: { UPDATE: 'UPDATE' }, id: 'support-tx' };
   const socketEvents = {
     newRequests: [],
     updatedRequests: []
@@ -32,7 +35,17 @@ const createSupportTestEnv = (overrides = {}) => {
     resolution_note: null
   };
 
+  const baseFindById = async () => {
+    if (createdData) {
+      return { request_id: 101, ...createdData, ...(updatedData || {}) };
+    }
+    return { ...defaultTicket, ...(updatedData || {}) };
+  };
+
+  const customFindById = overrides.repo?.findById || baseFindById;
+
   const mockRepo = {
+    runInTransaction: async (cb) => cb(mockTransaction),
     findActiveRentalSession: async () => ({
       computer_id: 5,
       computer: { computer_name: 'VIP-05' }
@@ -49,12 +62,8 @@ const createSupportTestEnv = (overrides = {}) => {
       createdData = data;
       return { request_id: 101, ...data };
     },
-    findById: async () => {
-      if (createdData) {
-        return { request_id: 101, ...createdData, ...(updatedData || {}) };
-      }
-      return { ...defaultTicket, ...(updatedData || {}) };
-    },
+    findById: customFindById,
+    findByIdWithLock: async (id) => customFindById(id),
     update: async (ticketInstance, data) => {
       updatedData = data;
       return { ...ticketInstance, ...data };
@@ -73,9 +82,9 @@ const createSupportTestEnv = (overrides = {}) => {
   };
 
   const mockOrderService = {
-    refundCompletedOrder: async (orderId, staffId, payload) => {
-      refundCalls.push({ orderId, staffId, payload });
-      return { order_id: orderId, refund_amount: payload.amount };
+    refundCompletedOrder: async (orderId, staffId, payload, transaction) => {
+      refundCalls.push({ orderId, staffId, payload, transaction });
+      return { order_id: orderId, refund_amount: payload.amount, used_by: 7 };
     },
     ...overrides.orderService
   };
@@ -84,6 +93,7 @@ const createSupportTestEnv = (overrides = {}) => {
 
   return {
     service,
+    mockTransaction,
     socketEvents,
     refundCalls,
     getCreatedData: () => createdData,
@@ -258,7 +268,7 @@ test('[Support-08] ORDER_DISPUTE: Duyệt hoàn tiền 1 phần gọi đúng ord
     resolution_note: 'Thu ngân đã tiếp nhận và đang kiểm tra đơn hàng'
   };
 
-  const { service, refundCalls } = createSupportTestEnv({
+  const { service, refundCalls, mockTransaction } = createSupportTestEnv({
     repo: {
       findById: async () => ({ ...disputeState }),
       update: async (_t, data) => {
@@ -281,7 +291,8 @@ test('[Support-08] ORDER_DISPUTE: Duyệt hoàn tiền 1 phần gọi đúng ord
     payload: {
       amount: 20000,
       reason: 'Hoàn tiền 1 chai Sting thiếu'
-    }
+    },
+    transaction: mockTransaction
   });
   assert.strictEqual(res.status, SupportRequestStatus.RESOLVED);
   assert.match(res.resolution_note, /ĐÃ HOÀN TIỀN/);

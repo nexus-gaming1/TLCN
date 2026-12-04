@@ -78,7 +78,8 @@ module.exports = (sequelize) => {
     used_by: { type: DataTypes.INTEGER, allowNull: false },
     processed_by: { type: DataTypes.INTEGER },
     combo_id: { type: DataTypes.INTEGER, allowNull: true },
-    total_amount: { type: DataTypes.DECIMAL(10, 2), defaultValue: 0.00 }
+    total_amount: { type: DataTypes.DECIMAL(10, 2), defaultValue: 0.00 },
+    cancel_reason: { type: DataTypes.STRING(500), allowNull: true, defaultValue: null }
   }, {
     sequelize,
     modelName: 'ServiceOrder',

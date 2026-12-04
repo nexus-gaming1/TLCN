@@ -12,7 +12,7 @@ const {
 
 // Tắt socket emit khi chạy unit test cô lập
 orderSocketService.notifyOrderUpdated = () => {};
-orderSocketService.notifyNewOrder = () => {};
+orderSocketService.notifyOrderCreated = () => {};
 
 function createOrderHarness(orderFixture, membersMap = {}, itemsMap = {}) {
   const createdTxns = [];
@@ -82,16 +82,17 @@ test('Phase 2.2 - confirmCashPayment hoạt động ở cả PENDING và PREPARI
   assert.strictEqual(createdTxns[0].payment_method, PaymentMethodEnum.CASH);
 });
 
-test('Phase 2.3 - Vá bug cancel: staffCancelOrder không hoàn kho món chế biến; customerCancelOrder hoàn đúng CASH', async () => {
+test('Phase 2.3 - Hủy đơn: lưu cancel_reason, tách is_available khỏi tồn kho, chặn khách tự hủy PENDING + CASH + PAID', async () => {
   const cookedItem = { service_item_id: 1, name: 'Mì', track_inventory: false, stock_quantity: 0, is_available: true };
-  const packagedItem = { service_item_id: 2, name: 'Sting', track_inventory: true, stock_quantity: 5, is_available: true };
+  const packagedItem = { service_item_id: 2, name: 'Sting', track_inventory: true, stock_quantity: 0, is_available: false };
 
-  // 1. Staff hủy đơn gồm 1 món chế biến + 1 món đóng gói
+  // 1. Staff hủy đơn: hoàn kho hàng đóng gói nhưng KHÔNG tự bật lại is_available (Admin đã tắt thủ công), lưu cancel_reason
   const staffOrder = {
     order_id: 20,
     used_by: 5,
     status: OrderStatus.PREPARING,
     payment_status: PaymentStatus.UNPAID,
+    cancel_reason: null,
     orderItems: [
       { service_item_id: 1, item_name: 'Mì', quantity: 2, price: 25000 },
       { service_item_id: 2, item_name: 'Sting', quantity: 3, price: 15000 }
@@ -100,23 +101,46 @@ test('Phase 2.3 - Vá bug cancel: staffCancelOrder không hoàn kho món chế b
   };
   const { service: svc1 } = createOrderHarness(staffOrder, {}, { 1: cookedItem, 2: packagedItem });
   await svc1.staffCancelOrder(20, 2, 'Khách đổi ý');
-  assert.strictEqual(cookedItem.stock_quantity, 0, 'Món chế biến không được cộng tồn kho');
-  assert.strictEqual(packagedItem.stock_quantity, 8, 'Hàng đóng gói phải hoàn kho đúng +3');
+  assert.strictEqual(cookedItem.stock_quantity, 0);
+  assert.strictEqual(packagedItem.stock_quantity, 3);
+  assert.strictEqual(packagedItem.is_available, false, 'Hủy đơn không được tự bật lại is_available');
+  assert.strictEqual(staffOrder.cancel_reason, 'Khách đổi ý');
 
-  // 2. Khách tự hủy đơn PENDING đã trả bằng TIỀN MẶT -> không cộng nhầm vào ví
-  const member = { member_id: 5, real_balance: 10000 };
-  const cashOrder = {
+  // 2. Khách tự hủy đơn PENDING + CASH + PAID -> BỊ CHẶN (phải liên hệ nhân viên quầy)
+  const cashPaidOrder = {
     order_id: 21,
     used_by: 5,
     status: OrderStatus.PENDING,
     payment_status: PaymentStatus.PAID,
     orderItems: [{ service_item_id: 1, item_name: 'Mì', quantity: 1, price: 25000 }],
-    transactions: [{ type: TransactionType.INCOME, category: TransactionCategory.SERVICE_SALE, payment_method: PaymentMethodEnum.CASH, amount: 25000 }]
+    transactions: [
+      { type: TransactionType.INCOME, category: TransactionCategory.SERVICE_SALE, payment_method: PaymentMethodEnum.CASH, amount: 25000 }
+    ]
   };
-  const { service: svc2, createdTxns } = createOrderHarness(cashOrder, { 5: member }, { 1: cookedItem });
-  await svc2.customerCancelOrder(21, 5);
-  assert.strictEqual(member.real_balance, 10000, 'Đơn CASH không được cộng nhầm vào ví hội viên');
-  assert.strictEqual(createdTxns[0].payment_method, PaymentMethodEnum.CASH);
+  const { service: svc2 } = createOrderHarness(cashPaidOrder, {}, { 1: cookedItem });
+  await assert.rejects(
+    () => svc2.customerCancelOrder(21, 5),
+    (err) => err.statusCode === 400 && err.message.includes('đã thu tiền mặt')
+  );
+
+  // 3. Khách vẫn tự hủy được đơn PENDING + WALLET + PAID (hoàn ví tự động + lưu cancel_reason)
+  const member = { member_id: 5, real_balance: 10000 };
+  const walletOrder = {
+    order_id: 22,
+    used_by: 5,
+    status: OrderStatus.PENDING,
+    payment_status: PaymentStatus.PAID,
+    cancel_reason: null,
+    orderItems: [{ service_item_id: 1, item_name: 'Mì', quantity: 1, price: 25000 }],
+    transactions: [
+      { type: TransactionType.INCOME, category: TransactionCategory.SERVICE_SALE, payment_method: PaymentMethodEnum.WALLET, amount: 25000 }
+    ]
+  };
+  const { service: svc3, createdTxns } = createOrderHarness(walletOrder, { 5: member }, { 1: cookedItem });
+  await svc3.customerCancelOrder(22, 5);
+  assert.strictEqual(member.real_balance, 35000);
+  assert.strictEqual(createdTxns[0].payment_method, PaymentMethodEnum.WALLET);
+  assert.strictEqual(walletOrder.cancel_reason, 'Khách hàng chủ động hủy đơn khi đang chờ xử lý');
 });
 
 test('Phase 2.4 - refundCompletedOrder theo từng món: hoàn kho tùy chọn chỉ cho track_inventory=true, chặn vượt SL & CASH->WALLET', async () => {
@@ -332,4 +356,121 @@ test('Phase 2.8 - Ghi rõ Nhập kho & Hủy bỏ; Hủy hoàn tiền trừ kho 
     'Audit log phải ghi trung thực số thực trừ 0/1x khi kho không đủ'
   );
   assert.strictEqual(revRes.deducted_restock, '0/1x Sting (kho không đủ)');
+});
+
+test('Phase 2.9 - Chặn hoàn tiền ITEM ở cấp dòng món Combo (is_combo_item=1) hoặc giá 0đ kể cả khi đơn có món khác', async () => {
+  const sting = { service_item_id: 2, name: 'Sting', track_inventory: true, stock_quantity: 5, is_available: true };
+  const giftWater = { service_item_id: 9, name: 'Nước suối combo', track_inventory: true, stock_quantity: 5, is_available: true };
+  const order = {
+    order_id: 80,
+    used_by: 5,
+    status: OrderStatus.COMPLETED,
+    payment_status: PaymentStatus.PAID,
+    total_amount: 15000,
+    orderItems: [
+      { service_item_id: 2, item_name: 'Sting', quantity: 1, price: 15000, is_combo_item: 0, refunded_quantity: 0, restocked_quantity: 0 },
+      { service_item_id: 9, item_name: 'Nước suối combo', quantity: 1, price: 0, is_combo_item: 1, refunded_quantity: 0, restocked_quantity: 0 }
+    ],
+    transactions: [
+      { transaction_id: 800, type: TransactionType.INCOME, category: TransactionCategory.SERVICE_SALE, payment_method: PaymentMethodEnum.CASH, amount: 15000 }
+    ]
+  };
+  const { service } = createOrderHarness(order, {}, { 2: sting, 9: giftWater });
+
+  await assert.rejects(
+    () => service.refundCompletedOrder(80, 2, {
+      items: [
+        { service_item_id: 2, refund_quantity: 1, restock_quantity: 0 },
+        { service_item_id: 9, refund_quantity: 1, restock_quantity: 1 }
+      ],
+      reason: 'Thử hoàn kèm món combo 0đ'
+    }),
+    (err) => err.statusCode === 400 && err.message.includes('Combo hoặc có đơn giá 0đ')
+  );
+  assert.strictEqual(giftWater.stock_quantity, 5, 'Món combo 0đ không được nhập kho');
+});
+
+test('Phase 2.10 - Đơn quầy không gắn tên máy REMOTE, trừ kho về 0 giữ nguyên is_available và Controller chặn thiếu target_member_id', async () => {
+  const { OrderController } = require('../src/controllers/orderController');
+  const { UserRole, ComputerStatus } = require('../src/constants/enums');
+
+  // 1. OrderController chặn EMPLOYEE thiếu target_member_id
+  const controller = new OrderController({ createOrder: async () => ({}) });
+  let capturedErr = null;
+  await controller.createOrder(
+    { user: { user_id: 2, role: UserRole.EMPLOYEE }, body: { items: [{ service_item_id: 1, quantity: 1 }] } },
+    {},
+    (err) => { capturedErr = err; }
+  );
+  assert.ok(capturedErr);
+  assert.strictEqual(capturedErr.statusCode, 400);
+  assert.ok(capturedErr.message.includes('target_member_id'));
+
+  // 2. Nhân viên tạo đơn tại quầy cho hội viên đang chơi REMOTE -> gán 'Tại quầy' và kho chạm 0 vẫn giữ is_available = true
+  const sting = { service_item_id: 2, name: 'Sting', price: 15000, track_inventory: true, stock_quantity: 1, is_available: true };
+  const member = { member_id: 5, real_balance: 50000, userInfo: { full_name: 'Hội Viên 5', username: 'hv5' } };
+  const mockRepo = {
+    runInTransaction: async (cb) => cb({ LOCK: { UPDATE: 'UPDATE' } }),
+    findMemberByIdWithLock: async () => member,
+    findItemsByIdsWithLock: async () => [sting],
+    save: async (inst) => inst,
+    createOrder: async (data) => ({ order_id: 90, created_at: new Date(), ...data }),
+    bulkCreateOrderItems: async (rows) => rows,
+    createFinancialTransaction: async (data) => ({ transaction_id: 900, ...data }),
+    models: {
+      RentalSession: {
+        Status: { ACTIVE: 'ACTIVE' },
+        findOne: async () => ({ computer: { computer_name: 'CLD-01', status: ComputerStatus.REMOTE } })
+      }
+    }
+  };
+  const svc = new OrderService(mockRepo);
+  const created = await svc.createOrder(
+    5,
+    { paymentMethod: PaymentMethodEnum.CASH, items: [{ service_item_id: 2, quantity: 1 }] },
+    { user_id: 2, role: UserRole.EMPLOYEE }
+  );
+
+  assert.strictEqual(created.computer_name, 'Tại quầy', 'Tuyệt đối không gắn tên máy REMOTE cho đơn quầy');
+  assert.strictEqual(sting.stock_quantity, 0);
+  assert.strictEqual(sting.is_available, true, 'Trừ tồn kho về 0 KHÔNG được tự tắt is_available');
+});
+
+test('Phase 2.11 - refundCompletedOrder dùng chung transaction ngoài và không đổi is_available khi trừ kho hủy hoàn', async () => {
+  const sting = { service_item_id: 2, name: 'Sting', track_inventory: true, stock_quantity: 1, is_available: true };
+  const order = {
+    order_id: 95,
+    used_by: 5,
+    status: OrderStatus.COMPLETED,
+    payment_status: PaymentStatus.PAID,
+    total_amount: 15000,
+    orderItems: [
+      { service_item_id: 2, item_name: 'Sting', quantity: 1, price: 15000, is_combo_item: 0, refunded_quantity: 1, restocked_quantity: 1 }
+    ],
+    transactions: [
+      { transaction_id: 950, type: TransactionType.INCOME, category: TransactionCategory.SERVICE_SALE, payment_method: PaymentMethodEnum.CASH, amount: 15000 },
+      { transaction_id: 951, type: TransactionType.EXPENSE, category: TransactionCategory.REFUND, payment_method: PaymentMethodEnum.CASH, amount: 15000 }
+    ]
+  };
+  const { service } = createOrderHarness(order, {}, { 2: sting });
+
+  // 1. Trừ kho hủy hoàn đưa stock về 0 -> giữ nguyên is_available = true
+  await service.reverseOrderRefund(95, 951, 2, 'Hủy hoàn kiểm chứng is_available', {
+    restock_deductions: [{ service_item_id: 2, quantity: 1 }]
+  });
+  assert.strictEqual(sting.stock_quantity, 0);
+  assert.strictEqual(sting.is_available, true, 'Hủy hoàn trừ kho về 0 không được tự tắt is_available');
+
+  // 2. refundCompletedOrder chạy trong externalTransaction -> không tự mở runInTransaction
+  let ownTxCalled = false;
+  const externalTx = { LOCK: { UPDATE: 'UPDATE' }, id: 'ext-tx' };
+  const order2 = { ...order, transactions: [order.transactions[0]] };
+  const { service: svcExt } = createOrderHarness(order2, {}, { 2: sting });
+  svcExt.orderRepo.runInTransaction = async () => {
+    ownTxCalled = true;
+    throw new Error('Should not open nested transaction');
+  };
+  const res = await svcExt.refundCompletedOrder(95, 2, { amount: 15000, reason: 'Hoàn từ ticket' }, externalTx);
+  assert.strictEqual(ownTxCalled, false);
+  assert.strictEqual(res.refund_amount, 15000);
 });

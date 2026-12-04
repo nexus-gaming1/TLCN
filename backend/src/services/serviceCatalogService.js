@@ -205,17 +205,15 @@ class ServiceCatalogService {
 
       const requestedAvailable = toBoolean(is_available, true);
       // Chỉ ép is_available = false khi món có quản lý tồn kho và tồn kho bằng 0
-      const availableStatus = trackInventory
-        ? (stock > 0 ? requestedAvailable : false)
-        : requestedAvailable;
+      const availableStatus = toBoolean(is_available, true);
       return await this.repository.createItem({
         name: name.trim(),
-        price: parseFloat(price),
+        price: Number.parseFloat(price),
         stock_quantity: stock,
         is_available: availableStatus,
         track_inventory: trackInventory,
         min_discount_rank: min_discount_rank || null,
-        category_id: parseInt(category_id, 10)
+        category_id: Number.parseInt(category_id, 10)
       });
     } catch (error) {
       console.error('Lỗi khi tạo món dịch vụ:', error);
@@ -293,10 +291,6 @@ class ServiceCatalogService {
       if (is_available !== undefined) {
         item.is_available = toBoolean(is_available, true);
       }
-      // Chỉ tự động ép hết hàng nếu món CÓ quản lý tồn kho và số lượng tồn <= 0
-      if (item.track_inventory && item.stock_quantity <= 0) {
-        item.is_available = false;
-      }
       return await this.repository.updateItem(item, item.dataValues);
     } catch (error) {
       console.error('Lỗi khi cập nhật món dịch vụ:', error);
@@ -320,8 +314,8 @@ class ServiceCatalogService {
         throw err;
       }
 
-      const adjQty = parseInt(quantity, 10);
-      if (isNaN(adjQty)) {
+      const adjQty = Number.parseInt(quantity, 10);
+      if (Number.isNaN(adjQty)) {
         const err = new Error('Số lượng thay đổi tồn kho không hợp lệ');
         err.statusCode = 400;
         throw err;
@@ -333,17 +327,10 @@ class ServiceCatalogService {
         err.statusCode = 400;
         throw err;
       }
-
-      // Gọi instance method adjustStock của model ServiceItem
+      // Chỉ điều chỉnh tồn kho, không tự động ghi đè cờ bật/tắt thủ công is_available
       await item.adjustStock(adjQty);
-
-      // Nếu tồn kho về 0, chuyển is_available thành false
-      if (item.stock_quantity === 0) {
-        item.is_available = false;
-        await item.save();
-      }
-
       return item;
+
     } catch (error) {
       console.error('Lỗi khi điều chỉnh tồn kho:', error);
       throw error;

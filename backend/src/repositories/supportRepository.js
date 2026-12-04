@@ -9,6 +9,20 @@ class SupportRepository {
     this.models = models;
   }
 
+  // Mở Managed Transaction đảm bảo nguyên tử cho luồng xử lý ticket + hoàn tiền
+  runInTransaction(callback) {
+    return this.models.sequelize.transaction(callback);
+  }
+
+  // Khóa bi quan dòng support_request (không include outer join để tránh lỗi FOR UPDATE trên MySQL(TiDB) )
+  findByIdWithLock(requestId, transaction) {
+    const options = { transaction };
+    if (transaction?.LOCK) {
+      options.lock = transaction.LOCK.UPDATE;
+    }
+    return this.models.SupportRequest.findByPk(requestId, options);
+  }
+
   //Tạo phiếu hỗ trợ / khiếu nại mới
   async create(data) {
     return await this.models.SupportRequest.create(data);
@@ -179,16 +193,16 @@ class SupportRepository {
     });
   }
 
-  // Tìm đơn hàng để xác thực quyền khiếu nại
-  async findOrderById(orderId) {
-    return await this.models.ServiceOrder.findByPk(orderId);
+  // Tìm đơn hàng để xác thực quyền khiếu nại / tính mức hoàn tiền
+  findOrderById(orderId, transaction = null) {
+    return this.models.ServiceOrder.findByPk(orderId, transaction ? { transaction } : undefined);
   }
 
-  // Cập nhật bản ghi SupportRequest
-  async update(requestInstance, updateData) {
-    return await requestInstance.update(updateData);
+  // Cập nhật bản ghi SupportRequest (hỗ trợ chạy trong transaction chung)
+  update(requestInstance, updateData, transaction = null) {
+    return requestInstance.update(updateData, transaction ? { transaction } : undefined);
   }
-
+  
   //Thống kê điểm hài lòng của khách hàng (AVG rating) và tổng số lượng ticket
   async getSatisfactionStats() {
     const ratingStats = await this.models.SupportRequest.findAll({
