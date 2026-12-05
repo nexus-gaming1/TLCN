@@ -1,7 +1,15 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { Search, Bell, Sliders, Gamepad2, ShieldCheck, LogOut, Home, ChevronDown, User, Settings, Menu } from 'lucide-react';
+import { useState, useRef, useEffect } from 'react';
+import { Search, Bell, Gamepad2, ShieldCheck, LogOut, Home, ChevronDown, User, Menu } from 'lucide-react';
 
-export default function Header({ user, searchQuery, setSearchQuery, metrics, onLogout, variant = 'full' }) {
+function getInitials(fullName, fallback = 'AD') {
+    const trimmed = fullName?.trim();
+    if (!trimmed) return fallback;
+    const parts = trimmed.split(/\s+/);
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return (parts[0][0] + parts[1][0]).toUpperCase();
+}
+
+export default function Header({ user, searchQuery, setSearchQuery, onLogout, variant = 'full' }) {
     const [isProfileOpen, setIsProfileOpen] = useState(false);
     const profileDropdownRef = useRef(null);
 
@@ -19,7 +27,7 @@ export default function Header({ user, searchQuery, setSearchQuery, metrics, onL
     if (variant === 'simple') {
         return (
             <header className="flex items-center justify-between pb-4">
-                <a className="flex items-center space-x-3 group" href="#" title="NEXUS Cyber Command Home">
+                <a className="flex items-center space-x-3 group" href="/" title="NEXUS Cyber Command Home">
                     <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-brand-600 via-brand-500 to-sky-400 flex items-center justify-center shadow-md shadow-brand-500/25 group-hover:scale-105 transition-transform duration-200">
                         <Gamepad2 className="w-5 h-5 text-white" />
                     </div>
@@ -37,7 +45,7 @@ export default function Header({ user, searchQuery, setSearchQuery, metrics, onL
                         <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
                         <span className="font-semibold text-xs text-slate-800">VIE / VNĐ</span>
                     </div>
-                    <a className="inline-flex items-center text-slate-700 hover:text-brand-600 font-medium transition-colors" href="#">
+                    <a className="inline-flex items-center text-slate-700 hover:text-brand-600 font-medium transition-colors" href="/">
                         <span>Trở về trang chủ</span>
                         <Home className="w-3.5 h-3.5 ml-1" />
                     </a>
@@ -45,8 +53,6 @@ export default function Header({ user, searchQuery, setSearchQuery, metrics, onL
             </header>
         );
     }
-
-    const m = metrics || { totalStations: 120, localCount: 56, cloudCount: 28, readyCount: 28, maintCount: 8, shiftRevenue: 14850000 };
 
     return (
         <header className="fixed top-0 left-0 right-0 z-40 h-16 bg-white border-b border-slate-300 shadow-[0_1px_2px_0_rgba(0,0,0,0.05)] px-4 sm:px-6 flex items-center justify-between gap-4">
@@ -107,7 +113,7 @@ export default function Header({ user, searchQuery, setSearchQuery, metrics, onL
                         title="Tùy chọn tài khoản quản trị"
                     >
                         <div className="w-8.5 h-8.5 rounded-full bg-gradient-to-tr from-purple-600 to-indigo-600 border border-purple-300 flex items-center justify-center text-white font-extrabold text-xs shadow-xs group-hover:scale-105 transition-transform">
-                            {user?.full_name ? user.full_name.substring(0, 2).toUpperCase() : 'AD'}
+                            {getInitials(user?.full_name || 'Quản Trị Viên')}
                         </div>
                         <div className="hidden sm:flex flex-col text-left">
                             <span className="text-[13px] font-extrabold text-slate-900 leading-tight group-hover:text-sky-700 transition-colors">
@@ -122,45 +128,19 @@ export default function Header({ user, searchQuery, setSearchQuery, metrics, onL
 
                     {/* Dropdown Menu */}
                     {isProfileOpen && (
-                        <div className="absolute right-0 mt-2 w-60 bg-white rounded-2xl shadow-xl border border-slate-200 py-2 z-50 animate-in fade-in slide-in-from-top-2 duration-150">
-                            {/* Header Info Inside Dropdown */}
-                            <div className="px-4 py-2.5 border-b border-slate-100 bg-slate-50/60">
-                                <p className="text-xs font-extrabold text-slate-900 truncate">
-                                    {user?.full_name || 'Quản Trị Viên System'}
-                                </p>
-                                <p className="text-[11px] text-slate-500 font-mono font-medium truncate mt-0.5">
-                                    {user?.email || 'admin@nexuscyber.vn'}
-                                </p>
-                                <div className="mt-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-purple-50 text-purple-700 border border-purple-200 text-[10px] font-mono font-extrabold">
-                                    <ShieldCheck className="w-3 h-3 text-purple-600" />
-                                    <span>Quyền hạn: {user?.role || 'ADMIN'}</span>
-                                </div>
-                            </div>
-
+                        <div className="absolute right-0 mt-2 w-52 origin-top-right bg-white rounded-2xl shadow-xl border border-slate-200 py-1.5 z-50 animate-in fade-in slide-in-from-top-2 duration-150">
                             {/* Options */}
-                            <div className="px-1.5 py-1">
+                            <div className="px-1.5">
                                 <button
                                     type="button"
                                     onClick={() => {
                                         setIsProfileOpen(false);
                                         alert(`Hồ sơ quản trị viên: ${user?.full_name || 'Quản Trị Viên'}`);
                                     }}
-                                    className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 hover:text-slate-900 rounded-lg transition-colors cursor-pointer"
+                                    className="w-full flex items-center gap-2.5 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 hover:text-slate-900 rounded-lg transition-colors cursor-pointer"
                                 >
                                     <User className="w-4 h-4 text-slate-500" />
-                                    <span>Hồ Sơ Quản Trị</span>
-                                </button>
-
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        setIsProfileOpen(false);
-                                        alert('Cài đặt hệ thống Cyber OS');
-                                    }}
-                                    className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 hover:text-slate-900 rounded-lg transition-colors cursor-pointer"
-                                >
-                                    <Settings className="w-4 h-4 text-slate-500" />
-                                    <span>Cài Đặt Hệ Thống</span>
+                                    <span>Hồ sơ quản trị</span>
                                 </button>
                             </div>
 
@@ -173,10 +153,10 @@ export default function Header({ user, searchQuery, setSearchQuery, metrics, onL
                                             setIsProfileOpen(false);
                                             onLogout();
                                         }}
-                                        className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-extrabold text-rose-600 hover:bg-rose-50 hover:text-rose-700 rounded-lg transition-colors cursor-pointer"
+                                        className="w-full flex items-center gap-2.5 px-3 py-2 text-sm font-medium text-rose-600 hover:bg-rose-50 hover:text-rose-700 rounded-lg transition-colors cursor-pointer"
                                     >
                                         <LogOut className="w-4 h-4 text-rose-600" />
-                                        <span>Đăng Xuất (Thoát)</span>
+                                        <span>Đăng xuất</span>
                                     </button>
                                 </div>
                             )}

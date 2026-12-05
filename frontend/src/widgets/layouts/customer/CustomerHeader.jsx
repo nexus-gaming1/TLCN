@@ -1,5 +1,5 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { User, LogOut, ChevronDown, ShieldCheck, UserCircle, Shield, Receipt, BellRing } from 'lucide-react';
+import { useState, useRef, useEffect } from 'react';
+import { User, LogOut, ChevronDown, ShieldCheck, UserCircle, Shield, Receipt, BellRing, ClipboardList, ExternalLink } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import CustomerSupportModal from './CustomerSupportModal';
 /**
@@ -101,7 +101,7 @@ export default function CustomerHeader({ user, onLogout }) {
                   type="button"
                   onClick={() => {
                     setIsOpen(false);
-                    navigate('/customer/profile');
+                    void navigate('/customer/profile');
                   }}
                   className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 hover:text-cyan-700 rounded-xl transition-colors cursor-pointer"
                 >
@@ -113,7 +113,7 @@ export default function CustomerHeader({ user, onLogout }) {
                   type="button"
                   onClick={() => {
                     setIsOpen(false);
-                    navigate('/customer/security');
+                    void navigate('/customer/security');
                   }}
                   className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 hover:text-cyan-700 rounded-xl transition-colors cursor-pointer"
                 >
@@ -125,13 +125,27 @@ export default function CustomerHeader({ user, onLogout }) {
                   type="button"
                   onClick={() => {
                     setIsOpen(false);
-                    navigate('/customer/transactions');
+                    void navigate('/customer/transactions');
                   }}
                   className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 hover:text-cyan-700 rounded-xl transition-colors cursor-pointer"
                 >
                   <Receipt className="w-4 h-4 text-slate-500" />
                   <span>Lịch Sử Giao Dịch</span>
                 </button>
+
+                <a
+                  href="https://docs.google.com/forms/d/e/1FAIpQLSd6-4ei_mewc3Gcmj5XoHM2PXIGTlcVo_wASW3QLEGDPlythw/viewform?usp=header"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => setIsOpen(false)}
+                  className="w-full flex items-center justify-between px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 hover:text-cyan-700 rounded-xl transition-colors cursor-pointer"
+                >
+                  <span className="flex items-center gap-2.5">
+                    <ClipboardList className="w-4 h-4 text-cyan-600" />
+                    <span>Khảo Sát Cải Thiện</span>
+                  </span>
+                  <ExternalLink className="w-3.5 h-3.5 text-slate-400" />
+                </a>
               </div>
 
               {/* Logout Action */}

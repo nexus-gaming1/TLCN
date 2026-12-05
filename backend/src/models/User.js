@@ -33,7 +33,7 @@ class User extends Model {
   }
 }
 
-module.exports = (sequelize) => {
+module.exports = function initUserModel(sequelize) {
   User.init({
     user_id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
     username: { type: DataTypes.STRING(50), allowNull: false, unique: true },
