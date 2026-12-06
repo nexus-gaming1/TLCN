@@ -58,7 +58,8 @@ app.use(cors({
                       origin.startsWith('http://localhost:') ||
                       origin.startsWith('http://127.0.0.1:') ||
                       origin.endsWith('.vercel.app')||
-                      origin.endsWith('.onrender.com');
+                      origin.endsWith('.onrender.com')||
+                      origin.endsWith('.nexuscyber.io.vn');
 
     if (isAllowed) {
       return callback(null, true);
