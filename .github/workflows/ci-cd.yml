@@ -197,6 +197,7 @@ jobs:
           echo "ℹ️ [THÔNG BÁO] Bước SonarQube Scan chưa được kích hoạt do thiếu SONAR_TOKEN trong GitHub Secrets."
           echo "👉 Để kích hoạt phân tích SonarQube thật, vui lòng cấu hình vào GitHub Repo: Settings -> Secrets and variables -> Actions (SONAR_TOKEN, SONAR_HOST_URL)."
 
+ 
   # =========================================================================
   # CHẶNG 5: ĐÓNG GÓI DOCKER & TỐI ƯU LAYER CACHE
   # =========================================================================
@@ -204,81 +205,236 @@ jobs:
     name: "Chặng 5 - Docker Package & Layer Cache"
     needs: stage-4-security-scan
     runs-on: ubuntu-latest
+
     permissions:
       contents: read
       packages: write
 
     steps:
+      # ---------------------------------------------------------
+      # 1. Checkout Source Code
+      # ---------------------------------------------------------
       - name: Checkout Source Code
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
 
-      - name: Set up Docker Buildx (Tối ưu Cache)
+      # ---------------------------------------------------------
+      # 2. Setup Docker Buildx
+      # ---------------------------------------------------------
+      - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@6524bf65af31da8d45b59e8c27de4bd072b392f5 # v3.8.0
 
-      - name: Log in to GitHub Container Registry (GHCR)
+      # ---------------------------------------------------------
+      # 3. Login GHCR
+      # ---------------------------------------------------------
+      - name: Log in to GitHub Container Registry
         uses: docker/login-action@9780b0c442fbb1117ed29e0efdff1e18412f7567 # v3.3.0
         with:
           registry: ${{ env.REGISTRY }}
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      # =========================================================
+      # BACKEND IMAGE
+      # =========================================================
+
+      # ---------------------------------------------------------
+      # 4. Backend Docker Metadata
+      # ---------------------------------------------------------
       - name: Extract Docker Metadata for Backend
         id: meta-backend
         uses: docker/metadata-action@8e5442c4ef9f78752691e2d8f8d19755c6f78e81 # v5.5.1
         with:
           images: ${{ env.REGISTRY }}/${{ env.BACKEND_IMAGE_NAME }}
           tags: |
-            type=sha,format=short,prefix=v
-            type=raw,value=latest
+            type=sha,format=long,prefix=v
+            type=raw,value=latest,enable={{is_default_branch}}
 
-      - name: Build & Push Backend Docker Image (Tối ưu Cache layer < 15m)
+      # ---------------------------------------------------------
+      # 5. Build & Push Backend
+      # ---------------------------------------------------------
+      - name: Build & Push Backend Docker Image
         uses: docker/build-push-action@ca052bb54ab0790a636c9b5f226502c73d547a25 # v5.4.0
         with:
           context: ./backend
           file: ./backend/Dockerfile
+
           push: ${{ github.event_name != 'pull_request' }}
+
           tags: ${{ steps.meta-backend.outputs.tags }}
           labels: ${{ steps.meta-backend.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
 
+          cache-from: type=gha,scope=backend
+          cache-to: type=gha,mode=max,scope=backend
+
+      # =========================================================
+      # FRONTEND IMAGE
+      # =========================================================
+
+      # ---------------------------------------------------------
+      # 6. Frontend Docker Metadata
+      # ---------------------------------------------------------
       - name: Extract Docker Metadata for Frontend
         id: meta-frontend
         uses: docker/metadata-action@8e5442c4ef9f78752691e2d8f8d19755c6f78e81 # v5.5.1
         with:
           images: ${{ env.REGISTRY }}/${{ env.FRONTEND_IMAGE_NAME }}
           tags: |
-            type=sha,format=short,prefix=v
-            type=raw,value=latest
+            type=sha,format=long,prefix=v
+            type=raw,value=latest,enable={{is_default_branch}}
 
-      - name: Build & Push Frontend Docker Image (Tối ưu Cache layer < 15m)
+      # ---------------------------------------------------------
+      # 7. Build & Push Frontend
+      # ---------------------------------------------------------
+      - name: Build & Push Frontend Docker Image
         uses: docker/build-push-action@ca052bb54ab0790a636c9b5f226502c73d547a25 # v5.4.0
         with:
           context: ./frontend
           file: ./frontend/Dockerfile
+
           push: ${{ github.event_name != 'pull_request' }}
+
+          build-args: |
+            VITE_API_URL=${{ vars.VITE_API_URL }}
+            VITE_SOCKET_URL=${{ vars.VITE_SOCKET_URL }}
+
           tags: ${{ steps.meta-frontend.outputs.tags }}
           labels: ${{ steps.meta-frontend.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+
+          cache-from: type=gha,scope=frontend
+          cache-to: type=gha,mode=max,scope=frontend
+
 
   # =========================================================================
-  # CHẶNG 6: TRIỂN KHAI TỰ ĐỘNG (Automated Deployment to Staging)
+  # CHẶNG 6: TRIỂN KHAI TỰ ĐỘNG (AUTOMATED DEPLOYMENT TO STAGING)
   # =========================================================================
   stage-6-deploy:
     name: "Chặng 6 - Automated Deployment to Staging Server"
+
     needs: stage-5-package-docker
-    runs-on: ubuntu-latest
-    if: github.ref == 'refs/heads/main'
+
+    # Chạy trực tiếp trên Windows Staging Server
+    runs-on: [self-hosted, Windows, X64, NEXUS]
+
+    # Chỉ triển khai khi push thành công lên main
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+
+    permissions:
+      contents: read
+      packages: read
+
+    env:
+      IMAGE_TAG: v${{ github.sha }}
+      GHCR_USERNAME: ${{ github.actor }}
+      GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
     steps:
-      - name: Trigger Automated Deployment via SSH / Webhook
+
+      # ---------------------------------------------------------
+      # 1. Verify Deployment Environment
+      # ---------------------------------------------------------
+      - name: Verify Deployment Environment
+        shell: powershell
         run: |
-          echo "🚀 Kích hoạt triển khai tự động lên Máy chủ Staging..."
-          echo "📌 Commit Hash Version: ${{ github.sha }}"
-          echo "🔄 Đang thực hiện SSH kéo Docker Image mới nhất và khởi động lại..."
-          
-          # Giả lập lệnh SSH/Webhook triển khai thực tế trên Staging:
-          # ssh -o StrictHostKeyChecking=no user@staging-server "docker compose pull && docker compose up -d"
-          
-          echo "✅ Triển khai thành công ứng dụng NEXUS Cloud Cyber OS phiên bản ${{ github.sha }}!"
+          Write-Host "======================================"
+          Write-Host "Checking Staging Environment..."
+          Write-Host "======================================"
+
+          docker --version
+          if ($LASTEXITCODE -ne 0) {
+            throw "Docker is unavailable!"
+          }
+
+          docker compose version
+          if ($LASTEXITCODE -ne 0) {
+            throw "Docker Compose is unavailable!"
+          }
+
+          Write-Host "Docker environment is ready!"
+
+      # ---------------------------------------------------------
+      # 2. Login GHCR
+      # ---------------------------------------------------------
+      - name: Login to GitHub Container Registry
+        shell: powershell
+        run: |
+          Write-Host "Authenticating with GHCR..."
+
+          $env:GHCR_TOKEN | docker login ghcr.io `
+            --username $env:GHCR_USERNAME `
+            --password-stdin
+
+          if ($LASTEXITCODE -ne 0) {
+            throw "GHCR authentication failed!"
+          }
+
+          Write-Host "GHCR authentication successful!"
+
+      # ---------------------------------------------------------
+      # 3. Pull Docker Images
+      # ---------------------------------------------------------
+      - name: Pull Docker Images
+        shell: powershell
+        working-directory: D:\NEXUS\deploy
+        run: |
+          Write-Host "======================================"
+          Write-Host "Pulling NEXUS Docker Images..."
+          Write-Host "Image Tag: $env:IMAGE_TAG"
+          Write-Host "======================================"
+
+          docker compose pull backend frontend
+
+          if ($LASTEXITCODE -ne 0) {
+            throw "Docker image pull failed!"
+          }
+
+          Write-Host "Docker images pulled successfully!"
+
+      # ---------------------------------------------------------
+      # 4. Deploy NEXUS
+      # ---------------------------------------------------------
+      - name: Deploy NEXUS to Staging
+        shell: powershell
+        working-directory: D:\NEXUS\deploy
+        run: |
+          Write-Host "======================================"
+          Write-Host "Deploying NEXUS Cloud Cyber OS..."
+          Write-Host "======================================"
+
+          docker compose up -d --remove-orphans
+
+          if ($LASTEXITCODE -ne 0) {
+            throw "Docker deployment failed!"
+          }
+
+          Write-Host "Deployment command completed!"
+
+      # ---------------------------------------------------------
+      # 5. Verify Deployment
+      # ---------------------------------------------------------
+      - name: Verify Deployment
+        shell: powershell
+        working-directory: D:\NEXUS\deploy
+        run: |
+          Write-Host "======================================"
+          Write-Host "Verifying NEXUS Deployment..."
+          Write-Host "======================================"
+
+          docker compose ps
+
+          if ($LASTEXITCODE -ne 0) {
+            throw "Unable to retrieve container status!"
+          }
+
+          $backend = docker compose ps --status running -q backend
+          if ($LASTEXITCODE -ne 0 -or !$backend) {
+            throw "Backend container is not running!"
+          }
+
+          $frontend = docker compose ps --status running -q frontend
+          if ($LASTEXITCODE -ne 0 -or !$frontend) {
+            throw "Frontend container is not running!"
+          }
+
+          Write-Host "======================================"
+          Write-Host "NEXUS Staging Deployment Completed!"
+          Write-Host "======================================"
