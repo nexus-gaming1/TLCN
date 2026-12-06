@@ -167,20 +167,6 @@ class ComputerController {
     }
   }
 
-  async getBootromLogs(req, res, next) {
-    try {
-      const { computer_id } = req.query;
-      const logs = await stationControlService.getBootromLogs(computer_id);
-      return res.json({
-        status: 'success',
-        data: logs,
-        message: 'Lấy nhật ký kết nối Bootrom thành công'
-      });
-    } catch (error) {
-      next(error);
-    }
-  }
-
   async getComputers(req, res, next) {
     try {
       const computers = await computerService.getAllComputers();
@@ -598,7 +584,7 @@ class ComputerController {
     }
   }
 
-      
+
   async toggleHardwareSpec(req, res, next) {
     try {
       const { id } = req.params;

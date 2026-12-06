@@ -7,7 +7,6 @@ import KpiCards from '../../widgets/station-grid/KpiCards';
 import ZoneSection from '../../widgets/station-grid/ZoneSection';
 import StationListView from '../../widgets/station-grid/StationListView';
 import StationDrawer from '../../features/station-drawer/ui/StationDrawer';
-import BootromLogModal from '../../features/bootrom/BootromLogModal';
 import ZoneManagementModal from '../../features/machines/ui/ZoneManagementModal';
 import AmountInputModal from '../../features/transactions/ui/AmountInputModal';
 import SendNotificationModal from '../../features/notifications/SendNotificationModal';
@@ -27,7 +26,6 @@ export default function AdminDashboardPage({ user, onLogout }) {
     const [overviewData, setOverviewData] = useState(null);
     const [allStationsList, setAllStationsList] = useState([]);
     const [loading, setLoading] = useState(true);
-    const [isBootromModalOpen, setIsBootromModalOpen] = useState(false);
     const [isZoneModalOpen, setIsZoneModalOpen] = useState(false);
     const [zoneModalMode, setZoneModalMode] = useState('list');
     const [selectedZoneForEdit, setSelectedZoneForEdit] = useState(null);
@@ -448,7 +446,6 @@ export default function AdminDashboardPage({ user, onLogout }) {
                             setViewMode={setViewMode}
                             sortBy={sortBy}
                             setSortBy={setSortBy}
-                            onOpenBootromLogs={() => setIsBootromModalOpen(true)}
                             onTriggerWakeOnLan={handleTriggerWakeOnLan}
                             onOpenBroadcastModal={() => setNotificationModal({ isOpen: true, station: null })}
                         />
@@ -530,12 +527,6 @@ export default function AdminDashboardPage({ user, onLogout }) {
                 currentUser={user}
                 availableStations={allStationsList}
                 machines={machines}
-            />
-
-            {/* BOOTROM LOGS TECHNICAL MODAL */}
-            <BootromLogModal
-                isOpen={isBootromModalOpen}
-                onClose={() => setIsBootromModalOpen(false)}
             />
 
             {/* ZONE & CAPACITY MANAGEMENT MODAL */}

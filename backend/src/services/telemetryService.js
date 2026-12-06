@@ -1,9 +1,42 @@
 const defaultDb = require('../models');
 const { ComputerStatus } = require('../constants/enums');
 
+const ZONE_COLORS = ['sky', 'indigo', 'amber', 'purple', 'emerald'];
+const RAM_CAPACITY_REGEX = /\b(\d+)\s?GB/i;
+
 class TelemetryService {
   constructor(models = defaultDb) {
     this.models = models;
+  }
+
+  _collectProfileStats(profile, stats) {
+    if (!profile) return;
+
+    const gpu = String(profile.gpu_model || '').toUpperCase();
+    if (gpu.includes('4090') || gpu.includes('4080')) {
+      stats.topGpuMachinesCount++;
+    }
+
+    if (profile.ram_capacity) {
+      const match = RAM_CAPACITY_REGEX.exec(profile.ram_capacity);
+      if (match) {
+        const gb = Number.parseInt(match[1], 10);
+        stats.totalRamGb += gb;
+        stats.ramCapacities.push(gb);
+      }
+      const ramUpper = profile.ram_capacity.toUpperCase();
+      for (const type of ['DDR5', 'DDR4', 'ECC']) {
+        if (ramUpper.includes(type)) {
+          stats.ramTypes.add(type);
+          break;
+        }
+      }
+    }
+
+    if (profile.storage_type) {
+      const cleanStorage = profile.storage_type.split('(')[0].trim();
+      if (cleanStorage) stats.storageTypes.add(cleanStorage);
+    }
   }
 
   /**
@@ -17,37 +50,20 @@ class TelemetryService {
     const availableCount = computers.filter((c) => c.status !== ComputerStatus.MAINTENANCE).length;
     const availability = `${Math.round((availableCount / Math.max(computers.length, 1)) * 100)}%`;
 
-    let topGpuMachinesCount = 0;
-    let totalRamGb = 0;
-    const ramCapacities = [];
-    const ramTypes = new Set();
-    const storageTypes = new Set();
+    const stats = {
+      topGpuMachinesCount: 0,
+      totalRamGb: 0,
+      ramCapacities: [],
+      ramTypes: new Set(),
+      storageTypes: new Set()
+    };
 
     computers.forEach((c) => {
-      const p = profileMap.get(c.hardware_profile_id) || (c.HardwareProfile ? c.HardwareProfile : null);
-      if (p) {
-        const gpu = String(p.gpu_model || '').toUpperCase();
-        if (gpu.includes('4090') || gpu.includes('4080')) {
-          topGpuMachinesCount++;
-        }
-        if (p.ram_capacity) {
-          const match = p.ram_capacity.match(/(\d+)\s*GB/i);
-          if (match) {
-            const gb = parseInt(match[1], 10);
-            totalRamGb += gb;
-            ramCapacities.push(gb);
-          }
-          const ramUpper = p.ram_capacity.toUpperCase();
-          if (ramUpper.includes('DDR5')) ramTypes.add('DDR5');
-          else if (ramUpper.includes('DDR4')) ramTypes.add('DDR4');
-          else if (ramUpper.includes('ECC')) ramTypes.add('ECC');
-        }
-        if (p.storage_type) {
-          const cleanStorage = p.storage_type.split('(')[0].trim();
-          if (cleanStorage) storageTypes.add(cleanStorage);
-        }
-      }
+      const profile = profileMap.get(c.hardware_profile_id) || c.HardwareProfile || null;
+      this._collectProfileStats(profile, stats);
     });
+
+    const { topGpuMachinesCount, totalRamGb, ramCapacities, ramTypes, storageTypes } = stats;
 
     const topGpuPercent = `${Math.round((topGpuMachinesCount / Math.max(computers.length, 1)) * 100)}%`;
     const minRam = ramCapacities.length > 0 ? Math.min(...ramCapacities) : 32;
@@ -97,7 +113,7 @@ class TelemetryService {
         temp: `${48 + idx * 3}°C`,
         fan: `Fan ${50 + idx * 5}%`,
         percentage: 45 + idx * 8,
-        color: idx === 0 ? 'sky' : idx === 1 ? 'indigo' : idx === 2 ? 'amber' : idx === 3 ? 'purple' : 'emerald'
+        color: ZONE_COLORS[idx] || 'emerald'
       })),
       sanThroughput: {
         current: activeMachinesCount > 0 ? `${(activeMachinesCount * 0.28).toFixed(2)} Gbps` : '0 Gbps',

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef} from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Header from '../../widgets/header/Header';
 import Sidebar from '../../widgets/sidebar/Sidebar';
 import Footer from '../../widgets/footer/Footer';
@@ -18,7 +18,7 @@ import {
   Loader2,
   TrendingUp,
   Download,
-  Star, 
+  Star,
   MessageSquare
 } from 'lucide-react';
 
@@ -67,7 +67,7 @@ export default function RevenueReportPage({ user, onLogout }) {
   const handleRefresh = () => {
     setRefreshKey(prev => prev + 1);
   };
-  
+
   const summary = reportData?.summary || {
     totalRevenue: 0,
     totalTopupRevenue: 0,
@@ -111,11 +111,11 @@ export default function RevenueReportPage({ user, onLogout }) {
     fetchCsatData();
   }, [refreshKey]);
 
-  
-const handleExportExcel = async () => {
+
+  const handleExportExcel = async () => {
     if (isExporting) return;
     setIsExporting(true);
-    
+
     const controller = new AbortController();
     exportAbortRef.current = controller;
 
@@ -154,13 +154,13 @@ const handleExportExcel = async () => {
       />
 
       {/* Thanh sidebar bên trái, gắn đường dẫn cho tab (Active nav = 'reports') */}
-      <Sidebar activeNav="reports" bootromStatus="ONLINE" role="ADMIN" />
+      <Sidebar activeNav="reports" role="ADMIN" />
 
       {/* vùng nội dung chính */}
       <div className="lg:pl-[240px]">
         <main className="relative pt-16 pb-20 min-h-screen bg-[#F8F9FA] w-full px-8 py-6 flex flex-col justify-between">
           <div className="flex flex-col w-full gap-6">
-            
+
             {/* Lọc theo thời gian*/}
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
               <div className="flex flex-col">
@@ -191,11 +191,10 @@ const handleExportExcel = async () => {
                       key={preset.value}
                       type="button"
                       onClick={() => setDaysFilter(preset.value)}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                        daysFilter === preset.value
-                          ? 'bg-emerald-600 text-white shadow-xs'
-                          : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-                      }`}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${daysFilter === preset.value
+                        ? 'bg-emerald-600 text-white shadow-xs'
+                        : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                        }`}
                     >
                       {preset.label}
                     </button>
@@ -351,7 +350,7 @@ const handleExportExcel = async () => {
 
             {/* bố cục 2 cột chính( 8 cột trái -4 cột phải ) */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-              
+
               {/* Cột trái (8 Cột): Biểu đồ miền xu hướng + Bảng top member */}
               <div className="lg:col-span-8 flex flex-col gap-6">
                 {/* 1. Biểu đồ xu hướng doanh thu*/}

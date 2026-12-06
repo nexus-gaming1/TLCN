@@ -90,8 +90,8 @@ test('[Unit TC-02] [Service] createComputer - Tự động cấp phát Mã máy,
   assert.ok(result, 'Phải tạo thành công máy trạm');
   assert.strictEqual(result.computer_name, 'PC-042', 'Tự động cấp phát tên PC-042');
   assert.strictEqual(result.ip_address, '192.168.1.43', 'Tự động cấp phát IP 192.168.1.43');
-  assert.ok(result.mac_address.startsWith('F4:D4:88:5A:'), 'Tự động sinh MAC chuẩn PXE');
-  assert.match(result.mac_address, /^([0-9A-Fa-f]{2}[:-]){5}([0-9A-Fa-f]{2})$/, 'MAC tự động sinh phải đúng chuẩn PXE (12 ký tự hex)');
+  assert.ok(result.mac_address.startsWith('F4:D4:88:5A:'), 'Tự động sinh MAC hợp lệ');
+  assert.match(result.mac_address, /^([0-9A-Fa-f]{2}[:-]){5}([0-9A-Fa-f]{2})$/, 'MAC tự động sinh phải đúng định dạng (12 ký tự hex)');
 });
 
 // ------------------------------------------------------------------------------

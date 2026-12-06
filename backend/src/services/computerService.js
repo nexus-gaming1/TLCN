@@ -221,7 +221,7 @@ class ComputerService {
 
       // Validate MAC format if provided
       if (mac_address && !MAC_REGEX.test(mac_address.trim())) {
-        const err = new Error('Địa chỉ MAC không đúng định dạng PXE hợp lệ');
+        const err = new Error('Địa chỉ MAC không đúng định dạng hợp lệ');
         err.statusCode = 400;
         throw err;
       }
@@ -415,7 +415,7 @@ class ComputerService {
       if (updateData.mac_address !== undefined && updateData.mac_address !== null) {
         const trimmedMac = String(updateData.mac_address).trim();
         if (trimmedMac && !MAC_REGEX.test(trimmedMac)) {
-          const err = new Error('Địa chỉ MAC không đúng định dạng PXE hợp lệ');
+          const err = new Error('Địa chỉ MAC không đúng định dạng hợp lệ');
           err.statusCode = 400;
           throw err;
         }
