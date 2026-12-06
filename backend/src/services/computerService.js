@@ -15,7 +15,7 @@ class ComputerService {
   constructor(
     models = defaultDb,
     hardwareProfileService = new HardwareProfileService(models),
-    telemetryService = new TelemetryService(models),
+    telemetryService = typeof TelemetryService === 'function' ? new TelemetryService(models) : null,
     computerZoneService = new ComputerZoneService(models)
   ) {
     this.models = models;
@@ -28,52 +28,63 @@ class ComputerService {
    * Fetch all computers with ComputerZone details & latest status logs
    * Optimized 2-query batching to eliminate Sequelize N+1 and subquery issues
    */
+  async _attachLatestStatusLogs(db, computers) {
+    const computerIds = computers.map((c) => c.computer_id);
+    if (computerIds.length === 0 || !db.ComputerStatusLog) return;
+
+    const recentLogs = await db.ComputerStatusLog.findAll({
+      where: { computer_id: computerIds },
+      order: [['recorded_at', 'DESC']],
+      include: [
+        {
+          model: db.Member,
+          include: [{ model: db.User, as: 'userInfo', attributes: ['username', 'full_name'] }]
+        }
+      ]
+    });
+
+    const latestLogMap = new Map();
+    for (const log of recentLogs) {
+      if (!latestLogMap.has(log.computer_id)) {
+        latestLogMap.set(log.computer_id, log);
+      }
+    }
+
+    // Attach ComputerStatusLogs directly without internal Sequelize row mutation
+    for (const comp of computers) {
+      const log = latestLogMap.get(comp.computer_id);
+      comp.ComputerStatusLogs = log ? [log] : [];
+    }
+  }
+
+  /**
+   * Fetch all computers with full zone & status log associations (Admin/Staff)
+   */
   async getAllComputers() {
     try {
       const db = this.models;
+      const includeList = [
+        {
+          model: db.ComputerZone,
+          include: [{ model: db.PricingPlan, required: false, attributes: ['pricing_plan_id', 'name', 'price_per_hour', 'plan_type', 'is_active'] }]
+        }
+      ];
+      if (db.HardwareProfile) {
+        includeList.push({
+          model: db.HardwareProfile,
+          required: false,
+          attributes: ['profile_id', 'profile_name', 'cpu_model', 'gpu_model', 'ram_capacity', 'storage_type', 'monitor', 'gear', 'description']
+        });
+      }
+
       const computers = await db.Computer.findAll({
         where: { is_deleted: false },
-        include: [
-          {
-            model: db.ComputerZone,
-            include: [{ model: db.PricingPlan, required: false, attributes: ['pricing_plan_id', 'name', 'price_per_hour', 'plan_type', 'is_active'] }]
-          },
-          ...(db.HardwareProfile ? [{
-            model: db.HardwareProfile,
-            required: false,
-            attributes: ['profile_id', 'profile_name', 'cpu_model', 'gpu_model', 'ram_capacity', 'storage_type', 'monitor', 'gear', 'description']
-          }] : [])
-        ],
+        include: includeList,
         order: [['computer_id', 'ASC']]
       });
 
       // Avoid Sequelize N+1 limit subquery: Fetch latest logs in a single batch query
-      const computerIds = computers.map((c) => c.computer_id);
-      if (computerIds.length > 0 && db.ComputerStatusLog) {
-        const recentLogs = await db.ComputerStatusLog.findAll({
-          where: { computer_id: computerIds },
-          order: [['recorded_at', 'DESC']],
-          include: [
-            {
-              model: db.Member,
-              include: [{ model: db.User, as: 'userInfo', attributes: ['username', 'full_name'] }]
-            }
-          ]
-        });
-
-        const latestLogMap = new Map();
-        for (const log of recentLogs) {
-          if (!latestLogMap.has(log.computer_id)) {
-            latestLogMap.set(log.computer_id, log);
-          }
-        }
-
-        // Attach ComputerStatusLogs directly without internal Sequelize row mutation
-        for (const comp of computers) {
-          const log = latestLogMap.get(comp.computer_id);
-          comp.ComputerStatusLogs = log ? [log] : [];
-        }
-      }
+      await this._attachLatestStatusLogs(db, computers);
 
       return computers;
     } catch (error) {
@@ -204,152 +215,142 @@ class ComputerService {
     }
   }
 
+  _throwBadRequest(message) {
+    const err = new Error(message);
+    err.statusCode = 400;
+    throw err;
+  }
+
+  async _ensureUniqueField(db, field, value, message) {
+    const trimmed = value?.trim();
+    if (!trimmed) return;
+    const existing = await db.Computer.findOne({ where: { [field]: trimmed } });
+    if (existing) this._throwBadRequest(message(trimmed));
+  }
+
+  async _validateCreatePayload(db, { computer_name, ip_address, mac_address, zone_id }) {
+    if (ip_address && !IPV4_REGEX.test(ip_address.trim())) {
+      this._throwBadRequest('Địa chỉ IP không đúng định dạng IPv4 hợp lệ');
+    }
+    if (mac_address && !MAC_REGEX.test(mac_address.trim())) {
+      this._throwBadRequest('Địa chỉ MAC không đúng định dạng hợp lệ');
+    }
+    if (zone_id) {
+      await this.computerZoneService.validateCapacity(Number(zone_id));
+    }
+
+    await this._ensureUniqueField(db, 'computer_name', computer_name, (v) => `Tên máy trạm '${v}' đã tồn tại trên hệ thống`);
+    await this._ensureUniqueField(db, 'ip_address', ip_address, (v) => `Địa chỉ IP '${v}' đã được gán cho máy khác`);
+    await this._ensureUniqueField(db, 'mac_address', mac_address, (v) => `Địa chỉ MAC '${v}' đã được gán cho máy khác`);
+  }
+
+  async _resolveHardwareProfileId(db, explicitProfileId, zoneId) {
+    const resolvedId = Number(explicitProfileId) || null;
+    if (resolvedId || !db.HardwareProfile) return resolvedId;
+
+    if (zoneId) {
+      const zoneProfile = await db.HardwareProfile.findOne({
+        where: { zone_id: Number(zoneId), is_deleted: false }
+      });
+      if (zoneProfile) return zoneProfile.profile_id;
+    }
+
+    const defaultProfile = await db.HardwareProfile.findOne({ where: { is_deleted: false } });
+    return defaultProfile ? defaultProfile.profile_id : 1;
+  }
+
+  _buildAutoAllocatedFields(computer, { computer_name, ip_address, mac_address }) {
+    const nextId = computer.computer_id;
+    let updated = false;
+
+    if (!computer_name) {
+      computer.computer_name = `PC-${String(nextId).padStart(3, '0')}`;
+      updated = true;
+    }
+    if (!ip_address) {
+      const subnet = Math.floor(nextId / 250);
+      const host = (nextId % 250) + 1;
+      computer.ip_address = `192.168.${1 + subnet}.${host}`;
+      updated = true;
+    }
+    if (!mac_address) {
+      const octet5 = String(Math.floor(nextId / 100) % 100).padStart(2, '0');
+      const octet6 = String(nextId % 100).padStart(2, '0');
+      computer.mac_address = `F4:D4:88:5A:${octet5}:${octet6}`;
+      updated = true;
+    }
+
+    return updated;
+  }
+
+  async _createComputerRecord(db, computerData, resolvedHardwareProfileId) {
+    const { computer_name, zone_id, status, ip_address, mac_address, is_remote_enabled } = computerData;
+    const basePayload = {
+      zone_id: Number(zone_id) || 1,
+      hardware_profile_id: resolvedHardwareProfileId,
+      status: status || ComputerStatus.OFFLINE,
+      is_remote_enabled: Boolean(is_remote_enabled)
+    };
+
+    return await db.sequelize.transaction(async (t) => {
+      if (computer_name && ip_address && mac_address) {
+        return await db.Computer.create({
+          ...basePayload,
+          computer_name: computer_name.trim(),
+          ip_address: ip_address.trim(),
+          mac_address: mac_address.trim()
+        }, { transaction: t });
+      }
+
+      const tempName = computer_name ? computer_name.trim() : `PC-PENDING-${Date.now()}-${Math.floor(Math.random() * 10000)}`;
+      const newComputer = await db.Computer.create({
+        ...basePayload,
+        computer_name: tempName,
+        ip_address: ip_address ? ip_address.trim() : null,
+        mac_address: mac_address ? mac_address.trim() : null
+      }, { transaction: t });
+
+      if (this._buildAutoAllocatedFields(newComputer, { computer_name, ip_address, mac_address })) {
+        await newComputer.save({ transaction: t });
+      }
+
+      return newComputer;
+    });
+  }
+
+  async _executeWithDeadlockRetry(fn) {
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      try {
+        return await fn();
+      } catch (txErr) {
+        const isDeadlock = txErr?.parent?.code === 'ER_LOCK_DEADLOCK' ||
+                           txErr?.original?.code === 'ER_LOCK_DEADLOCK' ||
+                           Boolean(txErr?.message?.includes('Deadlock'));
+        if (isDeadlock && attempt < 3) {
+          await new Promise((resolve) => setTimeout(resolve, 50 * attempt));
+          continue;
+        }
+        throw txErr;
+      }
+    }
+  }
+
   /**
    * Create a new computer station with concurrency protection & atomic ID allocation
    */
   async createComputer(computerData) {
     try {
-      const { computer_name, zone_id, status, ip_address, mac_address, is_remote_enabled } = computerData;
       const db = this.models;
+      await this._validateCreatePayload(db, computerData);
+      const resolvedHardwareProfileId = await this._resolveHardwareProfileId(
+        db,
+        computerData.hardware_profile_id,
+        computerData.zone_id
+      );
 
-      // Validate IP format if provided
-      if (ip_address && !IPV4_REGEX.test(ip_address.trim())) {
-        const err = new Error('Địa chỉ IP không đúng định dạng IPv4 hợp lệ');
-        err.statusCode = 400;
-        throw err;
-      }
-
-      // Validate MAC format if provided
-      if (mac_address && !MAC_REGEX.test(mac_address.trim())) {
-        const err = new Error('Địa chỉ MAC không đúng định dạng hợp lệ');
-        err.statusCode = 400;
-        throw err;
-      }
-
-      // Validate zone exists and capacity limit via dedicated computerZoneService
-      if (zone_id) {
-        await this.computerZoneService.validateCapacity(Number(zone_id));
-      }
-
-      // Check duplicate computer_name
-      if (computer_name && computer_name.trim()) {
-        const existingName = await db.Computer.findOne({
-          where: { computer_name: computer_name.trim() }
-        });
-        if (existingName) {
-          const err = new Error(`Tên máy trạm '${computer_name.trim()}' đã tồn tại trên hệ thống`);
-          err.statusCode = 400;
-          throw err;
-        }
-      }
-
-      // Check duplicate IP
-      if (ip_address && ip_address.trim()) {
-        const existingIp = await db.Computer.findOne({
-          where: { ip_address: ip_address.trim() }
-        });
-        if (existingIp) {
-          const err = new Error(`Địa chỉ IP '${ip_address.trim()}' đã được gán cho máy khác`);
-          err.statusCode = 400;
-          throw err;
-        }
-      }
-
-      // Check duplicate MAC
-      if (mac_address && mac_address.trim()) {
-        const existingMac = await db.Computer.findOne({
-          where: { mac_address: mac_address.trim() }
-        });
-        if (existingMac) {
-          const err = new Error(`Địa chỉ MAC '${mac_address.trim()}' đã được gán cho máy khác`);
-          err.statusCode = 400;
-          throw err;
-        }
-      }
-
-      let resolvedHardwareProfileId = Number(computerData.hardware_profile_id) || null;
-      if (!resolvedHardwareProfileId && zone_id && db.HardwareProfile) {
-        const zoneProfile = await db.HardwareProfile.findOne({
-          where: { zone_id: Number(zone_id), is_deleted: false }
-        });
-        if (zoneProfile) {
-          resolvedHardwareProfileId = zoneProfile.profile_id;
-        }
-      }
-      if (!resolvedHardwareProfileId && db.HardwareProfile) {
-        const defaultProfile = await db.HardwareProfile.findOne({ where: { is_deleted: false } });
-        resolvedHardwareProfileId = defaultProfile ? defaultProfile.profile_id : 1;
-      }
-
-      const runTransaction = async () => {
-        return await db.sequelize.transaction(async (t) => {
-          // If computer_name, ip_address, mac_address are fully provided
-          if (computer_name && ip_address && mac_address) {
-            return await db.Computer.create({
-              computer_name: computer_name.trim(),
-              ip_address: ip_address.trim(),
-              mac_address: mac_address.trim(),
-              zone_id: Number(zone_id) || 1,
-              hardware_profile_id: resolvedHardwareProfileId,
-              status: status || ComputerStatus.OFFLINE,
-              is_remote_enabled: Boolean(is_remote_enabled)
-            }, { transaction: t });
-          }
-
-          // Auto-increment atomic creation to avoid race condition on computer_id / IP / MAC
-          const tempName = computer_name ? computer_name.trim() : `PC-PENDING-${Date.now()}-${Math.floor(Math.random() * 10000)}`;
-          const newComputer = await db.Computer.create({
-            computer_name: tempName,
-            ip_address: ip_address ? ip_address.trim() : null,
-            mac_address: mac_address ? mac_address.trim() : null,
-            zone_id: Number(zone_id) || 1,
-            hardware_profile_id: resolvedHardwareProfileId,
-            status: status || ComputerStatus.OFFLINE,
-            is_remote_enabled: Boolean(is_remote_enabled)
-          }, { transaction: t });
-
-          const nextId = newComputer.computer_id;
-
-          let updated = false;
-          if (!computer_name) {
-            newComputer.computer_name = `PC-${String(nextId).padStart(3, '0')}`;
-            updated = true;
-          }
-          if (!ip_address) {
-            const subnet = Math.floor(nextId / 250);
-            const host = (nextId % 250) + 1;
-            newComputer.ip_address = `192.168.${1 + subnet}.${host}`;
-            updated = true;
-          }
-          if (!mac_address) {
-            const octet5 = String(Math.floor(nextId / 100) % 100).padStart(2, '0');
-            const octet6 = String(nextId % 100).padStart(2, '0');
-            newComputer.mac_address = `F4:D4:88:5A:${octet5}:${octet6}`;
-            updated = true;
-          }
-
-          if (updated) {
-            await newComputer.save({ transaction: t });
-          }
-
-          return newComputer;
-        });
-      };
-
-      for (let attempt = 1; attempt <= 3; attempt++) {
-        try {
-          return await runTransaction();
-        } catch (txErr) {
-          const isDeadlock = txErr?.parent?.code === 'ER_LOCK_DEADLOCK' ||
-                             txErr?.original?.code === 'ER_LOCK_DEADLOCK' ||
-                             (txErr?.message && txErr.message.includes('Deadlock'));
-          if (isDeadlock && attempt < 3) {
-            await new Promise(resolve => setTimeout(resolve, 50 * attempt));
-            continue;
-          }
-          throw txErr;
-        }
-      }
+      return await this._executeWithDeadlockRetry(() =>
+        this._createComputerRecord(db, computerData, resolvedHardwareProfileId)
+      );
     } catch (error) {
       if (!error.statusCode) error.statusCode = 500;
       throw error;
