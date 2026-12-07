@@ -354,10 +354,14 @@ jobs:
 
           Write-Host "Docker environment is ready!"
 
-      # ---------------------------------------------------------
+         # ---------------------------------------------------------
       # 2. Login GHCR
       # ---------------------------------------------------------
       - name: Login to GitHub Container Registry
+        shell: powershell
+        env:
+          GHCR_USERNAME: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           Write-Host "Authenticating with GHCR..."
 
