@@ -2,7 +2,7 @@ name: NEXUS Cloud Cyber OS - 6-Stage CI/CD Pipeline
 
 on:
   push:
-    branches: [ main, develop, 'feature/**' ]
+    branches: [ main, develop, 'feature/**', config/CICD    ]
   pull_request:
     branches: [ main, develop ]
 
@@ -304,6 +304,7 @@ jobs:
           cache-to: type=gha,mode=max,scope=frontend
 
 
+ 
   # =========================================================================
   # CHẶNG 6: TRIỂN KHAI TỰ ĐỘNG (AUTOMATED DEPLOYMENT TO STAGING)
   # =========================================================================
@@ -316,16 +317,13 @@ jobs:
     runs-on: [self-hosted, Windows, X64, NEXUS]
 
     # Chỉ triển khai khi push thành công lên main
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/config/CICD')
     permissions:
       contents: read
       packages: read
 
     env:
       IMAGE_TAG: v${{ github.sha }}
-      GHCR_USERNAME: ${{ github.actor }}
-      GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
     steps:
 
@@ -352,22 +350,14 @@ jobs:
           Write-Host "Docker environment is ready!"
 
       # ---------------------------------------------------------
-      # 2. Login GHCR
+      # 2. Login GitHub Container Registry
       # ---------------------------------------------------------
       - name: Login to GitHub Container Registry
-        shell: powershell
-        run: |
-          Write-Host "Authenticating with GHCR..."
-
-          $env:GHCR_TOKEN | docker login ghcr.io `
-            --username $env:GHCR_USERNAME `
-            --password-stdin
-
-          if ($LASTEXITCODE -ne 0) {
-            throw "GHCR authentication failed!"
-          }
-
-          Write-Host "GHCR authentication successful!"
+        uses: docker/login-action@9780b0c442fbb1117ed29e0efdff1e18412f7567 # v3.3.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
 
       # ---------------------------------------------------------
       # 3. Pull Docker Images
