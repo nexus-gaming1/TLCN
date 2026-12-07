@@ -11,6 +11,25 @@ class MemberService {
     }
   }
 
+  //Tìm kiếm gợi ý hội viên theo tên đăng nhập, họ tên, SĐT , ID  kèm trạng thái phiên chơi
+  async searchMembers(query = '', limit = 10) {
+    try {
+      const response = await apiClient.get('/members/search', {
+        params: { q: query, limit }
+      });
+      if (Array.isArray(response?.data)) {
+        return response.data;
+      }
+      if (Array.isArray(response?.data?.data)) {
+        return response.data.data;
+      }
+      return [];
+    } catch (error) {
+      console.error('Lỗi khi tìm kiếm gợi ý hội viên:', error.message);
+      return [];
+    }
+  }
+
   async getMembers() {
     try {
       const response = await apiClient.get('/members');

@@ -18,7 +18,6 @@ import {
   Wifi,
   WifiOff,
   ShoppingBag,
-  Megaphone,
   History,
   X,
 } from 'lucide-react';
@@ -27,7 +26,6 @@ import StaffOrderCard from './components/StaffOrderCard';
 import CancelOrderModal from './components/CancelOrderModal';
 import RefundOrderModal from './components/RefundOrderModal';
 import CreateCounterOrderModal from './components/CreateCounterOrderModal';
-import AnnouncementManagementModal from './components/AnnouncementManagementModal';
 import StaffSupportTicketSection from './components/StaffSupportTicketSection';
 import LogOrderIncidentModal from './components/LogOrderIncidentModal';
 
@@ -351,7 +349,7 @@ function useStaffSocketSync({ fetchOrders, fetchSupportTickets, setToast, setIsS
   }, [fetchOrders, fetchSupportTickets, setToast, setIsSocketConnected]);
 }
 
-function StaffQuickToolbar({ onOpenCounterOrder, onOpenTopUp, onOpenAnnouncement }) {
+function StaffQuickToolbar({ onOpenCounterOrder, onOpenTopUp }) {
   return (
     <div className="p-3.5 rounded-2xl bg-white border border-slate-200/80 shadow-xs flex flex-wrap items-center gap-2.5">
       <button
@@ -370,16 +368,6 @@ function StaffQuickToolbar({ onOpenCounterOrder, onOpenTopUp, onOpenAnnouncement
       >
         <CreditCard className="w-3.5 h-3.5 text-cyan-400" />
         <span>Nạp tiền hội viên</span>
-      </button>
-
-      <button
-        type="button"
-        onClick={onOpenAnnouncement}
-        className="h-9 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs transition shadow-xs flex items-center gap-1.5 cursor-pointer"
-        title="Quản lý và gửi thông báo tới toàn bộ phòng máy"
-      >
-        <Megaphone className="w-3.5 h-3.5" />
-        <span>Thông báo quán</span>
       </button>
     </div>
   );
@@ -484,7 +472,6 @@ export default function StaffDashboardPage({ user, onLogout }) {
 
   const [isCreateCounterModalOpen, setIsCreateCounterModalOpen] = useState(false);
   const [isTopUpModalOpen, setIsTopUpModalOpen] = useState(false);
-  const [isAnnouncementModalOpen, setIsAnnouncementModalOpen] = useState(false);
   const [isTicketHistoryOpen, setIsTicketHistoryOpen] = useState(false);
 
   const [supportTickets, setSupportTickets] = useState([]);
@@ -682,7 +669,7 @@ export default function StaffDashboardPage({ user, onLogout }) {
   };
 
   const handleLogout = () => {
-    authService.logout();
+    void authService.logout();
     if (onLogout) onLogout();
   };
 
@@ -732,7 +719,6 @@ export default function StaffDashboardPage({ user, onLogout }) {
           <StaffQuickToolbar
             onOpenCounterOrder={() => setIsCreateCounterModalOpen(true)}
             onOpenTopUp={() => setIsTopUpModalOpen(true)}
-            onOpenAnnouncement={() => setIsAnnouncementModalOpen(true)}
           />
 
           <div className="p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs space-y-4">
@@ -827,11 +813,6 @@ export default function StaffDashboardPage({ user, onLogout }) {
           isOpen={isTopUpModalOpen}
           onClose={() => setIsTopUpModalOpen(false)}
           onSubmit={handleCreateTopUpSubmit}
-        />
-
-        <AnnouncementManagementModal
-          isOpen={isAnnouncementModalOpen}
-          onClose={() => setIsAnnouncementModalOpen(false)}
         />
 
         <FloatingToast toast={toast} onClose={() => setToast(null)} />
