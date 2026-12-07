@@ -354,8 +354,43 @@ jobs:
 
           Write-Host "Docker environment is ready!"
 
-         # ---------------------------------------------------------
-      # 2. Login GHCR
+      # ---------------------------------------------------------
+      # 2.1 Verify GitHub Token
+      # ---------------------------------------------------------
+      - name: Verify GitHub Token
+        shell: powershell
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          Write-Host "Checking GitHub Token..."
+
+          if ([string]::IsNullOrWhiteSpace($env:GHCR_TOKEN)) {
+            throw "GITHUB_TOKEN is empty!"
+          }
+
+          $headers = @{
+            Authorization = "Bearer $env:GHCR_TOKEN"
+            Accept = "application/vnd.github+json"
+            "X-GitHub-Api-Version" = "2022-11-28"
+          }
+
+          try {
+            $result = Invoke-RestMethod `
+              -Uri "https://api.github.com/repos/$env:GITHUB_REPOSITORY" `
+              -Headers $headers `
+              -Method Get
+
+            Write-Host "[PASS] GitHub Token is valid"
+            Write-Host "Repository: $($result.full_name)"
+          }
+          catch {
+            Write-Host "[FAIL] GitHub API validation failed"
+            Write-Host "HTTP Status: $([int]$_.Exception.Response.StatusCode)"
+            throw
+          }
+
+      # ---------------------------------------------------------
+      # 2.2 Login GHCR
       # ---------------------------------------------------------
       - name: Login to GitHub Container Registry
         shell: powershell
