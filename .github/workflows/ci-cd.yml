@@ -314,7 +314,9 @@ jobs:
 
     # Chạy trực tiếp trên Windows Staging Server
     runs-on: [self-hosted, Windows, X64, NEXUS]
-
+    defaults:
+      run:
+        shell: powershell -ExecutionPolicy Bypass {0}
     # Chỉ triển khai khi push thành công lên main
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
 
