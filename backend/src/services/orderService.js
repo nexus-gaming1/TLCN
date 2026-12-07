@@ -1,6 +1,7 @@
 const orderRepository = require('../repositories/orderRepository');
 const {
   UserRole,
+  UserStatus,
   OrderStatus,
   PaymentStatus,
   PaymentMethodEnum,
@@ -11,6 +12,7 @@ const {
 } = require('../constants/enums');
 const { ValidationError, NotFoundError, BusinessLogicError } = require('../utils/errors');
 const orderSocketService = require('./orderSocketService');
+const computerSocketService = require('./computerSocketService');
 
 class OrderService {
   constructor(orderRepo = orderRepository) {
@@ -209,7 +211,33 @@ class OrderService {
     return itemQuantityMap;
   }
 
-  // Helper: Xác định tên máy phục vụ (chặn REMOTE cho khách; không gắn máy REMOTE cho đơn quầy, CC = 6)
+  // Helper: Xác nhận tài khoản hội viên còn hoạt động (ACTIVE và chưa xóa mềm) trước khi tạo đơn (CC = 4)
+  _assertMemberAccountActive(member, parsedMemberId) {
+    if (!member) {
+      throw new NotFoundError(`Không tìm thấy thông tin hội viên #${parsedMemberId}`);
+    }
+    const userInfo = member.userInfo;
+    if (!userInfo || userInfo.is_deleted) {
+      throw new BusinessLogicError('Tài khoản hội viên đã bị xóa hoặc không còn hoạt động');
+    }
+    if (userInfo.status !== UserStatus.ACTIVE) {
+      throw new BusinessLogicError(
+        `Tài khoản hội viên đang ở trạng thái ${userInfo.status}, không thể tạo đơn dịch vụ`
+      );
+    }
+  }
+
+  // Helper: Đồng bộ số dư ví & giờ chơi còn lại qua Socket.IO sau khi DB transaction đã commit (CC = 2)
+  async _syncMemberWalletSocketSafe(memberId) {
+    if (!memberId) return;
+    try {
+      await computerSocketService.syncMemberSessionTime(memberId);
+    } catch (err) {
+      console.warn('[OrderService] Đồng bộ socket số dư ví sau đơn dịch vụ thất bại:', err.message);
+    }
+  }
+
+  // Helper: Xác định vị trí phục vụ — CHẶN CỨNG phiên REMOTE cho cả khách lẫn nhân viên tại quầy (CC = 5)
   async _resolveOrderComputerName(parsedMemberId, isStaffOrAdmin) {
     const activeSession = await this.orderRepo.models.RentalSession.findOne({
       where: {
@@ -220,19 +248,22 @@ class OrderService {
     });
 
     const isRemoteSession = activeSession?.computer?.status === ComputerStatus.REMOTE;
+    // Chặn tuyệt đối tạo đơn dịch vụ cho phiên chơi từ xa (áp dụng cho cả khách tự đặt và nhân viên tạo tại quầy)
+    if (isRemoteSession) {
+      throw new BusinessLogicError(
+        'Dịch vụ chỉ phục vụ trực tiếp tại quán. Tài khoản đang trong phiên thuê máy từ xa (REMOTE) nên không thể tạo đơn dịch vụ.'
+      );
+    }
+
     if (!isStaffOrAdmin) {
       if (!activeSession) {
-        throw new BusinessLogicError('Bạn cần có phiên chơi đang hoạt động tại phòng máy để đặt dịch vụ F&B.');
-      }
-      if (isRemoteSession) {
-        throw new BusinessLogicError(
-          'Dịch vụ F&B chỉ phục vụ khách chơi trực tiếp tại phòng máy. Tài khoản của bạn đang trong phiên chơi từ xa (Remote).'
-        );
+        throw new BusinessLogicError('Bạn cần có phiên chơi đang hoạt động tại phòng máy để đặt dịch vụ.');
       }
       return activeSession.computer?.computer_name || null;
     }
 
-    if (activeSession?.computer && !isRemoteSession) {
+    // Nhân viên tạo đơn tại quầy: nếu khách đang ngồi máy trong quán thì gắn tên máy, ngược lại gắn 'Tại quầy'
+    if (activeSession?.computer) {
       return activeSession.computer.computer_name;
     }
     return 'Tại quầy';
@@ -292,9 +323,7 @@ class OrderService {
 
     const orderResult = await this.orderRepo.runInTransaction(async (t) => {
       const member = await this.orderRepo.findMemberByIdWithLock(parsedMemberId, t);
-      if (!member) {
-        throw new NotFoundError(`Không tìm thấy thông tin hội viên #${parsedMemberId}`);
-      }
+      this._assertMemberAccountActive(member, parsedMemberId);
 
       const dbItems = await this.orderRepo.findItemsByIdsWithLock(uniqueItemIds, t);
       if (dbItems.length !== uniqueItemIds.length) {
@@ -352,7 +381,7 @@ class OrderService {
           order_id: newOrder.order_id,
           used_by: parsedMemberId,
           processed_by: isStaffOrAdmin ? requestingUser.user_id : null,
-          description: `[Đơn hàng F&B #${newOrder.order_id}] Khách thanh toán ví hội viên (${items.length} món)`
+          description: `[Đơn dịch vụ #${newOrder.order_id}] Hội viên thanh toán ví (${items.length} món)`
         }, { transaction: t });
       }
 
@@ -372,6 +401,10 @@ class OrderService {
     });
 
     orderSocketService.notifyOrderCreated(orderResult);
+    // Nếu đơn trừ tiền từ Ví, đồng bộ lại số dư & thời gian chơi còn lại lên Sơ đồ phòng máy và PC Agent
+    if (orderResult.payment_method === PaymentMethodEnum.WALLET) {
+      await this._syncMemberWalletSocketSafe(parsedMemberId);
+    }
     return orderResult;
   }
 
@@ -519,14 +552,16 @@ class OrderService {
     await this.orderRepo.save(member, transaction);
   }
 
-  // Helper dùng chung: Hoàn tiền theo phương thức gốc nếu đơn bị hủy đã thanh toán (CC = 3)
+  // Helper dùng chung: Hoàn tiền theo phương thức gốc nếu đơn bị hủy đã thanh toán.
+  // Trả về true nếu có hoàn tiền về Ví (để caller đồng bộ socket sau khi commit). (CC = 3)
   async _refundCancelledOrderIfPaid(order, orderItems, { processedBy, buildDescription, notes }, transaction) {
-    if (order.payment_status !== PaymentStatus.PAID) return;
+    if (order.payment_status !== PaymentStatus.PAID) return false;
     const refundAmount = this.calculateTotal(orderItems);
     const txList = order.transactions || order.financialTransactions || [];
     const originalMethod = this._resolveOriginalPaymentMethod(txList);
+    const isWalletRefund = originalMethod === PaymentMethodEnum.WALLET;
 
-    if (originalMethod === PaymentMethodEnum.WALLET) {
+    if (isWalletRefund) {
       await this._creditWalletBalance(order.used_by, refundAmount, transaction);
     }
     await this.orderRepo.createFinancialTransaction({
@@ -541,6 +576,8 @@ class OrderService {
       description: buildDescription(originalMethod),
       notes
     }, { transaction });
+
+    return isWalletRefund;
   }
 
   // Khách hàng tự hủy đơn (Chỉ khi PENDING; CHẶN đơn CASH đã PAID, lưu bền vững order.cancel_reason, CC = 8)
@@ -549,7 +586,7 @@ class OrderService {
     const parsedMemberId = Number.parseInt(memberId, 10);
     const selfCancelReason = 'Khách hàng chủ động hủy đơn khi đang chờ xử lý';
 
-    const cancelResult = await this.orderRepo.runInTransaction(async (t) => {
+    const { cancelResult, walletRefunded } = await this.orderRepo.runInTransaction(async (t) => {
       const order = await this.orderRepo.findOrderByIdWithLock(parsedOrderId, t);
       if (!order) throw new NotFoundError(`Không tìm thấy đơn hàng #${parsedOrderId}`);
       if (order.used_by !== parsedMemberId) {
@@ -573,7 +610,7 @@ class OrderService {
 
       const orderItems = order.orderItems || order.ServiceOrderItems || [];
       await this._restockCancelledOrderItems(orderItems, t);
-      await this._refundCancelledOrderIfPaid(
+      const isWalletRefunded = await this._refundCancelledOrderIfPaid(
         order,
         orderItems,
         {
@@ -590,14 +627,21 @@ class OrderService {
       await this.orderRepo.save(order, t);
 
       return {
-        order_id: order.order_id,
-        status: order.status,
-        reason: selfCancelReason,
-        used_by: parsedMemberId,
-        message: 'Đã tự hủy đơn hàng và hoàn tiền ví (nếu có) thành công'
+        walletRefunded: isWalletRefunded,
+        cancelResult: {
+          order_id: order.order_id,
+          status: order.status,
+          reason: selfCancelReason,
+          used_by: parsedMemberId,
+          message: 'Đã tự hủy đơn hàng và hoàn tiền ví (nếu có) thành công'
+        }
       };
     });
+
     orderSocketService.notifyOrderUpdated(cancelResult, cancelResult.used_by);
+    if (walletRefunded) {
+      await this._syncMemberWalletSocketSafe(cancelResult.used_by);
+    }
     return cancelResult;
   }
 
@@ -613,7 +657,7 @@ class OrderService {
       [PaymentMethodEnum.CASH]: 'Hoàn tiền mặt tại quầy'
     };
 
-    const cancelResult = await this.orderRepo.runInTransaction(async (t) => {
+    const { cancelResult, walletRefunded } = await this.orderRepo.runInTransaction(async (t) => {
       const order = await this.orderRepo.findOrderByIdWithLock(parsedOrderId, t);
       if (!order) throw new NotFoundError(`Không tìm thấy đơn hàng #${parsedOrderId}`);
       if (order.status === OrderStatus.COMPLETED) {
@@ -627,7 +671,7 @@ class OrderService {
 
       const orderItems = order.orderItems || order.ServiceOrderItems || [];
       await this._restockCancelledOrderItems(orderItems, t);
-      await this._refundCancelledOrderIfPaid(
+      const isWalletRefunded = await this._refundCancelledOrderIfPaid(
         order,
         orderItems,
         {
@@ -647,15 +691,22 @@ class OrderService {
       await this.orderRepo.save(order, t);
 
       return {
-        order_id: order.order_id,
-        status: order.status,
-        reason: cleanReason,
-        processed_by: staffId,
-        used_by: order.used_by,
-        message: 'Đã hủy đơn hàng và hoàn tiền (nếu có) thành công'
+        walletRefunded: isWalletRefunded,
+        cancelResult: {
+          order_id: order.order_id,
+          status: order.status,
+          reason: cleanReason,
+          processed_by: staffId,
+          used_by: order.used_by,
+          message: 'Đã hủy đơn hàng và hoàn tiền (nếu có) thành công'
+        }
       };
     });
+
     orderSocketService.notifyOrderUpdated(cancelResult, cancelResult.used_by);
+    if (walletRefunded) {
+      await this._syncMemberWalletSocketSafe(cancelResult.used_by);
+    }
     return cancelResult;
   }
 
@@ -788,7 +839,7 @@ class OrderService {
     };
   }
 
-  // Hoàn tiền sự cố cho đơn đã hoàn thành (hỗ trợ dùng chung transaction ngoài từ supportService, CC = 2)
+  // Hoàn tiền sự cố cho đơn đã hoàn thành (hỗ trợ dùng chung transaction ngoài từ supportService, CC = 3)
   async refundCompletedOrder(orderId, staffId, payload = {}, externalTransaction = null) {
     const validatedPayload = this._validateRefundPayload(orderId, payload);
 
@@ -800,6 +851,9 @@ class OrderService {
       this._executeRefundInTransaction(validatedPayload, staffId, t)
     );
     orderSocketService.notifyOrderUpdated(refundResult, refundResult.used_by);
+    if (refundResult.payment_method === PaymentMethodEnum.WALLET) {
+      await this._syncMemberWalletSocketSafe(refundResult.used_by);
+    }
     return refundResult;
   }
 
@@ -977,6 +1031,9 @@ class OrderService {
     });
 
     orderSocketService.notifyOrderUpdated(reversalResult, reversalResult.used_by);
+    if (reversalResult.payment_method === PaymentMethodEnum.WALLET) {
+      await this._syncMemberWalletSocketSafe(reversalResult.used_by);
+    }
     return reversalResult;
   }
 

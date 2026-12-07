@@ -4,6 +4,7 @@ const { TransactionService } = require('../../../src/services/transactionService
 const TransactionRepository = require('../../../src/repositories/transactionRepository');
 const transactionController = require('../../../src/controllers/transactionController');
 const transactionService = require('../../../src/services/transactionService');
+const computerSocketService = require('../../../src/services/computerSocketService');
 const db = require('../../../src/models');
 const { TransactionCategory, TransactionStatusEnum } = require('../../../src/constants/enums');
 
@@ -33,8 +34,8 @@ test('TransactionService Unit - createTopUpTransaction & createWithdrawTransacti
       create: async (d) => ({ transaction_id: 201, ...d })
     },
     {
-      findMemberWithLock: async () => ({ member_id: 1, real_balance: 50000, point: 10, userInfo: { full_name: 'Gamer' } }),
-      findMemberByIdentifierWithLock: async () => ({ member_id: 1, real_balance: 50000, point: 10, userInfo: { full_name: 'Gamer' } }),
+      findMemberWithLock: async () => ({ member_id: 1, real_balance: 50000, point: 10, userInfo: { full_name: 'Gamer', status: 'ACTIVE', is_deleted: false } }),
+      findMemberByIdentifierWithLock: async () => ({ member_id: 1, real_balance: 50000, point: 10, userInfo: { full_name: 'Gamer', status: 'ACTIVE', is_deleted: false } }),
       saveMember: async () => {}
     }
   );
@@ -51,14 +52,19 @@ test('TransactionService Unit - createTopUpTransaction & createWithdrawTransacti
     await assert.rejects(() => svc.createTopUpTransaction(badPayload), (err) => err.statusCode === 400);
   }
 
+  // Kiểm tra mức tối thiểu 10.000đ cho nạp, 1.000đ cho rút và bắt buộc lý do khi rút
+  await assert.rejects(() => svc.createTopUpTransaction({ member_id: 1, amount: 5000, processed_by: 1 }), (err) => err.statusCode === 400 && err.message.includes('tối thiểu'));
+  await assert.rejects(() => svc.createWithdrawTransaction({ member_id: 1, amount: 500, notes: 'Rút nhỏ', processed_by: 1 }), (err) => err.statusCode === 400 && err.message.includes('tối thiểu'));
+  await assert.rejects(() => svc.createWithdrawTransaction({ member_id: 1, amount: 10000, processed_by: 1 }), (err) => err.statusCode === 400 && err.message.includes('lý do'));
+
   // Withdraw validations: invalid amount, missing member, missing processed_by, insufficient balance
-  await assert.rejects(() => svc.createWithdrawTransaction({ member_id: 1, amount: 0, processed_by: 1 }), (err) => err.statusCode === 400);
-  await assert.rejects(() => svc.createWithdrawTransaction({ amount: 10000, processed_by: 1 }), (err) => err.statusCode === 400);
-  await assert.rejects(() => svc.createWithdrawTransaction({ member_id: 1, amount: 10000 }), (err) => err.statusCode === 400);
-  await assert.rejects(() => svc.createWithdrawTransaction({ member_id: 1, amount: 90000, processed_by: 1 }), (err) => err.statusCode === 400 && err.message.includes('không đủ'));
+  await assert.rejects(() => svc.createWithdrawTransaction({ member_id: 1, amount: 0, notes: 'Test', processed_by: 1 }), (err) => err.statusCode === 400);
+  await assert.rejects(() => svc.createWithdrawTransaction({ amount: 10000, notes: 'Test', processed_by: 1 }), (err) => err.statusCode === 400);
+  await assert.rejects(() => svc.createWithdrawTransaction({ member_id: 1, amount: 10000, notes: 'Test' }), (err) => err.statusCode === 400);
+  await assert.rejects(() => svc.createWithdrawTransaction({ member_id: 1, amount: 90000, notes: 'Rút vượt số dư', processed_by: 1 }), (err) => err.statusCode === 400 && err.message.includes('không đủ'));
 
   // Happy path withdraw + customer_identifier topup
-  const withdrawTxn = await svc.createWithdrawTransaction({ member_id: 1, amount: 20000, processed_by: 2 });
+  const withdrawTxn = await svc.createWithdrawTransaction({ member_id: 1, amount: 20000, notes: 'Rút điều chỉnh sửa sai', processed_by: 2 });
   assert.strictEqual(withdrawTxn.amount, 20000);
   assert.strictEqual(withdrawTxn.category, TransactionCategory.MEMBER_WITHDRAW);
 
@@ -159,7 +165,8 @@ test('TransactionController Unit - createWithdraw & error propagation to next()'
     createWithdrawTransaction: transactionService.createWithdrawTransaction,
     refundTransaction: transactionService.refundTransaction
   };
-
+  const origSyncSession = computerSocketService.syncMemberSessionTime;
+  computerSocketService.syncMemberSessionTime = async () => null;
   try {
     transactionService.createWithdrawTransaction = async (payload) => {
       assert.strictEqual(payload.processed_by, 7);
@@ -196,6 +203,7 @@ test('TransactionController Unit - createWithdraw & error propagation to next()'
     }
   } finally {
     Object.assign(transactionService, originals);
+    computerSocketService.syncMemberSessionTime = origSyncSession;
   }
 });
 
@@ -210,7 +218,13 @@ test('TransactionService Unit - createBonusTopUpTransaction & createBonusWithdra
     member_id: 15,
     real_balance: 50000,
     bonus_balance: 20000,
-    userInfo: { full_name: 'Hội Viên Bonus' }
+    userInfo: { full_name: 'Hội Viên Bonus', status: 'ACTIVE', is_deleted: false }
+  };
+  const lockedMember = {
+    member_id: 16,
+    real_balance: 50000,
+    bonus_balance: 20000,
+    userInfo: { full_name: 'Hội Viên Bị Khóa', status: 'LOCKED', is_deleted: false }
   };
 
   const svc = new TransactionService(
@@ -223,29 +237,40 @@ test('TransactionService Unit - createBonusTopUpTransaction & createBonusWithdra
       }
     },
     {
-      findMemberWithLock: async (id) => (id === 15 ? mockMember : null),
+      findMemberWithLock: async (id) => {
+        if (id === 15) return mockMember;
+        if (id === 16) return lockedMember;
+        return null;
+      },
       findMemberByIdentifierWithLock: async () => mockMember,
       saveMember: async () => {}
     }
   );
 
-  // Ca âm: payload sai, số tiền <= 0, vượt hạn mức, thiếu member, thiếu processed_by, XSS notes, member không tồn tại
+  // Ca âm: payload sai, số tiền <= 0, < 1000đ, vượt hạn mức, thiếu member, thiếu processed_by, thiếu notes, XSS notes
   for (const badPayload of [
     null,
     [],
-    { member_id: 15, amount: 0, processed_by: 1 },
-    { member_id: 15, amount: -5000, processed_by: 1 },
-    { member_id: 15, amount: 200_000_000, processed_by: 1 },
-    { amount: 10000, processed_by: 1 },
-    { member_id: 15, amount: 10000 },
+    { member_id: 15, amount: 0, notes: 'Test', processed_by: 1 },
+    { member_id: 15, amount: -5000, notes: 'Test', processed_by: 1 },
+    { member_id: 15, amount: 500, notes: 'Test', processed_by: 1 },
+    { member_id: 15, amount: 200_000_000, notes: 'Test', processed_by: 1 },
+    { amount: 10000, notes: 'Test', processed_by: 1 },
+    { member_id: 15, amount: 10000, notes: 'Test' },
+    { member_id: 15, amount: 10000, processed_by: 1 },
     { member_id: 15, amount: 10000, processed_by: 1, notes: '<script>alert(1)</script>' }
   ]) {
     await assert.rejects(() => svc.createBonusTopUpTransaction(badPayload), (err) => err.statusCode === 400);
   }
 
+  // Ca âm: Tài khoản không tồn tại (404) & Tài khoản bị khóa LOCKED (400)
   await assert.rejects(
-    () => svc.createBonusTopUpTransaction({ member_id: 999, amount: 10000, processed_by: 1 }),
+    () => svc.createBonusTopUpTransaction({ member_id: 999, amount: 10000, notes: 'Thưởng test', processed_by: 1 }),
     (err) => err.statusCode === 404
+  );
+  await assert.rejects(
+    () => svc.createBonusTopUpTransaction({ member_id: 16, amount: 10000, notes: 'Thưởng test', processed_by: 1 }),
+    (err) => err.statusCode === 400 && err.message.includes('LOCKED')
   );
 
   // Ca dương: Tặng 30,000đ Bonus -> bonus_balance = 50,000, ghi BONUS_TOPUP + lưu notes
@@ -262,7 +287,7 @@ test('TransactionService Unit - createBonusTopUpTransaction & createBonusWithdra
 
   // Ca âm: Rút Bonus vượt số dư hiện có
   await assert.rejects(
-    () => svc.createBonusWithdrawTransaction({ member_id: 15, amount: 90000, processed_by: 2 }),
+    () => svc.createBonusWithdrawTransaction({ member_id: 15, amount: 90000, notes: 'Thu hồi vượt số dư', processed_by: 2 }),
     (err) => err.statusCode === 400 && err.message.includes('không đủ')
   );
 

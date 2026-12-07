@@ -2,7 +2,8 @@ const supportRepository = require('../repositories/supportRepository');
 const supportSocketService = require('./supportSocketService');
 const orderService = require('./orderService');
 const orderSocketService = require('./orderSocketService');
-const { SupportRequestType, SupportRequestStatus, OrderStatus } = require('../constants/enums');
+const computerSocketService = require('./computerSocketService');
+const { SupportRequestType, SupportRequestStatus, OrderStatus, PaymentMethodEnum } = require('../constants/enums');
 const { ValidationError, NotFoundError, BusinessLogicError, ConflictError } = require('../utils/errors');
 
 //SupportService - Xử lý toàn bộ logic nghiệp vụ hỗ trợ, khiếu nại hoàn tiền và đánh giá
@@ -282,6 +283,20 @@ class SupportService {
     }
     return { updatedStatus: SupportRequestStatus.REJECTED, finalNote: incomingNote };
   }
+
+
+  // Helper đồng bộ socket số dư & giờ chơi khi duyệt hoàn tiền về Ví từ phiếu khiếu nại (CC = 3)
+  async _syncWalletAfterRefundSafe(refundResult) {
+    if (refundResult?.payment_method !== PaymentMethodEnum.WALLET || !refundResult.used_by) {
+      return;
+    }
+    try {
+      await computerSocketService.syncMemberSessionTime(refundResult.used_by);
+    } catch (err) {
+      console.warn('[SupportService] Đồng bộ socket số dư sau hoàn tiền khiếu nại thất bại:', err.message);
+    }
+  }
+
   // 4. Staff/Admin xử lý yêu cầu nguyên tử trong 1 DB Transaction + Lock FOR UPDATE (CC = 5)
   async processRequest(requestId, staffId, payload = {}) {
     const { action, resolution_note, refund_amount } = payload;
@@ -311,9 +326,10 @@ class SupportService {
 
     const refreshedRecord = await this.repository.findById(updatedTicket.request_id);
 
-    // Chỉ bắn Socket sau khi transaction đã commit thành công
+   // Chỉ bắn Socket sau khi transaction đã commit thành công
     if (refundResult) {
       orderSocketService.notifyOrderUpdated(refundResult, refundResult.used_by);
+      await this._syncWalletAfterRefundSafe(refundResult);
     }
     this.socketService.notifyRequestUpdated(refreshedRecord, refreshedRecord.member_id);
     return refreshedRecord;

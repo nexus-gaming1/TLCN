@@ -17,17 +17,16 @@ class OrderRepository {
   }
 
   
-   // Tìm hội viên kèm Khóa bi quan (Pessimistic Lock: SELECT ... FOR UPDATE)
-   // Chống lỗi Double spending khi trừ ví 
-  async findMemberByIdWithLock(memberId, transaction) {
-    return await this.models.Member.findByPk(memberId, {
+  // Tìm hội viên kèm Khóa bi quan (SELECT ... FOR UPDATE) và lấy đủ status, is_deleted để chặn tài khoản khóa/xóa
+  findMemberByIdWithLock(memberId, transaction) {
+    return this.models.Member.findByPk(memberId, {
       lock: transaction?.LOCK ? transaction.LOCK.UPDATE : true,
       transaction,
       include: [
         {
           model: this.models.User,
           as: 'userInfo',
-          attributes: ['user_id', 'username', 'full_name']
+          attributes: ['user_id', 'username', 'full_name', 'status', 'is_deleted']
         }
       ]
     });

@@ -2,6 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { OrderService } = require('../src/services/orderService');
 const orderSocketService = require('../src/services/orderSocketService');
+const computerSocketService = require('../src/services/computerSocketService');
 const {
   OrderStatus,
   PaymentStatus,
@@ -13,6 +14,7 @@ const {
 // Tắt socket emit khi chạy unit test cô lập
 orderSocketService.notifyOrderUpdated = () => {};
 orderSocketService.notifyOrderCreated = () => {};
+computerSocketService.syncMemberSessionTime = async () => null;
 
 function createOrderHarness(orderFixture, membersMap = {}, itemsMap = {}) {
   const createdTxns = [];
@@ -390,9 +392,9 @@ test('Phase 2.9 - Chặn hoàn tiền ITEM ở cấp dòng món Combo (is_combo_
   assert.strictEqual(giftWater.stock_quantity, 5, 'Món combo 0đ không được nhập kho');
 });
 
-test('Phase 2.10 - Đơn quầy không gắn tên máy REMOTE, trừ kho về 0 giữ nguyên is_available và Controller chặn thiếu target_member_id', async () => {
+test('Phase 2.10 - Chặn tạo đơn phiên REMOTE & tài khoản LOCKED, gán Tại quầy khi không ngồi máy và gọi syncMemberSessionTime khi trừ Ví', async () => {
   const { OrderController } = require('../src/controllers/orderController');
-  const { UserRole, ComputerStatus } = require('../src/constants/enums');
+  const { UserRole, UserStatus, ComputerStatus } = require('../src/constants/enums');
 
   // 1. OrderController chặn EMPLOYEE thiếu target_member_id
   const controller = new OrderController({ createOrder: async () => ({}) });
@@ -406,13 +408,11 @@ test('Phase 2.10 - Đơn quầy không gắn tên máy REMOTE, trừ kho về 0 
   assert.strictEqual(capturedErr.statusCode, 400);
   assert.ok(capturedErr.message.includes('target_member_id'));
 
-  // 2. Nhân viên tạo đơn tại quầy cho hội viên đang chơi REMOTE -> gán 'Tại quầy' và kho chạm 0 vẫn giữ is_available = true
-  const sting = { service_item_id: 2, name: 'Sting', price: 15000, track_inventory: true, stock_quantity: 1, is_available: true };
-  const member = { member_id: 5, real_balance: 50000, userInfo: { full_name: 'Hội Viên 5', username: 'hv5' } };
-  const mockRepo = {
+  // Helper dựng mockRepo nhanh cho các kịch bản createOrder
+  const buildCreateRepo = ({ memberObj, itemObj, activeSession }) => ({
     runInTransaction: async (cb) => cb({ LOCK: { UPDATE: 'UPDATE' } }),
-    findMemberByIdWithLock: async () => member,
-    findItemsByIdsWithLock: async () => [sting],
+    findMemberByIdWithLock: async () => memberObj,
+    findItemsByIdsWithLock: async () => [itemObj],
     save: async (inst) => inst,
     createOrder: async (data) => ({ order_id: 90, created_at: new Date(), ...data }),
     bulkCreateOrderItems: async (rows) => rows,
@@ -420,20 +420,79 @@ test('Phase 2.10 - Đơn quầy không gắn tên máy REMOTE, trừ kho về 0 
     models: {
       RentalSession: {
         Status: { ACTIVE: 'ACTIVE' },
-        findOne: async () => ({ computer: { computer_name: 'CLD-01', status: ComputerStatus.REMOTE } })
+        findOne: async () => activeSession
       }
     }
+  });
+
+  // 2. Hội viên đang phiên REMOTE -> CHẶN CỨNG 400 kể cả khi nhân viên tạo đơn tại quầy
+  const stingForRemote = { service_item_id: 2, name: 'Sting', price: 15000, track_inventory: true, stock_quantity: 5, is_available: true };
+  const activeMember = {
+    member_id: 5,
+    real_balance: 50000,
+    userInfo: { full_name: 'Hội Viên 5', username: 'hv5', status: UserStatus.ACTIVE, is_deleted: false }
   };
-  const svc = new OrderService(mockRepo);
-  const created = await svc.createOrder(
-    5,
-    { paymentMethod: PaymentMethodEnum.CASH, items: [{ service_item_id: 2, quantity: 1 }] },
-    { user_id: 2, role: UserRole.EMPLOYEE }
+  const remoteSvc = new OrderService(
+    buildCreateRepo({
+      memberObj: activeMember,
+      itemObj: stingForRemote,
+      activeSession: { computer: { computer_name: 'CLD-01', status: ComputerStatus.REMOTE } }
+    })
+  );
+  await assert.rejects(
+    () =>
+      remoteSvc.createOrder(
+        5,
+        { paymentMethod: PaymentMethodEnum.CASH, items: [{ service_item_id: 2, quantity: 1 }] },
+        { user_id: 2, role: UserRole.EMPLOYEE }
+      ),
+    (err) => err.statusCode === 400 && err.message.includes('REMOTE')
   );
 
-  assert.strictEqual(created.computer_name, 'Tại quầy', 'Tuyệt đối không gắn tên máy REMOTE cho đơn quầy');
-  assert.strictEqual(sting.stock_quantity, 0);
-  assert.strictEqual(sting.is_available, true, 'Trừ tồn kho về 0 KHÔNG được tự tắt is_available');
+  // 3. Hội viên không có phiên chơi mua trực tiếp tại quầy bằng VÍ -> gán 'Tại quầy', kho chạm 0 giữ is_available=true và gọi syncMemberSessionTime
+  const syncedMemberIds = [];
+  const origSync = computerSocketService.syncMemberSessionTime;
+  computerSocketService.syncMemberSessionTime = async (mId) => {
+    syncedMemberIds.push(mId);
+    return [];
+  };
+  try {
+    const stingCounter = { service_item_id: 2, name: 'Sting', price: 15000, track_inventory: true, stock_quantity: 1, is_available: true };
+    const counterSvc = new OrderService(
+      buildCreateRepo({ memberObj: activeMember, itemObj: stingCounter, activeSession: null })
+    );
+    const created = await counterSvc.createOrder(
+      5,
+      { paymentMethod: PaymentMethodEnum.WALLET, items: [{ service_item_id: 2, quantity: 1 }] },
+      { user_id: 2, role: UserRole.EMPLOYEE }
+    );
+
+    assert.strictEqual(created.computer_name, 'Tại quầy');
+    assert.strictEqual(stingCounter.stock_quantity, 0);
+    assert.strictEqual(stingCounter.is_available, true, 'Trừ tồn kho về 0 KHÔNG được tự tắt is_available');
+    assert.deepStrictEqual(syncedMemberIds, [5], 'Đơn trừ Ví phải đồng bộ socket số dư & giờ chơi');
+  } finally {
+    computerSocketService.syncMemberSessionTime = origSync;
+  }
+
+  // 4. Hội viên đang bị LOCKED -> CHẶN 400 không cho tạo đơn
+  const lockedMember = {
+    member_id: 6,
+    real_balance: 50000,
+    userInfo: { full_name: 'Hội Viên Bị Khóa', username: 'hv6', status: UserStatus.LOCKED, is_deleted: false }
+  };
+  const lockedSvc = new OrderService(
+    buildCreateRepo({ memberObj: lockedMember, itemObj: stingForRemote, activeSession: null })
+  );
+  await assert.rejects(
+    () =>
+      lockedSvc.createOrder(
+        6,
+        { paymentMethod: PaymentMethodEnum.CASH, items: [{ service_item_id: 2, quantity: 1 }] },
+        { user_id: 2, role: UserRole.EMPLOYEE }
+      ),
+    (err) => err.statusCode === 400 && err.message.includes('LOCKED')
+  );
 });
 
 test('Phase 2.11 - refundCompletedOrder dùng chung transaction ngoài và không đổi is_available khi trừ kho hủy hoàn', async () => {

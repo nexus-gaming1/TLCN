@@ -45,8 +45,9 @@ class OrderController {
       return parsedId;
     }
 
+    // Chỉ tìm tài khoản User chưa bị xóa mềm (is_deleted = false)
     const userObj = await this.orderService.orderRepo.models.User.findOne({
-      where: { username: targetText },
+      where: { username: targetText, is_deleted: false },
       include: [{ model: this.orderService.orderRepo.models.Member, as: 'memberProfile' }]
     });
     if (!userObj?.memberProfile) {
@@ -54,6 +55,7 @@ class OrderController {
     }
     return userObj.memberProfile.member_id;
   }
+  
 
   async createOrder(req, res, next) {
     try {

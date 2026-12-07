@@ -6,7 +6,9 @@ const { SupportService } = require('../src/services/supportService');
 const { SupportRepository } = require('../src/repositories/supportRepository');
 const { SupportRequestType, SupportRequestStatus, OrderStatus } = require('../src/constants/enums');
 const orderSocketService = require('../src/services/orderSocketService');
+const computerSocketService = require('../src/services/computerSocketService');
 orderSocketService.notifyOrderUpdated = () => {};
+computerSocketService.syncMemberSessionTime = async () => null;
 
 /**
  * Factory tạo bộ Mock độc lập cho SupportService (Zero DB Dependency)
