@@ -311,14 +311,16 @@ jobs:
     needs: stage-5-package-docker
     runs-on: ubuntu-latest
 
-    if: github.event_name == 'push' && 
+    if: |
+      github.event_name == 'push' &&
       (
-      github.ref == 'refs/heads/main' ||
-      github.ref == 'refs/heads/config/CICD'
+        github.ref == 'refs/heads/main' ||
+        github.ref == 'refs/heads/config/CICD'
       )
 
     permissions:
       actions: read
+      contents: read
 
     outputs:
       runner_online: ${{ steps.check.outputs.online }}
@@ -326,21 +328,28 @@ jobs:
     steps:
       - name: Check NEXUS Runner Status
         id: check
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           REPOSITORY: ${{ github.repository }}
         run: |
-          RUNNER_STATUS=$(gh api \
-            "repos/$REPOSITORY/actions/runners" \
-            --jq '.runners[] | select(.name == "NEXUS") | .status' \
-            | head -n 1)
+          set -e
+
+          if ! RUNNERS_JSON=$(gh api \
+            "repos/$REPOSITORY/actions/runners"); then
+            echo "::error::Unable to check runner status. GitHub API request failed."
+            exit 1
+          fi
+
+          RUNNER_STATUS=$(echo "$RUNNERS_JSON" | jq -r \
+            '.runners[] | select(.name == "NEXUS") | .status' | head -n 1)
 
           if [ "$RUNNER_STATUS" = "online" ]; then
             echo "online=true" >> "$GITHUB_OUTPUT"
             echo "NEXUS runner is online."
           else
             echo "online=false" >> "$GITHUB_OUTPUT"
-            echo "NEXUS runner is offline. Deployment will be skipped."
+            echo "NEXUS runner is offline or not found."
           fi
   # =========================================================================
   # CHẶNG 6: TRIỂN KHAI TỰ ĐỘNG (AUTOMATED DEPLOYMENT TO STAGING)
