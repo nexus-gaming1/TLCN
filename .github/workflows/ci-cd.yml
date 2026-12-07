@@ -306,51 +306,55 @@ jobs:
 
  
           
-  check-staging-runner:
-    name: "Check Staging Runner Availability"
-    needs: stage-5-package-docker
-    runs-on: ubuntu-latest
 
-    if: |
-      github.event_name == 'push' &&
-      (
-        github.ref == 'refs/heads/main' ||
-        github.ref == 'refs/heads/config/CICD'
-      )
+  # check-staging-runner:
+  #   name: "Check Staging Runner Availability"
+  #   needs: stage-5-package-docker
+  #   runs-on: ubuntu-latest
 
-    permissions:
-      actions: read
-      contents: read
+  #   if: |
+  #     github.event_name == 'push' &&
+  #     (
+  #       github.ref == 'refs/heads/main' ||
+  #       github.ref == 'refs/heads/config/CICD'
+  #     )
 
-    outputs:
-      runner_online: ${{ steps.check.outputs.online }}
+  #   permissions:
+  #     contents: read
 
-    steps:
-      - name: Check NEXUS Runner Status
-        id: check
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPOSITORY: ${{ github.repository }}
-        run: |
-          set -e
+  #   outputs:
+  #     runner_online: ${{ steps.check.outputs.online }}
 
-          if ! RUNNERS_JSON=$(gh api \
-            "repos/$REPOSITORY/actions/runners"); then
-            echo "::error::Unable to check runner status. GitHub API request failed."
-            exit 1
-          fi
+  #   steps:
+  #     - name: Check NEXUS Runner Status
+  #       id: check
+  #       shell: bash
+  #       env:
+  #         GH_TOKEN: ${{ secrets.RUNNER_CHECK_TOKEN }}
+  #         REPOSITORY: ${{ github.repository }}
+  #       run: |
+  #         set -euo pipefail
 
-          RUNNER_STATUS=$(echo "$RUNNERS_JSON" | jq -r \
-            '.runners[] | select(.name == "NEXUS") | .status' | head -n 1)
+  #         echo "Checking NEXUS self-hosted runner..."
 
-          if [ "$RUNNER_STATUS" = "online" ]; then
-            echo "online=true" >> "$GITHUB_OUTPUT"
-            echo "NEXUS runner is online."
-          else
-            echo "online=false" >> "$GITHUB_OUTPUT"
-            echo "NEXUS runner is offline or not found."
-          fi
+  #         if ! RUNNERS_JSON=$(gh api \
+  #           "repos/$REPOSITORY/actions/runners"); then
+  #           echo "::error::Unable to check runner status. Check PAT permissions."
+  #           exit 1
+  #         fi
+
+  #         RUNNER_STATUS=$(echo "$RUNNERS_JSON" | jq -r \
+  #           '[.runners[] | select(.name == "NEXUS")][0].status // "not_found"')
+
+  #         echo "Runner status: $RUNNER_STATUS"
+
+  #         if [ "$RUNNER_STATUS" = "online" ]; then
+  #           echo "online=true" >> "$GITHUB_OUTPUT"
+  #           echo "NEXUS runner is online."
+  #         else
+  #           echo "online=false" >> "$GITHUB_OUTPUT"
+  #           echo "NEXUS runner is offline or not found."
+  #         fi
   # =========================================================================
   # CHẶNG 6: TRIỂN KHAI TỰ ĐỘNG (AUTOMATED DEPLOYMENT TO STAGING)
   # =========================================================================
@@ -359,14 +363,14 @@ jobs:
 
     needs: 
       - stage-5-package-docker
-      - check-staging-runner
+      # - check-staging-runner
 
     # Chạy trực tiếp trên Windows Staging Server
     runs-on: [self-hosted, Windows, X64, NEXUS]
 
     # Chỉ triển khai khi push thành công lên main
-    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/config/CICD') &&
-      needs.check-staging-runner.outputs.runner_online == 'true'
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/config/CICD') 
+      #&& needs.check-staging-runner.outputs.runner_online == 'true'
     permissions:
       contents: read
       packages: read
