@@ -305,19 +305,59 @@ jobs:
 
 
  
+          
+  check-staging-runner:
+    name: "Check Staging Runner Availability"
+    needs: stage-5-package-docker
+    runs-on: ubuntu-latest
+
+    if: github.event_name == 'push' && 
+      (
+      github.ref == 'refs/heads/main' ||
+      github.ref == 'refs/heads/config/CICD'
+      )
+
+    permissions:
+      actions: read
+
+    outputs:
+      runner_online: ${{ steps.check.outputs.online }}
+
+    steps:
+      - name: Check NEXUS Runner Status
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          RUNNER_STATUS=$(gh api \
+            "repos/$REPOSITORY/actions/runners" \
+            --jq '.runners[] | select(.name == "NEXUS") | .status' \
+            | head -n 1)
+
+          if [ "$RUNNER_STATUS" = "online" ]; then
+            echo "online=true" >> "$GITHUB_OUTPUT"
+            echo "NEXUS runner is online."
+          else
+            echo "online=false" >> "$GITHUB_OUTPUT"
+            echo "NEXUS runner is offline. Deployment will be skipped."
+          fi
   # =========================================================================
   # CHẶNG 6: TRIỂN KHAI TỰ ĐỘNG (AUTOMATED DEPLOYMENT TO STAGING)
   # =========================================================================
   stage-6-deploy:
     name: "Chặng 6 - Automated Deployment to Staging Server"
 
-    needs: stage-5-package-docker
+    needs: 
+      - stage-5-package-docker
+      - check-staging-runner
 
     # Chạy trực tiếp trên Windows Staging Server
     runs-on: [self-hosted, Windows, X64, NEXUS]
 
     # Chỉ triển khai khi push thành công lên main
-    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/config/CICD')
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/config/CICD') &&
+      needs.check-staging-runner.outputs.runner_online == 'true'
     permissions:
       contents: read
       packages: read
