@@ -38,8 +38,14 @@ class ConflictError extends AppError {
 }
 
 class UnauthorizedError extends AppError {
-  constructor(message = 'Không có quyền truy cập hoặc xác thực thất bại') {
-    super(message, 401, 'UNAUTHORIZED');
+  constructor(message = 'Không có quyền truy cập hoặc xác thực thất bại', code = 'UNAUTHORIZED') {
+    super(message, 401, code);
+  }
+}
+
+class ForbiddenError extends AppError {
+  constructor(message = 'Bạn không có quyền thực hiện thao tác này', code = 'FORBIDDEN') {
+    super(message, 403, code);
   }
 }
 
@@ -49,5 +55,6 @@ module.exports = {
   NotFoundError,
   BusinessLogicError,
   ConflictError,
-  UnauthorizedError
+  UnauthorizedError,
+  ForbiddenError
 };

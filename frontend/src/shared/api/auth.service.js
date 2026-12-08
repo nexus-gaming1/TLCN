@@ -66,6 +66,14 @@ export const authService = {
   getCurrentUser() {
     return apiClient.getCurrentUser();
   },
+
+  /**
+   * Lấy URL khởi tạo luồng Google OAuth2 Redirect trên Backend
+   */
+  getGoogleLoginUrl() {
+    const baseUrl = import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_API_URL || 'http://localhost:3001/api';
+    return `${baseUrl.replace(/\/+$/, '')}/auth/google`;
+  },
 };
 
 export default authService;

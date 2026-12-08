@@ -4,6 +4,7 @@ import { AuthProvider, useAuth } from './shared/context/AuthContext';
 
 // Pages
 import LoginPage from './pages/auth/LoginPage';
+import GoogleCallbackPage from './pages/auth/GoogleCallbackPage';
 import AdminDashboardPage from './pages/admin/AdminDashboardPage';
 import AccountManagementPage from './pages/admin/AccountManagementPage';
 import MachineManagementPage from './pages/admin/MachineManagementPage';
@@ -168,6 +169,7 @@ function App() {
         <Routes>
           {/* Public Route */}
           <Route path="/login" element={<LoginWrapper />} />
+          <Route path="/auth/google/callback" element={<GoogleCallbackPage />} />
 
           {/* Protected Role-Based Routes */}
           <Route

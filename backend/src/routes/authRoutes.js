@@ -6,6 +6,10 @@ const { authenticateToken } = require('../middleware/authMiddleware');
 // Tuyến đường Đăng Nhập
 router.post('/login', authController.login);
 
+// Tuyến đường Đăng Nhập Google (OAuth2 Redirect Flow)
+router.get('/google', authController.googleLogin);
+router.get('/google/callback', authController.googleCallback);
+
 // Đăng nhập riêng cho ứng dụng Nexus Control (ADMIN/EMPLOYEE)
 router.post('/control-login', authController.controlLogin);
 
