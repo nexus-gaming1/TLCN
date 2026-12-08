@@ -1,16 +1,8 @@
-const crypto = require('node:crypto');
 const authService = require('../services/authService');
 const asyncHandler = require('../utils/asyncHandler');
 const { UnauthorizedError } = require('../utils/errors');
-const {
-    getGoogleOAuthConfig,
-    isGoogleOAuthConfigured,
-    buildGoogleAuthUrl,
-    exchangeCodeForUserProfile,
-} = require('../utils/googleOAuth');
 
 const REFRESH_COOKIE_NAME = 'nexus_refresh_token';
-const OAUTH_STATE_COOKIE_NAME = 'nexus_oauth_state';
 
 class AuthController {
     /**
@@ -41,19 +33,6 @@ class AuthController {
      */
     clearRefreshTokenCookie = (res) => {
         res.clearCookie(REFRESH_COOKIE_NAME, this.getRefreshCookieOptions());
-    };
-
-    /**
-     * Xóa Cookie lưu state tạm của Google OAuth2
-     */
-    clearOAuthStateCookie = (res) => {
-        const isProd = process.env.NODE_ENV === 'production';
-        res.clearCookie(OAUTH_STATE_COOKIE_NAME, {
-            path: '/',
-            httpOnly: true,
-            secure: isProd,
-            sameSite: 'lax',
-        });
     };
 
     /**
@@ -155,76 +134,6 @@ class AuthController {
             message: 'Xác nhận danh tính thành công.',
         });
     });
-
-    /**
-     * GET /api/auth/google
-     * Khởi tạo luồng OAuth2 Redirect sang Google
-     */
-    googleLogin = async (_req, res) => {
-        const { frontendUrl } = getGoogleOAuthConfig();
-
-        if (!isGoogleOAuthConfigured()) {
-            return res.redirect(`${frontendUrl}/login?oauth_error=google_not_configured`);
-        }
-
-        const state = crypto.randomBytes(24).toString('hex');
-        const isProd = process.env.NODE_ENV === 'production';
-
-        res.cookie(OAUTH_STATE_COOKIE_NAME, state, {
-            httpOnly: true,
-            secure: isProd,
-            sameSite: 'lax',
-            maxAge: 10 * 60 * 1000, // 10 phút
-            path: '/',
-        });
-
-        const googleAuthUrl = buildGoogleAuthUrl(state);
-        return res.redirect(googleAuthUrl);
-    };
-
-    /**
-     * GET /api/auth/google/callback
-     * Nhận callback từ Google, xác thực state & code, cấp Dual-Token và chuyển hướng về Frontend
-     */
-    googleCallback = async (req, res) => {
-        const { frontendUrl } = getGoogleOAuthConfig();
-
-        try {
-            const { code, state, error } = req.query;
-            const savedState = req.cookies?.[OAUTH_STATE_COOKIE_NAME];
-            this.clearOAuthStateCookie(res);
-
-            if (error) {
-                return res.redirect(`${frontendUrl}/login?oauth_error=access_denied`);
-            }
-
-            if (!state || !savedState || state.length !== savedState.length) {
-                return res.redirect(`${frontendUrl}/login?oauth_error=invalid_state`);
-            }
-
-            const stateValid = crypto.timingSafeEqual(
-                Buffer.from(String(state)),
-                Buffer.from(String(savedState))
-            );
-            if (!stateValid) {
-                return res.redirect(`${frontendUrl}/login?oauth_error=invalid_state`);
-            }
-
-            if (!code) {
-                return res.redirect(`${frontendUrl}/login?oauth_error=missing_code`);
-            }
-
-            const profile = await exchangeCodeForUserProfile(String(code));
-            const result = await authService.loginWithGoogle(profile);
-
-            this.setRefreshTokenCookie(res, result.refreshToken);
-            return res.redirect(`${frontendUrl}/auth/google/callback`);
-        } catch (err) {
-            this.clearOAuthStateCookie(res);
-            const errorCode = err?.code === 'ACCOUNT_LOCKED' ? 'account_locked' : 'google_auth_failed';
-            return res.redirect(`${frontendUrl}/login?oauth_error=${errorCode}`);
-        }
-    };
 
     /**
      * GET /api/auth/me

@@ -1,14 +1,15 @@
 const express = require('express');
 const router = express.Router();
 const authController = require('../controllers/authController');
+const googleAuthController = require('../controllers/googleAuthController');
 const { authenticateToken } = require('../middleware/authMiddleware');
 
 // Tuyến đường Đăng Nhập
 router.post('/login', authController.login);
 
 // Tuyến đường Đăng Nhập Google (OAuth2 Redirect Flow)
-router.get('/google', authController.googleLogin);
-router.get('/google/callback', authController.googleCallback);
+router.get('/google', googleAuthController.googleLogin);
+router.get('/google/callback', googleAuthController.googleCallback);
 
 // Đăng nhập riêng cho ứng dụng Nexus Control (ADMIN/EMPLOYEE)
 router.post('/control-login', authController.controlLogin);
