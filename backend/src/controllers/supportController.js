@@ -52,6 +52,18 @@ class SupportController {
     });
   });
 
+
+  // POST /api/support/staff/incidents - Staff/Admin ghi nhận sự cố đơn dịch vụ trực tiếp tại quầy
+  createStaffOrderIncident = asyncHandler(async (req, res) => {
+    const staffId = req.user.user_id;
+    const data = await this.service.createStaffOrderIncident(staffId, req.body);
+    return res.status(201).json({
+      status: 'success',
+      data,
+      message: 'Đã ghi nhận sự cố đơn dịch vụ tại quầy thành công'
+    });
+  });
+
   // GET /api/support/stats - Admin xem thống kê điểm hài lòng
   getStats = asyncHandler(async (req, res) => {
     const data = await this.service.getStats();

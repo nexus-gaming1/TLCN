@@ -1,482 +1,420 @@
-import React, { useState, useEffect, useRef} from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
 import Header from '../../widgets/header/Header';
 import Sidebar from '../../widgets/sidebar/Sidebar';
 import Footer from '../../widgets/footer/Footer';
-
 import reportService from '../../shared/api/report.service';
-import RevenueChart from '../../features/reports/ui/RevenueChart';
-import PaymentMethodChart from '../../features/reports/ui/PaymentMethodChart';
-import TopMembersTable from '../../features/reports/ui/TopMembersTable';
-import TopSellingItems from '../../features/reports/ui/TopSellingItems';
-import ViewAllFeedbacksModal from '../../features/reports/ui/ViewAllFeedbacksModal';
-import supportService from '../../shared/api/support.service';
-
+import ReportTimeFilterBar, { getPresetDateTimeRange } from '../../features/reports/ui/ReportTimeFilterBar';
+import ReportOverviewTab from '../../features/reports/ui/ReportOverviewTab';
+import ReportRevenueItemsTab from '../../features/reports/ui/ReportRevenueItemsTab';
+import ReportWalletLedgerTab from '../../features/reports/ui/ReportWalletLedgerTab';
+import ReportOperationsTab from '../../features/reports/ui/ReportOperationsTab';
+import ExportExcelPreviewModal from '../../features/reports/ui/ExportExcelPreviewModal';
 import {
-  Gamepad2,
-  Utensils,
   RefreshCw,
-  Loader2,
-  TrendingUp,
-  Download,
-  Star, 
-  MessageSquare
+  FileSpreadsheet,
+  BarChart3,
+  ReceiptText,
+  Wallet,
+  LifeBuoy
 } from 'lucide-react';
 
+const REPORT_TABS = [
+  { id: 'overview', label: '1. Tổng Quan', icon: BarChart3 },
+  { id: 'revenue', label: '2. Doanh Thu & Hàng Bán', icon: ReceiptText },
+  { id: 'wallets', label: '3. Sổ Quỹ Ví Real & Bonus', icon: Wallet },
+  { id: 'operations', label: '4. Hỗ Trợ & Hoàn Tiền', icon: LifeBuoy }
+];
+
+const EMPTY_TAB_DATA = Object.freeze({
+  overview: null,
+  revenue: null,
+  wallets: null,
+  operations: null
+});
+
+const INITIAL_PAGINATION = Object.freeze({
+  page: 1,
+  realPage: 1,
+  bonusPage: 1,
+  supportPage: 1,
+  refundPage: 1
+});
+
+function buildTabRequestParams(activeTab, baseRange, filters, paging) {
+  const params = {
+    tab: activeTab,
+    startDate: baseRange.startDate,
+    endDate: baseRange.endDate,
+    limit: 20
+  };
+
+  if (activeTab === 'revenue') {
+    params.page = paging.page;
+    if (filters.category) params.category = filters.category;
+    if (filters.paymentMethod) params.paymentMethod = filters.paymentMethod;
+  } else if (activeTab === 'wallets') {
+    params.walletType = filters.walletType;
+    params.realPage = paging.realPage;
+    params.bonusPage = paging.bonusPage;
+  } else if (activeTab === 'operations') {
+    params.supportType = filters.supportType;
+    params.supportStatus = filters.supportStatus;
+    params.supportPage = paging.supportPage;
+    params.refundPage = paging.refundPage;
+  }
+
+  return params;
+}
+
+function triggerBlobDownload(blob, filename) {
+  const downloadUrl = globalThis.URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = downloadUrl;
+  link.setAttribute('download', filename);
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  globalThis.URL.revokeObjectURL(downloadUrl);
+}
+
+async function fetchReportPreviewSummary(startDate, endDate, setPreviewData, setLoadingPreview) {
+  setLoadingPreview(true);
+  try {
+    const data = await reportService.getDetailedReport({
+      tab: 'all',
+      startDate,
+      endDate,
+      limit: 5
+    });
+    setPreviewData(data);
+  } catch (err) {
+    console.error('Lỗi khi tải xem trước Excel:', err);
+  } finally {
+    setLoadingPreview(false);
+  }
+}
+
+async function executeExcelDownload({
+  startDate,
+  endDate,
+  selectedSections,
+  controller,
+  onSuccess,
+  onError,
+  onFinish
+}) {
+  try {
+    const { blob, filename } = await reportService.exportRevenueExcel(
+      { startDate, endDate, sections: selectedSections.join(',') },
+      controller.signal
+    );
+    triggerBlobDownload(blob, filename);
+    onSuccess();
+  } catch (err) {
+    if (err.name !== 'AbortError') {
+      console.error('Lỗi khi xuất file Excel báo cáo:', err);
+      onError(err.message || 'Có lỗi xảy ra khi xuất file báo cáo Excel');
+    }
+  } finally {
+    if (!controller.signal.aborted) {
+      onFinish();
+    }
+  }
+}
+
+function ReportTabContent({
+  activeTab,
+  tabData,
+  loading,
+  filters,
+  onNavigateTickets,
+  onUpdateFilter,
+  onChangeWalletType,
+  onUpdatePage
+}) {
+  if (activeTab === 'overview') {
+    return (
+      <ReportOverviewTab
+        overview={tabData.overview}
+        loading={loading}
+        onNavigateTickets={onNavigateTickets}
+      />
+    );
+  }
+  if (activeTab === 'revenue') {
+    return (
+      <ReportRevenueItemsTab
+        revenue={tabData.revenue}
+        loading={loading}
+        categoryFilter={filters.category}
+        paymentMethodFilter={filters.paymentMethod}
+        onChangeCategory={(val) => onUpdateFilter('category', val, 'page')}
+        onChangePaymentMethod={(val) => onUpdateFilter('paymentMethod', val, 'page')}
+        onPageChange={(nextPage) => onUpdatePage('page', nextPage)}
+      />
+    );
+  }
+  if (activeTab === 'wallets') {
+    return (
+      <ReportWalletLedgerTab
+        wallets={tabData.wallets}
+        loading={loading}
+        walletType={filters.walletType}
+        onChangeWalletType={onChangeWalletType}
+        onRealPageChange={(nextPage) => onUpdatePage('realPage', nextPage)}
+        onBonusPageChange={(nextPage) => onUpdatePage('bonusPage', nextPage)}
+      />
+    );
+  }
+  return (
+    <ReportOperationsTab
+      operations={tabData.operations}
+      loading={loading}
+      supportType={filters.supportType}
+      supportStatus={filters.supportStatus}
+      onChangeSupportType={(val) => onUpdateFilter('supportType', val, 'supportPage')}
+      onChangeSupportStatus={(val) => onUpdateFilter('supportStatus', val, 'supportPage')}
+      onSupportPageChange={(nextPage) => onUpdatePage('supportPage', nextPage)}
+      onRefundPageChange={(nextPage) => onUpdatePage('refundPage', nextPage)}
+    />
+  );
+}
+
 export default function RevenueReportPage({ user, onLogout }) {
-  const [daysFilter, setDaysFilter] = useState(7); // Mặc định 7 ngày gần nhất
-  const [reportData, setReportData] = useState(null);
+  const navigate = useNavigate();
+  const initialRange = getPresetDateTimeRange('7d');
+
+  const [activeTab, setActiveTab] = useState('overview');
+  const [activePreset, setActivePreset] = useState('7d');
+  const [startDate, setStartDate] = useState(initialRange.startDate);
+  const [endDate, setEndDate] = useState(initialRange.endDate);
+  const [filterError, setFilterError] = useState('');
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  const [tabData, setTabData] = useState(EMPTY_TAB_DATA);
   const [loading, setLoading] = useState(true);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [refreshKey, setRefreshKey] = useState(0); // Thêm cờ để kích hoạt nút Refresh
+
+  const [filters, setFilters] = useState({
+    category: '',
+    paymentMethod: '',
+    walletType: 'ALL',
+    supportType: 'ALL',
+    supportStatus: 'ALL'
+  });
+  const [paging, setPaging] = useState(INITIAL_PAGINATION);
+
+  const [isExportModalOpen, setIsExportModalOpen] = useState(false);
+  const [exportPreviewData, setExportPreviewData] = useState(null);
+  const [loadingExportPreview, setLoadingExportPreview] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
+  const exportAbortRef = useRef(null);
 
-  //State lưu thống kê CSAT và danh sách Feedback
-  const [csatStats, setCsatStats] = useState({ averageRating: '0.0', totalReviews: 0 });
-  const [recentFeedbacks, setRecentFeedbacks] = useState([]);
-  const [allFeedbacks, setAllFeedbacks] = useState([]);
-  const [isAllFeedbacksModalOpen, setIsAllFeedbacksModalOpen] = useState(false);
-
-  // Hàm tải dữ liệu báo cáo từ Backend API (fix lỗi Race Condition)
   useEffect(() => {
-    let ignore = false; // Cờ theo dõi trạng thái vòng đời của request
+    return () => {
+      exportAbortRef.current?.abort();
+    };
+  }, []);
 
-    const fetchReportData = async () => {
+  const resetRangeState = useCallback(() => {
+    setPaging(INITIAL_PAGINATION);
+    setTabData(EMPTY_TAB_DATA);
+  }, []);
+
+  const handleSelectPreset = (presetId) => {
+    const range = getPresetDateTimeRange(presetId);
+    setFilterError('');
+    setActivePreset(presetId);
+    setStartDate(range.startDate);
+    setEndDate(range.endDate);
+    resetRangeState();
+  };
+
+  const handleStartDateChange = (nextVal) => {
+    setActivePreset('custom');
+    setStartDate(nextVal);
+    resetRangeState();
+  };
+
+  const handleEndDateChange = (nextVal) => {
+    setActivePreset('custom');
+    setEndDate(nextVal);
+    resetRangeState();
+  };
+
+  useEffect(() => {
+    if (!startDate || !endDate) return undefined;
+    if (startDate > endDate) {
+      setFilterError('Thời điểm bắt đầu không được lớn hơn thời điểm kết thúc.');
+      return undefined;
+    }
+
+    let ignore = false;
+    setFilterError('');
+
+    const fetchActiveTab = async () => {
       setLoading(true);
       try {
-        const data = await reportService.getRevenueReport(daysFilter);
-        // Chỉ cập nhật UI nếu người dùng chưa bấm sang filter khác
-        if (!ignore) {
-          setReportData(data);
+        const params = buildTabRequestParams(activeTab, { startDate, endDate }, filters, paging);
+        const res = await reportService.getDetailedReport(params);
+        if (!ignore && res) {
+          setTabData((prev) => ({ ...prev, [activeTab]: res[activeTab] }));
         }
       } catch (err) {
-        if (!ignore) console.error('Lỗi khi nạp dữ liệu báo cáo doanh thu:', err);
+        if (!ignore) {
+          console.error('Lỗi khi nạp báo cáo tài chính:', err);
+          setFilterError(err.response?.data?.message || err.message || 'Không thể tải báo cáo tài chính.');
+        }
       } finally {
         if (!ignore) setLoading(false);
       }
     };
 
-    fetchReportData();
-
-    // Cleanup function: Kích hoạt khi daysFilter bị thay đổi (user bấm nút khác)
+    void fetchActiveTab();
     return () => {
-      ignore = true; // Bật cờ ignore lên để hủy bỏ kết quả của request cũ
+      ignore = true;
     };
-  }, [daysFilter, refreshKey]); // Thêm refreshKey vào dependency để kích hoạt reload khi bấm nút Refresh
+  }, [activeTab, startDate, endDate, filters, paging, refreshKey]);
 
-  // Hàm gắn vào nút Làm mới
-  const handleRefresh = () => {
-    setRefreshKey(prev => prev + 1);
-  };
-  
-  const summary = reportData?.summary || {
-    totalRevenue: 0,
-    totalTopupRevenue: 0,
-    totalServiceRevenue: 0,
-    days: daysFilter
+  const handleOpenExportModal = () => {
+    if (!startDate || !endDate || startDate > endDate) {
+      setFilterError('Khoảng thời gian không hợp lệ. Vui lòng kiểm tra lại trước khi xuất Excel.');
+      return;
+    }
+    setExportPreviewData(null);
+    setIsExportModalOpen(true);
+    void fetchReportPreviewSummary(startDate, endDate, setExportPreviewData, setLoadingExportPreview);
   };
 
-  const chartData = reportData?.chartData || [];
-  const analytics = reportData?.analytics || {
-    paymentMethods: [],
-    topItems: [],
-    topMembers: []
-  };
-
-  const exportAbortRef = useRef(null);
-
-  // Cleanup: Hủy tải file nếu người dùng chuyển sang trang khác
-  useEffect(() => {
-    return () => {
-      if (exportAbortRef.current) {
-        exportAbortRef.current.abort();
-      }
-    };
-  }, []);
-
-  useEffect(() => {
-    const fetchCsatData = async () => {
-      try {
-        const [stats, feedbackList, allFbList] = await Promise.all([
-          supportService.getStats(),
-          supportService.getStaffRequests({ type: 'FEEDBACK', limit: 5 }),
-          supportService.getStaffRequests({ type: 'FEEDBACK', limit: 100 }),
-        ]);
-        setCsatStats(stats || { averageRating: '0.0', totalReviews: 0 });
-        setRecentFeedbacks(feedbackList?.rows || []);
-        setAllFeedbacks(allFbList?.rows || []);
-      } catch (err) {
-        console.error('Lỗi khi tải dữ liệu CSAT:', err);
-      }
-    };
-    fetchCsatData();
-  }, [refreshKey]);
-
-  
-const handleExportExcel = async () => {
-    if (isExporting) return;
+  const handleConfirmExport = async (selectedSections) => {
+    if (isExporting || selectedSections.length === 0) return;
     setIsExporting(true);
-    
+    setFilterError('');
+
     const controller = new AbortController();
     exportAbortRef.current = controller;
 
-    try {
-      const { blob, filename } = await reportService.exportRevenueExcel(daysFilter, controller.signal);
+    await executeExcelDownload({
+      startDate,
+      endDate,
+      selectedSections,
+      controller,
+      onSuccess: () => setIsExportModalOpen(false),
+      onError: setFilterError,
+      onFinish: () => setIsExporting(false)
+    });
+  };
 
-      const downloadUrl = window.URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = downloadUrl;
-      link.setAttribute('download', filename);
-      document.body.appendChild(link);
-      link.click();
+  const handleUpdateFilter = (key, value, pageKey) => {
+    setFilters((prev) => ({ ...prev, [key]: value }));
+    setPaging((prev) => ({ ...prev, [pageKey]: 1 }));
+  };
 
-      document.body.removeChild(link);
-      window.URL.revokeObjectURL(downloadUrl);
-    } catch (err) {
-      if (err.name !== 'AbortError') {
-        console.error('Lỗi khi xuất file báo cáo Excel:', err);
-        alert(err.message || 'Có lỗi xảy ra khi xuất file báo cáo Excel');
-      }
-    } finally {
-      if (!controller.signal.aborted) {
-        setIsExporting(false);
-      }
-    }
+  const handleChangeWalletType = (val) => {
+    setFilters((prev) => ({ ...prev, walletType: val }));
+    setPaging((prev) => ({ ...prev, realPage: 1, bonusPage: 1 }));
+  };
+
+  const handleUpdatePage = (pageKey, nextPage) => {
+    setPaging((prev) => ({ ...prev, [pageKey]: nextPage }));
   };
 
   return (
     <div className="bg-background font-sans text-on-surface antialiased min-h-screen">
-      {/* Top Header */}
-      <Header
-        user={user}
-        searchQuery={searchQuery}
-        setSearchQuery={setSearchQuery}
-        onLogout={onLogout}
-      />
+      <Header user={user} onLogout={onLogout} />
+      <Sidebar activeNav="reports" bootromStatus="ONLINE" role={user?.role || 'ADMIN'} />
 
-      {/* Thanh sidebar bên trái, gắn đường dẫn cho tab (Active nav = 'reports') */}
-      <Sidebar activeNav="reports" bootromStatus="ONLINE" role="ADMIN" />
-
-      {/* vùng nội dung chính */}
       <div className="lg:pl-[240px]">
-        <main className="relative pt-16 pb-20 min-h-screen bg-[#F8F9FA] w-full px-8 py-6 flex flex-col justify-between">
-          <div className="flex flex-col w-full gap-6">
-            
-            {/* Lọc theo thời gian*/}
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-              <div className="flex flex-col">
-                <div className="flex items-center gap-2 text-xs">
-                  <span className="font-mono text-[11px] uppercase text-emerald-700 font-extrabold tracking-wider bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                    Financial Analytics v2.0
-                  </span>
-                  <span className="text-slate-400 font-bold">•</span>
-                  <span className="text-slate-500 font-semibold">Báo Cáo Kế Toán</span>
-                </div>
-                <h1 className="text-2xl font-black text-slate-900 tracking-tight mt-1">
-                  Báo Cáo &amp; Thống Kê Doanh Thu
+        <main className="relative pt-16 pb-20 min-h-screen bg-[#F8F9FA] w-full px-6 sm:px-8 py-6 flex flex-col justify-between">
+          <div className="flex flex-col w-full gap-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h1 className="text-2xl font-black text-slate-900 tracking-tight">
+                  Báo Cáo Tài Chính &amp; Vận Hành
                 </h1>
-                <p className="text-xs text-slate-500 font-medium max-w-2xl mt-0.5">
-                  Thống kê tổng dòng tiền nạp tài khoản và doanh thu dịch vụ ăn uống F&amp;B theo chu kỳ thời gian.
+                <p className="text-xs text-slate-500 font-medium mt-0.5">
+                  Theo dõi thực thu chống tính trùng, hàng bán tồn kho, sổ quỹ ví và lịch sử hỗ trợ / hoàn tiền
                 </p>
               </div>
 
-              {/* Bộ lọc thời gian gợi ý sẵn */}
-              <div className="flex items-center gap-2.5 self-start lg:self-center">
-                <div className="bg-white p-1 rounded-xl border border-slate-200 shadow-2xs flex items-center gap-1">
-                  {[
-                    { label: '7 ngày qua', value: 7 },
-                    { label: '14 ngày qua', value: 14 },
-                    { label: '30 ngày qua', value: 30 }
-                  ].map((preset) => (
-                    <button
-                      key={preset.value}
-                      type="button"
-                      onClick={() => setDaysFilter(preset.value)}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                        daysFilter === preset.value
-                          ? 'bg-emerald-600 text-white shadow-xs'
-                          : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-                      }`}
-                    >
-                      {preset.label}
-                    </button>
-                  ))}
-                </div>
-
+              <div className="flex items-center gap-2 self-start sm:self-center">
                 <button
                   type="button"
-                  onClick={handleRefresh}
+                  onClick={() => setRefreshKey((prev) => prev + 1)}
                   className="bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs p-2.5 rounded-xl border border-slate-200 shadow-2xs transition-colors cursor-pointer"
-                  title="Làm mới dữ liệu"
+                  title="Làm mới dữ liệu báo cáo"
+                  aria-label="Làm mới dữ liệu báo cáo"
                 >
                   <RefreshCw className={`w-4 h-4 text-slate-500 ${loading ? 'animate-spin' : ''}`} />
                 </button>
 
-                {user?.role !== 'EMPLOYEE' && user?.role !== 'STAFF' && (
+                <button
+                  type="button"
+                  onClick={handleOpenExportModal}
+                  disabled={Boolean(filterError)}
+                  className="bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-300 text-white font-bold text-xs px-3.5 py-2.5 rounded-xl shadow-2xs transition-all flex items-center gap-1.5 cursor-pointer disabled:cursor-not-allowed"
+                >
+                  <FileSpreadsheet className="w-4 h-4 text-white" />
+                  <span>Xem trước &amp; Xuất Excel</span>
+                </button>
+              </div>
+            </div>
+
+            <ReportTimeFilterBar
+              activePreset={activePreset}
+              startDate={startDate}
+              endDate={endDate}
+              filterError={filterError}
+              onSelectPreset={handleSelectPreset}
+              onChangeStartDate={handleStartDateChange}
+              onChangeEndDate={handleEndDateChange}
+            />
+
+            <div className="bg-white p-1.5 rounded-2xl border border-slate-200/90 shadow-2xs flex flex-wrap gap-1.5">
+              {REPORT_TABS.map((tab) => {
+                const Icon = tab.icon;
+                const isActive = activeTab === tab.id;
+                return (
                   <button
+                    key={tab.id}
                     type="button"
-                    onClick={handleExportExcel}
-                    disabled={isExporting}
-                    className="bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-400 text-white font-bold text-xs px-3.5 py-2.5 rounded-xl shadow-2xs transition-all flex items-center gap-1.5 cursor-pointer disabled:cursor-not-allowed"
-                    title="Xuất file báo cáo Excel (.xlsx)"
+                    onClick={() => setActiveTab(tab.id)}
+                    className={`flex-1 min-w-[160px] px-3.5 py-2.5 rounded-xl text-xs font-extrabold transition-all flex items-center justify-center gap-2 cursor-pointer ${
+                      isActive
+                        ? 'bg-slate-900 text-white shadow-xs'
+                        : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                    }`}
                   >
-                    {isExporting ? (
-                      <>
-                        <Loader2 className="w-4 h-4 animate-spin text-white" />
-                        <span>Đang xuất...</span>
-                      </>
-                    ) : (
-                      <>
-                        <Download className="w-4 h-4 text-white" />
-                        <span>Xuất Excel</span>
-                      </>
-                    )}
+                    <Icon className="w-4 h-4 shrink-0" />
+                    <span>{tab.label}</span>
                   </button>
-                )}
-              </div>
+                );
+              })}
             </div>
 
-            {/* 3 Thẻ thống kê */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
-              {/* Thẻ 1: Tổng doanh thu */}
-              <div className="bg-white p-5 rounded-2xl shadow-xs border border-slate-200/90 flex flex-col justify-between relative overflow-hidden group hover:shadow-md transition-all">
-                <div className="flex items-start justify-between">
-                  <div className="flex flex-col">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                      Tổng Doanh Thu Toàn Diện
-                    </span>
-                    <span className="text-2xl font-black text-slate-900 mt-1 font-mono tracking-tight">
-                      {summary.totalRevenue.toLocaleString('vi-VN')} <span className="text-base font-bold text-slate-400">₫</span>
-                    </span>
-                  </div>
-                  <div className="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-600 border border-emerald-100 flex items-center justify-center font-bold">
-                    <TrendingUp className="w-5 h-5" />
-                  </div>
-                </div>
-                <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-medium text-slate-500">
-                  <span>Chu kỳ: {summary.days} ngày gần nhất</span>
-                  <span className="font-mono text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                    Realtime Synced
-                  </span>
-                </div>
-              </div>
-
-              {/* Thẻ 2: Doanh thu nạp giờ */}
-              <div className="bg-white p-5 rounded-2xl shadow-xs border border-slate-200/90 flex flex-col justify-between relative overflow-hidden group hover:shadow-md transition-all">
-                <div className="flex items-start justify-between">
-                  <div className="flex flex-col">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                      Tiền Nạp Giờ Chơi (PC Time)
-                    </span>
-                    <span className="text-2xl font-black text-sky-700 mt-1 font-mono tracking-tight">
-                      {summary.totalTopupRevenue.toLocaleString('vi-VN')} <span className="text-base font-bold text-slate-400">₫</span>
-                    </span>
-                  </div>
-                  <div className="w-11 h-11 rounded-2xl bg-sky-50 text-sky-600 border border-sky-100 flex items-center justify-center font-bold">
-                    <Gamepad2 className="w-5 h-5" />
-                  </div>
-                </div>
-                <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
-                  <span className="font-bold text-sky-700">
-                    {summary.totalRevenue > 0
-                      ? `${((summary.totalTopupRevenue / summary.totalRevenue) * 100).toFixed(1)}%`
-                      : '0%'} doanh thu
-                  </span>
-                  <div className="w-20 h-2 bg-slate-100 rounded-full overflow-hidden">
-                    <div
-                      className="h-full bg-sky-500 rounded-full transition-all duration-500"
-                      style={{
-                        width: `${summary.totalRevenue > 0 ? (summary.totalTopupRevenue / summary.totalRevenue) * 100 : 0}%`
-                      }}
-                    ></div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Thẻ 3: Doanh thu tiền đồ ăn thức uống */}
-              <div className="bg-white p-5 rounded-2xl shadow-xs border border-slate-200/90 flex flex-col justify-between relative overflow-hidden group hover:shadow-md transition-all">
-                <div className="flex items-start justify-between">
-                  <div className="flex flex-col">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                      Dịch Vụ Ăn Uống (F&amp;B)
-                    </span>
-                    <span className="text-2xl font-black text-amber-700 mt-1 font-mono tracking-tight">
-                      {summary.totalServiceRevenue.toLocaleString('vi-VN')} <span className="text-base font-bold text-slate-400">₫</span>
-                    </span>
-                  </div>
-                  <div className="w-11 h-11 rounded-2xl bg-amber-50 text-amber-600 border border-amber-100 flex items-center justify-center font-bold">
-                    <Utensils className="w-5 h-5" />
-                  </div>
-                </div>
-                <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
-                  <span className="font-bold text-amber-700">
-                    {summary.totalRevenue > 0
-                      ? `${((summary.totalServiceRevenue / summary.totalRevenue) * 100).toFixed(1)}%`
-                      : '0%'} doanh thu
-                  </span>
-                  <div className="w-20 h-2 bg-slate-100 rounded-full overflow-hidden">
-                    <div
-                      className="h-full bg-amber-500 rounded-full transition-all duration-500"
-                      style={{
-                        width: `${summary.totalRevenue > 0 ? (summary.totalServiceRevenue / summary.totalRevenue) * 100 : 0}%`
-                      }}
-                    ></div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Thẻ 4: Chỉ số hài lòng CSAT */}
-              <div className="bg-white p-5 rounded-2xl shadow-xs border border-slate-200/90 flex flex-col justify-between relative overflow-hidden group hover:shadow-md transition-all">
-                <div className="flex items-start justify-between">
-                  <div className="flex flex-col">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                      Điểm Hài Lòng (CSAT Score)
-                    </span>
-                    <div className="flex items-baseline gap-2 mt-1">
-                      <span className="text-2xl font-black text-amber-500 font-mono tracking-tight">
-                        {csatStats.averageRating}
-                      </span>
-                      <span className="text-xs font-bold text-slate-400">/ 5.0 ⭐</span>
-                    </div>
-                  </div>
-                  <div className="w-11 h-11 rounded-2xl bg-amber-50 text-amber-500 border border-amber-100 flex items-center justify-center font-bold">
-                    <Star className="w-5 h-5 fill-amber-400 text-amber-500" />
-                  </div>
-                </div>
-                <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-medium text-slate-500">
-                  <span>Dựa trên {csatStats.totalReviews} lượt đánh giá</span>
-                </div>
-              </div>
-
-            </div>
-
-            {/* bố cục 2 cột chính( 8 cột trái -4 cột phải ) */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-              
-              {/* Cột trái (8 Cột): Biểu đồ miền xu hướng + Bảng top member */}
-              <div className="lg:col-span-8 flex flex-col gap-6">
-                {/* 1. Biểu đồ xu hướng doanh thu*/}
-                <div className="bg-white p-6 rounded-2xl shadow-xs border border-slate-200/90 flex flex-col">
-                  <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                    <div className="flex flex-col">
-                      <h3 className="text-sm font-black text-slate-900 tracking-tight flex items-center gap-2">
-                        <span>Biểu Đồ Xu Hướng Doanh Thu</span>
-                        <span className="font-mono text-xs font-semibold text-slate-400">
-                          ({summary.startDate} ➔ {summary.endDate})
-                        </span>
-                      </h3>
-                      <p className="text-[11px] text-slate-400 mt-0.5">
-                        So sánh tương quan giữa dòng tiền nạp và doanh số bán hàng F&amp;B
-                      </p>
-                    </div>
-                  </div>
-
-                  {loading ? (
-                    <div className="w-full h-80 flex flex-col items-center justify-center gap-2 text-slate-400">
-                      <Loader2 className="w-8 h-8 text-emerald-600 animate-spin" />
-                      <span className="font-mono text-xs">Đang tổng hợp dữ liệu biểu đồ...</span>
-                    </div>
-                  ) : (
-                    <RevenueChart data={chartData} />
-                  )}
-                </div>
-
-                {/* 2. Bảng xếp hạng khách nạp tiền*/}
-                {loading ? (
-                  <div className="bg-white p-6 rounded-2xl shadow-xs border border-slate-200/90 flex items-center justify-center min-h-[220px]">
-                    <Loader2 className="w-6 h-6 text-slate-400 animate-spin" />
-                  </div>
-                ) : (
-                  <TopMembersTable data={analytics.topMembers} />
-                )}
-
-                {/* Khối danh sách Đánh giá của khách hàng */}
-                <div className="bg-white p-6 rounded-2xl shadow-xs border border-slate-200/90 space-y-4">
-                  <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                    <div className="flex items-center gap-2">
-                      <MessageSquare className="w-4 h-4 text-cyan-600" />
-                      <h3 className="text-sm font-black text-slate-900 tracking-tight">
-                        Ý Kiến &amp; Đánh Giá Mới Nhất Từ Khách Hàng
-                      </h3>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <span className="text-xs font-bold text-slate-400">5 đánh giá gần nhất</span>
-                      <button
-                        type="button"
-                        onClick={() => setIsAllFeedbacksModalOpen(true)}
-                        className="px-2.5 py-1 rounded-lg bg-cyan-50 hover:bg-cyan-100 text-cyan-700 font-extrabold text-xs border border-cyan-200 transition-all cursor-pointer flex items-center gap-1 shadow-2xs"
-                        title="Xem danh sách toàn bộ đánh giá của khách hàng"
-                      >
-                        <span>Xem tất cả ({csatStats.totalReviews || allFeedbacks.length}) ➔</span>
-                      </button>
-                    </div>
-                  </div>
-                  {recentFeedbacks.length === 0 ? (
-                    <div className="py-8 text-center text-xs text-slate-400 font-medium">
-                      Chưa có đánh giá nào từ khách hàng.
-                    </div>
-                  ) : (
-                    <div className="divide-y divide-slate-100">
-                      {recentFeedbacks.map((fb) => (
-                        <div key={fb.request_id} className="py-3 flex items-start justify-between gap-4">
-                          <div className="space-y-1">
-                            <div className="flex items-center gap-2">
-                              <span className="text-xs font-extrabold text-slate-800">
-                                @{fb.member?.userInfo?.username || 'khach'}
-                              </span>
-                              <span className="text-[11px] text-amber-500 font-black">
-                                {'⭐'.repeat(fb.rating || 5)}
-                              </span>
-                              <span className="text-[10px] font-mono text-slate-400">
-                                {new Date(fb.created_at).toLocaleDateString('vi-VN')}
-                              </span>
-                            </div>
-                            {fb.description && (
-                              <p className="text-xs text-slate-600 italic font-medium">
-                                "{fb.description}"
-                              </p>
-                            )}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-              </div>
-
-              {/* Cột phải( 4 cột ): Biểu đồ tròn phương thức thanh toán + top món ăn, đồ uống */}
-              <div className="lg:col-span-4 flex flex-col gap-6">
-                {/* 1. Donut Chart phương thức thanh toán*/}
-                {loading ? (
-                  <div className="bg-white p-6 rounded-2xl shadow-xs border border-slate-200/90 flex items-center justify-center min-h-[340px]">
-                    <Loader2 className="w-6 h-6 text-slate-400 animate-spin" />
-                  </div>
-                ) : (
-                  <PaymentMethodChart data={analytics.paymentMethods} />
-                )}
-
-                {/* 2. Bảng top dồ ăn, đồ uống */}
-                {loading ? (
-                  <div className="bg-white p-6 rounded-2xl shadow-xs border border-slate-200/90 flex items-center justify-center min-h-[220px]">
-                    <Loader2 className="w-6 h-6 text-slate-400 animate-spin" />
-                  </div>
-                ) : (
-                  <TopSellingItems data={analytics.topItems} />
-                )}
-              </div>
-
-            </div>
-
+            <ReportTabContent
+              activeTab={activeTab}
+              tabData={tabData}
+              loading={loading}
+              filters={filters}
+              onNavigateTickets={() => navigate('/staff?tab=TICKETS')}
+              onUpdateFilter={handleUpdateFilter}
+              onChangeWalletType={handleChangeWalletType}
+              onUpdatePage={handleUpdatePage}
+            />
           </div>
 
-          {/* Modal Xem Toàn Bộ Đánh Giá */}
-          <ViewAllFeedbacksModal
-            isOpen={isAllFeedbacksModalOpen}
-            onClose={() => setIsAllFeedbacksModalOpen(false)}
-            feedbacks={allFeedbacks}
+          <ExportExcelPreviewModal
+            isOpen={isExportModalOpen}
+            onClose={() => setIsExportModalOpen(false)}
+            startDate={startDate}
+            endDate={endDate}
+            previewData={exportPreviewData}
+            loadingPreview={loadingExportPreview}
+            isExporting={isExporting}
+            onConfirmExport={handleConfirmExport}
           />
 
-          {/* Footer */}
           <Footer />
         </main>
       </div>
