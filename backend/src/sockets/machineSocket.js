@@ -712,6 +712,16 @@ function registerMachineSocket(io) {
             }
         });
 
+        socket.on('game:launch:ack', (data) => {
+            if (!data) return;
+            try {
+                const computerSocketService = require('../services/computerSocketService');
+                computerSocketService.handleGameLaunchAck(data);
+            } catch (err) {
+                console.error('[Socket.IO] Error handling game:launch:ack:', err);
+            }
+        });
+
 
         // ========================================
         // 7. Disconnect

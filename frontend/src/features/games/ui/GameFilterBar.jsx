@@ -100,7 +100,8 @@ export default function GameFilterBar({
   onResetFilters,
   onOpenCreateModal,
   onExport,
-  isSearching = false
+  isSearching = false,
+  isAdmin = true
 }) {
   const [openDropdown, setOpenDropdown] = useState(null);
   const filterBarRef = useRef(null);
@@ -227,15 +228,17 @@ export default function GameFilterBar({
             <span className="hidden md:inline">Xuất Danh Sách</span>
           </button>
 
-          {/* Nút Thêm Game Mới */}
-          <button
-            type="button"
-            onClick={onOpenCreateModal}
-            className="flex items-center gap-1.5 px-4 py-2.5 bg-sky-600 hover:bg-sky-700 text-white font-extrabold rounded-xl text-xs shadow-xs transition-all cursor-pointer whitespace-nowrap"
-          >
-            <PlusCircle className="w-4 h-4 text-white" />
-            <span>Thêm Game Mới</span>
-          </button>
+          {/* Nút Thêm Game Mới (Chỉ ADMIN) */}
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={onOpenCreateModal}
+              className="flex items-center gap-1.5 px-4 py-2.5 bg-sky-600 hover:bg-sky-700 text-white font-extrabold rounded-xl text-xs shadow-xs transition-all cursor-pointer whitespace-nowrap"
+            >
+              <PlusCircle className="w-4 h-4 text-white" />
+              <span>Thêm Game Mới</span>
+            </button>
+          )}
         </div>
       </div>
 

@@ -196,4 +196,100 @@ public class CommandService
         _logger.LogInformation("Showing notification to user: {Message}", msg);
         await _ipcServerService.ShowNotificationAsync(msg, "Thông báo phòng máy");
     }
+
+    public GameLaunchAck LaunchGame(GameLaunchPayload payload)
+    {
+        var machineId = _sessionService.MachineId;
+        var requestId = payload?.RequestId ?? string.Empty;
+        var gameId = payload?.GameId ?? 0;
+
+        if (payload == null || string.IsNullOrWhiteSpace(payload.ExecutablePath))
+        {
+            return new GameLaunchAck
+            {
+                RequestId = requestId,
+                MachineId = machineId,
+                GameId = gameId,
+                Success = false,
+                Error = "Đường dẫn thực thi game không hợp lệ."
+            };
+        }
+
+        if (_sessionService.CurrentStatus != MachineStatus.IN_USE)
+        {
+            return new GameLaunchAck
+            {
+                RequestId = requestId,
+                MachineId = machineId,
+                GameId = gameId,
+                Success = false,
+                Error = "Máy trạm hiện không ở trạng thái đang sử dụng."
+            };
+        }
+
+        var execPath = payload.ExecutablePath.Trim();
+        if (!File.Exists(execPath))
+        {
+            _logger.LogWarning("Game executable not found at path: {Path}", execPath);
+            return new GameLaunchAck
+            {
+                RequestId = requestId,
+                MachineId = machineId,
+                GameId = gameId,
+                Success = false,
+                Error = $"Game chưa được cài đặt hoặc không tìm thấy file thực thi trên máy trạm."
+            };
+        }
+
+        try
+        {
+            var processName = Path.GetFileNameWithoutExtension(execPath);
+            if (!string.IsNullOrWhiteSpace(processName))
+            {
+                var running = Process.GetProcessesByName(processName);
+                if (running.Length > 0)
+                {
+                    foreach (var p in running) p.Dispose();
+                    return new GameLaunchAck
+                    {
+                        RequestId = requestId,
+                        MachineId = machineId,
+                        GameId = gameId,
+                        Success = true,
+                        Message = $"Trò chơi {payload.GameName ?? processName} đang chạy trên máy trạm."
+                    };
+                }
+            }
+
+            var psi = new ProcessStartInfo
+            {
+                FileName = execPath,
+                WorkingDirectory = Path.GetDirectoryName(execPath) ?? string.Empty,
+                UseShellExecute = true
+            };
+            Process.Start(psi);
+
+            _logger.LogInformation("Launched game '{GameName}' ({Path}) for request {RequestId}", payload.GameName, execPath, requestId);
+            return new GameLaunchAck
+            {
+                RequestId = requestId,
+                MachineId = machineId,
+                GameId = gameId,
+                Success = true,
+                Message = $"Đã khởi chạy {payload.GameName ?? "game"} trên máy trạm."
+            };
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to launch game '{Path}'", execPath);
+            return new GameLaunchAck
+            {
+                RequestId = requestId,
+                MachineId = machineId,
+                GameId = gameId,
+                Success = false,
+                Error = $"Lỗi khi khởi chạy game: {ex.Message}"
+            };
+        }
+    }
 }

@@ -24,6 +24,7 @@ export default function Sidebar({ activeNav, setActiveNav, role: propRole }) {
         { id: 'pos', label: 'Quầy nhân viên', icon: Store, path: '/staff' },
         { id: 'members', label: 'Quản lý hội viên', icon: UserCheck, path: '/admin/members' },
         { id: 'transactions', label: 'Sổ cái giao dịch', icon: Receipt, path: '/admin/transactions' },
+        { id: 'games', label: 'Kho game', icon: Gamepad2, path: '/admin/games' },
         { id: 'reports', label: 'Báo cáo doanh thu', icon: BarChart3, path: '/admin/reports' },
     ];
 
