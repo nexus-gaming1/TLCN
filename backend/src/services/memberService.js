@@ -1,6 +1,7 @@
 const bcrypt = require('bcryptjs');
+const { Op } = require('sequelize');
 const db = require('../models');
-const { UserRole, UserStatus } = require('../constants/enums');
+const { UserRole, UserStatus, TransactionType, TransactionCategory, PaymentMethodEnum, TransactionStatusEnum } = require('../constants/enums');
 
 class MemberService {
   /**
@@ -76,6 +77,99 @@ class MemberService {
       console.error('Lỗi khi lấy danh sách hội viên:', error);
       throw error;
     }
+  }
+
+
+  /**
+   * Tìm kiếm gợi ý hội viên phục vụ ô nhập tự động hoàn thành (MemberSearchCombobox)
+   * - Tìm theo username, họ tên, số điện thoại hoặc khớp đúng member_id nếu q là số nguyên dương.
+   * - Kèm LEFT JOIN RentalSession (status = ACTIVE) + Computer để biết chính xác khách đang ngồi máy hay thuê REMOTE.
+   */
+  async searchMembers({ q = '', limit = 10 } = {}) {
+    // Chuẩn hóa giới hạn số dòng trả về: mặc định 10, tối đa 20 để truy vấn nhẹ và nhanh
+    const parsedLimit = Number.parseInt(limit, 10);
+    const safeLimit = Number.isSafeInteger(parsedLimit) && parsedLimit > 0
+      ? Math.min(20, parsedLimit)
+      : 10;
+
+    const keyword = String(q || '').trim();
+    const whereClause = {};
+
+    if (keyword) {
+      const likePattern = `%${keyword}%`;
+      const orConditions = [
+        { phone: { [Op.like]: likePattern } },
+        { '$userInfo.username$': { [Op.like]: likePattern } },
+        { '$userInfo.full_name$': { [Op.like]: likePattern } }
+      ];
+
+      // Nếu người dùng gõ số nguyên dương (VD: "5"), tìm thêm theo đúng mã member_id = 5
+      if (/^\d+$/.test(keyword)) {
+        const parsedId = Number.parseInt(keyword, 10);
+        if (Number.isSafeInteger(parsedId) && parsedId > 0) {
+          orConditions.push({ member_id: parsedId });
+        }
+      }
+      whereClause[Op.or] = orConditions;
+    }
+
+    const activeSessionStatus = db.RentalSession?.Status?.ACTIVE || 'ACTIVE';
+
+    const members = await db.Member.findAll({
+      where: whereClause,
+      subQuery: false,
+      limit: safeLimit,
+      order: [['member_id', 'ASC']],
+      include: [
+        {
+          // INNER JOIN bảng User để loại bỏ mọi tài khoản đã xóa mềm
+          model: db.User,
+          as: 'userInfo',
+          required: true,
+          where: { is_deleted: false },
+          attributes: ['user_id', 'username', 'full_name', 'status', 'is_deleted']
+        },
+        {
+          // LEFT JOIN phiên chơi đang hoạt động (ACTIVE) để lấy vị trí máy thực tế hiện tại
+          model: db.RentalSession,
+          as: 'rentalSessions',
+          required: false,
+          where: { status: activeSessionStatus },
+          attributes: ['rental_session_id', 'computer_id', 'status'],
+          include: [
+            {
+              model: db.Computer,
+              as: 'computer',
+              required: false,
+              attributes: ['computer_id', 'computer_name', 'status']
+            }
+          ]
+        }
+      ]
+    });
+
+    // Chuẩn hóa dữ liệu gọn gàng theo đúng hợp đồng API gửi cho Frontend
+    return members.map((m) => {
+      const activeSession = Array.isArray(m.rentalSessions) ? m.rentalSessions[0] : null;
+      const activeComputer = activeSession?.computer || null;
+
+      return {
+        member_id: m.member_id,
+        username: m.userInfo?.username || '',
+        full_name: m.userInfo?.full_name || '',
+        phone: m.phone || null,
+        status: m.userInfo?.status || UserStatus.ACTIVE,
+        real_balance: Number.parseFloat(m.real_balance || 0),
+        bonus_balance: Number.parseFloat(m.bonus_balance || 0),
+        active_session: activeComputer
+          ? {
+              computer_id: activeComputer.computer_id,
+              computer_name: activeComputer.computer_name,
+              computer_status: activeComputer.status
+            }
+          : null
+      };
+    });
   }
 
   /**
@@ -188,7 +282,7 @@ class MemberService {
   /**
    * Tạo tài khoản hội viên mới và lưu trực tiếp vào CSDL MySQL
    */
-  async createMember({ username, fullName, password, phone, tier, deposit, rank_id, rankId }) {
+  async createMember({username, fullName, password, phone, tier, deposit, rank_id, rankId, processed_by = null }) {
     try {
       if (!username || !username.trim()) {
         throw new Error('Tên đăng nhập không được để trống');
@@ -258,6 +352,38 @@ class MemberService {
         point: points,
         rank_id: rank.rank_id
       });
+
+      //Ghi nhận sổ cái cho tiền nạp khởi tạo (và Bonus khởi tạo nếu có) để không bị lọt sổ báo cáo
+      const now = new Date();
+      if (depositAmount > 0) {
+        await db.FinancialTransaction.create({
+          type: TransactionType.INCOME,
+          category: TransactionCategory.MEMBER_TOPUP,
+          amount: depositAmount,
+          payment_method: PaymentMethodEnum.CASH,
+          status: TransactionStatusEnum.COMPLETED,
+          description: `Nạp tiền khởi tạo tài khoản cho ${newUser.full_name}`,
+          notes: 'Tiền nạp ban đầu khi mở tài khoản hội viên',
+          used_by: newMember.member_id,
+          processed_by: processed_by || null,
+          created_at: now
+        });
+      }
+
+      if (bonusAmount > 0) {
+        await db.FinancialTransaction.create({
+          type: TransactionType.INCOME,
+          category: TransactionCategory.BONUS_TOPUP,
+          amount: bonusAmount,
+          payment_method: PaymentMethodEnum.WALLET,
+          status: TransactionStatusEnum.COMPLETED,
+          description: `Tặng tiền Bonus khởi tạo hạng ${rank.name} cho ${newUser.full_name}`,
+          notes: `Thưởng ${rank.discount_percent || 0}% theo hạng khi tạo tài khoản`,
+          used_by: newMember.member_id,
+          processed_by: processed_by || null,
+          created_at: now
+        });
+      }
 
       return {
         id: newMember.member_id,

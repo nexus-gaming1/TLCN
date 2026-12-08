@@ -9,14 +9,62 @@ import StationListView from '../../widgets/station-grid/StationListView';
 import StationDrawer from '../../features/station-drawer/ui/StationDrawer';
 import BootromLogModal from '../../features/bootrom/BootromLogModal';
 import ZoneManagementModal from '../../features/machines/ui/ZoneManagementModal';
-import AmountInputModal from '../../features/transactions/ui/AmountInputModal';
+import CreateTopUpModal from '../../features/transactions/ui/CreateTopUpModal';
+import CreateCounterOrderModal from '../staff/components/CreateCounterOrderModal';
 import SendNotificationModal from '../../features/notifications/SendNotificationModal';
 import dashboardService from '../../shared/api/dashboard.service';
 import machineService from '../../shared/api/machine.service';
-import { CheckCircle2, AlertCircle, RotateCw, Power, LogOut, Info, Lock, Unlock, ArrowRightLeft, Wallet, Coins, Gift, CreditCard, Bell, Megaphone } from 'lucide-react';
+import transactionService from '../../shared/api/transaction.service';
+import { useAuth } from '../../shared/context/AuthContext';
+import { CheckCircle2, AlertCircle, RotateCw, Power, LogOut, Info, Lock, Unlock, ArrowRightLeft, Wallet, Coins, Gift, CreditCard, Bell, Megaphone, ShoppingBag } from 'lucide-react';
 import { useMachines } from '../../shared/hooks/useMachines';
 import { useMachineSocket } from '../../shared/hooks/useMachineSocket';
 import AnnouncementManagementModal from '../staff/components/AnnouncementManagementModal';
+
+// Kiểm tra thẻ máy có đang trong phiên thuê từ xa (REMOTE) hay không
+function isRemoteStation(station) {
+    return String(station?.status || '').toUpperCase() === 'REMOTE' || station?.type === 'cloud';
+}
+
+// Đóng gói thông tin hội viên đang ngồi máy để truyền vào modal dùng chung
+function buildLockedMemberFromStation(station) {
+    const memberId = station?.member_id || station?.memberId;
+    if (!memberId) return null;
+    return {
+        member_id: memberId,
+        username: station.user || station.userName || '',
+        full_name: station.user || station.userName || '',
+        computer_name: station.id || station.computer_name || 'Máy trạm',
+        real_balance: Number.parseFloat(station.real_balance || 0),
+        bonus_balance: Number.parseFloat(station.bonus_balance || 0),
+    };
+}
+
+// Gửi đúng 1 trong 4 API giao dịch ví từ CreateTopUpModal
+async function submitStationWalletTransaction(formData) {
+    const { actionType = 'TOPUP', ...payload } = formData;
+    const actionMap = {
+        TOPUP: {
+            fn: () => transactionService.createTopUp(payload),
+            msg: 'Nạp tiền tài khoản thành công.',
+        },
+        WITHDRAW: {
+            fn: () => transactionService.createWithdraw(payload),
+            msg: 'Trừ điều chỉnh tiền tài khoản thành công.',
+        },
+        BONUS_ADD: {
+            fn: () => transactionService.createBonusTopUp(payload),
+            msg: 'Tặng tiền khuyến mãi thành công.',
+        },
+        BONUS_DEDUCT: {
+            fn: () => transactionService.createBonusWithdraw(payload),
+            msg: 'Thu hồi tiền khuyến mãi thành công.',
+        },
+    };
+    const handler = actionMap[actionType] || actionMap.TOPUP;
+    await handler.fn();
+    return handler.msg;
+}
 
 export default function AdminDashboardPage({ user, onLogout }) {
     const [filter, setFilter] = useState('all');
@@ -33,23 +81,54 @@ export default function AdminDashboardPage({ user, onLogout }) {
     const [selectedZoneForEdit, setSelectedZoneForEdit] = useState(null);
     const [notificationModal, setNotificationModal] = useState({ isOpen: false, station: null });
     const [toastMessage, setToastMessage] = useState(null);
+    const { role: authRole } = useAuth();
+    const isAdmin = authRole === 'ADMIN' || String(user?.role || '').toUpperCase() === 'ADMIN';
+
     const [isAnnouncementModalOpen, setIsAnnouncementModalOpen] = useState(false);
     const [contextMenu, setContextMenu] = useState(null);
-    const [balanceModal, setBalanceModal] = useState({ isOpen: false, action: 'TOPUP', station: null });
-
+    const [walletModal, setWalletModal] = useState({
+        isOpen: false,
+        initialAction: 'TOPUP',
+        allowedActions: null,
+        lockedMember: null,
+    });
+    const [counterOrderMember, setCounterOrderMember] = useState(null);
 
     const showGlobalToast = (text, isError = false) => {
         setToastMessage({ text, isError });
         setTimeout(() => setToastMessage(null), 3500);
     };
-    const openBalanceModal = (action, station) => {
-        if (!station) return;
-        if (!station.user && !station.member_id) {
+
+    const openWalletModal = (action, station) => {
+        const lockedMember = buildLockedMemberFromStation(station);
+        if (!lockedMember) {
             showGlobalToast('Máy hiện chưa có hội viên đăng nhập.', true);
             setContextMenu(null);
             return;
         }
-        setBalanceModal({ isOpen: true, action, station });
+        const remote = isRemoteStation(station);
+        setWalletModal({
+            isOpen: true,
+            initialAction: action,
+            allowedActions: remote ? ['BONUS_ADD', 'BONUS_DEDUCT'] : null,
+            lockedMember,
+        });
+        setContextMenu(null);
+    };
+
+    const openCounterOrderModal = (station) => {
+        const lockedMember = buildLockedMemberFromStation(station);
+        if (!lockedMember) {
+            showGlobalToast('Máy hiện chưa có hội viên đăng nhập.', true);
+            setContextMenu(null);
+            return;
+        }
+        if (isRemoteStation(station)) {
+            showGlobalToast('Không thể tạo đơn dịch vụ cho hội viên đang thuê máy từ xa.', true);
+            setContextMenu(null);
+            return;
+        }
+        setCounterOrderMember(lockedMember);
         setContextMenu(null);
     };
 
@@ -437,7 +516,7 @@ export default function AdminDashboardPage({ user, onLogout }) {
             />
 
             {/* LEFT UNIFIED SIDEBAR */}
-            <Sidebar role="ADMIN" />
+            <Sidebar activeNav="grid" />
 
             {/* MAIN CONTENT WRAPPER */}
             <div className="lg:pl-[240px]">
@@ -453,17 +532,19 @@ export default function AdminDashboardPage({ user, onLogout }) {
                             onOpenBroadcastModal={() => setNotificationModal({ isOpen: true, station: null })}
                         />
 
-                        <div className="flex justify-end my-3">
-                            <button
-                                type="button"
-                                onClick={() => setIsAnnouncementModalOpen(true)}
-                                className="px-3.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-extrabold text-xs transition shadow-xs flex items-center gap-1.5 shrink-0 cursor-pointer"
-                                title="Quản lý banner thông báo toàn hệ thống"
-                            >
-                                <Megaphone className="w-4 h-4" />
-                                <span>Quản Lý Banner</span>
-                            </button>
-                        </div>
+                        {isAdmin && (
+                            <div className="flex justify-end my-3">
+                                <button
+                                    type="button"
+                                    onClick={() => setIsAnnouncementModalOpen(true)}
+                                    className="px-3.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-extrabold text-xs transition shadow-xs flex items-center gap-1.5 shrink-0 cursor-pointer"
+                                    title="Quản lý thông báo hiển thị toàn phòng máy"
+                                >
+                                    <Megaphone className="w-4 h-4" />
+                                    <span>Quản lý thông báo</span>
+                                </button>
+                            </div>
+                        )}
 
                         <KpiCards
                             metrics={metrics}
@@ -553,11 +634,13 @@ export default function AdminDashboardPage({ user, onLogout }) {
                     showGlobalToast('Đã cập nhật danh sách phân khu & sức chứa phòng máy!');
                 }}
             />
-            {/* ANNOUNCEMENT MANAGEMENT MODAL */}
-            <AnnouncementManagementModal
-                isOpen={isAnnouncementModalOpen}
-                onClose={() => setIsAnnouncementModalOpen(false)}
-            />
+            {/* ANNOUNCEMENT MANAGEMENT MODAL (Chỉ dành cho ADMIN) */}
+            {isAdmin && (
+                <AnnouncementManagementModal
+                    isOpen={isAnnouncementModalOpen}
+                    onClose={() => setIsAnnouncementModalOpen(false)}
+                />
+            )}
 
             {/* SEND NOTIFICATION MODAL */}
             <SendNotificationModal
@@ -567,20 +650,37 @@ export default function AdminDashboardPage({ user, onLogout }) {
                 onSend={handleSendNotification}
             />
 
-            {/* AMOUNT INPUT MODAL FOR CONTEXT MENU ACTIONS */}
-            {balanceModal.isOpen && (
-                <AmountInputModal
-                    isOpen={balanceModal.isOpen}
-                    action={balanceModal.action}
-                    station={balanceModal.station}
-                    currentUser={user}
-                    onClose={() => setBalanceModal({ isOpen: false, action: 'TOPUP', station: null })}
-                    onSuccess={(msg) => {
-                        showGlobalToast(msg);
-                        loadDashboardData(false);
-                    }}
-                />
-            )}
+            {/* HỘP THOẠI GIAO DỊCH VÍ DÙNG CHUNG (Hợp nhất với Quầy & Trang Giao dịch) */}
+            <CreateTopUpModal
+                isOpen={walletModal.isOpen}
+                initialAction={walletModal.initialAction}
+                allowedActions={walletModal.allowedActions}
+                lockedMember={walletModal.lockedMember}
+                onClose={() =>
+                    setWalletModal({
+                        isOpen: false,
+                        initialAction: 'TOPUP',
+                        allowedActions: null,
+                        lockedMember: null,
+                    })
+                }
+                onSubmit={async (formData) => {
+                    const msg = await submitStationWalletTransaction(formData);
+                    showGlobalToast(msg);
+                    void loadDashboardData(false);
+                }}
+            />
+
+            {/* HỘP THOẠI TẠO ĐƠN DỊCH VỤ NHANH CHO HỘI VIÊN NGỒI TẠI QUÁN */}
+            <CreateCounterOrderModal
+                isOpen={Boolean(counterOrderMember)}
+                lockedMember={counterOrderMember}
+                onClose={() => setCounterOrderMember(null)}
+                onOrderCreated={() => {
+                    showGlobalToast('Tạo đơn dịch vụ cho hội viên thành công.');
+                    void loadDashboardData(false);
+                }}
+            />
 
             {contextMenu && (
                 <div
@@ -598,21 +698,48 @@ export default function AdminDashboardPage({ user, onLogout }) {
                         <LogOut className="h-4 w-4" /> Đăng xuất máy
                     </button>
 
-                    {/* Giao dịch số dư tài khoản & tiền miễn phí (Bám sát ComputersScreen.cs:367-382) */}
+                     {/* Nghiệp vụ Dịch vụ & Ví hội viên (Máy REMOTE chỉ hiện 2 thao tác khuyến mãi) */}
                     {(contextMenu.station.user || contextMenu.station.member_id) && (
                         <>
                             <div className="my-1 border-t border-slate-100" />
-                            <button className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-semibold text-emerald-700 hover:bg-emerald-50" onClick={() => openBalanceModal('TOPUP', contextMenu.station)}>
-                                <Wallet className="h-4 w-4 text-emerald-600" /> Nạp tiền
+                            {!isRemoteStation(contextMenu.station) && (
+                                <>
+                                    <button
+                                        type="button"
+                                        className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-semibold text-cyan-700 hover:bg-cyan-50 cursor-pointer"
+                                        onClick={() => openCounterOrderModal(contextMenu.station)}
+                                    >
+                                        <ShoppingBag className="h-4 w-4 text-cyan-600" /> Tạo đơn dịch vụ
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-semibold text-cyan-700 hover:bg-cyan-50 cursor-pointer"
+                                        onClick={() => openWalletModal('TOPUP', contextMenu.station)}
+                                    >
+                                        <Wallet className="h-4 w-4 text-cyan-600" /> Nạp tiền
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-semibold text-rose-700 hover:bg-rose-50 cursor-pointer"
+                                        onClick={() => openWalletModal('WITHDRAW', contextMenu.station)}
+                                    >
+                                        <Coins className="h-4 w-4 text-rose-600" /> Trừ tiền (Sửa sai)
+                                    </button>
+                                </>
+                            )}
+                            <button
+                                type="button"
+                                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-semibold text-cyan-700 hover:bg-cyan-50 cursor-pointer"
+                                onClick={() => openWalletModal('BONUS_ADD', contextMenu.station)}
+                            >
+                                <Gift className="h-4 w-4 text-cyan-600" /> Tặng khuyến mãi
                             </button>
-                            <button className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-semibold text-rose-700 hover:bg-rose-50" onClick={() => openBalanceModal('WITHDRAW', contextMenu.station)}>
-                                <Coins className="h-4 w-4 text-rose-600" /> Rút tiền
-                            </button>
-                            <button className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-semibold text-purple-700 hover:bg-purple-50" onClick={() => openBalanceModal('BONUS_ADD', contextMenu.station)}>
-                                <Gift className="h-4 w-4 text-purple-600" /> Tặng tiền miễn phí
-                            </button>
-                            <button className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-semibold text-amber-700 hover:bg-amber-50" onClick={() => openBalanceModal('BONUS_DEDUCT', contextMenu.station)}>
-                                <CreditCard className="h-4 w-4 text-amber-600" /> Trừ tiền miễn phí
+                            <button
+                                type="button"
+                                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-semibold text-rose-700 hover:bg-rose-50 cursor-pointer"
+                                onClick={() => openWalletModal('BONUS_DEDUCT', contextMenu.station)}
+                            >
+                                <CreditCard className="h-4 w-4 text-rose-600" /> Thu hồi khuyến mãi
                             </button>
                         </>
                     )}

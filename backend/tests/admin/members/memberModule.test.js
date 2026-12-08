@@ -578,6 +578,7 @@ test('[TC-08] [Service] MemberService.createMember - Nghiệp vụ tạo hội v
   const origFindOne = db.User.findOne;
   const origUserCreate = db.User.create;
   const origMemberCreate = db.Member.create;
+  const origTxnCreate = db.FinancialTransaction.create;
 
   try {
     // 1. Validation lỗi bỏ trống username hoặc fullName
@@ -609,6 +610,12 @@ test('[TC-08] [Service] MemberService.createMember - Nghiệp vụ tạo hội v
     db.Member.create = async (memberData) => {
       createdMemberRecord = memberData;
       return createdMemberRecord;
+    };
+
+    const createdTxns = [];
+    db.FinancialTransaction.create = async (txnData) => {
+      createdTxns.push(txnData);
+      return { transaction_id: createdTxns.length, ...txnData };
     };
 
     // Case Diamond (15% bonus)
@@ -658,9 +665,109 @@ test('[TC-08] [Service] MemberService.createMember - Nghiệp vụ tạo hội v
     assert.strictEqual(resultNormal.rank_name, 'Đồng');
     assert.strictEqual(resultNormal.bonus_balance, 0);
     assert.strictEqual(resultNormal.phone, 'Chưa cập nhật');
+
+        // Kiểm chứng ghi sổ cái cho tiền nạp khởi tạo (4 case có deposit > 0) & bonus khởi tạo (3 case có bonus > 0)
+    const topupTxns = createdTxns.filter((t) => t.category === 'MEMBER_TOPUP');
+    const bonusTxns = createdTxns.filter((t) => t.category === 'BONUS_TOPUP');
+    assert.strictEqual(topupTxns.length, 4);
+    assert.strictEqual(bonusTxns.length, 3);
+    assert.strictEqual(topupTxns[0].amount, 1000000);
+    assert.strictEqual(bonusTxns[0].amount, 150000);
   } finally {
     db.User.findOne = origFindOne;
     db.User.create = origUserCreate;
     db.Member.create = origMemberCreate;
+    db.FinancialTransaction.create = origTxnCreate;
+  }
+});
+
+// ------------------------------------------------------------------------------
+// TIÊU CHÍ: MEMBERSERVICE - SEARCHMEMBERS (GỢI Ý HỘI VIÊN VÀ PHIÊN CHƠI ACTIVE)
+// ------------------------------------------------------------------------------
+test('[TC-09] [Service] MemberService.searchMembers - Lọc từ khóa/ID, kẹp limit <= 20 và ánh xạ active_session', async () => {
+  const { Op } = require('sequelize');
+  const origFindAll = db.Member.findAll;
+
+  try {
+    const capturedQueries = [];
+    db.Member.findAll = async (options) => {
+      capturedQueries.push(options);
+      return [
+        {
+          member_id: 5,
+          phone: '0905555555',
+          real_balance: '120000.00',
+          bonus_balance: '30000.00',
+          userInfo: { username: 'an_vip', full_name: 'Nguyễn Văn An', status: 'ACTIVE' },
+          rentalSessions: [
+            {
+              rental_session_id: 91,
+              computer_id: 12,
+              status: 'ACTIVE',
+              computer: { computer_id: 12, computer_name: 'VIP-12', status: 'IN_USE' }
+            }
+          ]
+        },
+        {
+          member_id: 8,
+          phone: null,
+          real_balance: null,
+          bonus_balance: null,
+          userInfo: { username: 'remote_user', full_name: 'Khách Thuê Xa', status: 'ACTIVE' },
+          rentalSessions: [
+            {
+              rental_session_id: 92,
+              computer_id: 20,
+              status: 'ACTIVE',
+              computer: { computer_id: 20, computer_name: 'CLOUD-02', status: 'REMOTE' }
+            }
+          ]
+        },
+        {
+          member_id: 9,
+          phone: '',
+          real_balance: 0,
+          bonus_balance: 0,
+          userInfo: null,
+          rentalSessions: []
+        }
+      ];
+    };
+
+    // 1. Tìm theo chuỗi chữ + limit vượt ngưỡng 20 -> kẹp về 20, không đẩy member_id vào Op.or
+    const byText = await memberService.searchMembers({ q: '  an_vip  ', limit: 99 });
+    assert.strictEqual(capturedQueries[0].limit, 20);
+    assert.strictEqual(capturedQueries[0].subQuery, false);
+    assert.strictEqual(capturedQueries[0].where[Op.or].length, 3);
+    assert.strictEqual(byText.length, 3);
+    assert.deepStrictEqual(byText[0].active_session, {
+      computer_id: 12,
+      computer_name: 'VIP-12',
+      computer_status: 'IN_USE'
+    });
+    assert.strictEqual(byText[0].real_balance, 120000);
+    assert.strictEqual(byText[1].active_session.computer_status, 'REMOTE');
+    assert.strictEqual(byText[1].phone, null);
+    assert.strictEqual(byText[2].active_session, null);
+    assert.strictEqual(byText[2].status, 'ACTIVE');
+
+    // 2. Tìm theo ID số nguyên dương ("5") -> bổ sung thêm nhánh { member_id: 5 } vào Op.or
+    await memberService.searchMembers({ q: '5', limit: 5 });
+    assert.strictEqual(capturedQueries[1].limit, 5);
+    assert.strictEqual(capturedQueries[1].where[Op.or].length, 4);
+    assert.deepStrictEqual(capturedQueries[1].where[Op.or][3], { member_id: 5 });
+
+    // 3. Từ khóa "0" không đẩy member_id = 0; limit không hợp lệ fallback về 10
+    await memberService.searchMembers({ q: '0', limit: -4 });
+    assert.strictEqual(capturedQueries[2].limit, 10);
+    assert.strictEqual(capturedQueries[2].where[Op.or].length, 3);
+
+    // 4. Không truyền tham số -> where rỗng, limit mặc định 10, luôn lọc is_deleted: false
+    await memberService.searchMembers();
+    assert.strictEqual(capturedQueries[3].limit, 10);
+    assert.deepStrictEqual(capturedQueries[3].where, {});
+    assert.deepStrictEqual(capturedQueries[3].include[0].where, { is_deleted: false });
+  } finally {
+    db.Member.findAll = origFindAll;
   }
 });

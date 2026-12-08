@@ -60,6 +60,7 @@ test('[Member API Routes Suite] Kiểm thử định tuyến HTTP, RBAC Auth & R
   const origCreateMember = memberService.createMember;
   const origUpdateMemberInfo = memberService.updateMemberInfo;
   const origUpdateAccountStatus = memberService.updateAccountStatus;
+  const origSearchMembers = memberService.searchMembers;
 
   suite.before(async () => {
     app = express();
@@ -83,6 +84,7 @@ test('[Member API Routes Suite] Kiểm thử định tuyến HTTP, RBAC Auth & R
     memberService.createMember = origCreateMember;
     memberService.updateMemberInfo = origUpdateMemberInfo;
     memberService.updateAccountStatus = origUpdateAccountStatus;
+    memberService.searchMembers = origSearchMembers;
 
     if (server) {
       await new Promise((resolve) => server.close(resolve));
@@ -302,5 +304,36 @@ test('[Member API Routes Suite] Kiểm thử định tuyến HTTP, RBAC Auth & R
     const jsonAdminOk = await resAdminOk.json();
     assert.strictEqual(jsonAdminOk.status, 'success');
     assert.strictEqual(jsonAdminOk.data.status, 'LOCKED');
+  });
+
+  // ----------------------------------------------------------------------------
+  // [AC-09] GET /api/members/search (Định tuyến trước /:id & phân quyền RBAC)
+  // ----------------------------------------------------------------------------
+  await suite.test('[AC-09] [HTTP 200 & 403] GET /api/members/search định tuyến trước /:id và trả về kết quả gợi ý', async () => {
+    memberService.searchMembers = async ({ q, limit }) => [
+      {
+        member_id: 101,
+        username: 'test_member',
+        full_name: `Khớp ${q} (limit ${limit})`,
+        phone: '0987654321',
+        status: 'ACTIVE',
+        real_balance: 150000,
+        bonus_balance: 20000,
+        active_session: { computer_id: 1, computer_name: 'PC-01', computer_status: 'IN_USE' }
+      }
+    ];
+
+    const resEmp = await fetch(`${baseUrl}/search?q=test&limit=5`, {
+      headers: { Authorization: `Bearer ${employeeToken}` }
+    });
+    assert.strictEqual(resEmp.status, 200);
+    const jsonEmp = await resEmp.json();
+    assert.strictEqual(jsonEmp.status, 'success');
+    assert.strictEqual(jsonEmp.data[0].active_session.computer_name, 'PC-01');
+
+    const resMember = await fetch(`${baseUrl}/search?q=test`, {
+      headers: { Authorization: `Bearer ${memberToken}` }
+    });
+    assert.strictEqual(resMember.status, 403);
   });
 });

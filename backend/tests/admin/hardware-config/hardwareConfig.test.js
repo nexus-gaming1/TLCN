@@ -655,12 +655,11 @@ test('Hardware Config API E2E - Full CRUD & Toggle routes enforce RBAC (401/403)
   const server = app.listen(0);
   const port = server.address().port;
   const baseUrl = `http://127.0.0.1:${port}/api/computers/specs`;
-
-  const adminToken = generateToken({ user_id: 1, role: UserRole.ADMIN || 'ADMIN' });
-  const employeeToken = generateToken({ user_id: 2, role: UserRole.EMPLOYEE || 'EMPLOYEE' });
   let createdProfileId = null;
 
   try {
+    const adminToken = generateToken({ user_id: 1, role: UserRole.ADMIN || 'ADMIN' });
+    const employeeToken = generateToken({ user_id: 2, role: UserRole.EMPLOYEE || 'EMPLOYEE' });
     // 1. EMPLOYEE allowed on GET /specs -> 200 OK
     const empGet = await fetch(baseUrl, { headers: { Authorization: `Bearer ${employeeToken}` } });
     assert.strictEqual(empGet.status, 200, 'EMPLOYEE should read hardware specs (200 OK)');

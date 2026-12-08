@@ -5,39 +5,39 @@ const announcementController = require('../controllers/announcementController');
 const { authenticateToken, authorizeRoles } = require('../middleware/authMiddleware');
 const { UserRole } = require('../constants/enums');
 
-// 1. Route công khai: Khách hàng đều có thể xem banner đang active
+// 1. Route công khai: Mọi khách hàng đều có thể xem các thông báo đang bật
 router.get('/active', announcementController.getActiveAnnouncements);
 
-// 2. Nhóm Route Quản trị: Yêu cầu đăng nhập và có quyền EMPLOYEE hoặc ADMIN
+// 2. Nhóm Route Quản trị: Bắt buộc đăng nhập và CHỈ cho phép vai trò ADMIN
 router.use(authenticateToken);
 
 router.get(
   '/',
-  authorizeRoles(UserRole.EMPLOYEE, UserRole.ADMIN),
+  authorizeRoles(UserRole.ADMIN),
   announcementController.getAllAnnouncements
 );
 
 router.post(
   '/',
-  authorizeRoles(UserRole.EMPLOYEE, UserRole.ADMIN),
+  authorizeRoles(UserRole.ADMIN),
   announcementController.createAnnouncement
 );
 
 router.put(
   '/:id',
-  authorizeRoles(UserRole.EMPLOYEE, UserRole.ADMIN),
+  authorizeRoles(UserRole.ADMIN),
   announcementController.updateAnnouncement
 );
 
 router.patch(
   '/:id/toggle',
-  authorizeRoles(UserRole.EMPLOYEE, UserRole.ADMIN),
+  authorizeRoles(UserRole.ADMIN),
   announcementController.toggleActive
 );
 
 router.delete(
   '/:id',
-  authorizeRoles(UserRole.EMPLOYEE, UserRole.ADMIN),
+  authorizeRoles(UserRole.ADMIN),
   announcementController.deleteAnnouncement
 );
 

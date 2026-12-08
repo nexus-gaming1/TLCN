@@ -5,6 +5,10 @@ const { Op } = require('sequelize');
 const { SupportService } = require('../src/services/supportService');
 const { SupportRepository } = require('../src/repositories/supportRepository');
 const { SupportRequestType, SupportRequestStatus, OrderStatus } = require('../src/constants/enums');
+const orderSocketService = require('../src/services/orderSocketService');
+const computerSocketService = require('../src/services/computerSocketService');
+orderSocketService.notifyOrderUpdated = () => {};
+computerSocketService.syncMemberSessionTime = async () => null;
 
 /**
  * Factory tạo bộ Mock độc lập cho SupportService (Zero DB Dependency)
@@ -12,6 +16,7 @@ const { SupportRequestType, SupportRequestStatus, OrderStatus } = require('../sr
 const createSupportTestEnv = (overrides = {}) => {
   let createdData = null;
   let updatedData = null;
+  const mockTransaction = { LOCK: { UPDATE: 'UPDATE' }, id: 'support-tx' };
   const socketEvents = {
     newRequests: [],
     updatedRequests: []
@@ -32,7 +37,17 @@ const createSupportTestEnv = (overrides = {}) => {
     resolution_note: null
   };
 
+  const baseFindById = async () => {
+    if (createdData) {
+      return { request_id: 101, ...createdData, ...(updatedData || {}) };
+    }
+    return { ...defaultTicket, ...(updatedData || {}) };
+  };
+
+  const customFindById = overrides.repo?.findById || baseFindById;
+
   const mockRepo = {
+    runInTransaction: async (cb) => cb(mockTransaction),
     findActiveRentalSession: async () => ({
       computer_id: 5,
       computer: { computer_name: 'VIP-05' }
@@ -49,12 +64,8 @@ const createSupportTestEnv = (overrides = {}) => {
       createdData = data;
       return { request_id: 101, ...data };
     },
-    findById: async () => {
-      if (createdData) {
-        return { request_id: 101, ...createdData, ...(updatedData || {}) };
-      }
-      return { ...defaultTicket, ...(updatedData || {}) };
-    },
+    findById: customFindById,
+    findByIdWithLock: async (id) => customFindById(id),
     update: async (ticketInstance, data) => {
       updatedData = data;
       return { ...ticketInstance, ...data };
@@ -73,17 +84,17 @@ const createSupportTestEnv = (overrides = {}) => {
   };
 
   const mockOrderService = {
-    refundCompletedOrder: async (orderId, staffId, payload) => {
-      refundCalls.push({ orderId, staffId, payload });
-      return { order_id: orderId, refund_amount: payload.amount };
+    refundCompletedOrder: async (orderId, staffId, payload, transaction) => {
+      refundCalls.push({ orderId, staffId, payload, transaction });
+      return { order_id: orderId, refund_amount: payload.amount, transaction_id: 901, used_by: 7 };
     },
     ...overrides.orderService
   };
-
   const service = new SupportService(mockRepo, mockSocket, mockOrderService);
 
   return {
     service,
+    mockTransaction,
     socketEvents,
     refundCalls,
     getCreatedData: () => createdData,
@@ -91,9 +102,9 @@ const createSupportTestEnv = (overrides = {}) => {
   };
 };
 
-// ==============================================================================
+// ------------------------------------------------------
 // 1. NHÓM MACHINE_SUPPORT (5 CASES)
-// ==============================================================================
+// ------------------------------------------------------
 
 test('[Support-01] MACHINE_SUPPORT: Chặn tạo mới khi hội viên chưa có phiên chơi ACTIVE', async () => {
   const { service } = createSupportTestEnv({
@@ -197,9 +208,9 @@ test('[Support-05] MACHINE_SUPPORT: Luồng 2 bước PENDING -> IN_PROGRESS -> 
   assert.strictEqual(socketEvents.updatedRequests.length, 2);
 });
 
-// ==============================================================================
+// ------------------------------------------------------
 // 2. NHÓM ORDER_DISPUTE (4 CASES)
-// ==============================================================================
+// ------------------------------------------------------
 
 test('[Support-06] ORDER_DISPUTE: Chặn nhảy cóc trực tiếp từ PENDING sang REFUND, RESOLVE hoặc REJECT', async () => {
   const pendingDispute = {
@@ -248,7 +259,7 @@ test('[Support-07] ORDER_DISPUTE: REJECT khi IN_PROGRESS bắt buộc nhập lý
   );
 });
 
-test('[Support-08] ORDER_DISPUTE: Duyệt hoàn tiền 1 phần gọi đúng orderService.refundCompletedOrder và chuyển RESOLVED', async () => {
+test('[Support-08] ORDER_DISPUTE: Duyệt hoàn tiền 1 phần ghi mã đối chiếu chéo [Phiếu #] và | GD # rồi chuyển RESOLVED', async () => {
   let disputeState = {
     request_id: 203,
     member_id: 7,
@@ -258,7 +269,7 @@ test('[Support-08] ORDER_DISPUTE: Duyệt hoàn tiền 1 phần gọi đúng ord
     resolution_note: 'Thu ngân đã tiếp nhận và đang kiểm tra đơn hàng'
   };
 
-  const { service, refundCalls } = createSupportTestEnv({
+  const { service, refundCalls, mockTransaction } = createSupportTestEnv({
     repo: {
       findById: async () => ({ ...disputeState }),
       update: async (_t, data) => {
@@ -280,11 +291,12 @@ test('[Support-08] ORDER_DISPUTE: Duyệt hoàn tiền 1 phần gọi đúng ord
     staffId: 9,
     payload: {
       amount: 20000,
-      reason: 'Hoàn tiền 1 chai Sting thiếu'
-    }
+      reason: '[Phiếu #203] Hoàn tiền 1 chai Sting thiếu'
+    },
+    transaction: mockTransaction
   });
   assert.strictEqual(res.status, SupportRequestStatus.RESOLVED);
-  assert.match(res.resolution_note, /ĐÃ HOÀN TIỀN/);
+  assert.match(res.resolution_note, /\[ĐÃ HOÀN TIỀN .* \| GD #901\] Hoàn tiền 1 chai Sting thiếu/);
 });
 
 test('[Support-09] ORDER_DISPUTE: Rào chắn chống NaN khi refund_amount là null hoặc chuỗi rỗng "" (fallback 100% đơn)', async () => {
@@ -319,9 +331,9 @@ test('[Support-09] ORDER_DISPUTE: Rào chắn chống NaN khi refund_amount là 
   }
 });
 
-// ==============================================================================
+// ------------------------------------------------------
 // 3. NHÓM FEEDBACK (1 CASE)
-// ==============================================================================
+// ------------------------------------------------------
 
 test('[Support-10] FEEDBACK: Tự động gán status = RESOLVED ngay khi tạo và KHÔNG bắn socket KDS sang Staff', async () => {
   const { service, socketEvents, getCreatedData } = createSupportTestEnv({
@@ -341,9 +353,9 @@ test('[Support-10] FEEDBACK: Tự động gán status = RESOLVED ngay khi tạo 
   assert.strictEqual(socketEvents.newRequests.length, 0);
 });
 
-// ==============================================================================
+// ------------------------------------------------------
 // 4. NHÓM SUPPORT REPOSITORY FINDALL (2 CASES)
-// ==============================================================================
+// ------------------------------------------------------
 
 test('[Support-11] SupportRepository.findAll: Tách chuỗi dấu phẩy thành Op.in và giữ nguyên giá trị đơn', async () => {
   const capturedQueries = [];
@@ -412,5 +424,74 @@ test('[Support-12] SupportRepository.findAll: Ép kiểu parseInt an toàn cho l
   const txnInclude = orderInclude.include.find((inc) => inc.as === 'transactions');
   assert.ok(txnInclude, 'Order phải include quan hệ transactions hoàn tiền');
   assert.strictEqual(txnInclude.separate, true);
-  assert.deepStrictEqual(txnInclude.where, { type: 'EXPENSE', category: 'REFUND' });
+  assert.deepStrictEqual(txnInclude.where, { category: { [Op.in]: ['REFUND', 'REFUND_REVERSAL'] } });
+});
+
+// ------------------------------------------------------
+// 5. NHÓM GHI NHẬN SỰ CỐ ĐƠN DỊCH VỤ TẠI QUẦY (2 CASES)
+// ------------------------------------------------------
+
+test('[Support-13] createStaffOrderIncident: Tạo thành công trên đơn COMPLETED (kể cả đơn Combo 0đ) -> RESOLVED và KHÔNG bắn socket chuông', async () => {
+  const { service, socketEvents, getCreatedData } = createSupportTestEnv({
+    repo: {
+      findOrderById: async () => ({
+        order_id: 77,
+        used_by: 12,
+        status: OrderStatus.COMPLETED,
+        payment_status: 'PAID',
+        total_amount: 0
+      })
+    }
+  });
+
+  const res = await service.createStaffOrderIncident(9, {
+    order_id: 77,
+    description: 'Khách báo chai nước tặng kèm Combo bị móp nắp',
+    resolution_note: 'Đổi bù chai mới cho khách (đã trừ tồn kho thủ công)'
+  });
+
+  const saved = getCreatedData();
+  assert.strictEqual(saved.member_id, 12);
+  assert.strictEqual(saved.order_id, 77);
+  assert.strictEqual(saved.computer_id, null);
+  assert.strictEqual(saved.type, SupportRequestType.ORDER_DISPUTE);
+  assert.strictEqual(saved.status, SupportRequestStatus.RESOLVED);
+  assert.strictEqual(saved.resolved_by, 9);
+  assert.strictEqual(saved.title, 'Ghi nhận sự cố đơn #77');
+  assert.strictEqual(saved.description, 'Khách báo chai nước tặng kèm Combo bị móp nắp');
+  assert.strictEqual(saved.resolution_note, '[Tại quầy] Đổi bù chai mới cho khách (đã trừ tồn kho thủ công)');
+  assert.strictEqual(res.status, SupportRequestStatus.RESOLVED);
+  assert.strictEqual(socketEvents.newRequests.length, 0);
+});
+
+test('[Support-14] createStaffOrderIncident: Chặn khi đơn chưa COMPLETED hoặc thiếu resolution_note', async () => {
+  const { service: preparingSvc } = createSupportTestEnv({
+    repo: {
+      findOrderById: async () => ({
+        order_id: 78,
+        used_by: 12,
+        status: OrderStatus.PREPARING,
+        total_amount: 35000
+      })
+    }
+  });
+
+  await assert.rejects(
+    () =>
+      preparingSvc.createStaffOrderIncident(9, {
+        order_id: 78,
+        resolution_note: 'Đổi món mới'
+      }),
+    (err) => err.statusCode === 400 && /COMPLETED/.test(err.message)
+  );
+
+  const { service: completedSvc } = createSupportTestEnv();
+  await assert.rejects(
+    () =>
+      completedSvc.createStaffOrderIncident(9, {
+        order_id: 50,
+        resolution_note: '   '
+      }),
+    (err) => err.statusCode === 400 && /cách xử lý/.test(err.message)
+  );
 });
