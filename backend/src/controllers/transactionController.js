@@ -1,6 +1,9 @@
 const transactionService = require('../services/transactionService');
 const computerSocketService = require('../services/computerSocketService');
 
+/**
+ * Gắn thêm processed_by (ID nhân viên/admin đang đăng nhập từ JWT) vào body yêu cầu
+ */
 function buildCounterPayload(req) {
   const body = req.body && typeof req.body === 'object' ? req.body : {};
   return {
@@ -10,8 +13,23 @@ function buildCounterPayload(req) {
 }
 
 /**
+ * Đồng bộ thời gian chơi và số dư mới nhất sang Sơ đồ phòng máy và PC Agent qua Socket.IO.
+ * Ưu tiên lấy used_by từ bản ghi giao dịch vừa tạo (vì Quầy nhân viên gửi customer_identifier thay vì member_id).
+ * Bọc try/catch để lỗi phát socket không làm hỏng phản hồi của giao dịch đã lưu DB thành công.
+ */
+async function syncMemberSessionSafe(txn, payload) {
+  const targetMemberId = txn?.used_by || payload?.member_id;
+  if (!targetMemberId) return;
+  try {
+    await computerSocketService.syncMemberSessionTime(targetMemberId);
+  } catch (err) {
+    console.warn('[TransactionController] Không thể đồng bộ socket phiên chơi:', err.message);
+  }
+}
+
+/**
  * TransactionController
- * Quản lý HTTP RESTful endpoints cho Sổ Cái & Tra Cứu Giao Dịch (Internal Web/App)
+ * Quản lý HTTP RESTful endpoints cho Sổ cái giao dịch tại quầy
  */
 class TransactionController {
   async getTransactions(req, res, next) {
@@ -35,9 +53,7 @@ class TransactionController {
     try {
       const payload = buildCounterPayload(req);
       const newTxn = await transactionService.createTopUpTransaction(payload);
-      if (payload.member_id) {
-        await computerSocketService.syncMemberSessionTime(payload.member_id);
-      }
+      await syncMemberSessionSafe(newTxn, payload);
       return res.status(201).json({
         status: 'success',
         data: newTxn,
@@ -49,55 +65,49 @@ class TransactionController {
   }
 
   async createWithdraw(req, res, next) {
-      try {
-        const payload = buildCounterPayload(req);
-        const newTxn = await transactionService.createWithdrawTransaction(payload);
-        if (payload.member_id) {
-          await computerSocketService.syncMemberSessionTime(payload.member_id);
-        }
-        return res.status(201).json({
-          status: 'success',
-          data: newTxn,
-          message: 'Rút tiền tại quầy thành công'
-        });
-      } catch (error) {
-        next(error);
-      }
+    try {
+      const payload = buildCounterPayload(req);
+      const newTxn = await transactionService.createWithdrawTransaction(payload);
+      await syncMemberSessionSafe(newTxn, payload);
+      return res.status(201).json({
+        status: 'success',
+        data: newTxn,
+        message: 'Rút tiền tại quầy thành công'
+      });
+    } catch (error) {
+      next(error);
+    }
   }
 
   async createBonusTopUp(req, res, next) {
-      try {
-        const payload = buildCounterPayload(req);
-        const newTxn = await transactionService.createBonusTopUpTransaction(payload);
-        if (payload.member_id) {
-          await computerSocketService.syncMemberSessionTime(payload.member_id);
-        }
-        return res.status(201).json({
-          status: 'success',
-          data: newTxn,
-          message: 'Tặng tiền miễn phí thành công'
-        });
-      } catch (error) {
-        next(error);
-      }
+    try {
+      const payload = buildCounterPayload(req);
+      const newTxn = await transactionService.createBonusTopUpTransaction(payload);
+      await syncMemberSessionSafe(newTxn, payload);
+      return res.status(201).json({
+        status: 'success',
+        data: newTxn,
+        message: 'Tặng tiền miễn phí thành công'
+      });
+    } catch (error) {
+      next(error);
     }
+  }
 
   async createBonusWithdraw(req, res, next) {
-      try {
-        const payload = buildCounterPayload(req);
-        const newTxn = await transactionService.createBonusWithdrawTransaction(payload);
-        if (payload.member_id) {
-          await computerSocketService.syncMemberSessionTime(payload.member_id);
-        }
-        return res.status(201).json({
-          status: 'success',
-          data: newTxn,
-          message: 'Trừ tiền miễn phí thành công'
-        });
-      } catch (error) {
-        next(error);
-      }
+    try {
+      const payload = buildCounterPayload(req);
+      const newTxn = await transactionService.createBonusWithdrawTransaction(payload);
+      await syncMemberSessionSafe(newTxn, payload);
+      return res.status(201).json({
+        status: 'success',
+        data: newTxn,
+        message: 'Trừ tiền miễn phí thành công'
+      });
+    } catch (error) {
+      next(error);
     }
+  }
 
   async refundTransaction(req, res, next) {
     try {
@@ -110,9 +120,7 @@ class TransactionController {
           message: 'Không tìm thấy giao dịch để hoàn tiền'
         });
       }
-      if (updated.used_by) {
-        await computerSocketService.syncMemberSessionTime(updated.used_by);
-      }
+      await syncMemberSessionSafe(updated, null);
       return res.json({
         status: 'success',
         data: updated,

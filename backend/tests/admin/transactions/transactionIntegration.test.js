@@ -65,7 +65,8 @@ test('[Transaction Module] MySQL Database & Sequelize ORM Integration Suite', as
     const withdrawTxn = await transactionService.createWithdrawTransaction({
       member_id: testMember.member_id,
       amount: 30000,
-      processed_by: staffUser ? staffUser.user_id : testUser.user_id
+      processed_by: staffUser ? staffUser.user_id : testUser.user_id,
+      notes: 'Rút điều chỉnh IT'
     });
     createdTxnIds.push(withdrawTxn.transaction_id);
 
@@ -76,7 +77,8 @@ test('[Transaction Module] MySQL Database & Sequelize ORM Integration Suite', as
       () => transactionService.createWithdrawTransaction({
         member_id: testMember.member_id,
         amount: 500000,
-        processed_by: staffUser ? staffUser.user_id : testUser.user_id
+        processed_by: staffUser ? staffUser.user_id : testUser.user_id,
+        notes: 'Rút điều chỉnh IT'
       }),
       (err) => err.statusCode === 400 && err.message.includes('không đủ')
     );

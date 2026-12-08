@@ -146,8 +146,16 @@ export default function TransactionManagementPage({ user, onLogout }) {
   };
 
   const handleCreateTopUpSubmit = async (formData) => {
-    await TransactionService.createTopUp(formData);
-    showToast('Ghi nhận nạp tiền tại quầy thành công!', 'success');
+    const { actionType = 'TOPUP', ...payload } = formData;
+    const actionMap = {
+      TOPUP: { fn: () => TransactionService.createTopUp(payload), msg: 'Nạp tiền tài khoản (Real) tại quầy thành công!' },
+      WITHDRAW: { fn: () => TransactionService.createWithdraw(payload), msg: 'Rút điều chỉnh tiền tài khoản (Real) thành công!' },
+      BONUS_ADD: { fn: () => TransactionService.createBonusTopUp(payload), msg: 'Tặng tiền Bonus cho hội viên thành công!' },
+      BONUS_DEDUCT: { fn: () => TransactionService.createBonusWithdraw(payload), msg: 'Thu hồi tiền Bonus của hội viên thành công!' },
+    };
+    const handler = actionMap[actionType] || actionMap.TOPUP;
+    await handler.fn();
+    showToast(handler.msg, 'success');
     await fetchTransactionsData();
   };
 

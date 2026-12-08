@@ -1,7 +1,9 @@
 const supportRepository = require('../repositories/supportRepository');
 const supportSocketService = require('./supportSocketService');
 const orderService = require('./orderService');
-const { SupportRequestType, SupportRequestStatus, OrderStatus } = require('../constants/enums');
+const orderSocketService = require('./orderSocketService');
+const computerSocketService = require('./computerSocketService');
+const { SupportRequestType, SupportRequestStatus, OrderStatus, PaymentMethodEnum } = require('../constants/enums');
 const { ValidationError, NotFoundError, BusinessLogicError, ConflictError } = require('../utils/errors');
 
 //SupportService - Xử lý toàn bộ logic nghiệp vụ hỗ trợ, khiếu nại hoàn tiền và đánh giá
@@ -133,6 +135,50 @@ class SupportService {
     return fullTicket;
   }
 
+
+    // 1b. Nhân viên ghi nhận sự cố đơn dịch vụ trực tiếp tại quầy (đổi bù hàng / khiếu nại miệng không hoàn tiền)
+  async createStaffOrderIncident(staffId, payload = {}) {
+    const { order_id, title, description, resolution_note } = payload;
+    const parsedOrderId = Number.parseInt(order_id, 10);
+    if (!Number.isSafeInteger(parsedOrderId) || parsedOrderId <= 0) {
+      throw new ValidationError('Mã đơn hàng không hợp lệ');
+    }
+
+    const cleanResolutionNote = resolution_note ? String(resolution_note).trim() : '';
+    if (!cleanResolutionNote) {
+      throw new ValidationError('Vui lòng nhập cách xử lý sự cố tại quầy');
+    }
+
+    const order = await this.repository.findOrderById(parsedOrderId);
+    if (!order) {
+      throw new NotFoundError(`Không tìm thấy đơn hàng #${parsedOrderId}`);
+    }
+    if (order.status !== OrderStatus.COMPLETED) {
+      throw new BusinessLogicError('Chỉ có thể ghi nhận sự cố sau giao cho đơn hàng đã hoàn tất (COMPLETED)');
+    }
+
+    const cleanTitle = title && String(title).trim()
+      ? String(title).trim()
+      : `Ghi nhận sự cố đơn #${order.order_id}`;
+    const cleanDescription = description && String(description).trim()
+      ? String(description).trim()
+      : 'Khách phản ánh trực tiếp tại quán';
+
+    const created = await this.repository.create({
+      member_id: order.used_by,
+      order_id: order.order_id,
+      computer_id: null,
+      type: SupportRequestType.ORDER_DISPUTE,
+      title: cleanTitle,
+      description: cleanDescription,
+      status: SupportRequestStatus.RESOLVED,
+      resolved_by: staffId,
+      resolution_note: `[Tại quầy] ${cleanResolutionNote}`
+    });
+
+    return this.repository.findById(created.request_id);
+  }
+
   //2. Lấy danh sách ticket cho Staff/Admin
   async getStaffRequests(query = {}) {
     return await this.repository.findAll(query);
@@ -144,111 +190,148 @@ class SupportService {
     return await this.repository.findByMemberId(parsedMemberId);
   }
 
-  // 4. Staff/Admin xử lý yêu cầu (Tiếp nhận / Hoàn tất / Bác bỏ / Duyệt)
-  async processRequest(requestId, staffId, payload = {}) {
-    const parsedId = parseInt(requestId, 10);
-    if (!parsedId || isNaN(parsedId)) {
+
+    _validateProcessAction(requestId, action) {
+    const parsedId = Number.parseInt(requestId, 10);
+    if (!Number.isSafeInteger(parsedId) || parsedId <= 0) {
       throw new ValidationError('Mã ticket không hợp lệ');
     }
-
-    const ticket = await this.repository.findById(parsedId);
-    if (!ticket) {
-      throw new NotFoundError(`Không tìm thấy yêu cầu hỗ trợ #${parsedId}`);
-    }
-    // Chốt chặn trạng thái: Tránh thu ngân bấm đúp hoặc xử lý lại ticket đã đóng
-    if (ticket.status === SupportRequestStatus.RESOLVED || ticket.status === SupportRequestStatus.REJECTED) {
-      throw new BusinessLogicError(`Yêu cầu #${parsedId} đã kết thúc (${ticket.status}), không thể xử lý lại`);
-    }
-
-    const { action, resolution_note, refund_amount } = payload;
-
-    // Cho phép các hành động: 'IN_PROGRESS', 'RESOLVE', 'REFUND', 'REJECT'
     const allowedActions = ['IN_PROGRESS', 'RESOLVE', 'REFUND', 'REJECT'];
-    
     if (!action || !allowedActions.includes(action)) {
       throw new ValidationError(`Hành động không hợp lệ. Cho phép: ${allowedActions.join(', ')}`);
     }
+    return parsedId;
+  }
 
-    // Chốt chặn State Machine 2 bước (PENDING -> IN_PROGRESS -> RESOLVED/REJECTED)
+  _assertTicketTransitionValid(ticket, parsedId, action) {
+    if (!ticket) {
+      throw new NotFoundError(`Không tìm thấy yêu cầu hỗ trợ #${parsedId}`);
+    }
+    if (ticket.status === SupportRequestStatus.RESOLVED || ticket.status === SupportRequestStatus.REJECTED) {
+      throw new BusinessLogicError(`Yêu cầu #${parsedId} đã kết thúc (${ticket.status}), không thể xử lý lại`);
+    }
     if (action === 'IN_PROGRESS') {
       if (ticket.status !== SupportRequestStatus.PENDING) {
         throw new BusinessLogicError(`Yêu cầu #${parsedId} đã được tiếp nhận (${ticket.status}), không thể tiếp nhận lại`);
       }
-    } else {
-      // Các quyết định cuối cùng (RESOLVE, REFUND, REJECT) bắt buộc phải qua bước Tiếp nhận (IN_PROGRESS)
-      if (ticket.status !== SupportRequestStatus.IN_PROGRESS) {
-        throw new BusinessLogicError(
-          `Vui lòng bấm "Tiếp nhận" yêu cầu #${parsedId} trước khi thực hiện thao tác kết thúc (${action})`
-        );
-      }
+      return;
+    }
+    if (ticket.status !== SupportRequestStatus.IN_PROGRESS) {
+      throw new BusinessLogicError(
+        `Vui lòng bấm "Tiếp nhận" yêu cầu #${parsedId} trước khi thực hiện thao tác kết thúc (${action})`
+      );
+    }
+  }
+
+  async _executeRefundAction(ticket, staffId, refundAmountRaw, incomingNote, transaction) {
+    if (ticket.type !== SupportRequestType.ORDER_DISPUTE || !ticket.order_id) {
+      throw new BusinessLogicError('Chỉ có thể thực hiện hoàn tiền cho các khiếu nại sự cố đơn dịch vụ (ORDER_DISPUTE)');
+    }
+    const order = await this.repository.findOrderById(ticket.order_id, transaction);
+    if (!order) {
+      throw new NotFoundError('Không tìm thấy thông tin đơn hàng gắn với khiếu nại này');
     }
 
-    let updatedStatus = ticket.status;
-    const incomingNote = resolution_note ? resolution_note.trim() : '';
-    let finalNote = incomingNote;
+    const hasCustomAmount = refundAmountRaw !== undefined && refundAmountRaw !== null && refundAmountRaw !== '';
+    const amountToRefund = hasCustomAmount
+      ? Number.parseFloat(refundAmountRaw)
+      : Number.parseFloat(order.total_amount || 0);
+    const refundReason = incomingNote || `Xử lý sự cố khiếu nại phiếu #${ticket.request_id}`;
+    const reasonForOrder = refundReason.startsWith('[Phiếu #')
+      ? refundReason
+      : `[Phiếu #${ticket.request_id}] ${refundReason}`;
 
-    // -------------------------------------------------------------
-    // Luồng hoàn tiền liên thông với khiếu nại ORDER_DISPUTE
-    if (action === 'REFUND') {
-      if (ticket.type !== SupportRequestType.ORDER_DISPUTE || !ticket.order_id) {
-        throw new BusinessLogicError('Chỉ có thể thực hiện hoàn tiền cho các khiếu nại sự cố đơn hàng F&B (ORDER_DISPUTE)');
-      }
+    const refundResult = await this.orderService.refundCompletedOrder(
+      ticket.order_id,
+      staffId,
+      { amount: amountToRefund, reason: reasonForOrder },
+      transaction
+    );
 
-      // Xác định số tiền hoàn: nếu không chỉ định thì hoàn toàn bộ đơn
-      const order = await this.repository.findOrderById(ticket.order_id);
-      if (!order) throw new NotFoundError('Không tìm thấy thông tin đơn hàng gắn với khiếu nại này');
+    const formattedAmount = amountToRefund.toLocaleString('vi-VN');
+    const txSuffix = refundResult?.transaction_id ? ` | GD #${refundResult.transaction_id}` : '';
 
-      const hasCustomAmount = refund_amount !== undefined && refund_amount !== null && refund_amount !== '';
-      const amountToRefund = hasCustomAmount ? parseFloat(refund_amount) : parseFloat(order.total_amount || 0);
-      const refundReason = incomingNote || `Xử lý sự cố khiếu nại ticket #${ticket.request_id}`;
+    return {
+      updatedStatus: SupportRequestStatus.RESOLVED,
+      finalNote: `[ĐÃ HOÀN TIỀN ${formattedAmount}đ${txSuffix}] ${refundReason}`,
+      refundResult
+    };
+  }
 
-      // Gọi vào luồng hoàn tiền gốc của orderService (có khóa Pessimistic Lock, ghi sổ FinancialTransaction)
-      await this.orderService.refundCompletedOrder(ticket.order_id, staffId, {
-        amount: amountToRefund,
-        reason: refundReason
-      });
-
-      updatedStatus = SupportRequestStatus.RESOLVED;
-      finalNote = `[ĐÃ HOÀN TIỀN ${amountToRefund.toLocaleString('vi-VN')}đ] ${refundReason}`;
-    } else if (action === 'IN_PROGRESS') {
-      updatedStatus = SupportRequestStatus.IN_PROGRESS;
-      finalNote =
-        incomingNote ||
-        (ticket.type === SupportRequestType.ORDER_DISPUTE
+  _resolveNonRefundOutcome(ticket, action, incomingNote) {
+    if (action === 'IN_PROGRESS') {
+      const defaultNote =
+        ticket.type === SupportRequestType.ORDER_DISPUTE
           ? 'Thu ngân đã tiếp nhận và đang kiểm tra đơn hàng'
-          : 'Nhân viên đang tới máy hỗ trợ');
-    } else if (action === 'RESOLVE') {
-      updatedStatus = SupportRequestStatus.RESOLVED;
-      finalNote =
-        incomingNote ||
-        (ticket.type === SupportRequestType.ORDER_DISPUTE
-          ? 'Đã xử lý sự cố món ăn (không hoàn tiền)'
-          : 'Nhân viên đã hỗ trợ xử lý hoàn tất tại máy');
-    } else if (action === 'REJECT') {
-      if (ticket.type === SupportRequestType.MACHINE_SUPPORT) {
-        throw new BusinessLogicError(
-          'Yêu cầu hỗ trợ kỹ thuật tại máy không hỗ trợ từ chối. Vui lòng kiểm tra trực tiếp và đánh dấu Hoàn thành.'
-        );
-      }
-      if (!incomingNote) {
-        throw new ValidationError('Vui lòng nhập lý do từ chối khiếu nại vào ghi chú xử lý');
-      }
-      updatedStatus = SupportRequestStatus.REJECTED;
-      finalNote = incomingNote;
+          : 'Nhân viên đang tới máy hỗ trợ';
+      return { updatedStatus: SupportRequestStatus.IN_PROGRESS, finalNote: incomingNote || defaultNote };
     }
+    if (action === 'RESOLVE') {
+      const defaultNote =
+        ticket.type === SupportRequestType.ORDER_DISPUTE
+          ? 'Đã xử lý sự cố món ăn (không hoàn tiền)'
+          : 'Nhân viên đã hỗ trợ xử lý hoàn tất tại máy';
+      return { updatedStatus: SupportRequestStatus.RESOLVED, finalNote: incomingNote || defaultNote };
+    }
+    if (ticket.type === SupportRequestType.MACHINE_SUPPORT) {
+      throw new BusinessLogicError(
+        'Yêu cầu hỗ trợ kỹ thuật tại máy không hỗ trợ từ chối. Vui lòng kiểm tra trực tiếp và đánh dấu Hoàn thành.'
+      );
+    }
+    if (!incomingNote) {
+      throw new ValidationError('Vui lòng nhập lý do từ chối khiếu nại vào ghi chú xử lý');
+    }
+    return { updatedStatus: SupportRequestStatus.REJECTED, finalNote: incomingNote };
+  }
 
-    // Cập nhật ticket
-    const updatedTicket = await this.repository.update(ticket, {
-      status: updatedStatus,
-      resolved_by: staffId,
-      resolution_note: finalNote
+
+  // Helper đồng bộ socket số dư & giờ chơi khi duyệt hoàn tiền về Ví từ phiếu khiếu nại (CC = 3)
+  async _syncWalletAfterRefundSafe(refundResult) {
+    if (refundResult?.payment_method !== PaymentMethodEnum.WALLET || !refundResult.used_by) {
+      return;
+    }
+    try {
+      await computerSocketService.syncMemberSessionTime(refundResult.used_by);
+    } catch (err) {
+      console.warn('[SupportService] Đồng bộ socket số dư sau hoàn tiền khiếu nại thất bại:', err.message);
+    }
+  }
+
+  // 4. Staff/Admin xử lý yêu cầu nguyên tử trong 1 DB Transaction + Lock FOR UPDATE (CC = 5)
+  async processRequest(requestId, staffId, payload = {}) {
+    const { action, resolution_note, refund_amount } = payload;
+    const parsedId = this._validateProcessAction(requestId, action);
+    const incomingNote = resolution_note ? resolution_note.trim() : '';
+
+    const { updatedTicket, refundResult } = await this.repository.runInTransaction(async (t) => {
+      const ticket = await this.repository.findByIdWithLock(parsedId, t);
+      this._assertTicketTransitionValid(ticket, parsedId, action);
+
+      const outcome =
+        action === 'REFUND'
+          ? await this._executeRefundAction(ticket, staffId, refund_amount, incomingNote, t)
+          : { ...this._resolveNonRefundOutcome(ticket, action, incomingNote), refundResult: null };
+
+      const savedTicket = await this.repository.update(
+        ticket,
+        {
+          status: outcome.updatedStatus,
+          resolved_by: staffId,
+          resolution_note: outcome.finalNote
+        },
+        t
+      );
+      return { updatedTicket: savedTicket, refundResult: outcome.refundResult };
     });
 
     const refreshedRecord = await this.repository.findById(updatedTicket.request_id);
 
-    // Đồng bộ Realtime cho cả Nhân viên và Khách hàng
+   // Chỉ bắn Socket sau khi transaction đã commit thành công
+    if (refundResult) {
+      orderSocketService.notifyOrderUpdated(refundResult, refundResult.used_by);
+      await this._syncWalletAfterRefundSafe(refundResult);
+    }
     this.socketService.notifyRequestUpdated(refreshedRecord, refreshedRecord.member_id);
-
     return refreshedRecord;
   }
 
