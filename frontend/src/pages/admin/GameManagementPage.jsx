@@ -8,11 +8,16 @@ import GameFilterBar from '../../features/games/ui/GameFilterBar';
 import GameTable from '../../features/games/ui/GameTable';
 import GameTableSkeleton from '../../features/games/ui/GameTableSkeleton';
 import GameFormModal from '../../features/games/ui/GameFormModal';
+import GameComputerAssignmentModal from '../../features/games/ui/GameComputerAssignmentModal';
 import Pagination from '../../shared/ui/Pagination';
 import FloatingToast from '../../shared/ui/FloatingToast';
-import { AlertCircle } from 'lucide-react';
+import { useAuth } from '../../shared/context/AuthContext';
+import { AlertCircle, X, Gamepad2, FolderOpen } from 'lucide-react';
 
 export default function GameManagementPage({ user, onLogout }) {
+  const { role } = useAuth();
+  const isAdmin = role === 'ADMIN';
+
   const [allGames, setAllGames] = useState([]);
   const [categories, setCategories] = useState([]);
   const [metrics, setMetrics] = useState(null);
@@ -31,6 +36,8 @@ export default function GameManagementPage({ user, onLogout }) {
   // Modals State
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [editingGame, setEditingGame] = useState(null);
+  const [assigningGame, setAssigningGame] = useState(null);
+  const [viewingGame, setViewingGame] = useState(null);
 
   // Pagination State
   const [currentPage, setCurrentPage] = useState(1);
@@ -288,7 +295,7 @@ export default function GameManagementPage({ user, onLogout }) {
       <FloatingToast toast={toast} onClose={() => setToast(null)} />
 
       {/* Left Sidebar Menu */}
-      <Sidebar activeNav="games" role="ADMIN" />
+      <Sidebar activeNav="games" role={role || 'ADMIN'} />
 
       {/* Main Content Area - Thêm pl-[240px] để tránh hoàn toàn bị Sidebar che khuất & triệt tiêu thanh cuộn ngang */}
       <div className="lg:pl-[240px] w-full min-h-screen overflow-x-hidden">
@@ -314,6 +321,7 @@ export default function GameManagementPage({ user, onLogout }) {
               onResetFilters={handleResetFilters}
               onOpenCreateModal={() => setIsCreateModalOpen(true)}
               onExport={handleExport}
+              isAdmin={isAdmin}
             />
 
             {/* Bảng Danh Sách Trò Chơi Phản Hồi Tức Thì (0ms) với Skeleton Initial Loading */}
@@ -323,7 +331,10 @@ export default function GameManagementPage({ user, onLogout }) {
               <div className="flex flex-col min-h-[460px]">
                 <GameTable
                   games={paginatedGames}
+                  isAdmin={isAdmin}
                   onEditGame={(game) => setEditingGame(game)}
+                  onViewGame={(game) => setViewingGame(game)}
+                  onManageAssignments={(game) => setAssigningGame(game)}
                   onToggleAvailability={handleToggleAvailability}
                   onDeleteGame={handleDeleteGame}
                 />
@@ -352,25 +363,91 @@ export default function GameManagementPage({ user, onLogout }) {
         </main>
       </div>
 
-      {/* MODAL TẠO TRÒ CHƠI MỚI */}
-      <GameFormModal
-        isOpen={isCreateModalOpen}
-        onClose={() => setIsCreateModalOpen(false)}
-        onSubmit={handleCreateGame}
-        categories={categories}
-        onCategoryCreated={handleCategoryCreated}
-      />
+      {/* MODAL TẠO TRÒ CHƠI MỚI (Chỉ ADMIN) */}
+      {isAdmin && (
+        <GameFormModal
+          isOpen={isCreateModalOpen}
+          onClose={() => setIsCreateModalOpen(false)}
+          onSubmit={handleCreateGame}
+          categories={categories}
+          onCategoryCreated={handleCategoryCreated}
+        />
+      )}
 
-      {/* MODAL CHỈNH SỬA TRÒ CHƠI */}
-      <GameFormModal
-        isOpen={Boolean(editingGame)}
-        mode="edit"
-        game={editingGame}
-        onClose={() => setEditingGame(null)}
-        onSubmit={(formData) => handleUpdateGame(editingGame?.game_id, formData)}
-        categories={categories}
-        onCategoryCreated={handleCategoryCreated}
-      />
+      {/* MODAL CHỈNH SỬA TRÒ CHƠI (Chỉ ADMIN) */}
+      {isAdmin && (
+        <GameFormModal
+          isOpen={Boolean(editingGame)}
+          mode="edit"
+          game={editingGame}
+          onClose={() => setEditingGame(null)}
+          onSubmit={(formData) => handleUpdateGame(editingGame?.game_id, formData)}
+          categories={categories}
+          onCategoryCreated={handleCategoryCreated}
+        />
+      )}
+
+      {/* MODAL QUẢN LÝ LIÊN KẾT GAME - COMPUTER (Chỉ ADMIN) */}
+      {isAdmin && (
+        <GameComputerAssignmentModal
+          isOpen={Boolean(assigningGame)}
+          game={assigningGame}
+          onClose={() => setAssigningGame(null)}
+          onUpdated={fetchGamesData}
+        />
+      )}
+
+      {/* MODAL XEM CHI TIẾT GAME CHẾ ĐỘ CHỈ ĐỌC (Dành cho STAFF) */}
+      {viewingGame && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+          <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden">
+            <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+              <div className="flex items-center gap-2">
+                <Gamepad2 className="w-4.5 h-4.5 text-sky-600" />
+                <h3 className="text-sm font-extrabold text-slate-900">Chi tiết trò chơi (Chỉ đọc)</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setViewingGame(null)}
+                className="p-1 rounded-lg text-slate-400 hover:text-slate-700 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-5 space-y-3 text-xs">
+              <div>
+                <p className="text-slate-400 font-bold uppercase text-[10px]">Tên trò chơi</p>
+                <p className="text-sm font-extrabold text-slate-900 mt-0.5">{viewingGame.name}</p>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <p className="text-slate-400 font-bold uppercase text-[10px]">Thể loại</p>
+                  <p className="font-bold text-slate-800 mt-0.5">{viewingGame.GameCategory?.name || 'Chưa phân loại'}</p>
+                </div>
+                <div>
+                  <p className="text-slate-400 font-bold uppercase text-[10px]">Trạng thái</p>
+                  <p className="font-bold text-slate-800 mt-0.5">{viewingGame.is_available ? 'Đang mở' : 'Tạm tắt'}</p>
+                </div>
+              </div>
+              <div>
+                <p className="text-slate-400 font-bold uppercase text-[10px]">Đường dẫn thực thi</p>
+                <p className="font-mono text-[11px] bg-slate-50 border border-slate-200 rounded-lg p-2 mt-1 flex items-center gap-1.5 break-all">
+                  <FolderOpen className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                  <span>{viewingGame.executable_path || 'Chưa thiết lập'}</span>
+                </p>
+              </div>
+              <div>
+                <p className="text-slate-400 font-bold uppercase text-[10px]">Máy tính đang liên kết</p>
+                <p className="font-semibold text-slate-700 mt-0.5">
+                  {Array.isArray(viewingGame.Computers) && viewingGame.Computers.length > 0
+                    ? viewingGame.Computers.map((c) => c.computer_name).join(', ')
+                    : 'Chưa liên kết máy tính nào'}
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

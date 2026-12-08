@@ -24,7 +24,8 @@ export default function Sidebar({ activeNav, setActiveNav, role: propRole }) {
         { id: 'pos', label: 'Quầy nhân viên', icon: Store, path: '/staff' },
         { id: 'members', label: 'Quản lý hội viên', icon: UserCheck, path: '/admin/members' },
         { id: 'transactions', label: 'Sổ cái giao dịch', icon: Receipt, path: '/admin/transactions' },
-        { id: 'reports', label: 'Báo cáo thống kê', icon: BarChart3, path: '/admin/reports' },
+        { id: 'games', label: 'Kho game', icon: Gamepad2, path: '/admin/games' },
+        { id: 'reports', label: 'Báo cáo doanh thu', icon: BarChart3, path: '/admin/reports' },
     ];
 
     // 2. Menu cho Quản Trị Viên (ADMIN): Đầy đủ toàn quyền

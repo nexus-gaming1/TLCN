@@ -1,12 +1,14 @@
 // src/controllers/gameController.js
 const gameService = require('../services/gameService');
+const gameAssignmentService = require('../services/gameAssignmentService');
 const categoryController = require('./categoryController');
 const asyncHandler = require('../utils/asyncHandler');
 
 
 class GameController {
-  constructor(service = gameService) {
+  constructor(service = gameService, assignmentService = gameAssignmentService) {
     this.service = service;
+    this.assignmentService = assignmentService;
   }
 
   getGames = asyncHandler(async (req, res) => {
@@ -117,6 +119,79 @@ class GameController {
   // Ủy quyền sang CategoryController chuyên trách (đảm bảo Backward Compatibility)
   getCategories = categoryController.getCategories;
   createCategory = categoryController.createCategory;
+
+  // =========================================================================
+  // ADMIN: QUẢN LÝ LIÊN KẾT GAME - COMPUTER
+  // =========================================================================
+
+  getGameAssignments = asyncHandler(async (req, res) => {
+    const { id } = req.params;
+    const data = await this.assignmentService.getGameAssignments(id);
+    return res.json({
+      status: 'success',
+      data,
+      message: 'Lấy danh sách liên kết máy tính thành công'
+    });
+  });
+
+  assignComputers = asyncHandler(async (req, res) => {
+    const { id } = req.params;
+    const result = await this.assignmentService.assignComputers(id, req.body);
+    return res.json({
+      status: 'success',
+      data: result,
+      message: result.preview
+        ? 'Xem trước số lượng máy tính theo khu vực thành công'
+        : `Đã liên kết ${result.assignedCount} máy tính với trò chơi`
+    });
+  });
+
+  unassignComputer = asyncHandler(async (req, res) => {
+    const { id, computerId } = req.params;
+    const result = await this.assignmentService.unassignComputer(id, computerId);
+    return res.json({
+      status: 'success',
+      data: result,
+      message: 'Đã gỡ liên kết máy tính thành công'
+    });
+  });
+
+  unassignComputers = asyncHandler(async (req, res) => {
+    const { id } = req.params;
+    const { computer_ids } = req.body || {};
+    const result = await this.assignmentService.unassignComputers(id, computer_ids);
+    return res.json({
+      status: 'success',
+      data: result,
+      message: `Đã gỡ ${result.removedCount} liên kết máy tính thành công`
+    });
+  });
+
+  // =========================================================================
+  // CUSTOMER: DANH SÁCH GAME & MỞ GAME TRÊN COMPUTER ĐANG THUÊ
+  // =========================================================================
+
+  getCustomerGames = asyncHandler(async (req, res) => {
+    const memberId = req.user?.member_id || req.user?.user_id || req.user?.id;
+    const { search, category_id } = req.query;
+    const data = await this.assignmentService.getCustomerGames(memberId, { search, category_id });
+    return res.json({
+      status: 'success',
+      data,
+      message: 'Lấy danh sách game cho khách hàng thành công'
+    });
+  });
+
+  launchCustomerGame = asyncHandler(async (req, res) => {
+    const memberId = req.user?.member_id || req.user?.user_id || req.user?.id;
+    const { id } = req.params;
+    const result = await this.assignmentService.launchCustomerGame(memberId, id);
+    return res.json({
+      status: 'success',
+      data: result,
+      message: result.message
+    });
+  });
 }
 
 const defaultInstance = new GameController();
