@@ -112,8 +112,10 @@ jobs:
           DB_PASSWORD: root_password
           DB_NAME: nexus_gaming_test
           JWT_SECRET: ci_test_jwt_secret_key_12345
+          REFRESH_TOKEN_SECRET: ${{ secrets.REFRESH_TOKEN_SECRET }}
           SEPAY_WEBHOOK_TOKEN: test_sepay_token
         run: |
+          export REFRESH_TOKEN_SECRET="${REFRESH_TOKEN_SECRET:-$(openssl rand -hex 32)}"
           echo "🧪 Chuẩn bị CSDL MySQL, đồng bộ Schema & Seeder..."
           cd backend
           npm ci
@@ -204,6 +206,7 @@ jobs:
     name: "Chặng 5 - Docker Package & Layer Cache"
     needs: stage-4-security-scan
     runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
     permissions:
       contents: read
       packages: write

@@ -19,6 +19,15 @@ const {
 
 const { AuthService } = require('../src/services/authService');
 const { AuthController } = require('../src/controllers/authController');
+const errorHandler = require('../src/middleware/errorHandler');
+const authRoutes = require('../src/routes/authRoutes');
+const {
+  ValidationError,
+  NotFoundError,
+  BusinessLogicError,
+  ConflictError,
+  ForbiddenError,
+} = require('../src/utils/errors');
 
 before(async () => {
   if (db.RefreshToken) {
@@ -202,4 +211,100 @@ test('[AUTH-06] [AuthController] Sets HttpOnly Cookie on login, refresh and clea
   assert.equal(mockLogoutRes.statusCode, 200);
   assert.equal(cookieCleared.name, 'nexus_refresh_token');
   assert.equal(cookieCleared.options.path, '/');
+});
+
+test('[AUTH-07] [AuthController & AuthRoutes] controlLogin, verifyStepUp, getMe and refresh missing cookie', async () => {
+  assert.ok(authRoutes, 'authRoutes router must be defined');
+  const authController = new AuthController();
+
+  const createMockRes = () => ({
+    cookies: {},
+    cleared: null,
+    statusCode: null,
+    body: null,
+    cookie(name, val, options) { this.cookies[name] = { val, options }; },
+    clearCookie(name, options) { this.cleared = { name, options }; },
+    status(code) { this.statusCode = code; return this; },
+    json(payload) { this.body = payload; return this; },
+  });
+
+  // 1. controlLogin success (admin)
+  const resControl = createMockRes();
+  await authController.controlLogin(
+    { body: { identity: 'admin', password: '123456' } },
+    resControl
+  );
+  assert.equal(resControl.statusCode, 200);
+  assert.equal(resControl.body.data.user.role, 'ADMIN');
+
+  // 2. verifyStepUp success
+  const resStepUp = createMockRes();
+  await authController.verifyStepUp(
+    { user: { user_id: 1 }, body: { password: '123456' } },
+    resStepUp
+  );
+  assert.equal(resStepUp.statusCode, 200);
+  assert.equal(resStepUp.body.data.success, true);
+
+  // 3. getMe success
+  const resMe = createMockRes();
+  await authController.getMe({ user: { user_id: 1 } }, resMe);
+  assert.equal(resMe.statusCode, 200);
+  assert.equal(resMe.body.data.user.user_id, 1);
+
+  // 4. refresh missing cookie -> clears cookie & forwards UnauthorizedError to next()
+  const resRefreshErr = createMockRes();
+  let forwardedErr = null;
+  await authController.refresh({ cookies: {}, body: {} }, resRefreshErr, (err) => {
+    forwardedErr = err;
+  });
+  assert.equal(resRefreshErr.cleared.name, 'nexus_refresh_token');
+  assert.equal(forwardedErr.statusCode, 401);
+});
+
+test('[AUTH-08] [AuthService] validation, not-found and errorHandler middleware responses', async () => {
+  const authService = new AuthService();
+
+  await assert.rejects(
+    () => authService.login({ username: '', password: '' }),
+    ValidationError
+  );
+  await assert.rejects(
+    () => authService.getUserProfile(99999999),
+    NotFoundError
+  );
+  await assert.rejects(
+    () => authService.verifyStepUp({ userId: 99999999, password: '123' }),
+    NotFoundError
+  );
+
+  // Test custom errors & global errorHandler
+  const createRes = () => ({
+    statusCode: null,
+    body: null,
+    status(code) { this.statusCode = code; return this; },
+    json(payload) { this.body = payload; return this; },
+  });
+
+  const forbidden = new ForbiddenError('Locked', 'ACCOUNT_LOCKED');
+  const res403 = createRes();
+  errorHandler(forbidden, { method: 'POST', url: '/api/auth/login' }, res403, () => {});
+  assert.equal(res403.statusCode, 403);
+  assert.equal(res403.body.error.code, 'ACCOUNT_LOCKED');
+
+  assert.equal(new BusinessLogicError('biz').statusCode, 400);
+  assert.equal(new ConflictError('dup').statusCode, 409);
+
+  // Non-operational 500 error in production masks internal message
+  const origNodeEnv = process.env.NODE_ENV;
+  try {
+    process.env.NODE_ENV = 'production';
+    const res500 = createRes();
+    errorHandler(new Error('SQL syntax error'), { method: 'GET', url: '/api/auth/me' }, res500, () => {});
+    assert.equal(res500.statusCode, 500);
+    assert.equal(res500.body.message, 'Lỗi hệ thống nội bộ.');
+  } finally {
+    if (origNodeEnv !== undefined) process.env.NODE_ENV = origNodeEnv;
+    else delete process.env.NODE_ENV;
+  }
 });
