@@ -146,7 +146,7 @@ vite.config.ts.timestamp-*
 
 # Visual Studio
 .vs/
-
+**/.vs/
 # .NET build output
 **/[Bb]in/
 **/[Oo]bj/

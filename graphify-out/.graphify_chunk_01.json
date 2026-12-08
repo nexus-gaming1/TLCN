@@ -1,0 +1,206 @@
+{
+  "nodes": [
+    {
+      "id": "docs_project_overview",
+      "label": "Nexus Cyber Management System Overview",
+      "file_type": "document",
+      "source_file": "D:\\TLCN\\TLCN\\TLCN\\README.md",
+      "source_location": "L1",
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "docs_billing_report",
+      "label": "Báo Cáo Tính Tiền & Nghiệp Vụ Trừ Tiền",
+      "file_type": "document",
+      "source_file": "D:\\TLCN\\TLCN\\TLCN\\BAO-CAO-TINH-TIEN.md",
+      "source_location": "L1",
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "docs_netclient_service",
+      "label": "NetClient Service & App Architecture",
+      "file_type": "document",
+      "source_file": "D:\\TLCN\\TLCN\\TLCN\\NetClient\\README.md",
+      "source_location": "L1",
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "docs_backend_client_guidelines",
+      "label": "AI Agent Backend Client Guidelines",
+      "file_type": "document",
+      "source_file": "D:\\TLCN\\TLCN\\TLCN\\docs\\AI_AGENT_BACKEND_CLIENT_GUIDELINES.md",
+      "source_location": "L1",
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "docs_nexus_control_api",
+      "label": "NexusControl API Client Specifications",
+      "file_type": "document",
+      "source_file": "D:\\TLCN\\TLCN\\TLCN\\docs\\NEXUS-CONTROL-API-CLIENT.md",
+      "source_location": "L1",
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "docs_backend_client_interaction",
+      "label": "Quy Trình Tương Tác Backend Client",
+      "file_type": "document",
+      "source_file": "D:\\TLCN\\TLCN\\TLCN\\docs\\QUY_TRINH_TUONG_TAC_BACKEND_CLIENT.md",
+      "source_location": "L1",
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "docs_backend_client_quickstart",
+      "label": "Quickstart Tương Tác Backend Client",
+      "file_type": "document",
+      "source_file": "D:\\TLCN\\TLCN\\TLCN\\docs\\QUICKSTART_TUONG_TAC_BACKEND_CLIENT.md",
+      "source_location": "L1",
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "concept_socket_sync_protocol",
+      "label": "Socket.IO Real-time Machine & Session Protocol",
+      "file_type": "concept",
+      "source_file": "D:\\TLCN\\TLCN\\TLCN\\docs\\QUY_TRINH_TUONG_TAC_BACKEND_CLIENT.md",
+      "source_location": "L50",
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "concept_billing_mode_combo_payasyougo",
+      "label": "Billing Modes: Combo Time & Pay As You Go",
+      "file_type": "concept",
+      "source_file": "D:\\TLCN\\TLCN\\TLCN\\BAO-CAO-TINH-TIEN.md",
+      "source_location": "L15",
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "concept_balance_management",
+      "label": "Member Real & Bonus Balance Lifecycle",
+      "file_type": "concept",
+      "source_file": "D:\\TLCN\\TLCN\\TLCN\\docs\\NEXUS-CONTROL-API-CLIENT.md",
+      "source_location": "L80",
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    }
+  ],
+  "edges": [
+    {
+      "source": "docs_billing_report",
+      "target": "concept_billing_mode_combo_payasyougo",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "D:\\TLCN\\TLCN\\TLCN\\BAO-CAO-TINH-TIEN.md",
+      "source_location": "L15",
+      "weight": 1.0
+    },
+    {
+      "source": "docs_nexus_control_api",
+      "target": "concept_balance_management",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "D:\\TLCN\\TLCN\\TLCN\\docs\\NEXUS-CONTROL-API-CLIENT.md",
+      "source_location": "L80",
+      "weight": 1.0
+    },
+    {
+      "source": "docs_backend_client_interaction",
+      "target": "concept_socket_sync_protocol",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "D:\\TLCN\\TLCN\\TLCN\\docs\\QUY_TRINH_TUONG_TAC_BACKEND_CLIENT.md",
+      "source_location": "L50",
+      "weight": 1.0
+    },
+    {
+      "source": "docs_project_overview",
+      "target": "docs_netclient_service",
+      "relation": "conceptually_related_to",
+      "confidence": "INFERRED",
+      "confidence_score": 0.85,
+      "source_file": "D:\\TLCN\\TLCN\\TLCN\\README.md",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "docs_backend_client_guidelines",
+      "target": "docs_backend_client_interaction",
+      "relation": "conceptually_related_to",
+      "confidence": "INFERRED",
+      "confidence_score": 0.95,
+      "source_file": "D:\\TLCN\\TLCN\\TLCN\\docs\\AI_AGENT_BACKEND_CLIENT_GUIDELINES.md",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "concept_socket_sync_protocol",
+      "target": "concept_balance_management",
+      "relation": "conceptually_related_to",
+      "confidence": "INFERRED",
+      "confidence_score": 0.85,
+      "source_file": "D:\\TLCN\\TLCN\\TLCN\\docs\\QUY_TRINH_TUONG_TAC_BACKEND_CLIENT.md",
+      "source_location": "L100",
+      "weight": 1.0
+    }
+  ],
+  "hyperedges": [],
+  "input_tokens": 2500,
+  "output_tokens": 1200,
+  "coverage": {
+    "D:\\TLCN\\TLCN\\TLCN\\.agents\\rules\\backend-client-rules.md": 16,
+    "D:\\TLCN\\TLCN\\TLCN\\BAO-CAO-TINH-TIEN.md": 68,
+    "D:\\TLCN\\TLCN\\TLCN\\NetClient\\README.md": 226,
+    "D:\\TLCN\\TLCN\\TLCN\\NetClient\\test-server\\public\\index.html": 686,
+    "D:\\TLCN\\TLCN\\TLCN\\README.md": 165,
+    "D:\\TLCN\\TLCN\\TLCN\\backend\\src\\migrations\\runner.txt": 33,
+    "D:\\TLCN\\TLCN\\TLCN\\docs\\AI_AGENT_BACKEND_CLIENT_GUIDELINES.md": 135,
+    "D:\\TLCN\\TLCN\\TLCN\\docs\\NEXUS-CONTROL-API-CLIENT-AI.md": 260,
+    "D:\\TLCN\\TLCN\\TLCN\\docs\\NEXUS-CONTROL-API-CLIENT.md": 271,
+    "D:\\TLCN\\TLCN\\TLCN\\docs\\QUICKSTART_TUONG_TAC_BACKEND_CLIENT.md": 132,
+    "D:\\TLCN\\TLCN\\TLCN\\docs\\QUY_TRINH_TUONG_TAC_BACKEND_CLIENT.md": 533,
+    "D:\\TLCN\\TLCN\\TLCN\\frontend\\index.html": 19,
+    "D:\\TLCN\\TLCN\\TLCN\\NexusControl\\NexusControl\\Resources\\Icons\\eye-off.png": 6,
+    "D:\\TLCN\\TLCN\\TLCN\\NexusControl\\NexusControl\\Resources\\Icons\\eye-off.svg": 1,
+    "D:\\TLCN\\TLCN\\TLCN\\NexusControl\\NexusControl\\Resources\\Icons\\eye.png": 9,
+    "D:\\TLCN\\TLCN\\TLCN\\NexusControl\\NexusControl\\Resources\\Icons\\eye.svg": 1,
+    "D:\\TLCN\\TLCN\\TLCN\\NexusControl\\NexusControl\\Resources\\Icons\\lock.png": 10,
+    "D:\\TLCN\\TLCN\\TLCN\\NexusControl\\NexusControl\\Resources\\Icons\\lock.svg": 173,
+    "D:\\TLCN\\TLCN\\TLCN\\NexusControl\\NexusControl\\Resources\\Icons\\user.png": 7,
+    "D:\\TLCN\\TLCN\\TLCN\\NexusControl\\NexusControl\\Resources\\Icons\\user.svg": 1,
+    "D:\\TLCN\\TLCN\\TLCN\\frontend\\public\\favicon.svg": 1,
+    "D:\\TLCN\\TLCN\\TLCN\\frontend\\public\\icons.svg": 24,
+    "D:\\TLCN\\TLCN\\TLCN\\frontend\\src\\assets\\hero.png": 98,
+    "D:\\TLCN\\TLCN\\TLCN\\frontend\\src\\assets\\react.svg": 1,
+    "D:\\TLCN\\TLCN\\TLCN\\frontend\\src\\assets\\vite.svg": 1
+  }
+}

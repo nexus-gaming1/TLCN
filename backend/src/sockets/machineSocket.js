@@ -9,6 +9,8 @@ const { recordStatusChange } = require('../services/computerStatusLogService');
 const billingService = require('../services/billingService');
 
 function registerMachineSocket(io) {
+    const serverStartedAt = Date.now();
+    const closingComputers = new Map();
 
     function broadcastUpdate() {
         io.emit(
@@ -31,17 +33,29 @@ function registerMachineSocket(io) {
         try {
             const timedOutMachines = machineStore.checkHeartbeatTimeout(HEARTBEAT_TIMEOUT_MS);
             if (timedOutMachines.length > 0) {
+                const computerSocketService = require('../services/computerSocketService');
                 for (const m of timedOutMachines) {
                     const computer = await findComputer(m);
                     if (computer) {
-                        await closeActiveSessions(computer.computer_id);
+                        await closeActiveSessions(
+                            computer.computer_id,
+                            'Máy trạm mất kết nối quá thời gian quy định'
+                        );
                         await syncComputerStatus(computer, ComputerStatus.OFFLINE);
+                        computerSocketService.broadcastMachineStatus(
+                            computer.computer_id,
+                            ComputerStatus.OFFLINE
+                        );
                     }
                     console.log(
                         `[Socket.IO] Machine ${m.machineId} timed out (no heartbeat for > ${HEARTBEAT_TIMEOUT_MS / 1000}s). Status set to OFFLINE.`
                     );
                 }
                 timedOutMachines.forEach(broadcastMachineUpdate);
+            }
+
+            if (Date.now() - serverStartedAt > HEARTBEAT_TIMEOUT_MS) {
+                await reconcileDisconnectedDbState();
             }
         } catch (err) {
             console.error('[Socket.IO] Error checking heartbeat timeout:', err);
@@ -81,20 +95,124 @@ function registerMachineSocket(io) {
         await recordStatusChange(computer, previousStatus, status, memberId);
     }
 
-    async function closeActiveSessions(computerId) {
-        await db.RentalSession.update(
-            {
-                status: db.RentalSession.Status.LOGGED_OUT,
-                ended_at: new Date()
-            },
-            {
-                where: {
-                    computer_id: computerId,
-                    status: db.RentalSession.Status.ACTIVE
+    async function closeActiveSessions(computerId, reason = 'Máy trạm offline hoặc mất kết nối') {
+        if (computerId && closingComputers.has(computerId)) {
+            return closingComputers.get(computerId);
+        }
+
+        const closingPromise = (async () => {
+            let activeSessions = [];
+            if (computerId) {
+                try {
+                    activeSessions = await db.RentalSession.findAll({
+                        where: {
+                            computer_id: computerId,
+                            status: db.RentalSession.Status.ACTIVE
+                        }
+                    }) || [];
+                } catch {
+                    activeSessions = [];
                 }
             }
-        );
-        await cancelActiveRemotePairings(computerId, 'Máy trạm offline hoặc mất kết nối');
+
+            for (const session of activeSessions) {
+                if (typeof billingService?.billSession === 'function') {
+                    try {
+                        await billingService.billSession(session.rental_session_id);
+                    } catch (billErr) {
+                        console.warn(
+                            `[Socket.IO] Lỗi tính phí trước khi đóng phiên #${session.rental_session_id}:`,
+                            billErr.message
+                        );
+                    }
+                }
+            }
+
+            await db.RentalSession.update(
+                {
+                    status: db.RentalSession.Status.LOGGED_OUT,
+                    ended_at: new Date()
+                },
+                {
+                    where: {
+                        computer_id: computerId,
+                        status: db.RentalSession.Status.ACTIVE
+                    }
+                }
+            );
+
+            await cancelActiveRemotePairings(computerId, reason);
+
+            const computerSocketService = require('../services/computerSocketService');
+            for (const session of activeSessions) {
+                if (session.member_id) {
+                    computerSocketService.emitCustomerSessionEnded(session.member_id, {
+                        rentalSessionId: session.rental_session_id,
+                        computerId,
+                        status: db.RentalSession.Status.LOGGED_OUT,
+                        reason: 'MACHINE_OFFLINE'
+                    });
+                }
+            }
+        })().finally(() => {
+            if (computerId) closingComputers.delete(computerId);
+        });
+
+        if (computerId) closingComputers.set(computerId, closingPromise);
+        return closingPromise;
+    }
+
+    async function reconcileDisconnectedDbState() {
+        try {
+            const computerSocketService = require('../services/computerSocketService');
+            const nonOfflineComputers = await Computer.findAll({
+                where: {
+                    status: {
+                        [Op.notIn]: [ComputerStatus.OFFLINE, ComputerStatus.MAINTENANCE]
+                    }
+                }
+            }) || [];
+
+            for (const computer of nonOfflineComputers) {
+                const storeMachine = machineStore.findByComputer(computer);
+                if (!storeMachine || storeMachine.status === ComputerStatus.OFFLINE) {
+                    await closeActiveSessions(
+                        computer.computer_id,
+                        'Máy trạm không phản hồi sau khi khởi động lại máy chủ'
+                    );
+                    await syncComputerStatus(computer, ComputerStatus.OFFLINE);
+                    computerSocketService.broadcastMachineStatus(
+                        computer.computer_id,
+                        ComputerStatus.OFFLINE
+                    );
+                    broadcastMachineUpdate({
+                        machineId: computer.computer_name,
+                        computerId: computer.computer_id,
+                        status: ComputerStatus.OFFLINE,
+                        currentUser: null,
+                        memberId: null
+                    });
+                }
+            }
+
+            const activeSessions = await db.RentalSession.findAll({
+                where: { status: db.RentalSession.Status.ACTIVE },
+                include: [{ model: Computer, as: 'computer' }]
+            }) || [];
+
+            for (const session of activeSessions) {
+                const comp = session.computer;
+                const storeMachine = comp ? machineStore.findByComputer(comp) : null;
+                if (comp && comp.status === ComputerStatus.OFFLINE && (!storeMachine || storeMachine.status === ComputerStatus.OFFLINE)) {
+                    await closeActiveSessions(
+                        comp.computer_id,
+                        'Phiên thuê không hợp lệ trên máy đang OFFLINE'
+                    );
+                }
+            }
+        } catch (err) {
+            console.error('[Socket.IO] Error reconciling disconnected DB state:', err);
+        }
     }
 
     async function cancelActiveRemotePairings(computerId, reason = 'Phiên sử dụng máy đã đăng xuất') {
@@ -611,6 +729,12 @@ function registerMachineSocket(io) {
                 );
 
             if (disconnected) {
+                if (disconnected.deferred && disconnected.machine?.status !== ComputerStatus.OFFLINE) {
+                    console.log(
+                        `[Socket.IO] Machine ${disconnected.machineId} disconnected; waiting ${HEARTBEAT_TIMEOUT_MS / 1000}s grace period before marking OFFLINE.`
+                    );
+                    return;
+                }
 
                 console.log(
                     `[Socket.IO] Machine marked OFFLINE: ` +
