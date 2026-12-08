@@ -127,14 +127,14 @@ export default function TopSellingItems({ data = [], allItems = [] }) {
       {/* Modal Xem Toàn Bộ Món Bán Chạy (Portal z-[9999], Light Theme) */}
       {isModalOpen &&
         createPortal(
-          <div
-            className="fixed inset-0 z-[9999] bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4"
-            onClick={() => setIsModalOpen(false)}
-          >
-            <div
-              className="bg-white w-full max-w-2xl max-h-[85vh] rounded-2xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden"
-              onClick={(e) => e.stopPropagation()}
-            >
+          <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4">
+            <button
+              type="button"
+              aria-label="Đóng danh sách món bán chạy"
+              onClick={() => setIsModalOpen(false)}
+              className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs cursor-default"
+            />
+            <div className="relative z-10 bg-white w-full max-w-2xl max-h-[85vh] rounded-2xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden">
               {/* Modal Header */}
               <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-3 bg-slate-50/70">
                 <div className="flex items-center gap-2.5">

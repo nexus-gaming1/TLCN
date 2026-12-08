@@ -120,6 +120,7 @@ jobs:
           node src/utils/initTestDb.js
           echo "🧪 Chạy toàn bộ Unit & Integration Test Backend kèm tạo báo cáo Coverage..."
           npm run coverage
+          sed -i 's|^SF:src/|SF:backend/src/|' coverage/lcov.info
 
       - name: Upload Backend Coverage Report Artifact
         if: always()

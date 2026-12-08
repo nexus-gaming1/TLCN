@@ -128,14 +128,14 @@ export default function TopMembersTable({ data = [], allMembers = [] }) {
       </div>
       {/* Modal Xem Tất Cả Hội Viên Nạp Tiền */}
       {isModalOpen && createPortal(
-        <div
-          className="fixed inset-0 z-[9999] bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4"
-          onClick={() => setIsModalOpen(false)}
-        >
-          <div
-            className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden"
-            onClick={(e) => e.stopPropagation()}
-          >
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4">
+          <button
+            type="button"
+            aria-label="Đóng bảng xếp hạng hội viên nạp tiền"
+            onClick={() => setIsModalOpen(false)}
+            className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs cursor-default"
+          />
+          <div className="relative z-10 bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden">
             {/* Header Modal */}
             <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">

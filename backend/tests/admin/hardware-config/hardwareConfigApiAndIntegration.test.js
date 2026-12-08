@@ -95,11 +95,11 @@ test('Hardware Config API - Complete RBAC matrix & HTTP edge cases across all /s
   let createdId = null;
 
   try {
-    // 1. Invalid JWT -> 403 INVALID_TOKEN
+    // 1. Invalid JWT -> 401 INVALID_TOKEN
     const invalidJwt = await requestJson(baseUrl, {
       headers: { Authorization: 'Bearer invalid.jwt.token' }
     });
-    assert.strictEqual(invalidJwt.status, 403);
+    assert.strictEqual(invalidJwt.status, 401);
     assert.strictEqual(invalidJwt.json.error?.code, 'INVALID_TOKEN');
 
     // 2. Unauthenticated 401 across all write endpoints

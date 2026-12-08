@@ -61,15 +61,15 @@ export default function CreateItemModal({ isOpen, onClose, item, categories = []
       setErrorMsg('Vui lòng chọn danh mục cho dịch vụ');
       return;
     }
-    if (price === '' || parseFloat(price) < 0) {
+    if (price === '' || Number.parseFloat(price) < 0) {
       setErrorMsg('Vui lòng nhập đơn giá hợp lệ (>= 0)');
       return;
     }
-    const parsedStock = trackInventory ? Math.max(0, parseInt(stockQuantity, 10) || 0) : 0;
+    const parsedStock = trackInventory ? Math.max(0, Number.parseInt(stockQuantity, 10) || 0) : 0;
     const payload = {
       name: name.trim(),
-      category_id: parseInt(categoryId, 10),
-      price: parseFloat(price),
+      category_id: Number.parseInt(categoryId, 10),
+      price: Number.parseFloat(price),
       track_inventory: trackInventory,
       stock_quantity: parsedStock,
       is_available: isAvailable
@@ -84,18 +84,17 @@ export default function CreateItemModal({ isOpen, onClose, item, categories = []
       setSubmitting(false);
     }
   };
-
   return createPortal(
-    <div
-      className="fixed inset-0 z-[9999] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget && !submitting) {
-          onClose();
-        }
-      }}
-    >
+    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4">
+      <button
+        type="button"
+        aria-label="Đóng hộp thoại món dịch vụ"
+        disabled={submitting}
+        onClick={onClose}
+        className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs cursor-default"
+      />
       <div
-        className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 animate-in fade-in zoom-in duration-150 max-h-[90vh] overflow-y-auto"
+        className="relative z-10 bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 animate-in fade-in zoom-in duration-150 max-h-[90vh] overflow-y-auto"
       >
         {/* 1. Header của Modal (Tiêu đề + Nút đóng X) */}
         <div className="flex items-center justify-between border-b border-slate-100 pb-4">
@@ -171,8 +170,13 @@ export default function CreateItemModal({ isOpen, onClose, item, categories = []
                 Bật cho hàng đóng gói (nước chai, snack). Tắt cho món bếp chế biến (mì, cơm, trà pha).
               </span>
             </div>
-            <label className="relative inline-flex items-center cursor-pointer shrink-0">
+            <label
+              htmlFor="catalog-item-track-inventory"
+              className="relative inline-flex items-center cursor-pointer shrink-0"
+            >
+              <span className="sr-only">Quản lý số lượng tồn kho</span>
               <input
+                id="catalog-item-track-inventory"
                 type="checkbox"
                 checked={trackInventory}
                 onChange={(e) => {
@@ -227,8 +231,13 @@ export default function CreateItemModal({ isOpen, onClose, item, categories = []
               <span className="block font-bold text-slate-800 text-xs">Trạng Thái Phục Vụ</span>
               <span className="block text-[11px] text-slate-500">Sẵn sàng hiển thị trên thực đơn để khách đặt</span>
             </div>
-            <label className="relative inline-flex items-center cursor-pointer shrink-0">
+            <label
+              htmlFor="catalog-item-is-available"
+              className="relative inline-flex items-center cursor-pointer shrink-0"
+            >
+              <span className="sr-only">Trạng thái phục vụ</span>
               <input
+                id="catalog-item-is-available"
                 type="checkbox"
                 checked={isAvailable}
                 onChange={(e) => setIsAvailable(e.target.checked)}

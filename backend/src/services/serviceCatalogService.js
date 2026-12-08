@@ -93,7 +93,7 @@ class ServiceCatalogService {
       }
 
       const existing = await this.repository.findCategoryByName(name.trim());
-      if (existing && existing.category_id !== parseInt(categoryId, 10)) {
+      if (existing && existing.category_id !== Number.parseInt(categoryId, 10)) {
         const err = new Error('Tên danh mục đã trùng với một danh mục khác');
         err.statusCode = 409;
         throw err;
@@ -169,15 +169,15 @@ class ServiceCatalogService {
         throw err;
       }
 
-      if (price === undefined || price === null || parseFloat(price) < 0) {
+      if (price === undefined || price === null || Number.parseFloat(price) < 0) {
         const err = new Error('Giá bán phải lớn hơn hoặc bằng 0');
         err.statusCode = 400;
         throw err;
       }
 
       const trackInventory = toBoolean(track_inventory, true);
-      const stock = trackInventory ? parseInt(stock_quantity, 10) : 0;
-      if (trackInventory && (isNaN(stock) || stock < 0)) {
+      const stock = trackInventory ? Number.parseInt(stock_quantity, 10) : 0;
+      if (trackInventory && (Number.isNaN(stock) || stock < 0)) {
         const err = new Error('Số lượng tồn kho không hợp lệ (phải >= 0)');
         err.statusCode = 400;
         throw err;
@@ -240,7 +240,7 @@ class ServiceCatalogService {
           throw err;
         }
         const existing = await this.repository.findItemByName(name.trim());
-        if (existing && existing.service_item_id !== parseInt(itemId, 10)) {
+        if (existing && existing.service_item_id !== Number.parseInt(itemId, 10)) {
           const err = new Error('Tên món dịch vụ đã trùng với một món khác');
           err.statusCode = 409;
           throw err;
@@ -249,17 +249,17 @@ class ServiceCatalogService {
       }
 
       if (price !== undefined) {
-        if (parseFloat(price) < 0) {
+        if (Number.parseFloat(price) < 0) {
           const err = new Error('Giá bán phải lớn hơn hoặc bằng 0');
           err.statusCode = 400;
           throw err;
         }
-        item.price = parseFloat(price);
+        item.price = Number.parseFloat(price);
       }
 
       if (stock_quantity !== undefined) {
-        const stock = parseInt(stock_quantity, 10);
-        if (isNaN(stock) || stock < 0) {
+        const stock = Number.parseInt(stock_quantity, 10);
+        if (Number.isNaN(stock) || stock < 0) {
           const err = new Error('Số lượng tồn kho không được âm');
           err.statusCode = 400;
           throw err;
@@ -274,7 +274,7 @@ class ServiceCatalogService {
           err.statusCode = 404;
           throw err;
         }
-        item.category_id = parseInt(category_id, 10);
+        item.category_id = Number.parseInt(category_id, 10);
       }
 
       if (min_discount_rank !== undefined) {
