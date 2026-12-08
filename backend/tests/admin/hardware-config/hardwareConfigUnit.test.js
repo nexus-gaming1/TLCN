@@ -296,3 +296,31 @@ test('ComputerController Unit - hardware spec handlers return expected HTTP resp
     Object.assign(computerService, originals);
   }
 });
+
+test('HardwareProfileService Unit - getHardwareSpecs handles null telemetryService fallback', async () => {
+  const mockModels = {
+    HardwareProfile: { findAll: async () => [] },
+    ComputerZone: { findAll: async () => [{ zone_id: 1, zone_name: 'VIP' }] },
+    Computer: {
+      findAll: async () => [{
+        computer_id: 1,
+        computer_name: 'VIP-01',
+        zone_id: 1,
+        status: ComputerStatus.ONLINE,
+        ip_address: '10.0.0.1',
+        mac_address: 'AA:BB:CC:DD:EE:01',
+        is_remote_enabled: true,
+        ComputerZone: { zone_id: 1, zone_name: 'VIP' },
+        HardwareProfile: { cpu_model: 'i7', ram_capacity: '32GB' }
+      }]
+    }
+  };
+
+  const svc = new HardwareProfileService(mockModels, validator, null);
+  const res = await svc.getHardwareSpecs();
+
+  assert.strictEqual(res.specs.length, 1);
+  assert.deepStrictEqual(res.metrics, {});
+  assert.deepStrictEqual(res.diagnostics, {});
+  assert.deepStrictEqual(res.hardwarePresets.cpus, []);
+});
