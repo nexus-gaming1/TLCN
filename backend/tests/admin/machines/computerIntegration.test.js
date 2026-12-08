@@ -43,7 +43,8 @@ test('[Machine Fleet Module] MySQL Database & Sequelize ORM Integration Suite', 
   const timestamp = Date.now();
   const testPcName = `PC-IT-${String(timestamp).slice(-4)}`;
   const testIp = `192.168.12.${Math.floor(Math.random() * 150) + 50}`;
-  const testMac = `00:11:22:33:44:${Math.floor(Math.random() * 89 + 10).toString(16).toUpperCase()}`;
+  const randomHexOctet = () => Math.floor(Math.random() * 256).toString(16).padStart(2, '0').toUpperCase();
+  const testMac = `00:11:22:33:${randomHexOctet()}:${randomHexOctet()}`;
 
   let createdComputerId = null;
 
