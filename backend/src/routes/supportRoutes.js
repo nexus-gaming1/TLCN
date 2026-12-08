@@ -35,6 +35,12 @@ router.get(
   supportController.getStats
 );
 
+router.post(
+  '/staff/incidents',
+  authorizeRoles(UserRole.EMPLOYEE, UserRole.ADMIN),
+  supportController.createStaffOrderIncident
+);
+
 router.patch(
   '/:id/process',
   authorizeRoles(UserRole.EMPLOYEE, UserRole.ADMIN),

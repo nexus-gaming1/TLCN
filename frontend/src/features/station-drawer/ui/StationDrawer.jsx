@@ -1,14 +1,43 @@
-import React, { useState } from 'react';
-import { X, Power, Lock, Unlock, ArrowRightLeft, Clock, User, Gamepad2, Cpu, CheckCircle2, AlertCircle, MemoryStick, HardDrive, MonitorCog, RotateCw, LogOut, Wallet, Coins, Gift, CreditCard } from 'lucide-react';
+import { useState } from 'react';
+import { X, Power, Lock, Unlock, ArrowRightLeft, Clock, User, Gamepad2, Cpu, CheckCircle2, AlertCircle, MemoryStick, HardDrive, MonitorCog, RotateCw, LogOut, Wallet, Coins, Gift, CreditCard, ShoppingBag } from 'lucide-react';
 import { STATION_TYPES } from '../../../shared/constants/stationConstants';
-import AmountInputModal from '../../transactions/ui/AmountInputModal';
+import transactionService from '../../../shared/api/transaction.service';
+import CreateTopUpModal from '../../transactions/ui/CreateTopUpModal';
+import CreateCounterOrderModal from '../../../pages/staff/components/CreateCounterOrderModal';
 
-export default function StationDrawer({ station, isOpen, onClose, onAction, onCommand, onSwitchStation, onReload, currentUser, availableStations, machines = [] }) {
+async function submitDrawerWalletTransaction(formData) {
+    const { actionType = 'TOPUP', ...payload } = formData;
+    const actionMap = {
+        TOPUP: {
+            fn: () => transactionService.createTopUp(payload),
+            msg: 'Nạp tiền tài khoản thành công.',
+        },
+        WITHDRAW: {
+            fn: () => transactionService.createWithdraw(payload),
+            msg: 'Trừ điều chỉnh tiền tài khoản thành công.',
+        },
+        BONUS_ADD: {
+            fn: () => transactionService.createBonusTopUp(payload),
+            msg: 'Tặng tiền khuyến mãi thành công.',
+        },
+        BONUS_DEDUCT: {
+            fn: () => transactionService.createBonusWithdraw(payload),
+            msg: 'Thu hồi tiền khuyến mãi thành công.',
+        },
+    };
+    const handler = actionMap[actionType] || actionMap.TOPUP;
+    await handler.fn();
+    return handler.msg;
+}
+
+export default function StationDrawer({ station, isOpen, onClose, onAction, onCommand, onSwitchStation, onReload, availableStations, machines = [] }) {
     const [isSwitchModalOpen, setIsSwitchModalOpen] = useState(false);
     const [selectedTargetId, setSelectedTargetId] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [toastMessage, setToastMessage] = useState(null);
-    const [amountModalAction, setAmountModalAction] = useState(null);
+    const [walletModalAction, setWalletModalAction] = useState(null);
+    const [isCounterOrderOpen, setIsCounterOrderOpen] = useState(false);
+
     if (!station || !isOpen) return null;
     console.log('Station Data:', station);
     const currentMachine = Object.values(machines).find(
@@ -20,6 +49,19 @@ export default function StationDrawer({ station, isOpen, onClose, onAction, onCo
     const isOffline = currentStatusUpper === 'OFFLINE';
     const isOnline = currentStatusUpper === 'ONLINE' || currentStatusUpper === 'READY';
     const isLocked = currentStatusUpper === 'LOCKED' || currentStatusUpper === 'PAUSE';
+    const isRemote = currentStatusUpper === 'REMOTE' || station.type === 'cloud';
+    const memberId = station.member_id || station.memberId;
+    const lockedMember = memberId
+        ? {
+            member_id: memberId,
+            username: station.user || station.userName || '',
+            full_name: station.user || station.userName || '',
+            computer_name: station.id || station.computer_name || 'Máy trạm',
+            real_balance: Number.parseFloat(station.real_balance || 0),
+            bonus_balance: Number.parseFloat(station.bonus_balance || 0),
+        }
+        : null;
+
     const typeDef = STATION_TYPES[station.type] || {
         label: isOffline ? 'Tắt nguồn' : isLocked ? 'Tạm khóa' : 'Sẵn sàng',
         color: isOffline ? 'slate' : isLocked ? 'amber' : 'emerald',
@@ -195,12 +237,12 @@ export default function StationDrawer({ station, isOpen, onClose, onAction, onCo
                         </div>
                     </div>
 
-                    {/* Balance Operations Section (Ported from ComputersScreen.cs & AmountInputForm.cs) */}
-                    {(station.user || station.member_id) && (
+                    {/* Nghiệp vụ Dịch vụ & Ví hội viên (Đồng bộ với Menu chuột phải và Quầy nhân viên) */}
+                    {(station.user || memberId) && (
                         <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-3">
                             <div className="flex items-center justify-between">
                                 <h4 className="text-xs font-extrabold uppercase text-slate-500 font-mono tracking-wider flex items-center gap-1.5">
-                                    <Wallet className="w-3.5 h-3.5 text-blue-600" /> Giao Dịch Số Dư Hội Viên
+                                    <Wallet className="w-3.5 h-3.5 text-cyan-600" /> Dịch Vụ &amp; Ví Hội Viên
                                 </h4>
                                 {station.hasActiveCombo && (
                                     <span className="text-[10px] px-2 py-0.5 rounded-full bg-purple-100 text-purple-700 font-bold border border-purple-200">
@@ -210,48 +252,62 @@ export default function StationDrawer({ station, isOpen, onClose, onAction, onCo
                             </div>
 
                             <div className="grid grid-cols-2 gap-2 text-xs">
-                                <div className="p-2.5 rounded-lg bg-blue-50/70 border border-blue-200/70">
-                                    <span className="text-[10px] font-bold text-blue-700 block uppercase">Số dư tài khoản</span>
-                                    <span className="font-mono text-sm font-extrabold text-blue-700">
+                                <div className="p-2.5 rounded-lg bg-cyan-50/70 border border-cyan-200/70">
+                                    <span className="text-[10px] font-bold text-cyan-800 block uppercase">Số dư tài khoản</span>
+                                    <span className="font-mono text-sm font-extrabold text-slate-900">
                                         {station.real_balance != null ? `${Number(station.real_balance).toLocaleString('vi-VN')}đ` : '--'}
                                     </span>
                                 </div>
-                                <div className="p-2.5 rounded-lg bg-purple-50/70 border border-purple-200/70">
-                                    <span className="text-[10px] font-bold text-purple-700 block uppercase">Số dư miễn phí</span>
-                                    <span className="font-mono text-sm font-extrabold text-purple-700">
+                                <div className="p-2.5 rounded-lg bg-white border border-slate-200">
+                                    <span className="text-[10px] font-bold text-slate-600 block uppercase">Tiền khuyến mãi</span>
+                                    <span className="font-mono text-sm font-extrabold text-cyan-700">
                                         {station.bonus_balance != null ? `${Number(station.bonus_balance).toLocaleString('vi-VN')}đ` : '--'}
                                     </span>
                                 </div>
                             </div>
 
-                            <div className="grid grid-cols-2 gap-2 pt-1">
+                            {!isRemote && lockedMember && (
                                 <button
                                     type="button"
-                                    onClick={() => setAmountModalAction('TOPUP')}
-                                    className="flex items-center justify-center gap-1.5 p-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 active:scale-95 text-emerald-800 border border-emerald-200 font-bold text-xs transition cursor-pointer shadow-2xs"
+                                    onClick={() => setIsCounterOrderOpen(true)}
+                                    className="w-full flex items-center justify-center gap-1.5 p-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-700 active:scale-95 text-white font-bold text-xs transition cursor-pointer shadow-xs"
                                 >
-                                    <Wallet className="w-3.5 h-3.5 text-emerald-600" /> Nạp tiền
+                                    <ShoppingBag className="w-3.5 h-3.5" /> Tạo đơn dịch vụ
+                                </button>
+                            )}
+
+                            <div className="grid grid-cols-2 gap-2 pt-0.5">
+                                {!isRemote && (
+                                    <>
+                                        <button
+                                            type="button"
+                                            onClick={() => setWalletModalAction('TOPUP')}
+                                            className="flex items-center justify-center gap-1.5 p-2.5 rounded-xl bg-cyan-50 hover:bg-cyan-100 active:scale-95 text-cyan-800 border border-cyan-200 font-bold text-xs transition cursor-pointer shadow-2xs"
+                                        >
+                                            <Wallet className="w-3.5 h-3.5 text-cyan-600" /> Nạp tiền
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => setWalletModalAction('WITHDRAW')}
+                                            className="flex items-center justify-center gap-1.5 p-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 active:scale-95 text-rose-800 border border-rose-200 font-bold text-xs transition cursor-pointer shadow-2xs"
+                                        >
+                                            <Coins className="w-3.5 h-3.5 text-rose-600" /> Trừ tiền (Sửa sai)
+                                        </button>
+                                    </>
+                                )}
+                                <button
+                                    type="button"
+                                    onClick={() => setWalletModalAction('BONUS_ADD')}
+                                    className="flex items-center justify-center gap-1.5 p-2.5 rounded-xl bg-cyan-50 hover:bg-cyan-100 active:scale-95 text-cyan-800 border border-cyan-200 font-bold text-xs transition cursor-pointer shadow-2xs"
+                                >
+                                    <Gift className="w-3.5 h-3.5 text-cyan-600" /> Tặng khuyến mãi
                                 </button>
                                 <button
                                     type="button"
-                                    onClick={() => setAmountModalAction('WITHDRAW')}
+                                    onClick={() => setWalletModalAction('BONUS_DEDUCT')}
                                     className="flex items-center justify-center gap-1.5 p-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 active:scale-95 text-rose-800 border border-rose-200 font-bold text-xs transition cursor-pointer shadow-2xs"
                                 >
-                                    <Coins className="w-3.5 h-3.5 text-rose-600" /> Rút tiền
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => setAmountModalAction('BONUS_ADD')}
-                                    className="flex items-center justify-center gap-1.5 p-2.5 rounded-xl bg-purple-50 hover:bg-purple-100 active:scale-95 text-purple-800 border border-purple-200 font-bold text-xs transition cursor-pointer shadow-2xs"
-                                >
-                                    <Gift className="w-3.5 h-3.5 text-purple-600" /> Tặng miễn phí
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => setAmountModalAction('BONUS_DEDUCT')}
-                                    className="flex items-center justify-center gap-1.5 p-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 active:scale-95 text-amber-800 border border-amber-200 font-bold text-xs transition cursor-pointer shadow-2xs"
-                                >
-                                    <CreditCard className="w-3.5 h-3.5 text-amber-600" /> Trừ miễn phí
+                                    <CreditCard className="w-3.5 h-3.5 text-rose-600" /> Thu hồi khuyến mãi
                                 </button>
                             </div>
                         </div>
@@ -421,20 +477,30 @@ export default function StationDrawer({ station, isOpen, onClose, onAction, onCo
                 </div>
             )}
 
-            {/* Amount Input Modal for Balance Actions */}
-            {amountModalAction && (
-                <AmountInputModal
-                    isOpen={Boolean(amountModalAction)}
-                    action={amountModalAction}
-                    station={station}
-                    currentUser={currentUser}
-                    onClose={() => setAmountModalAction(null)}
-                    onSuccess={(msg) => {
-                        showToast(msg);
-                        onReload?.();
-                    }}
-                />
-            )}
+             {/* Hộp thoại Giao dịch ví dùng chung */}
+            <CreateTopUpModal
+                isOpen={Boolean(walletModalAction)}
+                initialAction={walletModalAction || 'TOPUP'}
+                allowedActions={isRemote ? ['BONUS_ADD', 'BONUS_DEDUCT'] : null}
+                lockedMember={lockedMember}
+                onClose={() => setWalletModalAction(null)}
+                onSubmit={async (formData) => {
+                    const msg = await submitDrawerWalletTransaction(formData);
+                    showToast(msg);
+                    onReload?.();
+                }}
+            />
+
+            {/* Hộp thoại Tạo đơn dịch vụ nhanh từ Drawer */}
+            <CreateCounterOrderModal
+                isOpen={isCounterOrderOpen}
+                lockedMember={lockedMember}
+                onClose={() => setIsCounterOrderOpen(false)}
+                onOrderCreated={() => {
+                    showToast('Tạo đơn dịch vụ cho hội viên thành công.');
+                    onReload?.();
+                }}
+            />
         </div>
     );
 }

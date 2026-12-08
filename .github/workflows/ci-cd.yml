@@ -83,6 +83,7 @@ jobs:
     name: "Chặng 3 - Unit & Integration Tests"
     needs: stage-2-lint
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     services:
       mysql:
@@ -112,6 +113,9 @@ jobs:
           DB_PASSWORD: root_password
           DB_NAME: nexus_gaming_test
           JWT_SECRET: ci_test_jwt_secret_key_12345
+          JWT_EXPIRES_IN: 15m
+          REFRESH_TOKEN_SECRET: ci_test_refresh_secret_key_67890
+          REFRESH_TOKEN_EXPIRES_IN: 2d
           SEPAY_WEBHOOK_TOKEN: test_sepay_token
         run: |
           echo "🧪 Chuẩn bị CSDL MySQL, đồng bộ Schema & Seeder..."
@@ -120,6 +124,7 @@ jobs:
           node src/utils/initTestDb.js
           echo "🧪 Chạy toàn bộ Unit & Integration Test Backend kèm tạo báo cáo Coverage..."
           npm run coverage
+          sed -i 's|^SF:src/|SF:backend/src/|' coverage/lcov.info
 
       - name: Upload Backend Coverage Report Artifact
         if: always()
@@ -356,10 +361,10 @@ jobs:
             echo "NEXUS runner is offline or not found."
           fi
   # =========================================================================
-  # CHẶNG 6: TRIỂN KHAI TỰ ĐỘNG (AUTOMATED DEPLOYMENT TO STAGING)
+  # CHẶNG 6: TRIỂN KHAI TỰ ĐỘNG & AUTOMATIC ROLLBACK
   # =========================================================================
   stage-6-deploy:
-    name: "Chặng 6 - Automated Deployment to Staging Server"
+    name: "Chặng 6 - Automated Deployment & Rollback"
 
     needs: 
       - stage-5-package-docker
@@ -367,6 +372,10 @@ jobs:
 
     # Chạy trực tiếp trên Windows Staging Server
     runs-on: [self-hosted, Windows, X64, NEXUS]
+
+    defaults:
+      run:
+        shell: powershell -ExecutionPolicy Bypass {0}
 
     # Chỉ triển khai khi push thành công lên main
     if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/config/CICD') && 
@@ -384,7 +393,6 @@ jobs:
       # 1. Verify Deployment Environment
       # ---------------------------------------------------------
       - name: Verify Deployment Environment
-        shell: powershell
         run: |
           Write-Host "======================================"
           Write-Host "Checking Staging Environment..."
@@ -413,10 +421,71 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       # ---------------------------------------------------------
-      # 3. Pull Docker Images
+      # 3. Save Current Deployment Version
+      # ---------------------------------------------------------
+      - name: Save Current Deployment Version
+        id: save-version
+        working-directory: D:\NEXUS\deploy
+        run: |
+          Write-Host "======================================"
+          Write-Host "Saving Current Deployment Version..."
+          Write-Host "======================================"
+
+          $backendId = docker compose ps -a -q backend
+
+          if ($LASTEXITCODE -ne 0) {
+            throw "Cannot inspect backend container!"
+          }
+
+          $frontendId = docker compose ps -a -q frontend
+
+          if ($LASTEXITCODE -ne 0) {
+            throw "Cannot inspect frontend container!"
+          }
+
+          if (!$backendId -or !$frontendId) {
+            Write-Host "No complete previous deployment found."
+
+            [System.IO.File]::AppendAllText(
+              $env:GITHUB_ENV,
+              "PREVIOUS_IMAGE_TAG=`n",
+              [System.Text.UTF8Encoding]::new($false)
+            )
+
+            exit 0
+          }
+
+          $backendImage = docker inspect --format '{{.Config.Image}}' $backendId
+
+          if ($LASTEXITCODE -ne 0) {
+            throw "Cannot inspect previous backend image!"
+          }
+
+          $frontendImage = docker inspect --format '{{.Config.Image}}' $frontendId
+
+          if ($LASTEXITCODE -ne 0) {
+            throw "Cannot inspect previous frontend image!"
+          }
+
+          $backendTag = ($backendImage -split ':')[-1]
+          $frontendTag = ($frontendImage -split ':')[-1]
+
+          if ($backendTag -ne $frontendTag) {
+            throw "Backend and Frontend versions do not match. Cannot safely rollback using a shared IMAGE_TAG."
+          }
+
+          [System.IO.File]::AppendAllText(
+            $env:GITHUB_ENV,
+            "PREVIOUS_IMAGE_TAG=$backendTag`n",
+            [System.Text.UTF8Encoding]::new($false)
+          )
+
+          Write-Host "Previous deployment version: $backendTag"
+
+      # ---------------------------------------------------------
+      # 4. Pull New Docker Images
       # ---------------------------------------------------------
       - name: Pull Docker Images
-        shell: powershell
         working-directory: D:\NEXUS\deploy
         run: |
           Write-Host "======================================"
@@ -433,10 +502,9 @@ jobs:
           Write-Host "Docker images pulled successfully!"
 
       # ---------------------------------------------------------
-      # 4. Deploy NEXUS
+      # 5. Deploy NEXUS
       # ---------------------------------------------------------
       - name: Deploy NEXUS to Staging
-        shell: powershell
         working-directory: D:\NEXUS\deploy
         run: |
           Write-Host "======================================"
@@ -452,32 +520,128 @@ jobs:
           Write-Host "Deployment command completed!"
 
       # ---------------------------------------------------------
-      # 5. Verify Deployment
+      # 6. Verify Deployment
       # ---------------------------------------------------------
       - name: Verify Deployment
-        shell: powershell
         working-directory: D:\NEXUS\deploy
         run: |
           Write-Host "======================================"
           Write-Host "Verifying NEXUS Deployment..."
           Write-Host "======================================"
 
+          $services = @("mysql", "backend", "frontend")
+          $maxAttempts = 24
+          $healthy = $false
+
+          for ($attempt = 1; $attempt -le $maxAttempts; $attempt++) {
+
+            Write-Host "Health check attempt $attempt/$maxAttempts"
+
+            $allHealthy = $true
+
+            foreach ($service in $services) {
+
+              $containerId = docker compose ps -q $service
+
+              if ($LASTEXITCODE -ne 0 -or !$containerId) {
+                $allHealthy = $false
+                Write-Host "$service container not found!"
+                continue
+              }
+
+              $health = docker inspect `
+                --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}no-healthcheck{{end}}' `
+                $containerId
+
+              if ($LASTEXITCODE -ne 0) {
+                throw "Unable to inspect $service health!"
+              }
+
+              Write-Host "$service : $health"
+
+              if ($health -ne "healthy") {
+                $allHealthy = $false
+              }
+            }
+
+            if ($allHealthy) {
+              $healthy = $true
+              break
+            }
+
+            Start-Sleep -Seconds 10
+          }
+
           docker compose ps
 
-          if ($LASTEXITCODE -ne 0) {
-            throw "Unable to retrieve container status!"
-          }
-
-          $backend = docker compose ps --status running -q backend
-          if ($LASTEXITCODE -ne 0 -or !$backend) {
-            throw "Backend container is not running!"
-          }
-
-          $frontend = docker compose ps --status running -q frontend
-          if ($LASTEXITCODE -ne 0 -or !$frontend) {
-            throw "Frontend container is not running!"
+          if (!$healthy) {
+            throw "Deployment health verification failed!"
           }
 
           Write-Host "======================================"
-          Write-Host "NEXUS Staging Deployment Completed!"
+          Write-Host "NEXUS Deployment is HEALTHY!"
+          Write-Host "======================================"
+
+
+      # ---------------------------------------------------------
+      # 7. Automatic Rollback
+      # ---------------------------------------------------------
+      - name: Automatic Rollback
+        if: ${{ failure() && steps.save-version.outcome == 'success' }}
+        working-directory: D:\NEXUS\deploy
+        run: |
+          Write-Host "======================================"
+          Write-Host "Deployment Failed!"
+          Write-Host "Starting Automatic Rollback..."
+          Write-Host "======================================"
+
+          $previousTag = $env:PREVIOUS_IMAGE_TAG
+
+          if ([string]::IsNullOrWhiteSpace($previousTag)) {
+            Write-Warning "No previous deployment available!"
+            Write-Warning "Automatic rollback cannot be performed."
+            exit 1
+          }
+
+          Write-Host "Restoring previous version: $previousTag"
+
+          # Restore previous image tag
+          $env:IMAGE_TAG = $previousTag
+
+          # Pull previous Docker images
+          docker compose pull backend frontend
+
+          if ($LASTEXITCODE -ne 0) {
+            throw "Failed to pull previous Docker images!"
+          }
+
+          # Redeploy previous version
+          docker compose up -d --remove-orphans
+
+          if ($LASTEXITCODE -ne 0) {
+            throw "Rollback deployment failed!"
+          }
+
+          # Verify rollback
+          docker compose ps
+
+          if ($LASTEXITCODE -ne 0) {
+            throw "Cannot retrieve rollback container status!"
+          }
+
+          $backend = docker compose ps --status running -q backend
+
+          if ($LASTEXITCODE -ne 0 -or !$backend) {
+            throw "Rollback verification failed: Backend is not running!"
+          }
+
+          $frontend = docker compose ps --status running -q frontend
+
+          if ($LASTEXITCODE -ne 0 -or !$frontend) {
+            throw "Rollback verification failed: Frontend is not running!"
+          }
+
+          Write-Host "======================================"
+          Write-Host "Automatic Rollback Completed!"
+          Write-Host "Restored Version: $previousTag"
           Write-Host "======================================"
