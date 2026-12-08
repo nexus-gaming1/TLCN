@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const EventEmitter = require('node:events');
 
 const { GameAssignmentService } = require('../../../src/services/gameAssignmentService');
+const { GameController } = require('../../../src/controllers/gameController');
 const computerSocketService = require('../../../src/services/computerSocketService');
 const registerMachineSocket = require('../../../src/sockets/machineSocket');
 const { ComputerStatus, RemotePairingStatus } = require('../../../src/constants/enums');
@@ -543,4 +544,204 @@ test('[CUSTOMER-LAUNCH-03] launchCustomerGame handles deleted computer, missing/
     { getAll: () => ({ 'PC-02': { machineId: 'PC-02', socketId: 's1', status: 'IN_USE' } }) }
   );
   await assert.rejects(() => disabledGameSvc.launchCustomerGame(10, 1), (e) => e.statusCode === 400);
+});
+
+test('[COV-SOCKET-01] computerSocketService: broadcastPairingEvent and handleGameLaunchAck branches', async () => {
+  const prevIo = computerSocketService.io;
+  try {
+    // When io is null, broadcastPairingEvent returns early without throwing
+    computerSocketService.io = null;
+    assert.doesNotThrow(() => computerSocketService.broadcastPairingEvent('pairing:updated', { ok: true }));
+
+    // When io is present, broadcastPairingEvent emits event and payload
+    const emitted = [];
+    computerSocketService.io = {
+      emit(eventName, payload) {
+        emitted.push({ eventName, payload });
+      },
+      to() {
+        return { emit() {} };
+      }
+    };
+    computerSocketService.broadcastPairingEvent('pairing:updated', { pairingId: 42 });
+    assert.deepEqual(emitted, [{ eventName: 'pairing:updated', payload: { pairingId: 42 } }]);
+
+    // handleGameLaunchAck early returns on null, missing requestId, or unknown requestId
+    assert.doesNotThrow(() => computerSocketService.handleGameLaunchAck(null));
+    assert.doesNotThrow(() => computerSocketService.handleGameLaunchAck({}));
+    assert.doesNotThrow(() => computerSocketService.handleGameLaunchAck({ requestId: 'unknown-req' }));
+
+    // handleGameLaunchAck failure with message only (no error field)
+    await assert.rejects(
+      () => new Promise((resolve, reject) => {
+        computerSocketService.pendingGameLaunches.set('req-msg-only', {
+          resolve,
+          reject,
+          timer: setTimeout(() => {}, 5000)
+        });
+        computerSocketService.handleGameLaunchAck({
+          requestId: 'req-msg-only',
+          success: false,
+          message: 'Custom launch failure'
+        });
+      }),
+      (err) => err.statusCode === 400 && err.message === 'Custom launch failure'
+    );
+
+    // handleGameLaunchAck failure with neither error nor message (default fallback)
+    await assert.rejects(
+      () => new Promise((resolve, reject) => {
+        computerSocketService.pendingGameLaunches.set('req-default-msg', {
+          resolve,
+          reject,
+          timer: setTimeout(() => {}, 5000)
+        });
+        computerSocketService.handleGameLaunchAck({
+          requestId: 'req-default-msg',
+          success: false
+        });
+      }),
+      (err) => err.statusCode === 400 && err.message === 'Không thể khởi chạy game trên máy trạm.'
+    );
+  } finally {
+    computerSocketService.io = prevIo;
+  }
+});
+
+test('[COV-ASSIGN-01] GameAssignmentService: no-sequelize transaction, empty validIds, and _findConnectedMachine non-match', async () => {
+  // 1) _runInTransaction without sequelize.transaction (line 36)
+  const noTxSvc = new GameAssignmentService(createMockModels({ sequelize: null }));
+  const txResult = await noTxSvc._runInTransaction(async (tx) => {
+    assert.equal(tx, null);
+    return 'ran-without-tx';
+  });
+  assert.equal(txResult, 'ran-without-tx');
+
+  // 2) assignComputers when all requested computer_ids fail DB lookup (validIds.length === 0, lines 222-234)
+  const emptyValidSvc = new GameAssignmentService(createMockModels({
+    Computer: { async findAll() { return []; } },
+    ComputerGame: {
+      async findAll() { return []; },
+      async count() { return 3; }
+    }
+  }));
+  const emptyRes = await emptyValidSvc.assignComputers(1, { mode: 'batch', computer_ids: [999] });
+  assert.deepEqual(emptyRes, {
+    assignedCount: 0,
+    skippedCount: 0,
+    assignedIds: [],
+    skippedIds: [],
+    failedItems: [{ computer_id: 999, reason: 'Máy tính không tồn tại hoặc đã bị xóa' }],
+    totalAssigned: 3
+  });
+
+  // 3) _findConnectedMachine with null entry and non-matching machine (lines 501, 506)
+  const nonMatchSvc = new GameAssignmentService(createMockModels(), {}, {
+    getAll: () => ({
+      NULL_ENTRY: null,
+      UNRELATED: {
+        machineId: 'PC-99',
+        localIp: '10.0.0.99',
+        macAddress: '11:22:33:44:55:66'
+      }
+    })
+  });
+  const found = nonMatchSvc._findConnectedMachine({
+    computer_id: 2,
+    computer_name: 'PC-02',
+    ip_address: '192.168.1.2',
+    mac_address: 'AA:BB:CC:DD:EE:02'
+  });
+  assert.equal(found, null);
+});
+
+test('[COV-CTRL-01] GameController: branch coverage for query booleans, toggleAvailability, unassignComputers body, and memberId resolution', async () => {
+  const calls = [];
+  const mockGameService = {
+    async getGames(filter) {
+      calls.push({ fn: 'getGames', filter });
+      return { games: [], metrics: { total: 0 } };
+    },
+    async toggleAvailability(id) {
+      calls.push({ fn: 'toggleAvailability', id });
+      return { game_id: Number(id), is_available: id !== '2' };
+    }
+  };
+  const mockAssignmentService = {
+    async unassignComputers(id, computerIds) {
+      calls.push({ fn: 'unassignComputers', id, computerIds });
+      return { removedCount: 0 };
+    },
+    async getCustomerGames(memberId, query) {
+      calls.push({ fn: 'getCustomerGames', memberId, query });
+      return { games: [] };
+    },
+    async launchCustomerGame(memberId, id) {
+      calls.push({ fn: 'launchCustomerGame', memberId, id });
+      return { message: 'Launched' };
+    }
+  };
+
+  const controller = new GameController(mockGameService, mockAssignmentService);
+  const makeRes = () => ({
+    payload: null,
+    json(body) {
+      this.payload = body;
+      return this;
+    }
+  });
+  const next = (err) => { if (err) throw err; };
+
+  // getGames with boolean true and 'all'
+  const resGamesBool = makeRes();
+  await controller.getGames({ query: { is_remote_supported: true, is_available: true } }, resGamesBool, next);
+  assert.deepEqual(calls.at(-1).filter, {
+    search: undefined,
+    category_id: undefined,
+    is_remote_supported: true,
+    is_available: true
+  });
+
+  const resGamesAll = makeRes();
+  await controller.getGames({ query: { is_remote_supported: 'all', is_available: 'all', category_id: 'all' } }, resGamesAll, next);
+  assert.deepEqual(calls.at(-1).filter, {
+    search: undefined,
+    category_id: undefined,
+    is_remote_supported: undefined,
+    is_available: undefined
+  });
+
+  // toggleAvailability false branch ('tạm ngưng') & true branch ('kích hoạt')
+  const resToggleOff = makeRes();
+  await controller.toggleAvailability({ params: { id: '2' } }, resToggleOff, next);
+  assert.equal(resToggleOff.payload.message, 'Đã tạm ngưng trò chơi thành công');
+
+  const resToggleOn = makeRes();
+  await controller.toggleAvailability({ params: { id: '1' } }, resToggleOn, next);
+  assert.equal(resToggleOn.payload.message, 'Đã kích hoạt trò chơi thành công');
+
+  // unassignComputers with undefined req.body
+  const resUnassign = makeRes();
+  await controller.unassignComputers({ params: { id: '1' }, body: undefined }, resUnassign, next);
+  assert.equal(calls.at(-1).computerIds, undefined);
+
+  // getCustomerGames memberId resolution: member_id, user_id, id, undefined
+  await controller.getCustomerGames({ user: { member_id: 10 }, query: {} }, makeRes(), next);
+  assert.equal(calls.at(-1).memberId, 10);
+  await controller.getCustomerGames({ user: { user_id: 20 }, query: {} }, makeRes(), next);
+  assert.equal(calls.at(-1).memberId, 20);
+  await controller.getCustomerGames({ user: { id: 30 }, query: {} }, makeRes(), next);
+  assert.equal(calls.at(-1).memberId, 30);
+  await controller.getCustomerGames({ user: undefined, query: {} }, makeRes(), next);
+  assert.equal(calls.at(-1).memberId, undefined);
+
+  // launchCustomerGame memberId resolution: member_id, user_id, id, undefined
+  await controller.launchCustomerGame({ user: { member_id: 11 }, params: { id: '5' } }, makeRes(), next);
+  assert.equal(calls.at(-1).memberId, 11);
+  await controller.launchCustomerGame({ user: { user_id: 21 }, params: { id: '5' } }, makeRes(), next);
+  assert.equal(calls.at(-1).memberId, 21);
+  await controller.launchCustomerGame({ user: { id: 31 }, params: { id: '5' } }, makeRes(), next);
+  assert.equal(calls.at(-1).memberId, 31);
+  await controller.launchCustomerGame({ user: undefined, params: { id: '5' } }, makeRes(), next);
+  assert.equal(calls.at(-1).memberId, undefined);
 });
