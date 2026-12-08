@@ -344,7 +344,7 @@ jobs:
           fi
 
           RUNNER_STATUS=$(echo "$RUNNERS_JSON" | jq -r \
-            '[.runners[] | select(.name == "Vinh")][0].status // "not_found"')
+            '[.runners[] | select(.name == "VINH")][0].status // "not_found"')
 
           echo "Runner status: $RUNNER_STATUS"
 
