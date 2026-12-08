@@ -80,21 +80,22 @@ test('Hardware Config API - Complete RBAC matrix & HTTP edge cases across all /s
   app.use('/api/computers', computerRoutes);
   app.use(errorHandler);
 
-  const server = app.listen(0);
+   const server = app.listen(0);
   const baseUrl = `http://127.0.0.1:${server.address().port}/api/computers/specs`;
-
-  const adminToken = generateToken({ user_id: 1, role: UserRole.ADMIN || 'ADMIN' });
-  const employeeToken = generateToken({ user_id: 2, role: UserRole.EMPLOYEE || 'EMPLOYEE' });
-  const memberToken = generateToken({ user_id: 3, role: UserRole.MEMBER || 'MEMBER' });
-  const zone = await db.ComputerZone.create({
-    zone_name: `API Test Zone ${Date.now()}`,
-    description: 'Zone for API test matrix',
-    tier_level: 1,
-    is_deleted: false
-  });
+  let zone = null;
   let createdId = null;
 
   try {
+    const adminToken = generateToken({ user_id: 1, role: UserRole.ADMIN || 'ADMIN' });
+    const employeeToken = generateToken({ user_id: 2, role: UserRole.EMPLOYEE || 'EMPLOYEE' });
+    const memberToken = generateToken({ user_id: 3, role: UserRole.MEMBER || 'MEMBER' });
+    zone = await db.ComputerZone.create({
+      zone_name: `API Test Zone ${Date.now()}`,
+      description: 'Zone for API test matrix',
+      tier_level: 1,
+      is_deleted: false
+    });
+
     // 1. Invalid JWT -> 401 INVALID_TOKEN
     const invalidJwt = await requestJson(baseUrl, {
       headers: { Authorization: 'Bearer invalid.jwt.token' }
@@ -191,10 +192,12 @@ test('Hardware Config API - Complete RBAC matrix & HTTP edge cases across all /s
     await db.HardwareProfile.destroy({ where: { profile_id: createdId } });
     createdId = null;
   } finally {
-    if (createdId) {
+     if (createdId) {
       await db.HardwareProfile.destroy({ where: { profile_id: createdId } });
     }
-    await zone.destroy().catch(() => {});
+    if (zone) {
+      await zone.destroy().catch(() => {});
+    }
     server.close();
   }
 });

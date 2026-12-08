@@ -76,12 +76,11 @@ test('[AC-02] [API E2E] pricingPlanRoutes - Happy Hour & CRUD HTTP End-to-End wi
   const server = app.listen(0);
   const port = server.address().port;
   const baseUrl = `http://127.0.0.1:${port}/api/pricing-plans`;
-
-  const adminToken = generateToken({ user_id: 1, role: UserRole.ADMIN || 'ADMIN' });
-  const employeeToken = generateToken({ user_id: 2, role: UserRole.EMPLOYEE || 'EMPLOYEE' });
   let createdPlanId = null;
 
   try {
+    const adminToken = generateToken({ user_id: 1, role: UserRole.ADMIN || 'ADMIN' });
+    const employeeToken = generateToken({ user_id: 2, role: UserRole.EMPLOYEE || 'EMPLOYEE' });
     // 1. Public GET /api/pricing-plans -> 200 OK
     const publicGet = await fetch(baseUrl);
     assert.strictEqual(publicGet.status, 200);
