@@ -470,7 +470,7 @@ public class SocketService : BackgroundService
                     return;
                 }
 
-                var ack = _commandService.LaunchGame(payload);
+                var ack = await _commandService.LaunchGameAsync(payload);
                 if (_client != null && _client.Connected)
                 {
                     await _client.EmitAsync("game:launch:ack", [ack]);

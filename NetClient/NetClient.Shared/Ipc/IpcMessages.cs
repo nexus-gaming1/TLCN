@@ -17,7 +17,9 @@ public enum IpcAction
     ClientLogin,
     LoginResult,
     LegacyClientLogin,
-    ClientLogout
+    ClientLogout,
+    LaunchGame,
+    LaunchGameResult
 }
 
 public class IpcMessage
@@ -48,6 +50,21 @@ public class IpcMessage
 
     [JsonPropertyName("success")]
     public bool? Success { get; set; }
+
+    [JsonPropertyName("requestId")]
+    public string? RequestId { get; set; }
+
+    [JsonPropertyName("gameId")]
+    public int? GameId { get; set; }
+
+    [JsonPropertyName("gameName")]
+    public string? GameName { get; set; }
+
+    [JsonPropertyName("executablePath")]
+    public string? ExecutablePath { get; set; }
+
+    [JsonPropertyName("error")]
+    public string? Error { get; set; }
 }
 
 public static class IpcConstants

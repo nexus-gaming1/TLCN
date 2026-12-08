@@ -1,5 +1,6 @@
 using AntdUI;
 using NetClient.Shared.Ipc;
+using NetClient.Shared.Models;
 using System.IO.Pipes;
 using System.Text;
 using System.Text.Json;
@@ -19,13 +20,14 @@ public class IpcClientService : IDisposable
     public event Action<string, string?>? OnSetStatus;
     public event Action<string, string?>? OnShowNotification;
     public event Action<bool, string?>? OnLoginResult;
+    public event Func<IpcMessage, Task<GameLaunchAck>>? OnLaunchGameRequested;
     public event Action? OnConnected;
     public event Action? OnDisconnected;
 
     public bool IsConnected => _pipeClient?.IsConnected ?? false;
-    public IpcClientService(NotificationStore notificationStore)
+    public IpcClientService(NotificationStore? notificationStore = null)
     {
-        _notificationStore = notificationStore;
+        _notificationStore = notificationStore ?? new NotificationStore();
     }
     public void Start()
     {
@@ -173,10 +175,62 @@ public class IpcClientService : IDisposable
                         _notificationStore.Add(msg.Notification);
 
                     break;
+
+                case IpcAction.LaunchGame:
+                    _ = HandleLaunchGameAsync(msg);
+                    break;
             }
         }
         catch { }
     }
+
+    private async Task HandleLaunchGameAsync(IpcMessage msg)
+    {
+        GameLaunchAck ack;
+        if (OnLaunchGameRequested != null)
+        {
+            try
+            {
+                ack = await OnLaunchGameRequested.Invoke(msg);
+            }
+            catch (Exception ex)
+            {
+                ack = new GameLaunchAck
+                {
+                    RequestId = msg.RequestId ?? string.Empty,
+                    MachineId = msg.MachineId ?? string.Empty,
+                    GameId = msg.GameId ?? 0,
+                    Success = false,
+                    Error = $"Lỗi khi mở game trên UI Agent: {ex.Message}"
+                };
+            }
+        }
+        else
+        {
+            ack = new GameLaunchAck
+            {
+                RequestId = msg.RequestId ?? string.Empty,
+                MachineId = msg.MachineId ?? string.Empty,
+                GameId = msg.GameId ?? 0,
+                Success = false,
+                Error = "NetClient.UI chưa đăng ký trình xử lý mở game."
+            };
+        }
+
+        await SendLaunchGameResultAsync(ack);
+    }
+
+    public Task SendLaunchGameResultAsync(GameLaunchAck ack, CancellationToken ct = default)
+        => SendMessageAsync(new IpcMessage
+        {
+            Action = IpcAction.LaunchGameResult,
+            RequestId = ack.RequestId,
+            MachineId = ack.MachineId,
+            GameId = ack.GameId,
+            Success = ack.Success,
+            Message = ack.Message,
+            Error = ack.Error
+        }, ct);
 
     public async Task SendMessageAsync(IpcMessage msg, CancellationToken ct = default)
     {

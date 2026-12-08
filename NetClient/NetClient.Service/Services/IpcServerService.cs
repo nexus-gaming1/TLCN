@@ -18,6 +18,9 @@ public class IpcServerService : BackgroundService
     private readonly SemaphoreSlim _sendLock = new(1, 1);
     private readonly SemaphoreSlim _stateSyncLock = new(1, 1);
     private readonly ConcurrentDictionary<NamedPipeServerStream, StreamWriter> _connectedClients = new();
+    private readonly ConcurrentDictionary<string, TaskCompletionSource<GameLaunchAck>> _pendingGameLaunches = new();
+
+    public virtual bool HasConnectedClients => _connectedClients.Keys.Any(p => p.IsConnected);
 
     public event Action? ClientConnected;
     public event Action? ClientDisconnected;
@@ -273,6 +276,21 @@ public class IpcServerService : BackgroundService
                     await LogoutRequested.Invoke();
                 }
             }
+            else if (msg.Action == IpcAction.LaunchGameResult && !string.IsNullOrWhiteSpace(msg.RequestId))
+            {
+                if (_pendingGameLaunches.TryRemove(msg.RequestId, out var tcs))
+                {
+                    tcs.TrySetResult(new GameLaunchAck
+                    {
+                        RequestId = msg.RequestId,
+                        MachineId = msg.MachineId ?? _sessionService.MachineId,
+                        GameId = msg.GameId ?? 0,
+                        Success = msg.Success == true,
+                        Message = msg.Message,
+                        Error = msg.Error
+                    });
+                }
+            }
         }
         catch (Exception ex)
         {
@@ -362,5 +380,81 @@ public class IpcServerService : BackgroundService
             Action = IpcAction.Notification,
             Notification = notification
         });
+    }
+
+    public virtual async Task<GameLaunchAck> LaunchGameInUserSessionAsync(
+        GameLaunchPayload payload,
+        TimeSpan? timeout = null,
+        CancellationToken ct = default)
+    {
+        var machineId = _sessionService.MachineId;
+        var requestId = payload.RequestId;
+
+        if (!HasConnectedClients)
+        {
+            return new GameLaunchAck
+            {
+                RequestId = requestId,
+                MachineId = machineId,
+                GameId = payload.GameId,
+                Success = false,
+                Error = "Không có phiên người dùng tương tác (NetClient.UI chưa kết nối)."
+            };
+        }
+
+        var tcs = new TaskCompletionSource<GameLaunchAck>(TaskCreationOptions.RunContinuationsAsynchronously);
+        if (!_pendingGameLaunches.TryAdd(requestId, tcs))
+        {
+            return new GameLaunchAck
+            {
+                RequestId = requestId,
+                MachineId = machineId,
+                GameId = payload.GameId,
+                Success = false,
+                Error = "Yêu cầu mở game với RequestId này đang chờ phản hồi từ Agent."
+            };
+        }
+
+        try
+        {
+            await SendMessageAsync(new IpcMessage
+            {
+                Action = IpcAction.LaunchGame,
+                RequestId = requestId,
+                GameId = payload.GameId,
+                GameName = payload.GameName,
+                ExecutablePath = payload.ExecutablePath,
+                MachineId = machineId
+            }, ct);
+
+            var waitTimeout = timeout ?? TimeSpan.FromSeconds(10);
+            return await tcs.Task.WaitAsync(waitTimeout, ct);
+        }
+        catch (TimeoutException)
+        {
+            return new GameLaunchAck
+            {
+                RequestId = requestId,
+                MachineId = machineId,
+                GameId = payload.GameId,
+                Success = false,
+                Error = "Hết thời gian chờ NetClient.UI phản hồi kết quả mở game."
+            };
+        }
+        catch (Exception ex)
+        {
+            return new GameLaunchAck
+            {
+                RequestId = requestId,
+                MachineId = machineId,
+                GameId = payload.GameId,
+                Success = false,
+                Error = $"Lỗi giao tiếp IPC khi mở game: {ex.Message}"
+            };
+        }
+        finally
+        {
+            _pendingGameLaunches.TryRemove(requestId, out _);
+        }
     }
 }
