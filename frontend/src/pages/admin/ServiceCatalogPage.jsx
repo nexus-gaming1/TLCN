@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import Header from '../../widgets/header/Header';
 import Sidebar from '../../widgets/sidebar/Sidebar';
 import Footer from '../../widgets/footer/Footer';
@@ -7,13 +7,14 @@ import catalogService from '../../shared/api/catalog.service';
 import CatalogTable from '../../features/catalog/ui/CatalogTable';
 import CreateItemModal from '../../features/catalog/ui/CreateItemModal';
 import ComboManagementSection from '../../features/catalog/ui/ComboManagementSection';
-import { Utensils, Plus, FolderPlus, Search, RefreshCw, Clock } from 'lucide-react';
+import { Utensils, Plus, FolderPlus, RefreshCw, Clock } from 'lucide-react';
 
 export default function ServiceCatalogPage({ user, onLogout }) {
   const [activeTab, setActiveTab] = useState('fnb'); // 'fnb' | 'combo'
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
+  const [actionError, setActionError] = useState('');
 
   // Modal State cho Item
   const [isItemModalOpen, setIsItemModalOpen] = useState(false);
@@ -122,6 +123,18 @@ export default function ServiceCatalogPage({ user, onLogout }) {
     }
   };
 
+    const handleToggleAvailable = async (item) => {
+    setActionError('');
+    try {
+      await catalogService.updateItem(item.service_item_id, {
+        is_available: !item.is_available
+      });
+      await fetchCatalog();
+    } catch (err) {
+      setActionError(err.response?.data?.message || err.message || 'Lỗi khi cập nhật trạng thái món');
+    }
+  };
+
   // Filter tìm kiếm món theo tên
   const filteredCategories = categories.map((cat) => {
     if (!searchQuery.trim()) return cat;
@@ -151,18 +164,11 @@ export default function ServiceCatalogPage({ user, onLogout }) {
             {/* Page Header Strip */}
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
               <div className="flex flex-col">
-                <div className="flex items-center gap-2 text-xs">
-                  <span className="font-mono text-[11px] uppercase text-sky-700 font-extrabold tracking-wider bg-sky-50 px-2 py-0.5 rounded border border-sky-200">
-                    F&amp;B Engine v3.0
-                  </span>
-                  <span className="text-slate-400 font-bold">•</span>
-                  <span className="text-slate-500 font-semibold">Service &amp; Combo Catalog</span>
-                </div>
-                <h1 className="text-2xl font-black text-slate-900 tracking-tight mt-1">
-                  Quản Lý Dịch Vụ &amp; Gói Combo Time
+                <h1 className="text-2xl font-black text-slate-900 tracking-tight">
+                  Quản Lý Dịch Vụ &amp; Thực Đơn
                 </h1>
                 <p className="text-xs text-slate-500 font-medium max-w-2xl mt-0.5">
-                  Thiết lập danh mục đồ ăn, nước uống, gói combo thời gian chơi kèm dịch vụ phục vụ tại phòng máy.
+                  Thiết lập thực đơn F&amp;B, mặt hàng bán lẻ, tồn kho và các gói Combo giờ chơi tại phòng máy.
                 </p>
               </div>
 
@@ -229,6 +235,19 @@ export default function ServiceCatalogPage({ user, onLogout }) {
                 <span>Gói Combo Time &amp; Giờ Chơi</span>
               </button>
             </div>
+            
+            {actionError && (
+              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold flex items-center justify-between gap-2">
+                <span>{actionError}</span>
+                <button
+                  type="button"
+                  onClick={() => setActionError('')}
+                  className="text-rose-500 hover:text-rose-800 font-black cursor-pointer"
+                >
+                  Đóng
+                </button>
+              </div>
+            )}
 
             {/* TAB CONTENT */}
             {activeTab === 'fnb' ? (
@@ -248,6 +267,7 @@ export default function ServiceCatalogPage({ user, onLogout }) {
                   }}
                   onDeleteItem={handleDeleteItem}
                   onAdjustStock={handleAdjustStock}
+                  onToggleAvailable={handleToggleAvailable}
                   onAddNewItemToCategory={(catId) => {
                     setEditingItem(null);
                     setSelectedCategoryId(catId);

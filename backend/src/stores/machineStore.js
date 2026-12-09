@@ -37,6 +37,8 @@ class MachineStore {
             sessionStartedAt: data.sessionStartedAt || existing.sessionStartedAt || null,
             performance: existing.performance || null,
             socketId,
+            connectionState: 'CONNECTED',
+            disconnectedAt: null,
             connectedAt:
                 existing.connectedAt || now,
             lastHeartbeat: now
@@ -94,6 +96,8 @@ class MachineStore {
 
         // Cập nhật lastHeartbeat theo server time để tính timeout chuẩn xác
         machine.lastHeartbeat = new Date().toISOString();
+        machine.connectionState = 'CONNECTED';
+        machine.disconnectedAt = null;
         console.log(`[MachineStore] Heartbeat updated for machine ${machineId}:`, machine);
         this.machines.set(machineId, machine);
 
@@ -156,13 +160,11 @@ class MachineStore {
             const machine =
                 this.machines.get(machineId);
 
-            // Chỉ set OFFLINE nếu socket hiện tại đúng là socket đã disconnect
+            // Tách socket và đánh dấu thời điểm mất kết nối, chờ heartbeat timeout mới chuyển OFFLINE
             if (machine.socketId === socketId) {
-                machine.previousStatus = machine.status;
-                machine.status = 'OFFLINE';
                 machine.socketId = null;
-                machine.disconnectedAt =
-                    new Date().toISOString();
+                machine.connectionState = 'DISCONNECTED';
+                machine.disconnectedAt = new Date().toISOString();
 
                 this.machines.set(
                     machineId,
@@ -171,7 +173,8 @@ class MachineStore {
 
                 return {
                     machineId,
-                    machine
+                    machine,
+                    deferred: machine.status !== 'OFFLINE'
                 };
             }
         }
@@ -188,12 +191,23 @@ class MachineStore {
                 const lastHeartbeatTime = machine.lastHeartbeat
                     ? new Date(machine.lastHeartbeat).getTime()
                     : 0;
+                const disconnectedAtTime = machine.disconnectedAt
+                    ? new Date(machine.disconnectedAt).getTime()
+                    : 0;
+                const referenceTime = machine.disconnectedAt
+                    ? Math.max(lastHeartbeatTime, disconnectedAtTime)
+                    : lastHeartbeatTime;
 
-                if (now - lastHeartbeatTime > timeoutMs) {
+                if (now - referenceTime > timeoutMs) {
                     machine.previousStatus = machine.status;
                     machine.status = 'OFFLINE';
+                    machine.socketId = null;
+                    machine.connectionState = 'OFFLINE';
+                    machine.currentUser = null;
+                    machine.memberId = null;
+                    machine.sessionStartedAt = null;
                     machine.performance = null;
-                    machine.disconnectedAt = new Date().toISOString();
+                    machine.disconnectedAt = machine.disconnectedAt || new Date().toISOString();
 
                     this.machines.set(machineId, machine);
                     timedOutMachines.push(machine);
@@ -202,6 +216,20 @@ class MachineStore {
         }
 
         return timedOutMachines;
+    }
+
+    findByComputer(computer) {
+        if (!computer) return null;
+        const byName = computer.computer_name ? this.machines.get(computer.computer_name) : null;
+        if (byName) return byName;
+
+        for (const machine of this.machines.values()) {
+            if (!machine) continue;
+            if (computer.ip_address && machine.localIp === computer.ip_address) return machine;
+            if (computer.mac_address && machine.macAddress === computer.mac_address) return machine;
+            if (String(machine.machineId) === String(computer.computer_id)) return machine;
+        }
+        return null;
     }
 
     get(machineId) {

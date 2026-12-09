@@ -5,12 +5,11 @@ class ReportController {
     this.reportService = service;
   }
 
-  
-   //GET /api/reports/revenue?days=7
+  // GET /api/reports/revenue?days=7 hoặc ?startDate=...&endDate=...
   async getRevenueReport(req, res, next) {
     try {
-      const { days } = req.query;
-      const data = await this.reportService.getRevenueReport(days);
+      const { days, startDate, endDate } = req.query;
+      const data = await this.reportService.getRevenueReport(days, startDate, endDate);
 
       return res.json({
         status: 'success',
@@ -18,41 +17,52 @@ class ReportController {
         message: 'Lấy báo cáo thống kê doanh thu thành công'
       });
     } catch (error) {
-      next(error);
+      return next(error);
     }
   }
 
-  
-  //GET /api/reports/revenue/export?days=7
-  //Xuất file Excel báo cáo doanh thu dạng Binary Stream
+  // GET /api/reports/details?tab=all&startDate=...&endDate=...
+  async getDetailedReport(req, res, next) {
+    try {
+      const data = await this.reportService.getDetailedReport(req.query);
+
+      return res.json({
+        status: 'success',
+        data,
+        message: 'Lấy báo cáo tài chính chi tiết thành công'
+      });
+    } catch (error) {
+      return next(error);
+    }
+  }
+
+  // GET /api/reports/revenue/export?days=7&sections=overview,revenue,items,wallets,operations
   async exportRevenueReport(req, res, next) {
     try {
-      const { days } = req.query;
-      const { workbook, summary } = await this.reportService.exportRevenueExcel(days);
+      const { days, startDate, endDate, sections } = req.query;
+      const { workbook, summary } = await this.reportService.exportRevenueExcel(
+        days,
+        startDate,
+        endDate,
+        sections
+      );
 
-      // Tạo tên file kèm mốc thời gian rõ ràng
       const filename = `Bao_Cao_Doanh_Thu_NEXUS_${summary.startDate}_den_${summary.endDate}.xlsx`;
 
-      // Cấu hình Header truyền file nhị phân chuẩn Excel
       res.setHeader(
         'Content-Type',
         'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
       );
-      res.setHeader(
-        'Content-Disposition',
-        `attachment; filename="${filename}"`
-      );
-      // Expose header để Frontend đọc được tên file từ Content-Disposition
+      res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
       res.setHeader('Access-Control-Expose-Headers', 'Content-Disposition');
 
-      // Ghi stream trực tiếp vào response
       await workbook.xlsx.write(res);
       res.end();
+      return undefined;
     } catch (error) {
-      // Nếu header đã gửi hoặc stream đã bị hủy thì destroy socket, không gọi next(error)
       if (res.headersSent || res.destroyed) {
         if (!res.destroyed) res.destroy(error);
-        return;
+        return undefined;
       }
       res.removeHeader('Content-Type');
       res.removeHeader('Content-Disposition');

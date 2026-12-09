@@ -115,7 +115,7 @@ test('transactionRoutes - API E2E HTTP RBAC, Validation, TopUp, Withdraw, Refund
     const empWithdraw = await requestJson(`${baseUrl}/withdraw`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${employeeToken}` },
-      body: JSON.stringify({ member_id: testMember.member_id, amount: 10000 })
+      body: JSON.stringify({ member_id: testMember.member_id, amount: 10000, notes: 'Rút điều chỉnh E2E' })
     });
     assert.strictEqual(empWithdraw.status, 201);
     createdTxnIds.push(empWithdraw.json.data.transaction_id);

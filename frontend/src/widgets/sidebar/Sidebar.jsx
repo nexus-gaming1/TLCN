@@ -24,6 +24,7 @@ export default function Sidebar({ activeNav, setActiveNav, role: propRole }) {
         { id: 'pos', label: 'Quầy nhân viên', icon: Store, path: '/staff' },
         { id: 'members', label: 'Quản lý hội viên', icon: UserCheck, path: '/admin/members' },
         { id: 'transactions', label: 'Sổ cái giao dịch', icon: Receipt, path: '/admin/transactions' },
+        { id: 'games', label: 'Kho game', icon: Gamepad2, path: '/admin/games' },
         { id: 'reports', label: 'Báo cáo doanh thu', icon: BarChart3, path: '/admin/reports' },
     ];
 
@@ -48,15 +49,17 @@ export default function Sidebar({ activeNav, setActiveNav, role: propRole }) {
         if (setActiveNav) setActiveNav(item.id);
         setMobileOpen(false);
         if (item.path) {
-            navigate(item.path);
+            void navigate(item.path);
         }
     };
 
     return (
         <>
             {mobileOpen && (
-                <div
-                    className="fixed inset-0 z-30 bg-slate-900/40 backdrop-blur-xs lg:hidden"
+                <button
+                    type="button"
+                    aria-label="Đóng menu điều hướng"
+                    className="fixed inset-0 z-30 bg-slate-900/40 backdrop-blur-xs lg:hidden border-0 p-0 cursor-default"
                     onClick={() => setMobileOpen(false)}
                 />
             )}

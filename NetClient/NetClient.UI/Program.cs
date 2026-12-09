@@ -1,3 +1,5 @@
+using NetClient.Shared.Models;
+using NetClient.Shared.Services;
 using NetClient.UI.Forms;
 using NetClient.UI.Services;
 
@@ -23,6 +25,7 @@ internal static class Program
 
         var overlay = new LockOverlay();
         var ipcClient = new IpcClientService();
+        var gameLauncher = new GameProcessLauncher();
 
         // Show the lock screen before starting IPC so a delayed service connection
         // can never leave the desktop uncovered during startup.
@@ -35,6 +38,17 @@ internal static class Program
         ipcClient.OnSetStatus += (status, machineId) => overlay.SetStatus(status, machineId);
         ipcClient.OnShowNotification += (msg, title) => overlay.ShowNotification(msg, title);
         ipcClient.OnLoginResult += (success, message) => overlay.ShowLoginResult(success, message);
+        ipcClient.OnLaunchGameRequested += msg =>
+        {
+            var payload = new GameLaunchPayload
+            {
+                RequestId = msg.RequestId ?? string.Empty,
+                GameId = msg.GameId ?? 0,
+                GameName = msg.GameName,
+                ExecutablePath = msg.ExecutablePath ?? string.Empty
+            };
+            return Task.FromResult(gameLauncher.Launch(payload, msg.MachineId ?? string.Empty));
+        };
 
         // Wire fake login from LockOverlay to IPC Service
         overlay.OnLoginRequested += async (username, password) =>

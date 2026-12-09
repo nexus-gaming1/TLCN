@@ -458,6 +458,30 @@ public class SocketService : BackgroundService
             await Task.CompletedTask;
         });
 
+        // 6. Launch Game Request from Backend
+        _client.On("game:launch", async ctx =>
+        {
+            try
+            {
+                var payload = ctx.GetValue<GameLaunchPayload>(0);
+                if (payload == null || string.IsNullOrWhiteSpace(payload.RequestId))
+                {
+                    _logger.LogWarning("Invalid 'game:launch' payload received");
+                    return;
+                }
+
+                var ack = await _commandService.LaunchGameAsync(payload);
+                if (_client != null && _client.Connected)
+                {
+                    await _client.EmitAsync("game:launch:ack", [ack]);
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error handling 'game:launch' event");
+            }
+        });
+
         _client.On("remote:pairing:confirm", async ctx =>
         {
             try

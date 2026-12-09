@@ -5,6 +5,7 @@ class ComputerSocketService {
     constructor() {
         this.io = null;
         this.pendingPairingConfirmations = new Map();
+        this.pendingGameLaunches = new Map();
     }
 
     /**
@@ -360,6 +361,58 @@ class ComputerSocketService {
             ...payload
         };
         this.io.to(`customer:${memberId}`).emit('rental:session_ended', data);
+    }
+
+    /**
+     * Gửi yêu cầu mở game tới NetClient Agent qua Socket.IO và chờ phản hồi ACK
+     */
+    launchGame(machineId, { requestId, gameId, gameName, executablePath }, timeoutMs = 15000) {
+        this.ensureInitialized();
+
+        return new Promise((resolve, reject) => {
+            const timer = setTimeout(() => {
+                this.pendingGameLaunches.delete(requestId);
+                const err = new Error('Máy trạm không phản hồi yêu cầu mở game (Timeout).');
+                err.statusCode = 504;
+                reject(err);
+            }, timeoutMs);
+
+            this.pendingGameLaunches.set(requestId, {
+                resolve,
+                reject,
+                timer
+            });
+
+            this.io
+                .to(`machine:${machineId}`)
+                .emit('game:launch', {
+                    requestId,
+                    gameId,
+                    gameName,
+                    executablePath
+                });
+        });
+    }
+
+    /**
+     * Xử lý phản hồi game:launch:ack từ NetClient Agent
+     */
+    handleGameLaunchAck(data) {
+        if (!data || !data.requestId) return;
+
+        const pending = this.pendingGameLaunches.get(data.requestId);
+        if (!pending) return;
+
+        clearTimeout(pending.timer);
+        this.pendingGameLaunches.delete(data.requestId);
+
+        if (data.success) {
+            pending.resolve(data);
+        } else {
+            const err = new Error(data.error || data.message || 'Không thể khởi chạy game trên máy trạm.');
+            err.statusCode = 400;
+            pending.reject(err);
+        }
     }
 }
 

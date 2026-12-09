@@ -237,3 +237,39 @@ public class PairingAck
     public string? Error { get; set; }
 }
 
+public class GameLaunchPayload
+{
+    [JsonPropertyName("requestId")]
+    public string RequestId { get; set; } = string.Empty;
+
+    [JsonPropertyName("gameId")]
+    public int GameId { get; set; }
+
+    [JsonPropertyName("gameName")]
+    public string? GameName { get; set; }
+
+    [JsonPropertyName("executablePath")]
+    public string ExecutablePath { get; set; } = string.Empty;
+}
+
+public class GameLaunchAck
+{
+    [JsonPropertyName("requestId")]
+    public string RequestId { get; set; } = string.Empty;
+
+    [JsonPropertyName("machineId")]
+    public string MachineId { get; set; } = string.Empty;
+
+    [JsonPropertyName("gameId")]
+    public int GameId { get; set; }
+
+    [JsonPropertyName("success")]
+    public bool Success { get; set; }
+
+    [JsonPropertyName("message")]
+    public string? Message { get; set; }
+
+    [JsonPropertyName("error")]
+    public string? Error { get; set; }
+}
+

@@ -3,16 +3,19 @@ import {
   Gamepad2,
   Wifi,
   Edit,
-  Power,
   FolderOpen,
-  CheckCircle,
-  XCircle,
-  Sparkles
+  Sparkles,
+  Link2,
+  Eye,
+  Trash2
 } from 'lucide-react';
 
 export default function GameTable({
   games = [],
+  isAdmin = true,
   onEditGame,
+  onViewGame,
+  onManageAssignments,
   onToggleAvailability,
   onDeleteGame
 }) {
@@ -79,7 +82,10 @@ export default function GameTable({
                       </div>
 
                       <div className="flex flex-col min-w-0">
-                        <span className="font-extrabold text-slate-900 text-sm truncate hover:text-sky-600 cursor-pointer" onClick={() => onEditGame(game)}>
+                        <span
+                          className="font-extrabold text-slate-900 text-sm truncate hover:text-sky-600 cursor-pointer"
+                          onClick={() => (isAdmin ? onEditGame?.(game) : onViewGame?.(game))}
+                        >
                           {game.name}
                         </span>
                         <div className="flex items-center gap-1.5 mt-0.5">
@@ -132,25 +138,33 @@ export default function GameTable({
                     )}
                   </td>
 
-                  {/* Trạng thái (với direct Toggle Switch 1-click) */}
+                  {/* Trạng thái (ADMIN bật/tắt trực tiếp; STAFF chỉ xem) */}
                   <td className="py-3 px-4">
                     <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => onToggleAvailability(game)}
-                        role="switch"
-                        aria-checked={isAvailable}
-                        className={`relative inline-flex h-5 w-10 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-sky-500/20 ${
-                          isAvailable ? 'bg-emerald-500' : 'bg-slate-300'
-                        }`}
-                        title={isAvailable ? 'Đang phục vụ - Click để tạm ngưng' : 'Tạm ngưng - Click để mở phục vụ'}
-                      >
+                      {isAdmin ? (
+                        <button
+                          type="button"
+                          onClick={() => onToggleAvailability?.(game)}
+                          role="switch"
+                          aria-checked={isAvailable}
+                          className={`relative inline-flex h-5 w-10 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-sky-500/20 ${
+                            isAvailable ? 'bg-emerald-500' : 'bg-slate-300'
+                          }`}
+                          title={isAvailable ? 'Đang phục vụ - Click để tạm ngưng' : 'Tạm ngưng - Click để mở phục vụ'}
+                        >
+                          <span
+                            className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-xs ring-0 transition duration-200 ease-in-out ${
+                              isAvailable ? 'translate-x-5' : 'translate-x-0'
+                            }`}
+                          />
+                        </button>
+                      ) : (
                         <span
-                          className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-xs ring-0 transition duration-200 ease-in-out ${
-                            isAvailable ? 'translate-x-5' : 'translate-x-0'
+                          className={`inline-block w-2 h-2 rounded-full ${
+                            isAvailable ? 'bg-emerald-500' : 'bg-slate-400'
                           }`}
                         />
-                      </button>
+                      )}
                       <span
                         className={`text-[11px] font-bold select-none ${
                           isAvailable ? 'text-emerald-700' : 'text-slate-400'
@@ -164,15 +178,49 @@ export default function GameTable({
                   {/* Thao tác */}
                   <td className="py-3 px-4 text-right pr-6">
                     <div className="flex items-center justify-end gap-1.5">
-                      {/* Sửa thông tin */}
-                      <button
-                        type="button"
-                        onClick={() => onEditGame(game)}
-                        className="p-1.5 rounded-lg text-slate-500 hover:text-amber-600 hover:bg-amber-50 transition-all cursor-pointer"
-                        title="Chỉnh sửa thông tin"
-                      >
-                        <Edit className="w-4 h-4" />
-                      </button>
+                      {isAdmin ? (
+                        <>
+                          {/* Liên kết máy tính */}
+                          <button
+                            type="button"
+                            onClick={() => onManageAssignments?.(game)}
+                            className="p-1.5 rounded-lg text-slate-500 hover:text-sky-600 hover:bg-sky-50 transition-all cursor-pointer"
+                            title="Liên kết máy tính (Manage Computer Assignments)"
+                          >
+                            <Link2 className="w-4 h-4" />
+                          </button>
+
+                          {/* Sửa thông tin */}
+                          <button
+                            type="button"
+                            onClick={() => onEditGame?.(game)}
+                            className="p-1.5 rounded-lg text-slate-500 hover:text-amber-600 hover:bg-amber-50 transition-all cursor-pointer"
+                            title="Chỉnh sửa thông tin"
+                          >
+                            <Edit className="w-4 h-4" />
+                          </button>
+
+                          {/* Xóa game */}
+                          <button
+                            type="button"
+                            onClick={() => onDeleteGame?.(game)}
+                            className="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition-all cursor-pointer"
+                            title="Xóa trò chơi"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => onViewGame?.(game)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-slate-600 hover:text-sky-700 hover:bg-sky-50 border border-slate-200 transition-all cursor-pointer text-[11px] font-bold"
+                          title="Xem chi tiết (Chỉ đọc)"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                          <span>Chi tiết</span>
+                        </button>
+                      )}
                     </div>
                   </td>
                 </tr>

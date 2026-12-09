@@ -20,6 +20,7 @@ import ServiceCatalogPage from './pages/admin/ServiceCatalogPage';
 import RevenueReportPage from './pages/admin/RevenueReportPage';
 import GameManagementPage from './pages/admin/GameManagementPage';
 import CustomerRemoteRentalPage from './pages/customer/CustomerRemoteRentalPage';
+import CustomerGamesPage from './pages/customer/CustomerGamesPage';
 // Protected Route Wrapper
 const ProtectedRoute = ({ children, allowedRoles }) => {
   const { currentUser, role, loading } = useAuth();
@@ -142,6 +143,10 @@ const CustomerRemoteRentalWrapper = () => {
   const { currentUser, logout } = useAuth();
   return <CustomerRemoteRentalPage user={currentUser} onLogout={logout} />;
 };
+const CustomerGamesWrapper = () => {
+  const { currentUser, logout } = useAuth();
+  return <CustomerGamesPage user={currentUser} onLogout={logout} />;
+};
 const CustomerFoodWrapper = () => {
   const { currentUser, logout } = useAuth();
   return <CustomerFoodPage user={currentUser} onLogout={logout} />;
@@ -246,7 +251,7 @@ function App() {
           <Route
             path="/admin/games"
             element={
-              <ProtectedRoute allowedRoles={['ADMIN']}>
+              <ProtectedRoute allowedRoles={['ADMIN', 'STAFF']}>
                 <GameManagementWrapper />
               </ProtectedRoute>
             }
@@ -293,6 +298,15 @@ function App() {
             element={
               <ProtectedRoute allowedRoles={['CUSTOMER', 'MEMBER']}>
                 <CustomerFoodWrapper />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/customer/games"
+            element={
+              <ProtectedRoute allowedRoles={['CUSTOMER', 'MEMBER']}>
+                <CustomerGamesWrapper />
               </ProtectedRoute>
             }
           />

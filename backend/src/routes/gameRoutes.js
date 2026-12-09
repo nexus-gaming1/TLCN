@@ -13,7 +13,17 @@ router.get('/metrics', gameController.getMetrics);
 router.get('/categories', categoryController.getCategories);
 router.post('/categories', authenticateToken, authorizeRoles(UserRole.ADMIN), categoryController.createCategory);
 
-// CRUD Trò chơi
+// Customer: Danh sách game theo phiên thuê & Mở game (đặt trước /:id)
+router.get('/customer/catalog', authenticateToken, gameController.getCustomerGames);
+router.post('/customer/:id/launch', authenticateToken, gameController.launchCustomerGame);
+
+// Admin: Quản lý liên kết Game - Computer (STAFF bị chặn 403)
+router.get('/:id/computers', authenticateToken, authorizeRoles(UserRole.ADMIN), gameController.getGameAssignments);
+router.post('/:id/computers', authenticateToken, authorizeRoles(UserRole.ADMIN), gameController.assignComputers);
+router.delete('/:id/computers/:computerId', authenticateToken, authorizeRoles(UserRole.ADMIN), gameController.unassignComputer);
+router.delete('/:id/computers', authenticateToken, authorizeRoles(UserRole.ADMIN), gameController.unassignComputers);
+
+// CRUD Trò chơi (STAFF chỉ có quyền đọc GET / và GET /:id)
 router.get('/', gameController.getGames);
 router.get('/:id', gameController.getGameById);
 router.post('/', authenticateToken, authorizeRoles(UserRole.ADMIN), gameController.createGame);

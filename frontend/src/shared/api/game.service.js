@@ -145,6 +145,57 @@ class GameService {
       throw error;
     }
   }
+
+  /**
+   * ADMIN: Lấy danh sách máy tính đã liên kết / có thể liên kết với game
+   */
+  async getGameAssignments(gameId) {
+    const response = await apiClient.get(`/games/${gameId}/computers`);
+    return response?.data || { game: null, assignedComputers: [], availableComputers: [], zones: [] };
+  }
+
+  /**
+   * ADMIN: Liên kết máy tính với game (single, batch, zone, all)
+   */
+  async assignComputers(gameId, payload) {
+    const response = await apiClient.post(`/games/${gameId}/computers`, payload);
+    return response?.data || null;
+  }
+
+  /**
+   * ADMIN: Gỡ liên kết 1 máy tính khỏi game
+   */
+  async unassignComputer(gameId, computerId) {
+    const response = await apiClient.delete(`/games/${gameId}/computers/${computerId}`);
+    return response?.data || null;
+  }
+
+  /**
+   * ADMIN: Gỡ liên kết nhiều máy tính khỏi game
+   */
+  async unassignComputers(gameId, computerIds) {
+    const response = await apiClient.request(`/games/${gameId}/computers`, {
+      method: 'DELETE',
+      body: JSON.stringify({ computer_ids: computerIds })
+    });
+    return response?.data || null;
+  }
+
+  /**
+   * CUSTOMER: Lấy danh sách game theo trạng thái thuê máy & thể loại
+   */
+  async getCustomerGames(params = {}) {
+    const response = await apiClient.get('/games/customer/catalog', { params });
+    return response?.data || { games: [], categories: [], sessionContext: null };
+  }
+
+  /**
+   * CUSTOMER: Yêu cầu mở game trên máy tính đang thuê
+   */
+  async launchCustomerGame(gameId) {
+    const response = await apiClient.post(`/games/customer/${gameId}/launch`, {});
+    return response?.data || response;
+  }
 }
 
 export default new GameService();
