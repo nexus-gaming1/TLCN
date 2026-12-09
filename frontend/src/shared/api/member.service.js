@@ -6,8 +6,27 @@ class MemberService {
       const response = await apiClient.get(`/members/${memberId}`);
       return response?.data || response;
     } catch (error) {
-      console.error(`Lỗi khi lấy thông tin hội viên #${memberId}:`, error);
+      console.error('Lỗi khi lấy thông tin hội viên. HTTP status:', Number(error?.response?.status) || 0);
       throw error;
+    }
+  }
+
+  // Tìm kiếm gợi ý hội viên theo tên đăng nhập, họ tên, SĐT, ID kèm trạng thái phiên chơi
+  async searchMembers(query = '', limit = 10) {
+    try {
+      const response = await apiClient.get('/members/search', {
+        params: { q: query, limit }
+      });
+      if (Array.isArray(response?.data)) {
+        return response.data;
+      }
+      if (Array.isArray(response?.data?.data)) {
+        return response.data.data;
+      }
+      return [];
+    } catch (error) {
+      console.error('Lỗi khi tìm kiếm gợi ý hội viên. HTTP status:', Number(error?.response?.status) || 0);
+      return [];
     }
   }
 
@@ -58,7 +77,7 @@ class MemberService {
         };
       });
     } catch (error) {
-      console.error('Không thể tải từ backend API /api/members:', error.message);
+      console.error('Không thể tải danh sách hội viên. HTTP status:', Number(error?.response?.status) || 0);
       return [];
     }
   }
@@ -75,7 +94,7 @@ class MemberService {
         ? response.data
         : [];
     } catch (error) {
-      console.error('Lỗi khi tải danh sách hạng thành viên:', error.message);
+      console.error('Lỗi khi tải danh sách hạng thành viên. HTTP status:', Number(error?.response?.status) || 0);
       return [];
     }
   }

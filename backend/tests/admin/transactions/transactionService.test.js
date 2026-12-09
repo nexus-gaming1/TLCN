@@ -187,7 +187,7 @@ test('[TC-03] [Ca dương & Ca âm] createTopUpTransaction - Nạp tiền an to�
       member_id: id,
       real_balance: 100000,
       point: 10,
-      userInfo: { full_name: 'Trần Thị B' },
+      userInfo: { full_name: 'Trần Thị B', status: 'ACTIVE', is_deleted: false },
       save: async () => {
         savedBalance = 150000;
         savedPoint = 60; // 10 + 50000 / 1000

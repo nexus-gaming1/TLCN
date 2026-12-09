@@ -1,5 +1,6 @@
 const orderService = require('../services/orderService');
 const computerSocketService = require('../services/computerSocketService');
+const { ValidationError, NotFoundError } = require('../utils/errors');
 
 class OrderController {
   constructor(service = orderService) {
@@ -23,29 +24,43 @@ class OrderController {
     }
   }
 
+  async _resolveOrderMemberId(req) {
+    const isStaffOrAdmin = req.user.role === 'EMPLOYEE' || req.user.role === 'ADMIN';
+    if (!isStaffOrAdmin) {
+      return req.user.user_id;
+    }
+
+    const rawTarget = req.body?.target_member_id;
+    const targetText = rawTarget === undefined || rawTarget === null ? '' : String(rawTarget).trim();
+    if (!targetText) {
+      throw new ValidationError(
+        'Nhân viên tạo đơn tại quầy bắt buộc phải chọn tài khoản hội viên (target_member_id)'
+      );
+    }
+
+    if (/^\d+$/.test(targetText)) {
+      const parsedId = Number.parseInt(targetText, 10);
+      if (!Number.isSafeInteger(parsedId) || parsedId <= 0) {
+        throw new ValidationError('Mã hội viên (target_member_id) phải là số nguyên dương hợp lệ');
+      }
+      return parsedId;
+    }
+
+    // Chỉ tìm tài khoản User chưa bị xóa mềm (is_deleted = false)
+    const userObj = await this.orderService.orderRepo.models.User.findOne({
+      where: { username: targetText, is_deleted: false },
+      include: [{ model: this.orderService.orderRepo.models.Member, as: 'memberProfile' }]
+    });
+    if (!userObj?.memberProfile) {
+      throw new NotFoundError(`Không tìm thấy tài khoản hội viên có tên '${targetText}'`);
+    }
+    return userObj.memberProfile.member_id;
+  }
+  
+
   async createOrder(req, res, next) {
     try {
-      const isStaffOrAdmin = req.user.role === 'EMPLOYEE' || req.user.role === 'ADMIN';
-      let memberId = req.user.user_id;
-      // Nếu nhân viên tạo đơn hộ: hỗ trợ truyền cả username hoặc member_id
-      if (isStaffOrAdmin && req.body.target_member_id) {
-        const rawTarget = req.body.target_member_id;
-        if (typeof rawTarget === 'string' && isNaN(Number(rawTarget))) {
-          const userObj = await this.orderService.orderRepo.models.User.findOne({
-            where: { username: rawTarget.trim() },
-            include: [{ model: this.orderService.orderRepo.models.Member, as: 'memberProfile' }]
-          });
-          if (!userObj || !userObj.memberProfile) {
-            return res.status(404).json({
-              status: 'error',
-              message: `Không tìm thấy tài khoản hội viên có tên '${rawTarget}'`
-            });
-          }
-          memberId = userObj.memberProfile.member_id;
-        } else {
-          memberId = Number(rawTarget);
-        }
-      }
+      const memberId = await this._resolveOrderMemberId(req);
       const order = await this.orderService.createOrder(memberId, req.body, req.user);
       if (order.payment_method === 'WALLET') {
         await computerSocketService.syncMemberSessionTime(memberId);
@@ -56,7 +71,7 @@ class OrderController {
         message: 'Đặt món thành công'
       });
     } catch (error) {
-      next(error);
+      return next(error);
     }
   }
 
@@ -117,6 +132,7 @@ class OrderController {
         status: 'success',
         data: result.data,
         total: result.total,
+        counts: result.counts,
         message: 'Lấy danh sách đơn hàng cho bếp thành công'
       });
     } catch (error) {
@@ -145,8 +161,7 @@ class OrderController {
     try {
       const orderId = req.params.id;
       const staffId = req.user.user_id;
-
-      const result = await this.orderService.confirmCashPayment(orderId, staffId);
+      const result = await this.orderService.confirmCashPayment(orderId, staffId, req.body || {});
       return res.json({
         status: 'success',
         data: result,
@@ -182,11 +197,39 @@ class OrderController {
     try {
       const orderId = req.params.id;
       const staffId = req.user.user_id;
-      const { amount, reason } = req.body;
-      const result = await this.orderService.refundCompletedOrder(orderId, staffId, { amount, reason });
+      const { amount, reason, refund_method, items } = req.body || {};
+      const result = await this.orderService.refundCompletedOrder(orderId, staffId, {
+        amount,
+        reason,
+        refund_method,
+        items
+      });
       if (result.used_by) {
         await computerSocketService.syncMemberSessionTime(result.used_by);
       }
+      return res.json({
+        status: 'success',
+        data: result,
+        message: result.message
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  // Hủy giao dịch hoàn tiền nhập nhầm (ADMIN và EMPLOYEE)
+  async reverseOrderRefund(req, res, next) {
+    try {
+      const { orderId, transactionId } = req.params;
+      const staffId = req.user.user_id;
+      const { reason, restock_deductions } = req.body || {};
+      const result = await this.orderService.reverseOrderRefund(
+        orderId,
+        transactionId,
+        staffId,
+        reason,
+        { restock_deductions: Array.isArray(restock_deductions) ? restock_deductions : [] }
+      );
       return res.json({
         status: 'success',
         data: result,

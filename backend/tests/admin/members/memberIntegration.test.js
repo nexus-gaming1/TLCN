@@ -23,6 +23,7 @@ const { UserRole, UserStatus } = require('../../../src/constants/enums');
 async function cleanupMember(userId) {
   if (!userId) return;
   try {
+    await db.FinancialTransaction.destroy({ where: { used_by: userId } });
     await db.Member.destroy({ where: { member_id: userId } });
     await db.User.destroy({ where: { user_id: userId } });
   } catch (_ignored) {
@@ -81,6 +82,11 @@ test('[Member Module] MySQL Database & Sequelize ORM Integration Test Suite', as
     assert.strictEqual(parseFloat(memberInDb.bonus_balance), 30000);
     assert.strictEqual(memberInDb.point, 300);
     assert.strictEqual(memberInDb.rank_id, 3); // Rank Vàng (rank_id = 3)
+
+    // Kiểm tra 2 việc khởi tạo hội viên (MEMBER_TOPUP 300k và BONUS_TOPUP 30k) đã được ghi vào sổ cái
+    const initTxns = await db.FinancialTransaction.findAll({ where: { used_by: createdUserId } });
+    assert.ok(initTxns.some((t) => t.category === 'MEMBER_TOPUP' && parseFloat(t.amount) === 300000));
+    assert.ok(initTxns.some((t) => t.category === 'BONUS_TOPUP' && parseFloat(t.amount) === 30000));
   });
 
   // ----------------------------------------------------------------------------

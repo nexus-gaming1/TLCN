@@ -80,6 +80,13 @@ router.post(
   orderController.refundCompletedOrder.bind(orderController)
 );
 
+// Hủy giao dịch hoàn tiền nhập nhầm (Cho phép cả ADMIN và EMPLOYEE, giữ nguyên sổ cái ))
+router.post(
+  '/staff/:orderId/refunds/:transactionId/reverse',
+  authorizeRoles(UserRole.ADMIN, UserRole.EMPLOYEE),
+  orderController.reverseOrderRefund.bind(orderController)
+);
+
 // ----------------------------------------------------------------------------
 // 3. Route của admin (Web Admin Console) - Quyền: Admin
 

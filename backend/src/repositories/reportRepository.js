@@ -1,139 +1,187 @@
 const db = require('../models');
 const { Op } = require('sequelize');
-const { TransactionType, TransactionCategory, TransactionStatusEnum, PaymentStatus, OrderStatus } = require('../constants/enums');
+const {
+  TransactionType,
+  TransactionCategory,
+  TransactionStatusEnum,
+  PaymentStatus,
+  PaymentMethodEnum,
+  OrderStatus
+} = require('../constants/enums');
 
-//ReportRepository : Đảm nhiệm truy vấn và tổng hợp dữ liệu doanh thu từ CSDL
+const PAID_ORDER_PAYMENT_STATUSES = [PaymentStatus.PAID, 'REFUNDED'];
+
+const REVENUE_CATEGORIES = [
+  TransactionCategory.MEMBER_TOPUP,
+  TransactionCategory.SERVICE_SALE,
+  TransactionCategory.COMBO_PURCHASE,
+  TransactionCategory.MEMBER_WITHDRAW,
+  TransactionCategory.REFUND,
+  TransactionCategory.REFUND_REVERSAL
+];
+
+const BONUS_CATEGORIES = [
+  TransactionCategory.BONUS_TOPUP,
+  TransactionCategory.BONUS_WITHDRAW
+];
+
+const WALLET_ACTIVITY_CATEGORIES = [
+  TransactionCategory.SERVICE_SALE,
+  TransactionCategory.COMBO_PURCHASE,
+  TransactionCategory.REFUND,
+  TransactionCategory.REFUND_REVERSAL
+];
+
 class ReportRepository {
   constructor(models = db) {
     this.models = models;
     this.sequelize = models.sequelize;
   }
 
-   //Truy vấn tổng tiền nạp tài khoản gom nhóm theo ngày
-   //Điều kiện: type = 'INCOME', category = 'MEMBER_TOPUP', status = 'COMPLETED'
-  async getTopupRevenueByDateRange(startDate, endDate) {
-    return await this.models.FinancialTransaction.findAll({
-      attributes: [
-        [this.sequelize.fn('DATE', this.sequelize.col('created_at')), 'date'],
-        [this.sequelize.fn('SUM', this.sequelize.col('amount')), 'topupRevenue']
-      ],
-      where: {
-        type: TransactionType.INCOME,
-        category: TransactionCategory.MEMBER_TOPUP,
-        status: TransactionStatusEnum.COMPLETED,
-        created_at: {
-          [Op.gte]: startDate,
-          [Op.lte]: endDate
-        }
-      },
-      group: [this.sequelize.fn('DATE', this.sequelize.col('created_at'))],
-      order: [[this.sequelize.fn('DATE', this.sequelize.col('created_at')), 'ASC']],
-      raw: true
-    });
-  }
-
-  
-   //Truy vấn doanh thu đồ ăn gom nhóm theo ngày từ ServiceOrder + ServiceOrderItem
-   //Điều kiện: payment_status = 'PAID' (Đã thanh toán)
-   //Công thức: SUM(ServiceOrderItem.quantity * ServiceOrderItem.price)
-  async getServiceOrderRevenueByDateRange(startDate, endDate) {
-    return await this.models.ServiceOrder.findAll({
-      attributes: [
-        [this.sequelize.fn('DATE', this.sequelize.col('ServiceOrder.created_at')), 'date'],
-        [
-          this.sequelize.fn(
-            'SUM',
-            this.sequelize.literal('`orderItems`.`quantity` * `orderItems`.`price`')
-          ),
-          'serviceRevenue'
-        ]
-      ],
+  _buildMemberInclude() {
+    return {
+      model: this.models.Member,
+      as: 'memberInfo',
+      required: false,
       include: [
         {
-          model: this.models.ServiceOrderItem,
-          as: 'orderItems',
-          attributes: [],
-          required: true // INNER JOIN để chỉ tính những đơn có món
+          model: this.models.User,
+          as: 'userInfo',
+          attributes: ['user_id', 'username', 'full_name'],
+          required: false
         }
-      ],
-      where: {
-        payment_status: PaymentStatus.PAID,
-        status: { [Op.ne]: OrderStatus.CANCELLED },
-        created_at: {
-          [Op.gte]: startDate,
-          [Op.lte]: endDate
-        }
-      },
-      group: [this.sequelize.fn('DATE', this.sequelize.col('ServiceOrder.created_at'))],
-      order: [[this.sequelize.fn('DATE', this.sequelize.col('ServiceOrder.created_at')), 'ASC']],
-      raw: true
-    });
+      ]
+    };
   }
 
-  //Truy vấn tỷ trọng phương thức thanh toán tiền nạp (CASH, VIETQR...)
-  async getPaymentMethodDistribution(startDate, endDate) {
-    return await this.models.FinancialTransaction.findAll({
+  _buildStaffInclude() {
+    return {
+      model: this.models.User,
+      as: 'processedBy',
+      attributes: ['user_id', 'username', 'full_name'],
+      required: false
+    };
+  }
+
+  _buildOrderInclude() {
+    return {
+      model: this.models.ServiceOrder,
+      as: 'serviceOrder',
+      attributes: ['order_id', 'status', 'payment_status', 'total_amount'],
+      required: false
+    };
+  }
+
+  _buildRealWalletWhere(startDate, endDate) {
+    return {
+      status: TransactionStatusEnum.COMPLETED,
+      created_at: { [Op.gte]: startDate, [Op.lte]: endDate },
+      [Op.or]: [
+        {
+          category: {
+            [Op.in]: [TransactionCategory.MEMBER_TOPUP, TransactionCategory.MEMBER_WITHDRAW]
+          }
+        },
+        {
+          category: { [Op.in]: WALLET_ACTIVITY_CATEGORIES },
+          payment_method: PaymentMethodEnum.WALLET
+        }
+      ]
+    };
+  }
+
+  _buildBonusWalletWhere(startDate, endDate) {
+    return {
+      status: TransactionStatusEnum.COMPLETED,
+      created_at: { [Op.gte]: startDate, [Op.lte]: endDate },
+      [Op.or]: [
+        { category: { [Op.in]: BONUS_CATEGORIES } },
+        {
+          category: TransactionCategory.OTHER,
+          [Op.or]: [
+            { description: { [Op.like]: '%bonus%' } },
+            { description: { [Op.like]: '%miễn phí%' } },
+            { description: { [Op.like]: '%khuyến mãi%' } },
+            { notes: { [Op.like]: '%bonus%' } },
+            { notes: { [Op.like]: '%miễn phí%' } },
+            { notes: { [Op.like]: '%khuyến mãi%' } }
+          ]
+        }
+      ]
+    };
+  }
+
+  // Truy vấn gọn toàn bộ giao dịch COMPLETED trong kỳ để tầng Service gom ngày chuẩn giờ VN
+  async getCompletedTransactionsForOverview(startDate, endDate) {
+    return this.models.FinancialTransaction.findAll({
       attributes: [
-        ['payment_method', 'method'],
-        [this.sequelize.fn('SUM', this.sequelize.col('amount')), 'total']
+        'transaction_id',
+        'txn_code',
+        'created_at',
+        'type',
+        'category',
+        'payment_method',
+        'amount',
+        'description',
+        'notes'
       ],
       where: {
-        type: TransactionType.INCOME,
-        category: TransactionCategory.MEMBER_TOPUP,
         status: TransactionStatusEnum.COMPLETED,
-        created_at: {
-          [Op.gte]: startDate,
-          [Op.lte]: endDate
-        }
+        created_at: { [Op.gte]: startDate, [Op.lte]: endDate }
       },
-      group: ['payment_method'],
-      order: [[this.sequelize.literal('total'), 'DESC']],
+      order: [['created_at', 'ASC']],
       raw: true
     });
   }
 
-  //Truy vấn Top món ăn bán chạy nhất
-  async getTopSellingItems(startDate, endDate, limit = 5) {
-    return await this.models.ServiceOrderItem.findAll({
+  // Truy vấn danh sách dòng hàng hóa đã bán kèm thông tin tồn kho & danh mục (tránh ONLY_FULL_GROUP_BY)
+  async getSoldOrderItemsRaw(startDate, endDate) {
+    return this.models.ServiceOrderItem.findAll({
       attributes: [
+        'order_id',
         'service_item_id',
         'item_name',
-        [this.sequelize.fn('SUM', this.sequelize.col('quantity')), 'totalSold'],
-        [
-          this.sequelize.fn(
-            'SUM',
-            this.sequelize.literal('`ServiceOrderItem`.`quantity` * `ServiceOrderItem`.`price`')
-          ),
-          'revenue'
-        ]
+        'quantity',
+        'price',
+        'is_combo_item',
+        'refunded_quantity',
+        'restocked_quantity'
       ],
       include: [
         {
           model: this.models.ServiceOrder,
-          as: 'order', //đồng bộ với ServiceOrderItem 
-          attributes: [],
+          as: 'order',
+          attributes: ['order_id', 'payment_status', 'status', 'created_at'],
           where: {
-            payment_status: PaymentStatus.PAID,
+            payment_status: { [Op.in]: PAID_ORDER_PAYMENT_STATUSES },
             status: { [Op.ne]: OrderStatus.CANCELLED },
-            created_at: {
-              [Op.gte]: startDate,
-              [Op.lte]: endDate
-            }
+            created_at: { [Op.gte]: startDate, [Op.lte]: endDate }
           },
           required: true
+        },
+        {
+          model: this.models.ServiceItem,
+          as: 'serviceItem',
+          attributes: ['service_item_id', 'track_inventory', 'category_id'],
+          required: false,
+          include: [
+            {
+              model: this.models.ServiceCategory,
+              attributes: ['category_id', 'name'],
+              required: false
+            }
+          ]
         }
       ],
-      group: ['ServiceOrderItem.service_item_id', 'ServiceOrderItem.item_name'],
-      order: [[this.sequelize.literal('revenue'), 'DESC']],
-      limit: parseInt(limit, 10),
       raw: true,
-      subQuery: false
+      nest: true
     });
   }
 
-  //Truy vấn top hội viên nạp tiền nhiều nhất
-  async getTopVipMembers(startDate, endDate, limit = 5) {
-    return await this.models.FinancialTransaction.findAll({
+  // Truy vấn Top hội viên nạp tiền nhiều nhất trong kỳ
+  async getTopVipMembers(startDate, endDate, limit = 50) {
+    const safeLimit = Math.max(1, Number.parseInt(limit, 10) || 50);
+    return this.models.FinancialTransaction.findAll({
       attributes: [
         ['used_by', 'memberId'],
         [this.sequelize.col('memberInfo.userInfo.full_name'), 'name'],
@@ -160,10 +208,7 @@ class ReportRepository {
         type: TransactionType.INCOME,
         category: TransactionCategory.MEMBER_TOPUP,
         status: TransactionStatusEnum.COMPLETED,
-        created_at: {
-          [Op.gte]: startDate,
-          [Op.lte]: endDate
-        }
+        created_at: { [Op.gte]: startDate, [Op.lte]: endDate }
       },
       group: [
         'FinancialTransaction.used_by',
@@ -172,9 +217,187 @@ class ReportRepository {
         'memberInfo.userInfo.username'
       ],
       order: [[this.sequelize.literal('totalTopup'), 'DESC']],
-      limit: parseInt(limit, 10),
+      limit: safeLimit,
       raw: true,
       subQuery: false
+    });
+  }
+
+  // Tab 2A: Danh sách chi tiết giao dịch doanh thu có phân trang & bộ lọc
+  async getRevenueTransactionsPaginated(startDate, endDate, options = {}) {
+    const { page = 1, limit = 20, category = null, paymentMethod = null } = options;
+    const where = {
+      status: TransactionStatusEnum.COMPLETED,
+      category: { [Op.in]: REVENUE_CATEGORIES },
+      created_at: { [Op.gte]: startDate, [Op.lte]: endDate }
+    };
+
+    if (category && REVENUE_CATEGORIES.includes(category)) {
+      where.category = category;
+    }
+    if (paymentMethod && Object.values(PaymentMethodEnum).includes(paymentMethod)) {
+      where.payment_method = paymentMethod;
+    }
+
+    return this.models.FinancialTransaction.findAndCountAll({
+      where,
+      include: [
+        this._buildMemberInclude(),
+        this._buildStaffInclude(),
+        this._buildOrderInclude()
+      ],
+      order: [
+        ['created_at', 'DESC'],
+        ['transaction_id', 'DESC']
+      ],
+      limit,
+      offset: (page - 1) * limit,
+      distinct: true
+    });
+  }
+
+  // Tab 3A: Sổ quỹ Ví Real có phân trang
+  async getRealWalletTransactionsPaginated(startDate, endDate, options = {}) {
+    const { page = 1, limit = 20 } = options;
+    return this.models.FinancialTransaction.findAndCountAll({
+      where: this._buildRealWalletWhere(startDate, endDate),
+      include: [
+        this._buildMemberInclude(),
+        this._buildStaffInclude(),
+        this._buildOrderInclude()
+      ],
+      order: [
+        ['created_at', 'DESC'],
+        ['transaction_id', 'DESC']
+      ],
+      limit,
+      offset: (page - 1) * limit,
+      distinct: true
+    });
+  }
+
+  // Tab 3B: Sổ quỹ Ví Bonus (bao gồm dữ liệu cũ category OTHER) có phân trang
+  async getBonusWalletTransactionsPaginated(startDate, endDate, options = {}) {
+    const { page = 1, limit = 20 } = options;
+    return this.models.FinancialTransaction.findAndCountAll({
+      where: this._buildBonusWalletWhere(startDate, endDate),
+      include: [this._buildMemberInclude(), this._buildStaffInclude()],
+      order: [
+        ['created_at', 'DESC'],
+        ['transaction_id', 'DESC']
+      ],
+      limit,
+      offset: (page - 1) * limit,
+      distinct: true
+    });
+  }
+
+  // Tab 4A (Tổng hợp): Lấy gọn phiếu hỗ trợ trong kỳ để tính CSAT & đếm theo loại/trạng thái
+  async getSupportRequestsSummaryRaw(startDate, endDate) {
+    return this.models.SupportRequest.findAll({
+      attributes: ['request_id', 'type', 'status', 'rating'],
+      where: {
+        created_at: { [Op.gte]: startDate, [Op.lte]: endDate }
+      },
+      raw: true
+    });
+  }
+
+  // Tab 4A (Danh sách): Lấy danh sách phiếu hỗ trợ / khiếu nại / đánh giá trong kỳ có phân trang
+  async getSupportRequestsPaginated(startDate, endDate, options = {}) {
+    const { page = 1, limit = 20, supportType = null, supportStatus = null } = options;
+    const where = {
+      created_at: { [Op.gte]: startDate, [Op.lte]: endDate }
+    };
+
+    if (supportType && supportType !== 'ALL') {
+      where.type = supportType;
+    }
+    if (supportStatus && supportStatus !== 'ALL') {
+      where.status = supportStatus;
+    }
+
+    return this.models.SupportRequest.findAndCountAll({
+      where,
+      include: [
+        {
+          model: this.models.Member,
+          as: 'member',
+          required: false,
+          include: [
+            {
+              model: this.models.User,
+              as: 'userInfo',
+              attributes: ['user_id', 'username', 'full_name'],
+              required: false
+            }
+          ]
+        },
+        {
+          model: this.models.Computer,
+          as: 'computer',
+          attributes: ['computer_id', 'computer_name'],
+          required: false
+        },
+        {
+          model: this.models.ServiceOrder,
+          as: 'order',
+          attributes: ['order_id', 'status', 'total_amount', 'payment_status'],
+          required: false
+        },
+        {
+          model: this.models.User,
+          as: 'resolver',
+          attributes: ['user_id', 'username', 'full_name'],
+          required: false
+        }
+      ],
+      order: [['created_at', 'DESC']],
+      limit,
+      offset: (page - 1) * limit,
+      distinct: true
+    });
+  }
+
+  // Tab 4B: Lịch sử Hoàn tiền & Hủy hoàn tiền trong kỳ có phân trang
+  async getRefundTransactionsPaginated(startDate, endDate, options = {}) {
+    const { page = 1, limit = 20 } = options;
+    return this.models.FinancialTransaction.findAndCountAll({
+      where: {
+        status: TransactionStatusEnum.COMPLETED,
+        category: {
+          [Op.in]: [TransactionCategory.REFUND, TransactionCategory.REFUND_REVERSAL]
+        },
+        created_at: { [Op.gte]: startDate, [Op.lte]: endDate }
+      },
+      include: [
+        this._buildMemberInclude(),
+        this._buildStaffInclude(),
+        this._buildOrderInclude()
+      ],
+      order: [
+        ['created_at', 'DESC'],
+        ['transaction_id', 'DESC']
+      ],
+      limit,
+      offset: (page - 1) * limit,
+      distinct: true
+    });
+  }
+
+  // Kiểm tra danh sách mã REV-<id> không giới hạn ngày để gắn cờ isReversed chính xác qua mốc 00:00
+  async getExistingReversalCodes(reversalCodes = []) {
+    if (!Array.isArray(reversalCodes) || reversalCodes.length === 0) {
+      return [];
+    }
+    return this.models.FinancialTransaction.findAll({
+      attributes: ['txn_code'],
+      where: {
+        category: TransactionCategory.REFUND_REVERSAL,
+        status: TransactionStatusEnum.COMPLETED,
+        txn_code: { [Op.in]: reversalCodes }
+      },
+      raw: true
     });
   }
 }

@@ -6,6 +6,18 @@
 */
 const serviceCatalogRepository = require('../repositories/serviceCatalogRepository');
 
+//helper ép kiểu boolean
+const toBoolean = (value, defaultValue = true) => {
+  if (value === undefined || value === null) return defaultValue;
+  if (typeof value === 'boolean') return value;
+  if (typeof value === 'string') {
+    const normalized = value.trim().toLowerCase();
+    return normalized !== 'false' && normalized !== '0' && normalized !== '';
+  }
+  return Boolean(value);
+};
+
+
 class ServiceCatalogService {
   constructor(repository = serviceCatalogRepository) {
     this.repository = repository;
@@ -81,7 +93,7 @@ class ServiceCatalogService {
       }
 
       const existing = await this.repository.findCategoryByName(name.trim());
-      if (existing && existing.category_id !== parseInt(categoryId, 10)) {
+      if (existing && existing.category_id !== Number.parseInt(categoryId, 10)) {
         const err = new Error('Tên danh mục đã trùng với một danh mục khác');
         err.statusCode = 409;
         throw err;
@@ -149,7 +161,7 @@ class ServiceCatalogService {
   }
 
   //Tạo món dịch vụ mới (Validation giá, tồn kho, kiểm tra trùng tên và kiểm tra tồn tại của danh mục)
-  async createItem({ name, price, stock_quantity = 0, is_available = true, min_discount_rank = null, category_id }) {
+  async createItem({ name, price, stock_quantity = 0, is_available = true,track_inventory = true, min_discount_rank = null, category_id }) {
     try {
       if (!name || !name.trim()) {
         const err = new Error('Tên món dịch vụ không được để trống');
@@ -157,14 +169,15 @@ class ServiceCatalogService {
         throw err;
       }
 
-      if (price === undefined || price === null || parseFloat(price) < 0) {
+      if (price === undefined || price === null || Number.parseFloat(price) < 0) {
         const err = new Error('Giá bán phải lớn hơn hoặc bằng 0');
         err.statusCode = 400;
         throw err;
       }
 
-      const stock = parseInt(stock_quantity, 10);
-      if (isNaN(stock) || stock < 0) {
+      const trackInventory = toBoolean(track_inventory, true);
+      const stock = trackInventory ? Number.parseInt(stock_quantity, 10) : 0;
+      if (trackInventory && (Number.isNaN(stock) || stock < 0)) {
         const err = new Error('Số lượng tồn kho không hợp lệ (phải >= 0)');
         err.statusCode = 400;
         throw err;
@@ -190,16 +203,16 @@ class ServiceCatalogService {
         throw err;
       }
 
-      //nếu hết tồn kho thì is_available mặc định = false
-      const availableStatus = stock > 0 ? (is_available !== undefined ? Boolean(is_available) : true) : false;
-
+      // Chỉ ép is_available = false khi món có quản lý tồn kho và tồn kho bằng 0
+      const availableStatus = toBoolean(is_available, true);
       return await this.repository.createItem({
         name: name.trim(),
-        price: parseFloat(price),
+        price: Number.parseFloat(price),
         stock_quantity: stock,
         is_available: availableStatus,
+        track_inventory: trackInventory,
         min_discount_rank: min_discount_rank || null,
-        category_id: parseInt(category_id, 10)
+        category_id: Number.parseInt(category_id, 10)
       });
     } catch (error) {
       console.error('Lỗi khi tạo món dịch vụ:', error);
@@ -218,7 +231,7 @@ class ServiceCatalogService {
         throw err;
       }
 
-      const { name, price, stock_quantity, is_available, min_discount_rank, category_id } = updateData;
+      const { name, price, stock_quantity, is_available, track_inventory, min_discount_rank, category_id } = updateData;
 
       if (name !== undefined) {
         if (!name.trim()) {
@@ -227,7 +240,7 @@ class ServiceCatalogService {
           throw err;
         }
         const existing = await this.repository.findItemByName(name.trim());
-        if (existing && existing.service_item_id !== parseInt(itemId, 10)) {
+        if (existing && existing.service_item_id !== Number.parseInt(itemId, 10)) {
           const err = new Error('Tên món dịch vụ đã trùng với một món khác');
           err.statusCode = 409;
           throw err;
@@ -236,17 +249,17 @@ class ServiceCatalogService {
       }
 
       if (price !== undefined) {
-        if (parseFloat(price) < 0) {
+        if (Number.parseFloat(price) < 0) {
           const err = new Error('Giá bán phải lớn hơn hoặc bằng 0');
           err.statusCode = 400;
           throw err;
         }
-        item.price = parseFloat(price);
+        item.price = Number.parseFloat(price);
       }
 
       if (stock_quantity !== undefined) {
-        const stock = parseInt(stock_quantity, 10);
-        if (isNaN(stock) || stock < 0) {
+        const stock = Number.parseInt(stock_quantity, 10);
+        if (Number.isNaN(stock) || stock < 0) {
           const err = new Error('Số lượng tồn kho không được âm');
           err.statusCode = 400;
           throw err;
@@ -261,22 +274,22 @@ class ServiceCatalogService {
           err.statusCode = 404;
           throw err;
         }
-        item.category_id = parseInt(category_id, 10);
+        item.category_id = Number.parseInt(category_id, 10);
       }
 
       if (min_discount_rank !== undefined) {
         item.min_discount_rank = min_discount_rank || null;
       }
 
+      if (track_inventory !== undefined) {
+        item.track_inventory = toBoolean(track_inventory, true);
+        if (!item.track_inventory) {
+          item.stock_quantity = 0;
+        }
+      }
       if (is_available !== undefined) {
-        item.is_available = Boolean(is_available);
+        item.is_available = toBoolean(is_available, true);
       }
-
-      // Tự động hiện hết hàng nếu số lượng tồn bằng 0
-      if (item.stock_quantity <= 0) {
-        item.is_available = false;
-      }
-
       return await this.repository.updateItem(item, item.dataValues);
     } catch (error) {
       console.error('Lỗi khi cập nhật món dịch vụ:', error);
@@ -294,9 +307,14 @@ class ServiceCatalogService {
         err.statusCode = 404;
         throw err;
       }
+      if (!item.track_inventory) {
+        const err = new Error('Món chế biến không quản lý số lượng tồn kho. Vui lòng bật/tắt trạng thái phục vụ thay thế.');
+        err.statusCode = 400;
+        throw err;
+      }
 
-      const adjQty = parseInt(quantity, 10);
-      if (isNaN(adjQty)) {
+      const adjQty = Number.parseInt(quantity, 10);
+      if (Number.isNaN(adjQty)) {
         const err = new Error('Số lượng thay đổi tồn kho không hợp lệ');
         err.statusCode = 400;
         throw err;
@@ -308,17 +326,10 @@ class ServiceCatalogService {
         err.statusCode = 400;
         throw err;
       }
-
-      // Gọi instance method adjustStock của model ServiceItem
+      // Chỉ điều chỉnh tồn kho, không tự động ghi đè cờ bật/tắt thủ công is_available
       await item.adjustStock(adjQty);
-
-      // Nếu tồn kho về 0, chuyển is_available thành false
-      if (item.stock_quantity === 0) {
-        item.is_available = false;
-        await item.save();
-      }
-
       return item;
+
     } catch (error) {
       console.error('Lỗi khi điều chỉnh tồn kho:', error);
       throw error;

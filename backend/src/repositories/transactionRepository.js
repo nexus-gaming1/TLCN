@@ -1,5 +1,15 @@
 const db = require('../models');
 const { Op } = require('sequelize');
+// Chỉ các danh mục doanh thu thực mới được cộng vào Tổng Doanh Thu (loại trừ  BONUS_TOPUP / OTHER)
+const REVENUE_AMOUNT_CASE_SQL = `
+  CASE
+    WHEN \`type\` = 'INCOME'
+      AND \`category\` IN ('MEMBER_TOPUP', 'SERVICE_SALE', 'COMBO_PURCHASE')
+      AND \`status\` = 'COMPLETED'
+    THEN \`amount\`
+    ELSE 0
+  END
+`;
 
 /**
  * TransactionRepository
@@ -161,15 +171,7 @@ class TransactionRepository {
     return await this.models.FinancialTransaction.findOne({
       attributes: [
         [this.sequelize.fn('COUNT', this.sequelize.col('transaction_id')), 'totalTxnCount'],
-        [
-          this.sequelize.fn('SUM', this.sequelize.literal(`
-            CASE 
-              WHEN (\`type\` = 'INCOME' OR \`category\` IN ('MEMBER_TOPUP', 'SERVICE_SALE', 'COMBO_PURCHASE')) AND \`status\` = 'COMPLETED' 
-              THEN \`amount\` ELSE 0 
-            END
-          `)),
-          'totalRevenue'
-        ],
+        [this.sequelize.fn('SUM', this.sequelize.literal(REVENUE_AMOUNT_CASE_SQL)), 'totalRevenue'],
         [
           this.sequelize.fn('SUM', this.sequelize.literal(`
             CASE 
@@ -226,15 +228,7 @@ class TransactionRepository {
   async getYesterdayRevenue(yesterdayStart, todayStart) {
     return await this.models.FinancialTransaction.findOne({
       attributes: [
-        [
-          this.sequelize.fn('SUM', this.sequelize.literal(`
-            CASE 
-              WHEN (\`type\` = 'INCOME' OR \`category\` IN ('MEMBER_TOPUP', 'SERVICE_SALE', 'COMBO_PURCHASE')) AND \`status\` = 'COMPLETED' 
-              THEN \`amount\` ELSE 0 
-            END
-          `)),
-          'yesterdayRevenue'
-        ]
+        [this.sequelize.fn('SUM', this.sequelize.literal(REVENUE_AMOUNT_CASE_SQL)), 'yesterdayRevenue']
       ],
       where: {
         created_at: {

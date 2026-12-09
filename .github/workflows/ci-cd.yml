@@ -83,6 +83,7 @@ jobs:
     name: "Chặng 3 - Unit & Integration Tests"
     needs: stage-2-lint
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     services:
       mysql:
@@ -112,6 +113,9 @@ jobs:
           DB_PASSWORD: root_password
           DB_NAME: nexus_gaming_test
           JWT_SECRET: ci_test_jwt_secret_key_12345
+          JWT_EXPIRES_IN: 15m
+          REFRESH_TOKEN_SECRET: ci_test_refresh_secret_key_67890
+          REFRESH_TOKEN_EXPIRES_IN: 2d
           SEPAY_WEBHOOK_TOKEN: test_sepay_token
         run: |
           echo "🧪 Chuẩn bị CSDL MySQL, đồng bộ Schema & Seeder..."
@@ -120,6 +124,7 @@ jobs:
           node src/utils/initTestDb.js
           echo "🧪 Chạy toàn bộ Unit & Integration Test Backend kèm tạo báo cáo Coverage..."
           npm run coverage
+          sed -i 's|^SF:src/|SF:backend/src/|' coverage/lcov.info
 
       - name: Upload Backend Coverage Report Artifact
         if: always()

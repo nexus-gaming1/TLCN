@@ -1,8 +1,20 @@
+const { Op } = require('sequelize');
 const db = require('../models');
 
+// Các cột User cần lấy để kiểm tra danh tính, trạng thái khóa và xóa mềm
+const USER_PROFILE_ATTRIBUTES = [
+  'user_id',
+  'username',
+  'avatar_url',
+  'full_name',
+  'role',
+  'status',
+  'is_deleted'
+];
+
 /**
- * IMemberRepository abstraction / implementation using Sequelize
- * Handles database interaction for Member & User Profile management.
+ * MemberRepository
+ * Tầng truy vấn CSDL chuyên biệt cho hồ sơ Hội viên (Member) và Tài khoản (User).
  */
 class MemberRepository {
   constructor(models = db) {
@@ -10,16 +22,25 @@ class MemberRepository {
   }
 
   /**
-   * Find member by ID with related User, MembershipRank, and ComputerZone
+   * Cấu hình JOIN bảng User bắt buộc chưa bị xóa mềm (is_deleted = false)
    */
-  async findById(memberId) {
-    return await this.models.Member.findByPk(memberId, {
+  _buildActiveUserInclude() {
+    return {
+      model: this.models.User,
+      as: 'userInfo',
+      required: true,
+      where: { is_deleted: false },
+      attributes: USER_PROFILE_ATTRIBUTES
+    };
+  }
+
+  /**
+   * Tìm hội viên theo ID kèm thông tin User (chưa xóa mềm) và Hạng thành viên
+   */
+  findById(memberId) {
+    return this.models.Member.findByPk(memberId, {
       include: [
-        {
-          model: this.models.User,
-          as: 'userInfo',
-          attributes: ['user_id', 'username', 'avatar_url', 'full_name', 'role', 'status']
-        },
+        this._buildActiveUserInclude(),
         {
           model: this.models.MembershipRank,
           attributes: ['rank_id', 'name', 'required_point', 'rank_level', 'discount_percent']
@@ -29,61 +50,54 @@ class MemberRepository {
   }
 
   /**
-   * Find user by ID
+   * Tìm tài khoản User theo user_id
    */
-  async findUserById(userId) {
-    return await this.models.User.findByPk(userId);
+  findUserById(userId) {
+    return this.models.User.findByPk(userId);
   }
 
   /**
-   * Save User instance
+   * Lưu thay đổi của bản ghi User
    */
-  async saveUser(userInstance) {
-    return await userInstance.save();
+  saveUser(userInstance) {
+    return userInstance.save();
   }
 
   /**
-   * Find member by ID with lock (Pessimistic Locking) for safe financial balance updates
+   * Tìm hội viên theo ID kèm Khóa bi quan (SELECT ... FOR UPDATE)
+   * Lý do dùng khóa: Ngăn 2 giao dịch cùng lúc cộng/trừ ví gây sai lệch số dư (Race Condition).
    */
-  async findMemberWithLock(memberId, transaction = null) {
+  findMemberWithLock(memberId, transaction = null) {
     const options = {
-      include: [
-        {
-          model: this.models.User,
-          as: 'userInfo',
-          attributes: ['user_id', 'username', 'avatar_url', 'full_name', 'role', 'status']
-        }
-      ]
+      include: [this._buildActiveUserInclude()]
     };
     if (transaction) {
       options.transaction = transaction;
       options.lock = transaction.LOCK ? transaction.LOCK.UPDATE : true;
     }
-    return await this.models.Member.findByPk(memberId, options);
+    return this.models.Member.findByPk(memberId, options);
   }
 
   /**
-   * Resolve and lock a member by member_id, phone, or username
+   * Tìm và khóa hội viên theo 1 trong 3 thông tin: member_id, số điện thoại, hoặc username.
+   * Luôn loại trừ tài khoản đã xóa mềm (is_deleted = false).
    */
   async findMemberByIdentifierWithLock(identifier, transaction = null) {
     const trimmed = String(identifier || '').trim();
     if (!trimmed) return null;
 
+    // Nếu chuỗi chỉ toàn chữ số, ưu tiên thử tìm theo mã member_id trước
     if (/^\d+$/.test(trimmed)) {
-      const byId = await this.findMemberWithLock(Number(trimmed), transaction);
-      if (byId) return byId;
+      const parsedId = Number.parseInt(trimmed, 10);
+      if (Number.isSafeInteger(parsedId) && parsedId > 0) {
+        const byId = await this.findMemberWithLock(parsedId, transaction);
+        if (byId) return byId;
+      }
     }
 
-    const { Op } = require('sequelize');
+    // Nếu không khớp ID (ví dụ đó là SĐT hoặc username), tìm theo phone HOẶC username
     const options = {
-      include: [
-        {
-          model: this.models.User,
-          as: 'userInfo',
-          attributes: ['user_id', 'username', 'avatar_url', 'full_name', 'role', 'status'],
-          required: false
-        }
-      ],
+      include: [this._buildActiveUserInclude()],
       where: {
         [Op.or]: [
           { phone: trimmed },
@@ -95,27 +109,23 @@ class MemberRepository {
       options.transaction = transaction;
       options.lock = transaction.LOCK ? transaction.LOCK.UPDATE : true;
     }
-    return await this.models.Member.findOne(options);
+    return this.models.Member.findOne(options);
   }
 
   /**
-   * Save Member instance with optional transaction
+   * Lưu thay đổi của bản ghi Member (có hỗ trợ chạy trong DB Transaction)
    */
-  async saveMember(memberInstance, transaction = null) {
-    return await memberInstance.save(transaction ? { transaction } : undefined);
+  saveMember(memberInstance, transaction = null) {
+    return memberInstance.save(transaction ? { transaction } : undefined);
   }
 
   /**
-   * Retrieve all members with full associations
+   * Lấy toàn bộ danh sách hội viên chưa bị xóa mềm
    */
-  async findAll() {
-    return await this.models.Member.findAll({
+  findAll() {
+    return this.models.Member.findAll({
       include: [
-        {
-          model: this.models.User,
-          as: 'userInfo',
-          attributes: ['user_id', 'username', 'avatar_url', 'full_name', 'role', 'status']
-        },
+        this._buildActiveUserInclude(),
         {
           model: this.models.MembershipRank
         }
@@ -123,11 +133,12 @@ class MemberRepository {
       order: [['member_id', 'ASC']]
     });
   }
+
   /**
-   * Fetch all membership ranks from database ordered by rank_level
+   * Lấy toàn bộ hạng hội viên sắp theo cấp bậc tăng dần
    */
-  async findAllRanks() {
-    return await this.models.MembershipRank.findAll({
+  findAllRanks() {
+    return this.models.MembershipRank.findAll({
       order: [['rank_level', 'ASC']]
     });
   }

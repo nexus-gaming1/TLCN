@@ -14,6 +14,21 @@ class MemberController {
     }
   }
 
+
+  async searchMembers(req, res, next) {
+    try {
+      const { q = '', limit = 10 } = req.query || {};
+      const members = await memberService.searchMembers({ q, limit });
+      return res.json({
+        status: 'success',
+        data: members,
+        message: 'Tìm kiếm hội viên thành công'
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
   async getRanks(req, res, next) {
     try {
       const ranks = await memberService.getAllRanks();
@@ -89,7 +104,12 @@ class MemberController {
 
   async createMember(req, res, next) {
     try {
-      const newMember = await memberService.createMember(req.body);
+      const payload = {
+        ...(req.body || {}),
+        processed_by: req.user?.user_id || req.body?.processed_by || null
+      };
+      const newMember = await memberService.createMember(payload);
+      
       return res.status(201).json({
         status: 'success',
         data: newMember,

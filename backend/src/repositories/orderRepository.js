@@ -17,17 +17,16 @@ class OrderRepository {
   }
 
   
-   // Tìm hội viên kèm Khóa bi quan (Pessimistic Lock: SELECT ... FOR UPDATE)
-   // Chống lỗi Double spending khi trừ ví 
-  async findMemberByIdWithLock(memberId, transaction) {
-    return await this.models.Member.findByPk(memberId, {
+  // Tìm hội viên kèm Khóa bi quan (SELECT ... FOR UPDATE) và lấy đủ status, is_deleted để chặn tài khoản khóa/xóa
+  findMemberByIdWithLock(memberId, transaction) {
+    return this.models.Member.findByPk(memberId, {
       lock: transaction?.LOCK ? transaction.LOCK.UPDATE : true,
       transaction,
       include: [
         {
           model: this.models.User,
           as: 'userInfo',
-          attributes: ['user_id', 'username', 'full_name']
+          attributes: ['user_id', 'username', 'full_name', 'status', 'is_deleted']
         }
       ]
     });
@@ -66,7 +65,14 @@ class OrderRepository {
       include: [
         {
           model: this.models.ServiceOrderItem,
-          as: 'orderItems'
+          as: 'orderItems',
+          include: [
+            {
+              model: this.models.ServiceItem,
+              as: 'serviceItem',
+              attributes: ['service_item_id', 'track_inventory']
+            }
+          ]
         },
         {
           model: this.models.Member,
@@ -115,11 +121,15 @@ class OrderRepository {
 
   //Lấy danh sách đơn hàng có phân trang và bộ lọc (Dùng cho Web Admin và Staff C#)
   async findOrders(filters = {}, pagination = {}) {
-    const { status, paymentStatus, startDate, endDate, search, memberId } = filters;
+    const { status, excludeStatus, paymentStatus, startDate, endDate, search, memberId } = filters;
     const { limit = 20, offset = 0 } = pagination;
 
     const where = {};
-    if (status && status !== 'ALL') where.status = status;
+    if (status && status !== 'ALL') {
+      where.status = status;
+    } else if (excludeStatus) {
+      where.status = { [Op.ne]: excludeStatus };
+    }
     if (paymentStatus && paymentStatus !== 'ALL') where.payment_status = paymentStatus;
     if (memberId) where.used_by = memberId;
 
@@ -171,7 +181,14 @@ class OrderRepository {
       include: [
         {
           model: this.models.ServiceOrderItem,
-          as: 'orderItems'    
+          as: 'orderItems',
+          include: [
+            {
+              model: this.models.ServiceItem,
+              as: 'serviceItem',
+              attributes: ['service_item_id', 'track_inventory']
+            }
+          ]
         },
         memberInclude,
         {
@@ -190,6 +207,22 @@ class OrderRepository {
       offset: parseInt(offset, 10),
       distinct: true // Đảm bảo count chính xác khi có quan hệ 1-N (include items)
     });
+  }
+
+
+  // Đếm nhanh số đơn cho các badge trên thanh Tab quầy nhân viên
+  async getStaffOrderCounts() {
+    const [pending, preparing, unpaid] = await Promise.all([
+      this.models.ServiceOrder.count({ where: { status: 'PENDING' } }),
+      this.models.ServiceOrder.count({ where: { status: 'PREPARING' } }),
+      this.models.ServiceOrder.count({
+        where: {
+          payment_status: 'UNPAID',
+          status: { [Op.ne]: 'CANCELLED' }
+        }
+      })
+    ]);
+    return { pending, preparing, unpaid };
   }
 
   //Lưu thay đổi của entity (Member, ServiceItem, ServiceOrder)
