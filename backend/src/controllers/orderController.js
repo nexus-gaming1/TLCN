@@ -1,4 +1,5 @@
 const orderService = require('../services/orderService');
+const computerSocketService = require('../services/computerSocketService');
 
 class OrderController {
   constructor(service = orderService) {
@@ -46,6 +47,9 @@ class OrderController {
         }
       }
       const order = await this.orderService.createOrder(memberId, req.body, req.user);
+      if (order.payment_method === 'WALLET') {
+        await computerSocketService.syncMemberSessionTime(memberId);
+      }
       return res.status(201).json({
         status: 'success',
         data: order,
@@ -76,6 +80,7 @@ class OrderController {
       const orderId = req.params.id;
       const memberId = req.user.user_id;
       const result = await this.orderService.customerCancelOrder(orderId, memberId);
+      await computerSocketService.syncMemberSessionTime(memberId);
 
       return res.json({
         status: 'success',
@@ -159,6 +164,9 @@ class OrderController {
       const staffId = req.user.user_id;
 
       const result = await this.orderService.staffCancelOrder(orderId, staffId, reason);
+      if (result.used_by) {
+        await computerSocketService.syncMemberSessionTime(result.used_by);
+      }
       return res.json({
         status: 'success',
         data: result,
@@ -176,6 +184,9 @@ class OrderController {
       const staffId = req.user.user_id;
       const { amount, reason } = req.body;
       const result = await this.orderService.refundCompletedOrder(orderId, staffId, { amount, reason });
+      if (result.used_by) {
+        await computerSocketService.syncMemberSessionTime(result.used_by);
+      }
       return res.json({
         status: 'success',
         data: result,

@@ -1,4 +1,5 @@
 const comboTimeService = require('../services/comboTimeService');
+const computerSocketService = require('../services/computerSocketService');
 
 class ComboController {
   // GET /api/catalog/combos
@@ -129,6 +130,9 @@ class ComboController {
         computerId: req.body.computer_id || req.body.computerId || null,
         staffUserId
       });
+      if ((req.body.payment_method || 'WALLET') === 'WALLET') {
+        await computerSocketService.syncMemberSessionTime(memberId);
+      }
 
       return res.status(201).json({
         status: 'success',

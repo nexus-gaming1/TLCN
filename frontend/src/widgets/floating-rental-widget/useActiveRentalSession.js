@@ -27,11 +27,13 @@ export function useActiveRentalSession() {
 
   const sessionRef = useRef(null);
   sessionRef.current = session;
+  const fetchRequestRef = useRef(0);
 
   const logoutInFlightRef = useRef(false);
   const broadcastRef = useRef(null);
 
   const fetchSession = useCallback(async ({ silent = false } = {}) => {
+    const requestId = ++fetchRequestRef.current;
     if (!isAuthenticated || !memberId) {
       setSession(null);
       setWidgetStatus(WIDGET_STATUS.NO_ACTIVE_SESSION);
@@ -47,6 +49,7 @@ export function useActiveRentalSession() {
 
     try {
       const result = await MachineService.getMyActiveSession();
+      if (requestId !== fetchRequestRef.current) return;
       setErrorMessage('');
 
       if (result?.hasActiveSession && result?.session) {
@@ -64,13 +67,16 @@ export function useActiveRentalSession() {
         }
       }
     } catch (err) {
+      if (requestId !== fetchRequestRef.current) return;
       const msg = err?.message || 'Không thể tải thông tin phiên thuê từ máy chủ.';
       setErrorMessage(msg);
       if (!sessionRef.current) {
         setWidgetStatus(WIDGET_STATUS.ERROR);
       }
     } finally {
-      setIsRefreshing(false);
+      if (requestId === fetchRequestRef.current) {
+        setIsRefreshing(false);
+      }
     }
   }, [isAuthenticated, memberId]);
 
@@ -140,6 +146,13 @@ export function useActiveRentalSession() {
       const matchesComputer = current && data.computerId && Number(data.computerId) === Number(current.computer_id);
 
       if (!matchesMember && !matchesComputer) return;
+      if (!current) {
+        if (matchesMember) fetchSession({ silent: false });
+        return;
+      }
+
+      fetchRequestRef.current += 1;
+      setIsRefreshing(false);
 
       setSession((prev) => {
         if (!prev) return prev;
@@ -156,6 +169,10 @@ export function useActiveRentalSession() {
 
     const handleMemberBalanceUpdated = (data) => {
       if (!data || Number(data.memberId) !== Number(memberId)) return;
+      if (sessionRef.current) {
+        fetchRequestRef.current += 1;
+        setIsRefreshing(false);
+      }
       setSession((prev) => {
         if (!prev) return prev;
         return {
@@ -182,6 +199,8 @@ export function useActiveRentalSession() {
         (machine.machineId && machine.machineId === current.computer_name);
 
       if (!matchesComputer) return;
+      fetchRequestRef.current += 1;
+      setIsRefreshing(false);
 
       if (machine.status === 'ONLINE' && !machine.memberId) {
         setSession(null);
