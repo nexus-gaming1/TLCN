@@ -1,4 +1,74 @@
-import { Monitor, Eye, Edit, HardDrive, Cpu, CheckCircle, PowerOff, Wrench } from 'lucide-react';
+import { Monitor, Eye, Edit, Cpu, CheckCircle, PowerOff, Wrench } from 'lucide-react';
+
+const STATUS_DOT_CLASS = {
+  ONLINE: 'bg-emerald-500',
+  IN_USE: 'bg-sky-500',
+  MAINTENANCE: 'bg-rose-500',
+  LOCKED: 'bg-amber-500'
+};
+
+function renderSessionInfo(m, statusUpper) {
+  if (m.userName) {
+    return (
+      <div className="flex items-center gap-2.5">
+        {m.userInitials && (
+          <div className="w-8 h-8 rounded-full bg-sky-600 text-white flex items-center justify-center font-bold text-xs shadow-2xs shrink-0">
+            {m.userInitials}
+          </div>
+        )}
+        <div className="flex flex-col min-w-0">
+          <div className="flex items-center gap-1.5">
+            <span className="text-xs font-bold text-slate-900 truncate" title={m.userName}>
+              {m.userName}
+            </span>
+            {m.userRank && (
+              <span className="bg-amber-100 text-amber-950 border border-amber-300 text-[10px] px-1.5 py-0.2 rounded font-extrabold shrink-0">
+                {m.userRank}
+              </span>
+            )}
+          </div>
+          <div className="text-[11px] text-slate-600 font-medium truncate mt-0.5" title={m.currentGame || m.cleanStatus}>
+            {m.currentGame || m.cleanStatus}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (statusUpper === 'ONLINE') {
+    return (
+      <div className="flex items-center gap-1.5 text-emerald-800">
+        <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0" />
+        <div className="flex flex-col">
+          <span className="text-xs font-bold text-slate-900">Sẵn sàng nhận khách</span>
+          <span className="text-[11px] text-slate-600">{m.cleanStatus || 'Chưa có phiên chơi'}</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (statusUpper === 'OFFLINE') {
+    return (
+      <div className="flex items-center gap-1.5 text-slate-600">
+        <PowerOff className="w-4 h-4 text-slate-400 shrink-0" />
+        <div className="flex flex-col">
+          <span className="text-xs font-bold text-slate-800">Tắt nguồn</span>
+          <span className="text-[11px] text-slate-600">{m.cleanStatus}</span>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex items-center gap-1.5 text-rose-700">
+      <Wrench className="w-4 h-4 text-rose-600 shrink-0" />
+      <div className="flex flex-col">
+        <span className="text-xs font-bold text-slate-900">Đang bảo trì</span>
+        <span className="text-[11px] text-slate-600">{m.cleanStatus}</span>
+      </div>
+    </div>
+  );
+}
 
 /**
  * MachineTable component displaying complete fleet list populated directly from CSDL
@@ -94,7 +164,7 @@ export default function MachineTable({
                     <input
                       type="checkbox"
                       checked={isSelected}
-                      onChange={() => onToggleSelect && onToggleSelect(m.id)}
+                      onChange={() => onToggleSelect?.(m.id)}
                       className="row-checkbox rounded w-4 h-4 accent-sky-600 cursor-pointer"
                     />
                   </td>
@@ -112,18 +182,10 @@ export default function MachineTable({
                         <span className="font-mono text-[11px] text-slate-600 flex items-center gap-1 mt-0.5 font-medium">
                           <span
                             className={`h-1.5 w-1.5 rounded-full shrink-0 ${
-                              statusUpper === 'ONLINE'
-                                ? 'bg-emerald-500'
-                                : statusUpper === 'IN_USE'
-                                ? 'bg-sky-500'
-                                : statusUpper === 'MAINTENANCE'
-                                ? 'bg-rose-500'
-                                : statusUpper === 'LOCKED'
-                                ? 'bg-amber-500'
-                                : 'bg-slate-400'
+                              STATUS_DOT_CLASS[statusUpper] || 'bg-slate-400'
                             }`}
                           ></span>
-                          {m.ip || '192.168.1.100'}
+                          {m.ip || 'Chưa cấp IP'}
                         </span>
                         <span className="font-mono text-[10px] text-slate-400 font-normal">
                           MAC: {m.mac_address || 'F4:D4:88:5A:00:00'}
@@ -147,7 +209,7 @@ export default function MachineTable({
                     </div>
                   </td>
 
-                  {/* Hardware & BootROM */}
+                  {/* Hardware */}
                   <td className="py-4 px-4 max-w-[340px]">
                     <div className="flex flex-col gap-1.5 max-w-[320px]">
                       <div className="flex items-center gap-2 flex-wrap text-[11px] font-mono font-medium text-slate-700">
@@ -174,67 +236,12 @@ export default function MachineTable({
                           {m.specDescription}
                         </div>
                       )}
-
-                      {/* BootROM Image Status */}
-                      <div className="text-[11px] font-mono flex items-center gap-1.5 text-slate-600">
-                        <HardDrive className="w-3.5 h-3.5 text-slate-500 shrink-0" />
-                        <span className="truncate max-w-[280px]" title={m.bootImage}>
-                          BootROM: {m.bootImage}
-                        </span>
-                      </div>
                     </div>
                   </td>
 
                   {/* User / Session Info */}
                   <td className="py-4 px-4">
-                    {m.userName ? (
-                      <div className="flex items-center gap-2.5">
-                        {m.userInitials && (
-                          <div className="w-8 h-8 rounded-full bg-sky-600 text-white flex items-center justify-center font-bold text-xs shadow-2xs shrink-0">
-                            {m.userInitials}
-                          </div>
-                        )}
-                        <div className="flex flex-col min-w-0">
-                          <div className="flex items-center gap-1.5">
-                            <span className="text-xs font-bold text-slate-900 truncate" title={m.userName}>
-                              {m.userName}
-                            </span>
-                            {m.userRank && (
-                              <span className="bg-amber-100 text-amber-950 border border-amber-300 text-[10px] px-1.5 py-0.2 rounded font-extrabold shrink-0">
-                                {m.userRank}
-                              </span>
-                            )}
-                          </div>
-                          <div className="text-[11px] text-slate-600 font-medium truncate mt-0.5" title={m.currentGame || m.cleanStatus}>
-                            {m.currentGame || m.cleanStatus}
-                          </div>
-                        </div>
-                      </div>
-                    ) : statusUpper === 'ONLINE' || m.status === 'online' ? (
-                      <div className="flex items-center gap-1.5 text-emerald-800">
-                        <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0" />
-                        <div className="flex flex-col">
-                          <span className="text-xs font-bold text-slate-900">Sẵn sàng nhận khách</span>
-                          <span className="text-[11px] text-slate-600">{m.cleanStatus || 'Chưa có phiên chơi'}</span>
-                        </div>
-                      </div>
-                    ) : statusUpper === 'OFFLINE' || m.status === 'offline' ? (
-                      <div className="flex items-center gap-1.5 text-slate-600">
-                        <PowerOff className="w-4 h-4 text-slate-400 shrink-0" />
-                        <div className="flex flex-col">
-                          <span className="text-xs font-bold text-slate-800">Tắt nguồn</span>
-                          <span className="text-[11px] text-slate-600">{m.cleanStatus}</span>
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="flex items-center gap-1.5 text-rose-700">
-                        <Wrench className="w-4 h-4 text-rose-600 shrink-0" />
-                        <div className="flex flex-col">
-                          <span className="text-xs font-bold text-slate-900">Đang bảo trì</span>
-                          <span className="text-[11px] text-slate-600">{m.cleanStatus}</span>
-                        </div>
-                      </div>
-                    )}
+                    {renderSessionInfo(m, statusUpper)}
                   </td>
 
                   {/* Trạng thái (với direct Toggle Switch 1-click) */}
@@ -242,7 +249,7 @@ export default function MachineTable({
                     <div className="flex items-center justify-center gap-2">
                       <button
                         type="button"
-                        onClick={() => onToggleStatus && onToggleStatus(m)}
+                        onClick={() => onToggleStatus?.(m)}
                         role="switch"
                         aria-checked={statusUpper !== 'MAINTENANCE'}
                         className={`relative inline-flex h-5 w-10 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-sky-500/20 ${
@@ -271,7 +278,7 @@ export default function MachineTable({
                     <div className="flex items-center justify-end gap-1.5">
                       <button
                         type="button"
-                        onClick={() => onLiveMirror && onLiveMirror(m.id)}
+                        onClick={() => onLiveMirror?.(m.id)}
                         className="w-8 h-8 rounded-lg bg-slate-100 text-sky-600 hover:bg-sky-600 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
                         title="Xem màn hình từ xa (Live Mirror)"
                       >
@@ -280,7 +287,7 @@ export default function MachineTable({
 
                       <button
                         type="button"
-                        onClick={() => onEdit && onEdit(m)}
+                        onClick={() => onEdit?.(m)}
                         className="w-8 h-8 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 flex items-center justify-center transition-colors cursor-pointer"
                         title="Chỉnh sửa thông số / Cấu hình"
                       >

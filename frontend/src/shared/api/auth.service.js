@@ -1,4 +1,4 @@
-import apiClient from './client';
+import apiClient, { API_BASE_URL } from './client';
 
 export const authService = {
   /**
@@ -65,6 +65,14 @@ export const authService = {
 
   getCurrentUser() {
     return apiClient.getCurrentUser();
+  },
+
+  /**
+   * Lấy URL khởi tạo luồng Google OAuth2 Redirect trên Backend
+   */
+  getGoogleLoginUrl() {
+    const cleanBase = API_BASE_URL.endsWith('/') ? API_BASE_URL.slice(0, -1) : API_BASE_URL;
+    return `${cleanBase}/auth/google`;
   },
 };
 

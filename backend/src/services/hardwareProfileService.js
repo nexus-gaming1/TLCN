@@ -48,11 +48,15 @@ async function executeWithDeadlockRetry(fn, maxRetries = 3) {
   }
 }
 
+function createTelemetryService(models) {
+  return typeof TelemetryService === 'function' ? new TelemetryService(models) : null;
+}
+
 class HardwareProfileService {
   constructor(
     models = defaultDb,
     validator = defaultValidator,
-    telemetryService = new TelemetryService(models)
+    telemetryService = createTelemetryService(models)
   ) {
     this.models = models;
     this.validator = validator;
@@ -122,15 +126,22 @@ class HardwareProfileService {
         };
       });
 
-      const metrics = this.telemetryService.calculateFleetMetrics(computers, profiles, zones);
-      const diagnostics = this.telemetryService.calculateDiagnostics(computers, zones);
+      const metrics = this.telemetryService?.calculateFleetMetrics?.(computers, profiles, zones) || {};
+      const diagnostics = this.telemetryService?.calculateDiagnostics?.(computers, zones) || {};
 
       let dbComponents = [];
       if (db.HardwareComponent) {
         dbComponents = await db.HardwareComponent.findAll({ where: { is_active: true } });
       }
 
-      const hardwarePresets = this.telemetryService.extractHardwarePresets(profiles, dbComponents);
+      const hardwarePresets = this.telemetryService?.extractHardwarePresets?.(profiles, dbComponents) || {
+        cpus: [],
+        gpus: [],
+        rams: [],
+        storages: [],
+        monitors: [],
+        gears: []
+      };
 
       return {
         specs,

@@ -124,15 +124,6 @@ class MachineService {
   }
 
   /**
-   * Fetch technical Bootrom LAN PXE boot logs
-   */
-  async getBootromLogs(computerId = null) {
-    const endpoint = computerId ? `/computers/bootrom-logs?computer_id=${computerId}` : '/computers/bootrom-logs';
-    const response = await apiClient.get(endpoint);
-    return response.data;
-  }
-
-  /**
    * Fetch all machines from backend API (/api/computers)
    * Reads 100% live data populated from CSDL Seeder without hardcoded mock fallbacks
    */
@@ -152,7 +143,7 @@ class MachineService {
     }
     return [];
   }
-    async getRemoteMachines() {
+  async getRemoteMachines() {
     try {
       const response = await apiClient.get('/computers/remote');
       // Extract computers array from response.data (or response.data.data)

@@ -195,7 +195,7 @@ export default function PricingPlanManagementPage({ user, onLogout }) {
       <FloatingToast toast={toast} onClose={() => setToast(null)} />
 
       {/* Shared Sidebar */}
-      <Sidebar activeNav="promotions" bootromStatus="ONLINE" role="ADMIN" />
+      <Sidebar activeNav="promotions" role="ADMIN" />
 
       {/* Main Content */}
       <div className="lg:pl-[240px]">

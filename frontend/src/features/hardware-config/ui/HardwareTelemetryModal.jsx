@@ -27,7 +27,7 @@ const TELEMETRY_SPEC_ROWS = [
   },
   {
     key: 'sanPing',
-    label: 'SAN BootROM Latency',
+    label: 'SAN Latency',
     icon: HardDrive,
     iconColor: 'text-emerald-600',
     getValue: (hw) => hw.telemetry?.sanPing ?? '0ms',

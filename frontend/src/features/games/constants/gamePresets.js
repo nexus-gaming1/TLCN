@@ -1,7 +1,7 @@
 /**
  * Danh mục Preset Game Cyber chuẩn hóa
  * Giúp kỹ thuật viên tự động điền (Auto-detect & 1-Click Fill) thông tin game,
- * ảnh bìa HD, đường dẫn file .exe mặc định trên ổ BootROM SAN và tham số khởi chạy Esports.
+ * ảnh bìa HD, đường dẫn file .exe mặc định trên ổ SAN và tham số khởi chạy Esports.
  */
 export const CYBER_GAME_PRESETS = [
   {

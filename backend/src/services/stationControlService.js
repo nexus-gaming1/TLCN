@@ -1,7 +1,6 @@
 const db = require('../models');
 const { formatStationDTO } = require('../utils/stationFormatter');
 const { ComputerStatus, SessionType } = require('../constants/enums');
-const bootromGateway = require('./bootromGateway');
 
 /**
  * StationControlService
@@ -66,9 +65,10 @@ class StationControlService {
       await computer.save({ transaction });
 
       // SessionType logic: IN_USE = MEMBER/GUEST session. Other status transitions = SYSTEM action.
-      const sessionType = newStatus === ComputerStatus.IN_USE
-        ? (memberId ? SessionType.MEMBER : SessionType.GUEST)
-        : SessionType.SYSTEM;
+      let sessionType = SessionType.SYSTEM;
+      if (newStatus === ComputerStatus.IN_USE) {
+        sessionType = memberId ? SessionType.MEMBER : SessionType.GUEST;
+      }
 
       await db.ComputerStatusLog.create({
         computer_id: computerId,
@@ -225,40 +225,25 @@ class StationControlService {
   async _dispatchStaggeredWolPackets(computers) {
     const batchSize = 5;
     const delayMs = 50; // 50ms pulse delay per batch burst
+    const batchPromises = [];
 
     for (let i = 0; i < computers.length; i += batchSize) {
+      const batchIndex = Math.floor(i / batchSize);
       const batch = computers.slice(i, i + batchSize);
-      // Simulating / executing UDP Magic Packet send to physical MAC address (e.g. dgram.createSocket('udp4'))
-      batch.forEach((_comp) => {
-        // UDP WOL packet broadcast: FF:FF:FF:FF:FF:FF + 16x MAC Address
-      });
-      if (i + batchSize < computers.length) {
-        await new Promise((resolve) => setTimeout(resolve, delayMs));
-      }
+      batchPromises.push(
+        new Promise((resolve) => {
+          setTimeout(() => {
+            // Simulating / executing UDP Magic Packet send to physical MAC address (e.g. dgram.createSocket('udp4'))
+            batch.forEach((_comp) => {
+              // UDP WOL packet broadcast: FF:FF:FF:FF:FF:FF + 16x MAC Address
+            });
+            resolve();
+          }, batchIndex * delayMs);
+        })
+      );
     }
-  }
 
-  /**
-   * Fetch technical Bootrom LAN PXE boot logs via BootromGateway Adapter (DIP)
-   * @param {number|null} computerId 
-   */
-  async getBootromLogs(computerId = null) {
-    try {
-      const whereCondition = {};
-      if (computerId) whereCondition.computer_id = computerId;
-
-      const computers = await db.Computer.findAll({
-        where: whereCondition,
-        include: [{ model: db.ComputerZone }],
-        order: [['computer_id', 'ASC']]
-      });
-
-      // Delegate PXE boot metrics retrieval to BootromGateway adapter
-      return await bootromGateway.fetchBootTelemetry(computers);
-    } catch (error) {
-      console.error('Lỗi khi lấy Bootrom Logs:', error);
-      throw error;
-    }
+    await Promise.all(batchPromises);
   }
 }
 

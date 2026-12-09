@@ -155,7 +155,7 @@ export default function ServiceCatalogPage({ user, onLogout }) {
       />
 
       {/* Shared sidebar */}
-      <Sidebar activeNav="catalog" bootromStatus="ONLINE" role="ADMIN" />
+      <Sidebar activeNav="catalog" role="ADMIN" />
 
       {/* Vùng nội dung chính */}
       <div className="lg:pl-[240px]">
@@ -211,11 +211,10 @@ export default function ServiceCatalogPage({ user, onLogout }) {
               <button
                 type="button"
                 onClick={() => setActiveTab('fnb')}
-                className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${
-                  activeTab === 'fnb'
-                    ? 'bg-sky-50 text-sky-700 border border-sky-200 shadow-2xs'
-                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-                }`}
+                className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${activeTab === 'fnb'
+                  ? 'bg-sky-50 text-sky-700 border border-sky-200 shadow-2xs'
+                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                  }`}
               >
                 <Utensils className="w-4 h-4" />
                 <span>Món Ăn &amp; Đồ Uống (F&amp;B)</span>
@@ -227,11 +226,10 @@ export default function ServiceCatalogPage({ user, onLogout }) {
               <button
                 type="button"
                 onClick={() => setActiveTab('combo')}
-                className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${
-                  activeTab === 'combo'
-                    ? 'bg-amber-50 text-amber-800 border border-amber-200 shadow-2xs'
-                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-                }`}
+                className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${activeTab === 'combo'
+                  ? 'bg-amber-50 text-amber-800 border border-amber-200 shadow-2xs'
+                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                  }`}
               >
                 <Clock className="w-4 h-4 text-amber-600" />
                 <span>Gói Combo Time &amp; Giờ Chơi</span>

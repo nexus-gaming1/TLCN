@@ -14,7 +14,7 @@ import HardwareTelemetryModal from '../../features/hardware-config/ui/HardwareTe
 import HardwareProfileFormModal from '../../features/hardware-config/ui/HardwareProfileFormModal';
 
 /**
- * ManageConfigPage (Quản Lý Cấu Hình Máy & BootROM SAN Telemetry)
+ * ManageConfigPage (Quản Lý Cấu Hình Máy & SAN Telemetry)
  * Built with FSD Architecture, Clean Code & Real Database Synchronization
  */
 export default function ManageConfigPage({ user, onLogout }) {
@@ -311,7 +311,7 @@ export default function ManageConfigPage({ user, onLogout }) {
       />
 
       {/* Shared Sidebar Widget with activeNav='config' */}
-      <Sidebar activeNav="config" bootromStatus="ONLINE" role="ADMIN" />
+      <Sidebar activeNav="config" role="ADMIN" />
 
       {/* Floating Toast Notification (0ms Layout Shift) */}
       <FloatingToast toast={toast} onClose={() => setToast(null)} />
@@ -332,7 +332,7 @@ export default function ManageConfigPage({ user, onLogout }) {
             {isLoading && specs.length > 0 && (
               <div className="flex items-center gap-2 text-xs font-semibold text-sky-600 bg-sky-50 px-3 py-1.5 rounded-md w-fit border border-sky-200 shadow-sm">
                 <Loader2 className="w-3.5 h-3.5 animate-spin text-sky-500" />
-                <span>Đang đồng bộ dữ liệu cấu hình máy &amp; BootROM SAN...</span>
+                <span>Đang đồng bộ dữ liệu cấu hình máy...</span>
               </div>
             )}
 
@@ -376,7 +376,7 @@ export default function ManageConfigPage({ user, onLogout }) {
               <div className="bg-white rounded-xl border border-slate-200/90 p-12 text-center shadow-xs">
                 <Loader2 className="w-8 h-8 animate-spin text-sky-600 mx-auto mb-3" />
                 <p className="text-xs font-bold text-slate-600">
-                  Đang tải danh sách cấu hình phần cứng &amp; BootROM SAN...
+                  Đang tải danh sách cấu hình phần cứng...
                 </p>
               </div>
             ) : (

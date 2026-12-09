@@ -29,7 +29,6 @@ router.post('/zones', authenticateToken, authorizeRoles(UserRole.ADMIN), compute
 router.put('/zones/:id', authenticateToken, authorizeRoles(UserRole.ADMIN), computerController.updateZone);
 router.delete('/zones/:id', authenticateToken, authorizeRoles(UserRole.ADMIN), computerController.deleteZone);
 router.patch('/zones/:id/restore', authenticateToken, authorizeRoles(UserRole.ADMIN), computerController.restoreZone);
-router.get('/bootrom-logs', authenticateToken, authorizeRoles(UserRole.ADMIN, UserRole.EMPLOYEE), computerController.getBootromLogs);
 router.post('/wake-on-lan', authenticateToken, authorizeRoles(UserRole.ADMIN, UserRole.EMPLOYEE), computerController.wakeOnLan);
 router.get('/overview', authenticateToken, authorizeRoles(UserRole.ADMIN, UserRole.EMPLOYEE), computerController.getComputerOverview);
 router.get('/machinestore', authenticateToken, authorizeRoles(UserRole.ADMIN, UserRole.EMPLOYEE), computerController.getMachines);
