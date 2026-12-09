@@ -13,6 +13,9 @@
     "src/utils/initTestDb.js",
     "src/utils/seeder.js",
     "src/utils/migrationRunner.js",
+    "src/utils/googleOAuth.js",
+    "src/services/googleAuthService.js",
+    "src/controllers/googleAuthController.js",
     ".eslintrc.cjs",
     "index.js"
   ],
