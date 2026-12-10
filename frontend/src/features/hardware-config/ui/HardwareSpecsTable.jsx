@@ -24,9 +24,8 @@ function ComponentSpecCell({ icon: Icon, title, subText, truncateSub = false }) 
             {title || 'Chưa thiết lập'}
           </span>
           <span
-            className={`font-mono text-[10px] text-slate-600 font-medium mt-0.5 ${
-              truncateSub ? 'truncate max-w-[170px]' : 'truncate max-w-[185px]'
-            }`}
+            className={`font-mono text-[10px] text-slate-600 font-medium mt-0.5 ${truncateSub ? 'truncate max-w-[170px]' : 'truncate max-w-[185px]'
+              }`}
             title={subText || ''}
           >
             {subText || ''}
@@ -47,21 +46,18 @@ function StatusToggle({ item, isToggling, onToggleActive }) {
         onClick={() => onToggleActive && onToggleActive(item)}
         role="switch"
         aria-checked={isActive}
-        className={`relative inline-flex h-5 w-10 shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-sky-500/20 ${
-          isActive ? 'bg-emerald-500' : 'bg-slate-300'
-        } ${isToggling ? 'opacity-60 cursor-wait' : 'cursor-pointer'}`}
+        className={`relative inline-flex h-5 w-10 shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-sky-500/20 ${isActive ? 'bg-emerald-500' : 'bg-slate-300'
+          } ${isToggling ? 'opacity-60 cursor-wait' : 'cursor-pointer'}`}
         title={isActive ? 'Đang áp dụng - Click để tạm ngưng' : 'Tạm ngưng - Click để kích hoạt'}
       >
         <span
-          className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-xs ring-0 transition duration-200 ease-in-out ${
-            isActive ? 'translate-x-5' : 'translate-x-0'
-          }`}
+          className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-xs ring-0 transition duration-200 ease-in-out ${isActive ? 'translate-x-5' : 'translate-x-0'
+            }`}
         />
       </button>
       <span
-        className={`text-[11px] font-bold select-none ${
-          isActive ? 'text-emerald-700' : 'text-slate-400'
-        }`}
+        className={`text-[11px] font-bold select-none ${isActive ? 'text-emerald-700' : 'text-slate-400'
+          }`}
       >
         {isActive ? 'Đang mở' : 'Tạm tắt'}
       </span>
@@ -257,7 +253,7 @@ export default function HardwareSpecsTable({
               <th className="py-3 px-3 font-extrabold text-slate-800 min-w-[180px]">Bộ Xử Lý (CPU)</th>
               <th className="py-3 px-3 font-extrabold text-slate-800 min-w-[140px]">Bộ Nhớ RAM</th>
               <th className="py-3 px-3 font-extrabold text-slate-800 min-w-[180px]">Card Đồ Họa (GPU)</th>
-              <th className="py-3 px-3 font-extrabold text-slate-800 min-w-[150px]">Lưu Trữ / BootROM</th>
+              <th className="py-3 px-3 font-extrabold text-slate-800 min-w-[150px]">Lưu Trữ</th>
               <th className="py-3 px-3 font-extrabold text-slate-800 text-center min-w-[120px] whitespace-nowrap">Trạng Thái</th>
               <th className="py-3 px-4 font-extrabold text-slate-800 text-right pr-5 min-w-[100px]">Thao Tác</th>
             </tr>
@@ -276,9 +272,8 @@ export default function HardwareSpecsTable({
                 return (
                   <tr
                     key={item.id}
-                    className={`hover:bg-slate-100 transition-colors group ${
-                      isSelected ? 'bg-sky-50/70' : ''
-                    }`}
+                    className={`hover:bg-slate-100 transition-colors group ${isSelected ? 'bg-sky-50/70' : ''
+                      }`}
                   >
                     {/* Checkbox */}
                     <td className="py-3.5 px-4 text-center">
@@ -297,13 +292,12 @@ export default function HardwareSpecsTable({
                           {item.profileName || item.id}
                         </span>
                         <span
-                          className={`w-2 h-2 rounded-full ${
-                            item.status === 'online'
-                              ? 'bg-emerald-500'
-                              : item.status === 'ready'
+                          className={`w-2 h-2 rounded-full ${item.status === 'online'
+                            ? 'bg-emerald-500'
+                            : item.status === 'ready'
                               ? 'bg-slate-400'
                               : 'bg-rose-500'
-                          }`}
+                            }`}
                           title={item.statusLabel || item.status}
                         ></span>
                       </div>

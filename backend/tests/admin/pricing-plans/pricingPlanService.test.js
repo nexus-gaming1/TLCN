@@ -227,6 +227,7 @@ test('[AC-04] [Ca âm] PricingPlanService - createPricingPlan validates start_ti
 test('[AC-05] [Ca biên] PricingPlanService - deduplication of zone_ids', async () => {
   const originalBulkCreate = db.ZonePricingPlan.bulkCreate;
   let capturedAssociations = [];
+  let createdPlanId = null;
 
   db.ZonePricingPlan.bulkCreate = async (records) => {
     capturedAssociations = records;
@@ -239,6 +240,7 @@ test('[AC-05] [Ca biên] PricingPlanService - deduplication of zone_ids', async 
       price_per_hour: 15000,
       zone_ids: [1, 2, 1, 2, '2', 3, null, undefined, -5, 0]
     });
+    createdPlanId = plan?.pricing_plan_id || null;
 
     assert.ok(plan);
     const zoneIds = capturedAssociations.map((r) => r.zone_id);
@@ -246,6 +248,9 @@ test('[AC-05] [Ca biên] PricingPlanService - deduplication of zone_ids', async 
     assert.deepStrictEqual(zoneIds, [1, 2, 3], 'Duplicate and non-positive zone IDs must be filtered out');
   } finally {
     db.ZonePricingPlan.bulkCreate = originalBulkCreate;
+    if (createdPlanId) {
+      await db.PricingPlan.destroy({ where: { pricing_plan_id: createdPlanId }, force: true });
+    }
   }
 });
 

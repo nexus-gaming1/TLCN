@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { Search, Bell, Gamepad2, ShieldCheck, LogOut, Home, ChevronDown, User, Menu } from 'lucide-react';
+import { Bell, Gamepad2, ShieldCheck, LogOut, Home, ChevronDown, User, Menu } from 'lucide-react';
 
 function getInitials(fullName, fallback = 'AD') {
     const trimmed = fullName?.trim();
@@ -9,7 +9,7 @@ function getInitials(fullName, fallback = 'AD') {
     return (parts[0][0] + parts[1][0]).toUpperCase();
 }
 
-export default function Header({ user, searchQuery, setSearchQuery, onLogout, variant = 'full' }) {
+export default function Header({ user, onLogout, variant = 'full' }) {
     const [isProfileOpen, setIsProfileOpen] = useState(false);
     const profileDropdownRef = useRef(null);
 
@@ -76,22 +76,6 @@ export default function Header({ user, searchQuery, setSearchQuery, onLogout, va
                 </div>
 
             </div>
-
-            {/* Central Global Search */}
-            {setSearchQuery && (
-                <div className="flex-1 max-w-md hidden md:block">
-                    <div className="relative flex items-center">
-                        <Search className="w-4 h-4 absolute left-3 text-slate-500" strokeWidth={2.5} />
-                        <input
-                            className="w-full h-9 pl-9 pr-4 bg-slate-100 border border-slate-300 rounded-lg text-sm text-slate-900 placeholder:text-slate-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500/30 focus:border-sky-500 transition-all"
-                            placeholder="Tìm kiếm máy (ESP-01, VIP-..), hội viên, IP..."
-                            type="text"
-                            value={searchQuery || ''}
-                            onChange={(e) => setSearchQuery(e.target.value)}
-                        />
-                    </div>
-                </div>
-            )}
 
             {/* Actions & User Profile */}
             <div className="flex items-center gap-3 flex-shrink-0">

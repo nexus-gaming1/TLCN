@@ -283,7 +283,7 @@ export default function HardwareProfileFormModal({
         },
         storage: {
           type: finalSpecs.storage,
-          specs: hardware?.storage?.specs || 'BootROM High-Speed'
+          specs: hardware?.storage?.specs || 'High-Speed'
         },
         monitor: finalSpecs.monitor,
         gear: finalSpecs.gear,
@@ -301,7 +301,7 @@ export default function HardwareProfileFormModal({
         cpu: { model: finalSpecs.cpu, specs: 'Hiệu năng cao' },
         ram: { capacity: finalSpecs.ram, specs: 'Low-latency' },
         gpu: { model: finalSpecs.gpu, edition: 'Gaming Edition' },
-        storage: { type: finalSpecs.storage, specs: 'BootROM High-Speed' },
+        storage: { type: finalSpecs.storage, specs: 'High-Speed' },
         monitor: finalSpecs.monitor,
         gear: finalSpecs.gear,
         assignedComputers: selectedComputers,
@@ -326,19 +326,19 @@ export default function HardwareProfileFormModal({
   const ModalIcon = isEditMode ? Edit3 : PlusCircle;
   const headerTheme = isEditMode
     ? {
-        bgIcon: 'bg-indigo-600',
-        title: `Chỉnh Sửa Mẫu Cấu Hình: ${hardware?.profileName || hardware?.id}`,
-        subTitle: 'Cập nhật thông số linh kiện & Gán máy trạm áp dụng hàng loạt',
-        btnText: 'Lưu Thay Đổi Cấu Hình',
-        btnBg: 'bg-indigo-600 hover:bg-indigo-700'
-      }
+      bgIcon: 'bg-indigo-600',
+      title: `Chỉnh Sửa Mẫu Cấu Hình: ${hardware?.profileName || hardware?.id}`,
+      subTitle: 'Cập nhật thông số linh kiện & Gán máy trạm áp dụng hàng loạt',
+      btnText: 'Lưu Thay Đổi Cấu Hình',
+      btnBg: 'bg-indigo-600 hover:bg-indigo-700'
+    }
     : {
-        bgIcon: 'bg-sky-600',
-        title: 'Tạo Mẫu Cấu Hình Phần Cứng (Hardware Profile)',
-        subTitle: 'Thiết lập gói cấu hình chuẩn (CPU, GPU, RAM, SAN Boot, Peripherals) & Áp dụng hàng loạt',
-        btnText: '+ Lưu Mẫu Cấu Hình',
-        btnBg: 'bg-sky-600 hover:bg-sky-700'
-      };
+      bgIcon: 'bg-sky-600',
+      title: 'Tạo Mẫu Cấu Hình Phần Cứng (Hardware Profile)',
+      subTitle: 'Thiết lập gói cấu hình chuẩn (CPU, GPU, RAM, SAN Boot, Peripherals) & Áp dụng hàng loạt',
+      btnText: '+ Lưu Mẫu Cấu Hình',
+      btnBg: 'bg-sky-600 hover:bg-sky-700'
+    };
 
   return (
     <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
@@ -434,7 +434,7 @@ export default function HardwareProfileFormModal({
                   })}
                 </select>
                 <p className="text-[10px] text-slate-400 mt-1 font-medium">
-                  Mỗi phân khu phòng máy gắn liền với 1 cấu hình phần cứng và 1 bản Image BootROM duy nhất.
+                  Mỗi phân khu phòng máy gắn liền với 1 cấu hình phần cứng duy nhất.
                 </p>
               </div>
             </div>
@@ -530,11 +530,10 @@ export default function HardwareProfileFormModal({
                       type="button"
                       key={compName}
                       onClick={() => toggleSelectComputer(compName)}
-                      className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-bold transition-all text-left ${
-                        isChecked
-                          ? 'bg-sky-600 text-white border-sky-600 shadow-2xs'
-                          : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
-                      }`}
+                      className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-bold transition-all text-left ${isChecked
+                        ? 'bg-sky-600 text-white border-sky-600 shadow-2xs'
+                        : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
+                        }`}
                     >
                       {isChecked ? <CheckSquare className="w-3.5 h-3.5 shrink-0 text-white" /> : <Square className="w-3.5 h-3.5 shrink-0 text-slate-400" />}
                       <span className="truncate">{compName}</span>

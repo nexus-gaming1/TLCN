@@ -1,9 +1,26 @@
+import { useSearchParams } from 'react-router-dom';
+import { AlertCircle } from 'lucide-react';
 import SplitScreenLayout from '../../shared/ui/SplitScreenLayout';
 import LoginForm from '../../features/auth/ui/LoginForm';
 import SocialAuthOptions from '../../features/auth/ui/SocialAuthOptions';
 import ShowcaseVisuals from '../../features/auth/ui/ShowcaseVisuals';
 
+const OAUTH_ERROR_MESSAGES = {
+  google_not_configured: 'Đăng nhập Google chưa được cấu hình trên máy chủ (thiếu GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET).',
+  access_denied: 'Bạn đã hủy quá trình đăng nhập bằng Google.',
+  invalid_state: 'Phiên xác thực Google không hợp lệ hoặc đã hết hạn. Vui lòng thử lại.',
+  missing_code: 'Không nhận được mã xác thực từ Google. Vui lòng thử lại.',
+  account_locked: 'Tài khoản của bạn đã bị khóa hoặc ngừng hoạt động.',
+  session_failed: 'Không thể khởi tạo phiên đăng nhập sau khi xác thực Google.',
+  google_auth_failed: 'Đăng nhập bằng Google thất bại. Vui lòng thử lại sau.',
+};
+
 export default function LoginPage({ onLoginSuccess }) {
+  const [searchParams] = useSearchParams();
+  const oauthErrorCode = searchParams.get('oauth_error');
+  const oauthErrorMessage = oauthErrorCode
+    ? OAUTH_ERROR_MESSAGES[oauthErrorCode] || OAUTH_ERROR_MESSAGES.google_auth_failed
+    : '';
   const leftContent = (
     <>
       {/* Top Header Navigation */}
@@ -45,6 +62,13 @@ export default function LoginPage({ onLoginSuccess }) {
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 text-left">Chào mừng trở lại!</h1>
           <p className="text-xs sm:text-sm text-slate-600 mt-1.5 text-left leading-snug">Đăng nhập tài khoản hội viên để mở khóa trạm máy và quản lý giờ chơi.</p>
         </div>
+
+        {oauthErrorMessage && (
+          <div className="mb-4 p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-start gap-2.5 shadow-xs">
+            <AlertCircle className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />
+            <div className="leading-relaxed font-medium">{oauthErrorMessage}</div>
+          </div>
+        )}
 
         <LoginForm onSuccess={onLoginSuccess} />
 

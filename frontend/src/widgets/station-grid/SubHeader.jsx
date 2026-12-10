@@ -1,12 +1,11 @@
 import { useState } from 'react';
-import { ArrowUpDown, Zap, Gauge, Grid, LayoutList, ChevronDown, Check, Bell } from 'lucide-react';
+import { ArrowUpDown, Zap, Grid, LayoutList, ChevronDown, Check, Bell } from 'lucide-react';
 
 export default function SubHeader({
     viewMode,
     setViewMode,
     sortBy,
     setSortBy,
-    onOpenBootromLogs,
     onTriggerWakeOnLan,
     onOpenBroadcastModal
 }) {
@@ -125,17 +124,6 @@ export default function SubHeader({
                     >
                         <Bell className="w-3.5 h-3.5" />
                         <span>Thông báo tất cả</span>
-                    </button>
-
-                    {/* Bootrom Technical Log Button */}
-                    <button
-                        type="button"
-                        onClick={() => onOpenBootromLogs && onOpenBootromLogs()}
-                        className="flex items-center gap-1 px-3 py-2 rounded-md bg-slate-900 text-white hover:bg-slate-800 transition font-bold cursor-pointer shadow-flat"
-                        title="Mở nhật ký máy chủ Bootrom iCafe/Gcafe LAN"
-                    >
-                        <Gauge className="w-3.5 h-3.5 text-sky-400" />
-                        <span>Bootrom Log</span>
                     </button>
                 </div>
             </div>

@@ -35,7 +35,7 @@ export default function MachinePagination({
           <span className="text-slate-600 font-semibold">Hiển thị mỗi trang:</span>
           <select
             value={pageSize}
-            onChange={(e) => onPageSizeChange && onPageSizeChange(Number(e.target.value))}
+            onChange={(e) => onPageSizeChange?.(Number(e.target.value))}
             className="bg-white px-2.5 py-1 rounded border border-slate-200 text-xs font-bold text-slate-800 focus:outline-none shadow-xs cursor-pointer"
           >
             <option value={10}>10</option>
@@ -49,7 +49,7 @@ export default function MachinePagination({
         <div className="flex items-center gap-1">
           <button
             type="button"
-            onClick={() => currentPage > 1 && onPageChange && onPageChange(currentPage - 1)}
+            onClick={() => currentPage > 1 && onPageChange?.(currentPage - 1)}
             disabled={currentPage === 1}
             className="w-8 h-8 rounded-lg bg-white border border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-100 flex items-center justify-center disabled:opacity-40 transition-colors shadow-xs"
           >
@@ -60,7 +60,7 @@ export default function MachinePagination({
             <button
               key={page}
               type="button"
-              onClick={() => onPageChange && onPageChange(page)}
+              onClick={() => onPageChange?.(page)}
               className={`w-8 h-8 rounded-lg font-mono text-xs font-bold flex items-center justify-center transition-colors ${
                 currentPage === page
                   ? 'bg-sky-600 text-white shadow-xs'
@@ -75,7 +75,7 @@ export default function MachinePagination({
 
           <button
             type="button"
-            onClick={() => onPageChange && onPageChange(totalPages)}
+            onClick={() => onPageChange?.(totalPages)}
             className={`w-8 h-8 rounded-lg font-mono text-xs font-bold flex items-center justify-center transition-colors ${
               currentPage === totalPages
                 ? 'bg-sky-600 text-white shadow-xs'
@@ -87,7 +87,7 @@ export default function MachinePagination({
 
           <button
             type="button"
-            onClick={() => currentPage < totalPages && onPageChange && onPageChange(currentPage + 1)}
+            onClick={() => currentPage < totalPages && onPageChange?.(currentPage + 1)}
             disabled={currentPage === totalPages}
             className="w-8 h-8 rounded-lg bg-white border border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-100 flex items-center justify-center disabled:opacity-40 transition-colors shadow-xs"
           >

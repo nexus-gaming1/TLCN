@@ -150,7 +150,7 @@ export default function EditMachineModal({ isOpen = false, machine = null, onClo
     if (!formData.mac_address.trim()) {
       newErrors.mac_address = 'Địa chỉ MAC không được để trống.';
     } else if (!MAC_REGEX.test(formData.mac_address.trim())) {
-      newErrors.mac_address = 'MAC không đúng định dạng PXE (VD: F4:D4:88:5A:01:01).';
+      newErrors.mac_address = 'MAC không đúng định dạng (VD: F4:D4:88:5A:01:01).';
     }
 
     setErrors(newErrors);
@@ -382,7 +382,7 @@ export default function EditMachineModal({ isOpen = false, machine = null, onClo
               <div className="flex items-center justify-between border-b pb-2">
                 <span className="text-xs font-extrabold text-slate-800 flex items-center gap-1.5">
                   <Network className="w-4 h-4 text-indigo-600" />
-                  Thông Số Mạng LAN &amp; MAC PXE
+                  Thông Số Mạng LAN &amp; MAC
                 </span>
                 <label className="flex items-center gap-1.5 text-[11px] text-slate-700 font-bold cursor-pointer">
                   <input

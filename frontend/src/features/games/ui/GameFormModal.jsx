@@ -183,8 +183,8 @@ export default function GameFormModal({
             <div className="flex items-center gap-2.5">
               <div
                 className={`w-9 h-9 rounded-xl border flex items-center justify-center ${isEditMode
-                    ? 'bg-amber-50 text-amber-600 border-amber-200'
-                    : 'bg-sky-50 text-sky-600 border-sky-200'
+                  ? 'bg-amber-50 text-amber-600 border-amber-200'
+                  : 'bg-sky-50 text-sky-600 border-sky-200'
                   }`}
               >
                 <Gamepad2 className="w-5 h-5" />
@@ -196,7 +196,7 @@ export default function GameFormModal({
                 <p className="text-xs text-slate-500 font-mono">
                   {isEditMode
                     ? `#GM-${String(game?.game_id || 0).padStart(3, '0')} • ${game?.name || ''}`
-                    : 'Đăng ký game vào kho thư viện BootROM Cyber SAN 10Gbps'}
+                    : 'Đăng ký game vào kho thư viện Cyber SAN 10Gbps'}
                 </p>
               </div>
             </div>
@@ -414,7 +414,7 @@ export default function GameFormModal({
                   <HardDrive className="w-4 h-4 text-amber-600" />
                   Đường dẫn file thực thi (.exe) <span className="text-red-500">*</span>
                 </span>
-                <span className="text-[10px] text-slate-400 font-normal">BootROM / Ổ Game</span>
+                <span className="text-[10px] text-slate-400 font-normal">Ổ Game</span>
               </label>
 
               <div className="flex gap-2">

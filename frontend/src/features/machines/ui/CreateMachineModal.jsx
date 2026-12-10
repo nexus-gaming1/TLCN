@@ -6,7 +6,7 @@ import MachineZoneSelect from './MachineZoneSelect';
 /**
  * CreateMachineModal Component
  * Adheres strictly to CSDL Computer & ComputerZone model schemas.
- * Auto-generates Machine Code (PC-xxx), Machine Name (Client Agent Windows Hostname / Máy xxx), LAN IP & PXE MAC.
+ * Auto-generates Machine Code (PC-xxx), Machine Name (Client Agent Windows Hostname / Máy xxx), LAN IP & MAC.
  * Zero hardcoded text badges or static presets.
  */
 export default function CreateMachineModal({ isOpen = false, onClose, onSubmit, onOpenZoneManagement, onOpenCreateZone }) {
@@ -124,7 +124,7 @@ export default function CreateMachineModal({ isOpen = false, onClose, onSubmit, 
                 Thêm máy trạm mới
               </h3>
               <p className="text-[11px] text-slate-400">
-                Tự động cấp phát Mã máy, IP mạng LAN và MAC bootrom
+                Tự động cấp phát Mã máy, IP mạng LAN và MAC
               </p>
             </div>
           </div>
@@ -254,7 +254,7 @@ export default function CreateMachineModal({ isOpen = false, onClose, onSubmit, 
               <div className="flex items-center justify-between border-b pb-2">
                 <span className="text-xs font-extrabold text-slate-800 flex items-center gap-1.5">
                   <Network className="w-4 h-4 text-sky-600" />
-                  Cấu Hình Mạng LAN &amp; PXE Boot
+                  Cấu Hình Mạng LAN
                 </span>
                 <span className="text-[10px] font-mono text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded font-bold border border-emerald-200">
                   TỰ ĐỘNG CẤP PHÁT
@@ -311,7 +311,7 @@ export default function CreateMachineModal({ isOpen = false, onClose, onSubmit, 
                   </div>
                   {formData.isAutoMac ? (
                     <div className="px-3 py-1.5 bg-slate-200/80 rounded-lg text-[11px] font-mono font-extrabold text-slate-600 border border-slate-300">
-                      Auto PXE MAC (F4:D4:88:5A:xx:xx)
+                      Auto MAC (F4:D4:88:5A:xx:xx)
                     </div>
                   ) : (
                     <input

@@ -454,7 +454,7 @@ export default function MachineManagementPage({ user, onLogout }) {
       />
 
       {/* Sidebar with activeNav set to 'hardware' */}
-      <Sidebar activeNav="hardware" bootromStatus="ONLINE" role="ADMIN" />
+      <Sidebar activeNav="hardware" role="ADMIN" />
 
       {/* Floating Toast Notification (0ms Layout Shift) */}
       <FloatingToast toast={toast} onClose={() => setToast(null)} />

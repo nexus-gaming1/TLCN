@@ -81,7 +81,7 @@ export default function HardwareKpiBento({ metrics = {}, isLoading = false }) {
     },
     {
       id: 'bootrom',
-      label: 'DISKLESS BOOTROM HEALTH',
+      label: 'DISKLESS STORAGE HEALTH',
       title: bootromHealth,
       icon: HardDrive,
       subText: sanNetwork,

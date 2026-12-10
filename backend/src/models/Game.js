@@ -37,7 +37,7 @@ class Game extends Model {
   }
 }
 
-module.exports = (sequelize) => {
+module.exports = function initGameModel(sequelize) {
   Game.init({
     game_id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
     name: { type: DataTypes.STRING(100), allowNull: false },

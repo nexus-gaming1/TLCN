@@ -53,7 +53,7 @@ export default function CreateMemberModal({ isOpen = false, onClose, onSubmit, r
                 Tạo Tài Khoản Hội Viên Mới
               </h3>
               <p className="text-xs text-sky-200/80 font-medium">
-                Đồng bộ tài khoản máy trạm BootROM &amp; Cloud Gaming
+                Đồng bộ tài khoản máy trạm &amp; Cloud Gaming
               </p>
             </div>
           </div>

@@ -77,8 +77,7 @@ class DashboardService {
         cloudCount,
         readyCount,
         maintCount,
-        shiftRevenue: 14850000,
-        bootromStatus: 'ONLINE'
+        shiftRevenue: 14850000
       },
       zones: zones.map((z) => {
         const pricingPlans = z.PricingPlans || [];

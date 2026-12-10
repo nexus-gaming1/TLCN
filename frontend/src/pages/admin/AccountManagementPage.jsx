@@ -181,11 +181,11 @@ export default function AccountManagementPage({ user, onLogout }) {
         prev.map((m) =>
           m.id === memberId
             ? {
-                ...m,
-                name: updatedFields.full_name || m.name,
-                full_name: updatedFields.full_name || m.full_name,
-                phone: updatedFields.phone_number || updatedFields.phone || m.phone
-              }
+              ...m,
+              name: updatedFields.full_name || m.name,
+              full_name: updatedFields.full_name || m.full_name,
+              phone: updatedFields.phone_number || updatedFields.phone || m.phone
+            }
             : m
         )
       );
@@ -280,7 +280,7 @@ export default function AccountManagementPage({ user, onLogout }) {
           setSearchQuery={setSearchQuery}
           onLogout={onLogout}
         />
-        <Sidebar activeNav="members" bootromStatus="ONLINE" role="ADMIN" />
+        <Sidebar activeNav="members" role="ADMIN" />
       </div>
 
       {/* Floating Toast Notification (0ms Layout Shift) */}
