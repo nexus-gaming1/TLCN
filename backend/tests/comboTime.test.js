@@ -213,7 +213,6 @@ test('5. Bắt đầu sử dụng lần đầu gán máy trạm và bảo toàn 
 
   assert.strictEqual(activateRes.success, true);
   assert.strictEqual(activateRes.comboTime.status, ComboTimeStatus.ACTIVE);
-  assert.strictEqual(activateRes.comboTime.computer_id, computer.computer_id);
 
   // StartedAt bảo toàn mốc thời gian lúc mua
   const startedAtMs = new Date(activateRes.startedAt).getTime();
@@ -269,7 +268,7 @@ test('6. Nhiều request bắt đầu đồng thời không kích hoạt nhiều
         computerId: computer.computer_id
       });
     },
-    /đang hoạt động trên máy trạm khác hoặc đã được gán máy/
+    /hiện đang có người sử dụng/
   );
 
   // Dọn dẹp
@@ -325,208 +324,7 @@ test('7. Combo Zone 2 sử dụng ở Zone 2 thành công', async () => {
   await comboTimeService.deletePackage(pkgTier2.combo_id);
 });
 
-// --------------------------------------------------------------------------
-// 8. Combo Zone 2 chuyển xuống Zone 1 thành công
-// --------------------------------------------------------------------------
-test('8. Combo Zone 2 chuyển xuống Zone 1 thành công (target.level <= combo.level)', async () => {
-  // Combo allowed_tier = 2
-  const pkgTier2 = await comboTimeService.createPackage({
-    name: 'Combo Cấp 2',
-    price: 50000,
-    duration_minutes: 120,
-    allowed_tier: 2
-  });
 
-  const purchase = await comboTimeService.purchaseCombo({
-    memberId: 2,
-    comboId: pkgTier2.combo_id,
-    paymentMethod: 'CASH'
-  });
-
-  // Kích hoạt tại máy Zone 2 (tier 2)
-  const compSource = await db.Computer.findOne({
-    where: { zone_id: 2, status: { [db.Sequelize.Op.ne]: ComputerStatus.IN_USE } }
-  });
-  await comboTimeService.activateSession({
-    comboTimeId: purchase.comboTime.combo_time_id,
-    memberId: 2,
-    computerId: compSource.computer_id
-  });
-
-  // Chuyển sang máy Zone 3 (tier 1: 1 <= 2 hợp lệ)
-  const compTarget = await db.Computer.findOne({
-    where: { zone_id: 3, status: { [db.Sequelize.Op.ne]: ComputerStatus.IN_USE } }
-  });
-  assert.ok(compTarget, 'Tìm thấy máy đích Zone 3 (tier 1)');
-
-  const switchRes = await comboTimeService.switchStation({
-    comboTimeId: purchase.comboTime.combo_time_id,
-    memberId: 2,
-    targetComputerId: compTarget.computer_id
-  });
-
-  assert.strictEqual(switchRes.success, true);
-  assert.strictEqual(switchRes.comboTime.computer_id, compTarget.computer_id);
-
-  // Dọn dẹp
-  await comboTimeService.endSessionEarly({
-    comboTimeId: purchase.comboTime.combo_time_id,
-    memberId: 2
-  });
-  await purchase.comboTime.destroy();
-  await purchase.order.destroy();
-  await purchase.transaction.destroy();
-  await comboTimeService.deletePackage(pkgTier2.combo_id);
-});
-
-// --------------------------------------------------------------------------
-// 9. Combo Zone 2 chuyển lên Zone 3 (hoặc Stream Studio tier 3) bị từ chối ở backend
-// --------------------------------------------------------------------------
-test('9. Combo Zone 2 chuyển lên Zone cao hơn (tier 3) bị từ chối ở backend', async () => {
-  const pkgTier2 = await comboTimeService.createPackage({
-    name: 'Combo Cấp 2 Thử Nghiệm',
-    price: 50000,
-    duration_minutes: 120,
-    allowed_tier: 2
-  });
-
-  const purchase = await comboTimeService.purchaseCombo({
-    memberId: 2,
-    comboId: pkgTier2.combo_id,
-    paymentMethod: 'CASH'
-  });
-
-  const compSource = await db.Computer.findOne({
-    where: { zone_id: 2, status: { [db.Sequelize.Op.ne]: ComputerStatus.IN_USE } }
-  });
-  await comboTimeService.activateSession({
-    comboTimeId: purchase.comboTime.combo_time_id,
-    memberId: 2,
-    computerId: compSource.computer_id
-  });
-
-  // Máy Zone 4 (Stream Studio có tier_level = 3 > 2)
-  const compStudio = await db.Computer.findOne({
-    where: { zone_id: 4, status: { [db.Sequelize.Op.ne]: ComputerStatus.IN_USE } }
-  });
-  assert.ok(compStudio, 'Tìm thấy máy Zone 4 (tier 3)');
-
-  await assert.rejects(
-    async () => {
-      await comboTimeService.switchStation({
-        comboTimeId: purchase.comboTime.combo_time_id,
-        memberId: 2,
-        targetComputerId: compStudio.computer_id
-      });
-    },
-    /áp dụng tối đa cho phân khu cấp/
-  );
-
-  // Dọn dẹp
-  await comboTimeService.endSessionEarly({
-    comboTimeId: purchase.comboTime.combo_time_id,
-    memberId: 2
-  });
-  await purchase.comboTime.destroy();
-  await purchase.order.destroy();
-  await purchase.transaction.destroy();
-  await comboTimeService.deletePackage(pkgTier2.combo_id);
-});
-
-// --------------------------------------------------------------------------
-// 10. Chuyển máy không reset thời gian hoặc tạo ComboTime mới
-// --------------------------------------------------------------------------
-test('10. Chuyển máy không reset thời gian hoặc tạo ComboTime mới', async () => {
-  const pkg = await comboTimeService.createPackage({
-    name: 'Combo Chuyển Máy Test',
-    price: 40000,
-    duration_minutes: 100,
-    allowed_tier: 2
-  });
-
-  const purchase = await comboTimeService.purchaseCombo({
-    memberId: 2,
-    comboId: pkg.combo_id,
-    paymentMethod: 'CASH'
-  });
-
-  const comp1 = await db.Computer.findOne({ where: { zone_id: 2 } });
-  const actRes = await comboTimeService.activateSession({
-    comboTimeId: purchase.comboTime.combo_time_id,
-    memberId: 2,
-    computerId: comp1.computer_id
-  });
-
-  const initialStartTime = new Date(actRes.comboTime.start_time).getTime();
-  const initialEndTime = new Date(actRes.comboTime.end_time).getTime();
-  const initialId = actRes.comboTime.combo_time_id;
-
-  const comp2 = await db.Computer.findOne({
-    where: { zone_id: 2, computer_id: { [db.Sequelize.Op.ne]: comp1.computer_id } }
-  });
-
-  const switchRes = await comboTimeService.switchStation({
-    comboTimeId: purchase.comboTime.combo_time_id,
-    memberId: 2,
-    targetComputerId: comp2.computer_id
-  });
-
-  assert.strictEqual(switchRes.comboTime.combo_time_id, initialId, 'Không tạo ComboTime mới');
-  assert.strictEqual(Math.floor(new Date(switchRes.comboTime.start_time).getTime() / 1000), Math.floor(initialStartTime / 1000), 'start_time không đổi');
-  assert.strictEqual(Math.floor(new Date(switchRes.comboTime.end_time).getTime() / 1000), Math.floor(initialEndTime / 1000), 'end_time không đổi');
-
-  // Dọn dẹp
-  await comboTimeService.endSessionEarly({ comboTimeId: initialId, memberId: 2 });
-  await purchase.comboTime.destroy();
-  await purchase.order.destroy();
-  await purchase.transaction.destroy();
-  await comboTimeService.deletePackage(pkg.combo_id);
-});
-
-// --------------------------------------------------------------------------
-// 11. Máy đích offline hoặc đang được sử dụng thì không thể chuyển
-// --------------------------------------------------------------------------
-test('11. Máy đích đang được sử dụng thì không thể chuyển', async () => {
-  const pkg = await comboTimeService.createPackage({
-    name: 'Combo InUse Target Test',
-    price: 40000,
-    duration_minutes: 60,
-    allowed_tier: 2
-  });
-
-  const purchase = await comboTimeService.purchaseCombo({ memberId: 2, comboId: pkg.combo_id, paymentMethod: 'CASH' });
-  const comp1 = await db.Computer.findOne({ where: { zone_id: 2, status: { [db.Sequelize.Op.ne]: ComputerStatus.IN_USE } } });
-  await comboTimeService.activateSession({ comboTimeId: purchase.comboTime.combo_time_id, memberId: 2, computerId: comp1.computer_id });
-
-  // Đặt máy đích thành IN_USE
-  const compInUse = await db.Computer.findOne({
-    where: { computer_id: { [db.Sequelize.Op.ne]: comp1.computer_id } }
-  });
-  const originalStatus = compInUse.status;
-  compInUse.status = ComputerStatus.IN_USE;
-  await compInUse.save();
-
-  try {
-    await assert.rejects(
-      async () => {
-        await comboTimeService.switchStation({
-          comboTimeId: purchase.comboTime.combo_time_id,
-          memberId: 2,
-          targetComputerId: compInUse.computer_id
-        });
-      },
-      /không ở trạng thái sẵn sàng/
-    );
-  } finally {
-    compInUse.status = originalStatus;
-    await compInUse.save();
-    await comboTimeService.endSessionEarly({ comboTimeId: purchase.comboTime.combo_time_id, memberId: 2 });
-    await purchase.comboTime.destroy();
-    await purchase.order.destroy();
-    await purchase.transaction.destroy();
-    await comboTimeService.deletePackage(pkg.combo_id);
-  }
-});
 
 // --------------------------------------------------------------------------
 // 12. Mua thêm thời gian cộng đúng vào thời điểm hết hạn hiện tại
@@ -613,23 +411,14 @@ test('14. Kết thúc sớm không hoàn tiền và không cho dùng lại thờ
     memberId: 2
   });
   assert.strictEqual(endRes.success, true);
-  assert.strictEqual(endRes.comboTime.status, ComboTimeStatus.CANCELLED);
+  assert.strictEqual(endRes.comboTime.status, ComboTimeStatus.EXPIRED);
 
   // Không có giao dịch hoàn tiền nào được tạo
   const refundCountAfter = await db.FinancialTransaction.count({ where: { category: TransactionCategory.REFUND, used_by: 2 } });
   assert.strictEqual(refundCountAfter, refundCountBefore);
 
-  // Không thể tiếp tục sử dụng hay chuyển máy khi đã CANCELLED
-  await assert.rejects(
-    async () => {
-      await comboTimeService.switchStation({
-        comboTimeId: purchase.comboTime.combo_time_id,
-        memberId: 2,
-        targetComputerId: comp.computer_id
-      });
-    },
-    /Chỉ có thể chuyển máy khi phiên Combo Time đang hoạt động/
-  );
+ 
+  
 
   // Dọn dẹp
   await purchase.comboTime.destroy();

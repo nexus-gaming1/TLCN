@@ -21,7 +21,6 @@ import profileService from '../../shared/api/profile.service';
 import machineService from '../../shared/api/machine.service';
 import PurchaseComboModal from '../../features/combos/ui/PurchaseComboModal';
 import ActivateComboModal from '../../features/combos/ui/ActivateComboModal';
-import SwitchComboStationModal from '../../features/combos/ui/SwitchComboStationModal';
 
 export default function CustomerComboPage({ user, onLogout }) {
   const navigate = useNavigate();
@@ -544,16 +543,7 @@ export default function CustomerComboPage({ user, onLogout }) {
         }}
       />
 
-      <SwitchComboStationModal
-        isOpen={isSwitchModalOpen}
-        onClose={() => setIsSwitchModalOpen(false)}
-        comboTime={activeCombo}
-        memberId={memberId}
-        onSuccess={(msg) => {
-          showToast(msg);
-          loadData();
-        }}
-      />
+     
     </CustomerLayout>
   );
 }

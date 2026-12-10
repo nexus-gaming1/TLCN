@@ -536,47 +536,56 @@ function registerMachineSocket(io) {
                         });
                         return;
                     }
-
-                    const authorization = await billingService.authorizeLogin({
-                        username: data.username,
-                        computerId: computer.computer_id
-                    });
-                    if (!authorization.allowed) {
-                        socket.emit('session:reject', {
-                            code: authorization.code,
-                            message: authorization.message
+                    const transaction = await db.sequelize.transaction();
+                    try{
+                        const authorization = await billingService.authorizeLogin({
+                            username: data.username,
+                            computerId: computer.computer_id
                         });
-                        return;
-                    }
+                        if (!authorization.allowed) {
+                            socket.emit('session:reject', {
+                                code: authorization.code,
+                                message: authorization.message
+                            });
+                            return;
+                        }
 
-                    const rentalSession = await billingService.startSession({
-                        memberId,
-                        computerId: computer.computer_id,
-                        combo: authorization.combo
-                    });
-                    machine.status = 'IN_USE';
-                    machine.currentUser =
-                        data.username;
-                    machine.memberId = memberId;
-                    machine.sessionStartedAt = rentalSession.started_at;
-                    machine.lastStatusChange = new Date().toISOString();
-                    if (computer) {
-                        const previousStatus = computer.status;
-                        computer.status = ComputerStatus.IN_USE;
-                        await computer.save();
-                        await recordStatusChange(
-                            computer,
-                            previousStatus,
-                            ComputerStatus.IN_USE,
-                            memberId
-                        );
+                        const rentalSession = await billingService.startSession({
+                            memberId,
+                            computerId: computer.computer_id,
+                            combo: authorization.combo
+                        });
+                        machine.status = 'IN_USE';
+                        machine.currentUser =
+                            data.username;
+                        machine.memberId = memberId;
+                        machine.sessionStartedAt = rentalSession.started_at;
+                        machine.lastStatusChange = new Date().toISOString();
+                        if (computer) {
+                            const previousStatus = computer.status;
+                            computer.status = ComputerStatus.IN_USE;
+                            await computer.save();
+                            await recordStatusChange(
+                                computer,
+                                previousStatus,
+                                ComputerStatus.IN_USE,
+                                memberId
+                            );
+                        }
+                        broadcastMachineUpdate(machine);
+                        try {
+                            const computerSocketService = require('../services/computerSocketService');
+                            computerSocketService.syncMemberSessionTime(memberId).catch(() => {});
+                        } catch (syncErr) {
+                            // ignored
+                        }
                     }
-                    broadcastMachineUpdate(machine);
-                    try {
-                        const computerSocketService = require('../services/computerSocketService');
-                        computerSocketService.syncMemberSessionTime(memberId).catch(() => {});
-                    } catch (syncErr) {
-                        // ignored
+                    catch (err) {
+                        console.error('[Socket.IO] Error handling login:ack:', err);
+                        socket.emit('session:reject', {
+                            code: 'INTERNAL_ERROR',
+                            message: 'Lỗi xử lý đăng nhập. Vui lòng thử lại.'
+                        });
                     }
                 }
             }
