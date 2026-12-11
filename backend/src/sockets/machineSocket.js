@@ -541,7 +541,7 @@ function registerMachineSocket(io) {
                         const authorization = await billingService.authorizeLogin({
                             username: data.username,
                             computerId: computer.computer_id
-                        });
+                        },transaction);
                         if (!authorization.allowed) {
                             socket.emit('session:reject', {
                                 code: authorization.code,
@@ -554,7 +554,7 @@ function registerMachineSocket(io) {
                             memberId,
                             computerId: computer.computer_id,
                             combo: authorization.combo
-                        });
+                        },transaction);
                         machine.status = 'IN_USE';
                         machine.currentUser =
                             data.username;
@@ -572,6 +572,8 @@ function registerMachineSocket(io) {
                                 memberId
                             );
                         }
+                        await transaction.commit();
+
                         broadcastMachineUpdate(machine);
                         try {
                             const computerSocketService = require('../services/computerSocketService');
@@ -581,6 +583,7 @@ function registerMachineSocket(io) {
                         }
                     }
                     catch (err) {
+                        await transaction.rollback();
                         console.error('[Socket.IO] Error handling login:ack:', err);
                         socket.emit('session:reject', {
                             code: 'INTERNAL_ERROR',
