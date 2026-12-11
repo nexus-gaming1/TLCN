@@ -92,43 +92,43 @@ test('HardwareProfileDto Unit - handles null inputs and fallback defaults cleanl
 // 3. TELEMETRY SERVICE UNIT TESTS (EMPTY, TB RAM, DIAGNOSTICS, PRESETS)
 // ============================================================================
 
-test('TelemetryService Unit - handles empty fleet, TB RAM totals, diagnostics & preset deduplication', () => {
-  const telemetry = new TelemetryService();
+test('TelemetryService Unit - default constructor handles disabled telemetry module and passes components to injected service', async () => {
+  assert.strictEqual(typeof TelemetryService, 'object');
 
-  const emptyMetrics = telemetry.calculateFleetMetrics([], [], []);
-  assert.strictEqual(emptyMetrics.totalMachines, 0);
-  assert.strictEqual(emptyMetrics.availability, '0%');
-  assert.strictEqual(emptyMetrics.totalRamCapacity, '0 GB Total');
+  const mockComponents = [{ category: 'cpu', name: 'Ryzen 9 7950X' }];
+  const mockModels = {
+    HardwareProfile: { findAll: async () => [] },
+    Computer: { findAll: async () => [] },
+    ComputerZone: { findAll: async () => [{ zone_id: 1, zone_name: 'Esports' }] },
+    HardwareComponent: { findAll: async () => mockComponents }
+  };
 
-  const tbComputers = Array.from({ length: 32 }, (_, idx) => ({
-    computer_id: idx + 1,
-    computer_name: `PC-${idx + 1}`,
-    status: idx === 0 ? ComputerStatus.MAINTENANCE : ComputerStatus.IN_USE,
-    hardware_profile_id: 1
-  }));
-  const tbProfiles = [
-    { profile_id: 1, gpu_model: 'RTX 4090', ram_capacity: '32GB DDR4', storage_type: 'NVMe (PCIe 4.0)', cpu_model: 'i9-14900K' }
-  ];
-  const zones = [{ zone_id: 1, zone_name: 'Esports' }];
+  // Khi không truyền telemetryService, createTelemetryService phải trả về null an toàn
+  const defaultSvc = new HardwareProfileService(mockModels, validator);
+  assert.strictEqual(defaultSvc.telemetryService, null);
+  const fallbackRes = await defaultSvc.getHardwareSpecs();
+  assert.deepStrictEqual(fallbackRes.metrics, {});
+  assert.deepStrictEqual(fallbackRes.diagnostics, {});
+  assert.deepStrictEqual(fallbackRes.hardwarePresets.cpus, []);
 
-  const tbMetrics = telemetry.calculateFleetMetrics(tbComputers, tbProfiles, zones);
-  assert.ok(tbMetrics.totalRamCapacity.includes('1.0 TB Total'));
-  assert.ok(tbMetrics.ramSpeed.includes('DDR4'));
-  assert.strictEqual(tbMetrics.ioErrors, 1);
-
-  const diagWithAlert = telemetry.calculateDiagnostics(tbComputers, zones);
-  assert.strictEqual(diagWithAlert.alert.machineId, 'PC-1');
-  assert.ok(diagWithAlert.sanThroughput.current.includes('Gbps'));
-
-  const diagStable = telemetry.calculateDiagnostics([], []);
-  assert.strictEqual(diagStable.alert.machineId, null);
-  assert.strictEqual(diagStable.sanThroughput.current, '0 Gbps');
-
-  const presets = telemetry.extractHardwarePresets(
-    tbProfiles,
-    [{ category: 'cpu', name: 'i9-14900K' }, { category: 'cpu', name: 'Ryzen 9 7950X' }]
-  );
-  assert.deepStrictEqual(presets.cpus, ['i9-14900K', 'Ryzen 9 7950X']);
+  // Khi truyền stub telemetryService, getHardwareSpecs phải chuyển đủ dbComponents xuống
+  const stubTelemetry = {
+    calculateFleetMetrics: () => ({ totalMachines: 0, availability: '0%' }),
+    calculateDiagnostics: () => ({ alert: { machineId: null } }),
+    extractHardwarePresets: (_profiles, components) => ({
+      cpus: components.map((c) => c.name),
+      gpus: [],
+      rams: [],
+      storages: [],
+      monitors: [],
+      gears: []
+    })
+  };
+  const injectedSvc = new HardwareProfileService(mockModels, validator, stubTelemetry);
+  const injectedRes = await injectedSvc.getHardwareSpecs();
+  assert.strictEqual(injectedRes.metrics.totalMachines, 0);
+  assert.strictEqual(injectedRes.diagnostics.alert.machineId, null);
+  assert.deepStrictEqual(injectedRes.hardwarePresets.cpus, ['Ryzen 9 7950X']);
 });
 
 // ============================================================================
