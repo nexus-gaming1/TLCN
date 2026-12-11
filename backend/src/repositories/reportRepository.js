@@ -400,6 +400,81 @@ class ReportRepository {
       raw: true
     });
   }
+
+  // Lấy các phiên chơi giao với kỳ lọc (gồm cả phiên đang ACTIVE) kèm RemotePairing để tách LOCAL vs REMOTE
+  async getRentalSessionsInRange(startDate, endDate) {
+    return this.models.RentalSession.findAll({
+      attributes: [
+        'rental_session_id',
+        'computer_id',
+        'member_id',
+        'billing_mode',
+        'status',
+        'started_at',
+        'last_billed_at',
+        'ended_at',
+        'total_amount'
+      ],
+      where: {
+        started_at: { [Op.lte]: endDate },
+        [Op.or]: [
+          { ended_at: { [Op.gte]: startDate } },
+          { ended_at: null, status: 'ACTIVE' },
+          { ended_at: null, last_billed_at: { [Op.gte]: startDate } }
+        ]
+      },
+      include: [
+        {
+          model: this.models.RemotePairing,
+          as: 'remotePairings',
+          attributes: ['id', 'status'],
+          required: false
+        },
+        {
+          model: this.models.Computer,
+          as: 'computer',
+          attributes: ['computer_id', 'computer_name', 'status', 'is_remote_enabled'],
+          required: false
+        }
+      ],
+      order: [['started_at', 'ASC']]
+    });
+  }
+
+  // Lấy danh sách hàng đóng gói đang mở bán nhưng tồn kho chạm ngưỡng thấp (<= threshold)
+  async getLowStockServiceItems(threshold = 10) {
+    const parsedThreshold = Number.parseInt(threshold, 10);
+    const safeThreshold = Number.isNaN(parsedThreshold) ? 10 : Math.max(0, parsedThreshold);
+    return this.models.ServiceItem.findAll({
+      attributes: [
+        'service_item_id',
+        'name',
+        'price',
+        'stock_quantity',
+        'track_inventory',
+        'is_available',
+        'category_id'
+      ],
+      where: {
+        track_inventory: true,
+        is_available: true,
+        stock_quantity: { [Op.lte]: safeThreshold }
+      },
+      include: [
+        {
+          model: this.models.ServiceCategory,
+          attributes: ['category_id', 'name'],
+          required: false
+        }
+      ],
+      order: [
+        ['stock_quantity', 'ASC'],
+        ['name', 'ASC']
+      ],
+      raw: true,
+      nest: true
+    });
+  }
 }
 
 module.exports = new ReportRepository();

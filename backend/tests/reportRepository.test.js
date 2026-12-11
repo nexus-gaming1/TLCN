@@ -16,8 +16,10 @@ function createMockModels() {
     ftFindAll: [],
     ftFindAndCountAll: [],
     soiFindAll: [],
-    srFindAll: [],
-    srFindAndCountAll: []
+        srFindAll: [],
+    srFindAndCountAll: [],
+    rsFindAll: [],
+    siFindAll: []
   };
 
   const models = {
@@ -29,9 +31,22 @@ function createMockModels() {
     Member: { name: 'Member' },
     User: { name: 'User' },
     Computer: { name: 'Computer' },
+    RemotePairing: { name: 'RemotePairing' },
     ServiceOrder: { name: 'ServiceOrder' },
-    ServiceItem: { name: 'ServiceItem' },
+    ServiceItem: {
+      name: 'ServiceItem',
+      findAll: async (opts) => {
+        calls.siFindAll.push(opts);
+        return [{ service_item_id: 2, name: 'Sting', stock_quantity: 3 }];
+      }
+    },
     ServiceCategory: { name: 'ServiceCategory' },
+    RentalSession: {
+      findAll: async (opts) => {
+        calls.rsFindAll.push(opts);
+        return [{ rental_session_id: 10, status: 'ENDED', total_amount: '25000' }];
+      }
+    },
     FinancialTransaction: {
       findAll: async (opts) => {
         calls.ftFindAll.push(opts);
@@ -261,6 +276,43 @@ describe('ReportRepository - Tab Hỗ trợ, Hoàn tiền & Kiểm tra đảo ho
     assert.strictEqual(revOpts.where.category, TransactionCategory.REFUND_REVERSAL);
     assert.strictEqual(revOpts.where.status, TransactionStatusEnum.COMPLETED);
     assert.deepStrictEqual(revOpts.where.txn_code[Op.in], ['REV-101', 'REV-102']);
-    assert.strictEqual(revOpts.raw, true);
+        assert.strictEqual(revOpts.raw, true);
+  });
+});
+
+describe('ReportRepository - Phiên chơi LOCAL/REMOTE & Cảnh báo tồn kho thấp', () => {
+  it('getRentalSessionsInRange truy vấn phiên giao với kỳ lọc kèm RemotePairing và Computer', async () => {
+    const { models, calls } = createMockModels();
+    const repo = new ReportRepository(models);
+
+    const rows = await repo.getRentalSessionsInRange(START_DATE, END_DATE);
+    assert.strictEqual(rows.length, 1);
+
+    const opts = calls.rsFindAll[0];
+    assert.strictEqual(opts.where.started_at[Op.lte], END_DATE);
+    assert.strictEqual(opts.where[Op.or].length, 3);
+    assert.strictEqual(opts.include.length, 2);
+    assert.strictEqual(opts.include[0].as, 'remotePairings');
+    assert.strictEqual(opts.include[1].as, 'computer');
+  });
+
+  it('getLowStockServiceItems lọc hàng có theo dõi kho, đang mở bán, tồn <= threshold và chuẩn hóa threshold âm/NaN', async () => {
+    const { models, calls } = createMockModels();
+    const repo = new ReportRepository(models);
+
+    const rows = await repo.getLowStockServiceItems();
+    await repo.getLowStockServiceItems(5);
+    await repo.getLowStockServiceItems(-3);
+    await repo.getLowStockServiceItems('abc');
+
+    assert.strictEqual(rows.length, 1);
+    assert.strictEqual(calls.siFindAll[0].where.track_inventory, true);
+    assert.strictEqual(calls.siFindAll[0].where.is_available, true);
+    assert.strictEqual(calls.siFindAll[0].where.stock_quantity[Op.lte], 10);
+    assert.strictEqual(calls.siFindAll[1].where.stock_quantity[Op.lte], 5);
+    assert.strictEqual(calls.siFindAll[2].where.stock_quantity[Op.lte], 0);
+    assert.strictEqual(calls.siFindAll[3].where.stock_quantity[Op.lte], 10);
+    assert.strictEqual(calls.siFindAll[0].raw, true);
+    assert.strictEqual(calls.siFindAll[0].nest, true);
   });
 });

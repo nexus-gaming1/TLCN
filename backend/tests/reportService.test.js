@@ -23,6 +23,8 @@ function createMockRepo(overrides = {}) {
     getSupportRequestsPaginated: async () => ({ count: 0, rows: [] }),
     getRefundTransactionsPaginated: async () => ({ count: 0, rows: [] }),
     getExistingReversalCodes: async () => [],
+    getRentalSessionsInRange: async () => [],
+    getLowStockServiceItems: async () => [],
     ...overrides
   };
 }
@@ -209,11 +211,160 @@ describe('ReportService - Kế toán 2 hệ quy chiếu, múi giờ VN & chống
     assert.equal(day2.comboRevenue, 40000);
     assert.equal(day2.totalRevenue, 190000);
 
-    // Top members & payment methods
+        // Đối soát chốt ca: Tiền mặt (150k + 5k - 15k - 200k = -60k) & VietQR (40k) -> tổng = -20k (khớp netCashFlow)
+    assert.equal(summary.cashCollected, 150000);
+    assert.equal(summary.cashRefunded, 15000);
+    assert.equal(summary.cashWithdrawn, 200000);
+    assert.equal(summary.vietqrCollected, 40000);
+    assert.equal(summary.vietqrRefunded, 0);
+    assert.equal(summary.netCashInDrawer, -60000);
+    assert.equal(summary.netVietqrFlow, 40000);
+    assert.equal(summary.netCashInDrawer + summary.netVietqrFlow, summary.netCashFlow);
+
+    // Tỷ trọng phương thức tính đủ toàn bộ dòng tiền trực tiếp (CASH 150k/190k = 78.9%, VIETQR 40k/190k = 21.1%)
+    assert.equal(analytics.paymentMethods.length, 2);
     assert.equal(analytics.paymentMethods[0].method, PaymentMethodEnum.CASH);
-    assert.equal(analytics.paymentMethods[0].percentage, 100);
+    assert.equal(analytics.paymentMethods[0].percentage, 78.9);
+    assert.equal(analytics.paymentMethods[1].method, PaymentMethodEnum.VIETQR);
+    assert.equal(analytics.paymentMethods[1].percentage, 21.1);
     assert.equal(analytics.topMembers[0].name, 'Nguyễn Văn A');
     assert.equal(summary.pendingSupportRequests, 0);
+  });
+
+  it('tính chuẩn đối soát VIETQR, so sánh kỳ trước (comparison) và hiệu suất phiên LOCAL vs REMOTE (sessionBreakdown)', async () => {
+    const currentTxns = [
+      {
+        transaction_id: 1,
+        created_at: '2026-12-02T01:00:00.000Z',
+        type: TransactionType.INCOME,
+        category: TransactionCategory.MEMBER_TOPUP,
+        payment_method: PaymentMethodEnum.VIETQR,
+        amount: '300000'
+      },
+      {
+        transaction_id: 2,
+        created_at: '2026-12-02T02:00:00.000Z',
+        type: TransactionType.EXPENSE,
+        category: TransactionCategory.MEMBER_WITHDRAW,
+        payment_method: PaymentMethodEnum.VIETQR,
+        amount: '50000'
+      },
+      {
+        transaction_id: 3,
+        created_at: '2026-12-02T03:00:00.000Z',
+        type: TransactionType.EXPENSE,
+        category: TransactionCategory.REFUND,
+        payment_method: PaymentMethodEnum.VIETQR,
+        amount: '20000'
+      },
+      {
+        transaction_id: 4,
+        created_at: '2026-12-02T04:00:00.000Z',
+        type: TransactionType.INCOME,
+        category: TransactionCategory.REFUND_REVERSAL,
+        payment_method: PaymentMethodEnum.VIETQR,
+        amount: '5000'
+      },
+      {
+        transaction_id: 5,
+        created_at: '2026-12-02T05:00:00.000Z',
+        type: TransactionType.EXPENSE,
+        category: TransactionCategory.REFUND,
+        payment_method: PaymentMethodEnum.WALLET,
+        amount: '80000',
+        notes: '[Phiếu #77] Hoàn món lỗi qua ví'
+      }
+    ];
+    const prevTxns = [
+      {
+        transaction_id: 99,
+        created_at: '2026-12-01T02:00:00.000Z',
+        type: TransactionType.INCOME,
+        category: TransactionCategory.MEMBER_TOPUP,
+        payment_method: PaymentMethodEnum.VIETQR,
+        amount: '200000'
+      }
+    ];
+
+    let liveStatsCalled = false;
+    const repo = createMockRepo({
+      getCompletedTransactionsForOverview: async (start) => {
+        // Kỳ trước bắt đầu ngày 2026-12-01 (giờ VN)
+        return start.toISOString().startsWith('2026-11-30') ? prevTxns : currentTxns;
+      },
+      getRentalSessionsInRange: async () => [
+        // Phiên LOCAL chạy 2 giờ trọn trong ngày 02/12
+        {
+          rental_session_id: 1,
+          status: 'ENDED',
+          started_at: '2026-12-02T01:00:00.000Z',
+          ended_at: '2026-12-02T03:00:00.000Z',
+          total_amount: '30000',
+          remotePairings: [],
+          computer: { status: 'ONLINE' }
+        },
+        // Phiên REMOTE bắt đầu từ trước 00:00 VN (16:00Z = 23:00 VN) tới 19:00Z (02:00 VN) -> kẹp còn 2 giờ trong ngày 02/12
+        {
+          rental_session_id: 2,
+          status: 'ENDED',
+          started_at: '2026-12-01T16:00:00.000Z',
+          ended_at: '2026-12-01T19:00:00.000Z',
+          total_amount: '50000',
+          remotePairings: [{ id: 'rp-1', status: 'PAIRED' }],
+          computer: { status: 'REMOTE' }
+        },
+        // Phiên ACTIVE đang chạy (không có ended_at) bắt đầu 15:00Z (22:00 VN) -> kẹp theo endDate (23:59:59 VN ~ 2 giờ)
+        {
+          rental_session_id: 3,
+          status: 'ACTIVE',
+          started_at: '2026-12-02T15:00:00.000Z',
+          ended_at: null,
+          last_billed_at: '2026-12-02T16:00:00.000Z',
+          total_amount: '20000',
+          remotePairings: [],
+          computer: { status: 'IN_USE' }
+        }
+      ]
+    });
+    const service = new ReportService(repo, {
+      getStats: async () => {
+        liveStatsCalled = true;
+        return { pendingRequests: 9 };
+      }
+    });
+
+    const detailRes = await service.getDetailedReport({
+      tab: 'overview',
+      startDate: '2026-12-02',
+      endDate: '2026-12-02'
+    });
+    const { summary, comparison, sessionBreakdown } = detailRes.overview;
+
+    // Không gọi dữ liệu live supportService.getStats()
+    assert.equal(liveStatsCalled, false);
+    // Két tiền mặt = 0 (tuyệt đối không trừ hoàn WALLET 80k)
+    assert.equal(summary.netCashInDrawer, 0);
+    // VietQR ròng = 300k + 5k - 20k - 50k = 235k
+    assert.equal(summary.netVietqrFlow, 235000);
+    assert.equal(summary.netCashInDrawer + summary.netVietqrFlow, summary.netCashFlow);
+
+    // So sánh kỳ trước: cashInflow 300k vs 200k => +50%; netCashInDrawer prev = 0 => null
+    assert.equal(comparison.previousPeriod.startDate, '2026-12-01');
+    assert.equal(comparison.previous.cashInflow, 200000);
+    assert.equal(comparison.changePercent.cashInflow, 50);
+    assert.equal(comparison.changePercent.netCashInDrawer, null);
+    assert.equal(comparison.changePercent.netVietqrFlow, 17.5);
+
+    // Hiệu suất phiên LOCAL vs REMOTE
+    assert.equal(sessionBreakdown.totalSessions, 3);
+    assert.equal(sessionBreakdown.local.sessionCount, 2);
+    assert.equal(sessionBreakdown.local.totalHours, 4);
+    assert.equal(sessionBreakdown.local.revenue, 50000);
+    assert.equal(sessionBreakdown.remote.sessionCount, 1);
+    assert.equal(sessionBreakdown.remote.totalHours, 2);
+    assert.equal(sessionBreakdown.remote.revenue, 50000);
+    assert.equal(sessionBreakdown.local.revenueSharePercent, 50);
+    assert.equal(sessionBreakdown.remote.revenueSharePercent, 50);
   });
 });
 
@@ -422,13 +573,77 @@ describe('ReportService - getDetailedReport (4 Tabs, phân trang riêng & isReve
     assert.equal(capturedCalls.realOpts.page, 2);
     assert.equal(capturedCalls.bonusOpts.page, 3);
 
-    // Tab 4: CSAT & cờ isReversed qua mốc 00:00 + phân trang riêng
-    assert.equal(result.operations.support.summary.averageRating, '4.5');
-    assert.equal(result.operations.support.summary.totalReviews, 2);
+        // Kiểm tra thêm tỷ trọng doanh thu & tỷ lệ hoàn hàng ở Tab 2
+    assert.equal(sting.refundRatePercent, 40); // 2/5 = 40%
+    assert.equal(sting.revenueSharePercent, 54.5); // 30k / (30k + 25k) = 54.5%
+    assert.equal(result.revenue.breakdownByCategory[0].revenueSharePercent > 0, true);
+
+    // Tab 4: Điểm hài lòng, tỷ lệ xử lý (1 RESOLVED / 2 phiếu cần xử lý = 50%, loại FEEDBACK) & tách hoàn TM/Ví
+    assert.equal(result.operations.supportSummary.averageRating, '4.5');
+    assert.equal(result.operations.supportSummary.totalReviews, 2);
+    assert.equal(result.operations.supportSummary.resolutionRate, 50);
+    assert.equal(result.operations.supportSummary.walletRefundTotal, 15000);
+    assert.equal(result.operations.supportSummary.cashRefundTotal, 0);
     assert.deepEqual(capturedCalls.checkedCodes, ['REV-103']);
     assert.equal(result.operations.refunds.transactions.rows[0].isReversed, true);
     assert.equal(capturedCalls.supportOpts.page, 4);
     assert.equal(capturedCalls.refundOpts.page, 5);
+  });
+
+  it('trả lowStockItems (OUT_OF_STOCK / LOW_STOCK), complaintRefundAmount (trừ hủy hoàn) và resolutionRate = null khi 0 phiếu xử lý', async () => {
+    const repo = createMockRepo({
+      getCompletedTransactionsForOverview: async () => [
+        {
+          transaction_id: 20,
+          created_at: '2026-12-02T01:00:00.000Z',
+          type: TransactionType.EXPENSE,
+          category: TransactionCategory.REFUND,
+          payment_method: PaymentMethodEnum.CASH,
+          amount: '30000',
+          notes: '[Phiếu #12] Đền bù món nguội'
+        },
+        {
+          transaction_id: 21,
+          txn_code: 'REV-20',
+          created_at: '2026-12-02T02:00:00.000Z',
+          type: TransactionType.INCOME,
+          category: TransactionCategory.REFUND_REVERSAL,
+          payment_method: PaymentMethodEnum.CASH,
+          amount: '10000',
+          notes: 'Hủy một phần hoàn nhầm'
+        }
+      ],
+      getLowStockServiceItems: async () => [
+        {
+          service_item_id: 1,
+          name: 'Sting Dâu',
+          price: '15000',
+          stock_quantity: 0,
+          ServiceCategory: { name: 'Nước uống' }
+        },
+        {
+          service_item_id: 2,
+          name: 'Snack Khoai Tây',
+          price: '12000',
+          stock_quantity: 4,
+          ServiceCategory: { name: 'Đồ ăn vặt' }
+        }
+      ],
+      getSupportRequestsSummaryRaw: async () => [
+        { request_id: 1, type: SupportRequestType.FEEDBACK, status: SupportRequestStatus.RESOLVED, rating: 5 }
+      ]
+    });
+
+    const service = new ReportService(repo);
+    const revRes = await service.getDetailedReport({ tab: 'revenue', startDate: '2026-12-02', endDate: '2026-12-02' });
+    assert.equal(revRes.revenue.lowStockItems.length, 2);
+    assert.equal(revRes.revenue.lowStockItems[0].severity, 'OUT_OF_STOCK');
+    assert.equal(revRes.revenue.lowStockItems[1].severity, 'LOW_STOCK');
+
+    const opsRes = await service.getDetailedReport({ tab: 'operations', startDate: '2026-12-02', endDate: '2026-12-02' });
+    assert.equal(opsRes.operations.supportSummary.resolutionRate, null);
+    assert.equal(opsRes.operations.supportSummary.complaintRefundAmount, 20000); // 30k - 10k hủy hoàn
+    assert.equal(opsRes.operations.supportSummary.cashRefundTotal, 30000);
   });
 
   it('lọc walletType = REAL chỉ tải Ví Real và bỏ qua truy vấn Ví Bonus', async () => {
@@ -524,16 +739,55 @@ describe('ReportService & reportExcelBuilder - Xuất Excel đa sheet', () => {
     assert.deepEqual(parseExcelSections('overview, items, overview'), ['overview', 'items']);
   });
 
-  it('xuất đủ 5 sheet mặc định và xuất chọn lọc theo sections', async () => {
+    it('xuất đủ 5 sheet tiếng Việt hoàn chỉnh, có chốt ca, phiên LOCAL/REMOTE, TỔNG CỘNG & tồn kho thấp', async () => {
+    const sampleTx = {
+      transaction_id: 1,
+      created_at: '2026-12-02T03:00:00.000Z',
+      type: TransactionType.INCOME,
+      category: TransactionCategory.MEMBER_TOPUP,
+      payment_method: PaymentMethodEnum.CASH,
+      amount: '50000',
+      used_by: 5,
+      processed_by: 2,
+      memberInfo: { userInfo: { full_name: 'Nguyễn Văn A', username: 'vana' } },
+      processedBy: { full_name: 'Thu Ngân 1' },
+      description: 'Nạp tiền tại quầy',
+      notes: 'Tiền mặt'
+    };
+    const sampleRefundTx = {
+      transaction_id: 2,
+      created_at: '2026-12-02T04:00:00.000Z',
+      type: TransactionType.EXPENSE,
+      category: TransactionCategory.REFUND,
+      payment_method: PaymentMethodEnum.WALLET,
+      amount: '15000',
+      used_by: 5,
+      processed_by: 2,
+      notes: '[Phiếu #10] Hoàn món lỗi'
+    };
+    const sampleReversalTx = {
+      transaction_id: 3,
+      txn_code: 'REV-2',
+      created_at: '2026-12-02T05:00:00.000Z',
+      type: TransactionType.INCOME,
+      category: TransactionCategory.REFUND_REVERSAL,
+      payment_method: PaymentMethodEnum.WALLET,
+      amount: '15000',
+      used_by: 5,
+      processed_by: 2,
+      notes: 'Hủy hoàn nhập nhầm'
+    };
     const repo = createMockRepo({
-      getCompletedTransactionsForOverview: async () => [
+      getCompletedTransactionsForOverview: async () => [sampleTx, sampleRefundTx, sampleReversalTx],
+      getRentalSessionsInRange: async () => [
         {
-          transaction_id: 1,
-          created_at: '2026-12-02T03:00:00.000Z',
-          type: TransactionType.INCOME,
-          category: TransactionCategory.MEMBER_TOPUP,
-          payment_method: PaymentMethodEnum.CASH,
-          amount: '50000'
+          rental_session_id: 1,
+          status: 'ENDED',
+          started_at: '2026-12-02T01:00:00.000Z',
+          ended_at: '2026-12-02T03:00:00.000Z',
+          total_amount: '24000',
+          remotePairings: [],
+          computer: { status: 'ONLINE' }
         }
       ],
       getSoldOrderItemsRaw: async () => [
@@ -548,12 +802,75 @@ describe('ReportService & reportExcelBuilder - Xuất Excel đa sheet', () => {
           restocked_quantity: 0,
           serviceItem: { track_inventory: true, ServiceCategory: { name: 'Nước' } }
         }
-      ]
+      ],
+      getLowStockServiceItems: async () => [
+        { service_item_id: 2, name: 'Sting', price: '15000', stock_quantity: 0, ServiceCategory: { name: 'Nước' } }
+      ],
+      getRevenueTransactionsPaginated: async () => ({ count: 1, rows: [sampleTx] }),
+      getRealWalletTransactionsPaginated: async () => ({ count: 1, rows: [sampleTx] }),
+      getBonusWalletTransactionsPaginated: async () => ({ count: 0, rows: [] }),
+      getSupportRequestsSummaryRaw: async () => [
+        { request_id: 10, type: SupportRequestType.ORDER_DISPUTE, status: SupportRequestStatus.RESOLVED, rating: null }
+      ],
+      getSupportRequestsPaginated: async () => ({
+        count: 1,
+        rows: [
+          {
+            request_id: 10,
+            type: SupportRequestType.ORDER_DISPUTE,
+            status: SupportRequestStatus.RESOLVED,
+            title: 'Khiếu nại đơn #1',
+            description: 'Thiếu đá',
+            rating: null,
+            resolution_note: '[Tại quầy] Đổi bù món mới',
+            created_at: '2026-12-02T03:30:00.000Z',
+            member_id: 5,
+            order_id: 1,
+            member: { userInfo: { full_name: 'Nguyễn Văn A', username: 'vana' } },
+            resolver: { full_name: 'Thu Ngân 1' }
+          }
+        ]
+      }),
+      getRefundTransactionsPaginated: async () => ({ count: 2, rows: [sampleRefundTx, sampleReversalTx] }),
+      getExistingReversalCodes: async () => [{ txn_code: 'REV-2' }]
     });
-    const service = new ReportService(repo, { getStats: async () => ({ pendingRequests: 0 }) });
+    const service = new ReportService(repo);
 
     const fullRes = await service.exportRevenueExcel(7, '2026-12-01', '2026-12-02', null);
     assert.equal(fullRes.workbook.worksheets.length, 5);
+
+    // Sheet 1: KPI chốt ca + bảng hiệu suất phiên chơi
+    const sheet1 = fullRes.workbook.worksheets[0];
+    assert.equal(sheet1.getRow(9).getCell(2).value, 'Tiền mặt thực tồn trong két (đối soát giao ca)');
+    assert.equal(sheet1.getRow(9).getCell(3).value, 50000);
+    assert.equal(sheet1.getRow(17).getCell(2).value, 'Chơi trực tiếp tại quán');
+
+    // Sheet 2: Phương thức & Danh mục dịch tiếng Việt
+    const sheet2 = fullRes.workbook.worksheets[1];
+    assert.equal(sheet2.getRow(8).getCell(2).value, 'Tiền mặt');
+    assert.equal(sheet2.getRow(13).getCell(3).value, 'Nạp tài khoản');
+    assert.equal(sheet2.getRow(13).getCell(4).value, 'Thu');
+
+    // Sheet 3: Có dòng TỔNG CỘNG dùng công thức SUM & bảng cảnh báo tồn kho thấp
+    const sheet3 = fullRes.workbook.worksheets[2];
+    assert.equal(sheet3.getRow(9).getCell(2).value, 'TỔNG CỘNG');
+    assert.deepEqual(sheet3.getRow(9).getCell(13).value, { formula: 'SUM(M8:M8)' });
+    assert.equal(sheet3.getRow(13).getCell(6).value, 'Hết hàng');
+
+    // Sheet 4: Sổ Quỹ Tài Khoản
+    const sheet4 = fullRes.workbook.worksheets[3];
+    assert.equal(sheet4.name, '4. Sổ Quỹ Tài Khoản');
+    assert.equal(sheet4.getRow(12).getCell(3).value, 'Nạp tài khoản');
+
+    // Sheet 5: Loại phiếu, Trạng thái & Hoàn tiền 100% tiếng Việt
+    const sheet5 = fullRes.workbook.worksheets[4];
+    assert.equal(sheet5.getRow(7).getCell(3).value, '100%');
+    assert.equal(sheet5.getRow(13).getCell(3).value, 'Khiếu nại đơn dịch vụ');
+    assert.equal(sheet5.getRow(13).getCell(4).value, 'Đã hoàn thành');
+    assert.equal(sheet5.getRow(18).getCell(3).value, 'Hoàn tiền sự cố');
+    assert.equal(sheet5.getRow(18).getCell(4).value, 'Tài khoản chính');
+    assert.equal(sheet5.getRow(18).getCell(6).value, 'Đã hủy hoàn');
+    assert.equal(sheet5.getRow(19).getCell(6).value, 'Giao dịch hủy hoàn');
 
     const partialRes = await service.exportRevenueExcel(7, '2026-12-01', '2026-12-02', 'overview,items');
     assert.equal(partialRes.workbook.worksheets.length, 2);
