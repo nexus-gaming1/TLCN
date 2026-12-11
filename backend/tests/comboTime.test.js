@@ -544,6 +544,81 @@ test('endSessionEarly rejects missing data and inactive combos with rollback', a
   );
   assert.equal(transaction.finished, 'rollback');
 });
+test('endSessionEarly throws 404 and rolls back when ComboTime does not exist', async (t) => {
+  const tx = transaction();
+
+  t.mock.method(db.sequelize, 'transaction', async () => tx);
+  t.mock.method(db.ComboTime, 'findByPk', async () => null);
+
+  await assert.rejects(
+    comboTimeService.endSessionEarly({
+      comboTimeId: 999,
+      memberId: 1
+    }),
+    (error) => {
+      assert.equal(error.statusCode, 404);
+      assert.equal(
+        error.message,
+        'Không tìm thấy ComboTime với ID: 999'
+      );
+      return true;
+    }
+  );
+
+  assert.equal(tx.rolledBack, true);
+});
+test('endSessionEarly throws 403 when ComboTime has no serviceOrder', async (t) => {
+  const tx = transaction();
+
+  t.mock.method(db.sequelize, 'transaction', async () => tx);
+  t.mock.method(db.ComboTime, 'findByPk', async () => ({
+    serviceOrder: null
+  }));
+
+  await assert.rejects(
+    comboTimeService.endSessionEarly({
+      comboTimeId: 1,
+      memberId: 10
+    }),
+    (error) => {
+      assert.equal(error.statusCode, 403);
+      assert.equal(
+        error.message,
+        'Bạn không có quyền kết thúc Combo của hội viên khác.'
+      );
+      return true;
+    }
+  );
+
+  assert.equal(tx.rolledBack, true);
+});
+test('endSessionEarly throws 403 when ComboTime belongs to another member', async (t) => {
+  const tx = transaction();
+
+  t.mock.method(db.sequelize, 'transaction', async () => tx);
+  t.mock.method(db.ComboTime, 'findByPk', async () => ({
+    serviceOrder: {
+      used_by: 20
+    }
+  }));
+
+  await assert.rejects(
+    comboTimeService.endSessionEarly({
+      comboTimeId: 1,
+      memberId: 10
+    }),
+    (error) => {
+      assert.equal(error.statusCode, 403);
+      assert.equal(
+        error.message,
+        'Bạn không có quyền kết thúc Combo của hội viên khác.'
+      );
+      return true;
+    }
+  );
+
+  assert.equal(tx.rolledBack, true);
+});
 
 test('expireComboTime rolls back and returns false when persistence fails', async (t) => {
   const transaction = {
@@ -561,6 +636,26 @@ test('expireComboTime rolls back and returns false when persistence fails', asyn
   assert.equal(await comboTimeService.expireComboTime(1), false);
   assert.equal(transaction.finished, 'rollback');
   assert.equal(errorMock.mock.callCount(), 1);
+});
+test('expireComboTime returns false and rolls back when combo does not exist', async (t) => {
+  const transaction = {
+    LOCK: { UPDATE: 'UPDATE' },
+    finished: false,
+    async commit() {
+      this.finished = 'commit';
+    },
+    async rollback() {
+      this.finished = 'rollback';
+    }
+  };
+
+  t.mock.method(db.sequelize, 'transaction', async () => transaction);
+  t.mock.method(db.ComboTime, 'findByPk', async () => null);
+
+  const result = await comboTimeService.expireComboTime(999);
+
+  assert.equal(result, false);
+  assert.equal(transaction.finished, 'rollback');
 });
 
 test('checkAndExpireCombos returns zero when no combo has expired', async (t) => {
