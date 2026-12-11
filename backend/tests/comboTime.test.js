@@ -61,20 +61,43 @@ test('1. CRUD ComboPackage và validation', async () => {
     description: 'Dành cho test CRUD',
     price: 35000,
     duration_minutes: 120,
-    allowed_tier: 2
+    allowed_tier: 2,
+    items: [
+      { service_item_id: 1, quantity: 2 },
+      { service_item_id: 2, quantity: -1 }
+    ]
   });
   assert.strictEqual(pkg.name, 'Combo Thử Nghiệm 2H');
   assert.strictEqual(parseFloat(pkg.price), 35000);
   assert.strictEqual(pkg.duration_minutes, 120);
   assert.strictEqual(pkg.allowed_tier, 2);
+  assert.equal(pkg.comboItems.length, 1);
+  assert.equal(pkg.comboItems[0].quantity, 2);
 
   // E. Update
   const updated = await comboTimeService.updatePackage(pkg.combo_id, {
+    name: 'Combo Updated',
+    description: 'Updated description',
     price: 38000,
-    duration_minutes: 150
+    duration_minutes: 150,
+    start_time_limit: '08:00',
+    end_time_limit: '22:00',
+    allowed_tier: 3,
+    is_active: true,
+    items: [
+      { service_item_id: 2, quantity: 3 },
+      { service_item_id: 1, quantity: -1 }
+    ]
   });
+  assert.strictEqual(updated.name, 'Combo Updated');
+  assert.strictEqual(updated.description, 'Updated description');
   assert.strictEqual(parseFloat(updated.price), 38000);
   assert.strictEqual(updated.duration_minutes, 150);
+  assert.strictEqual(updated.start_time_limit, '08:00:00');
+  assert.strictEqual(updated.end_time_limit, '22:00:00');
+  assert.strictEqual(updated.allowed_tier, 3);
+  assert.equal(updated.comboItems.length, 1);
+  assert.equal(updated.comboItems[0].quantity, 3);
 
   // F. Toggle status
   const toggled = await comboTimeService.togglePackageStatus(pkg.combo_id, false);
@@ -99,7 +122,8 @@ test('2. Quản lý ComboItem, kiểm tra service item và số lượng', async
   // A. Thêm dịch vụ đi kèm hợp lệ (service_item_id = 1: Mì trứng, 2: Sting)
   const updated = await comboTimeService.setComboItems(pkg.combo_id, [
     { service_item_id: 1, quantity: 1 },
-    { service_item_id: 2, quantity: 2 }
+    { service_item_id: 2, quantity: 2 },
+    { service_item_id: 1, quantity: -1 }
   ]);
 
   assert.strictEqual(updated.comboItems.length, 2);
@@ -324,7 +348,227 @@ test('7. Combo Zone 2 sử dụng ở Zone 2 thành công', async () => {
   await comboTimeService.deletePackage(pkgTier2.combo_id);
 });
 
+test('8. getAllPackages returns all packages when includeInactive is true', async (t) => {
+  const packages = [{ package_id: 1 }, { package_id: 2 }];
 
+  const findAllMock = t.mock.method(
+    db.ComboPackage,
+    'findAll',
+    async () => packages
+  );
+
+  const result = await comboTimeService.getAllPackages({
+    includeInactive: true
+  });
+
+  assert.deepEqual(result, packages);
+
+  assert.deepEqual(findAllMock.mock.calls[0].arguments[0].where, {});
+});
+
+test('9. getAllPackages only returns active packages by default', async (t) => {
+  const packages = [{ package_id: 1 }];
+
+  const findAllMock = t.mock.method(
+    db.ComboPackage,
+    'findAll',
+    async () => packages
+  );
+
+  const result = await comboTimeService.getAllPackages();
+
+  assert.deepEqual(result, packages);
+
+  assert.deepEqual(findAllMock.mock.calls[0].arguments[0].where, {
+    is_active: true
+  });
+});
+
+test('10. getPackageById returns package when found', async (t) => {
+  const pkg = {
+    combo_package_id: 1,
+    name: 'Gaming Package',
+    comboItems: []
+  };
+
+  const findByPkMock = t.mock.method(
+    db.ComboPackage,
+    'findByPk',
+    async () => pkg
+  );
+
+  const result = await comboTimeService.getPackageById(1);
+
+  assert.equal(result, pkg);
+
+  assert.equal(findByPkMock.mock.calls[0].arguments[0], 1);
+  assert.equal(
+    findByPkMock.mock.calls[0].arguments[1].include[0].as,
+    'comboItems'
+  );
+});
+
+test('getPackageById throws 404 when package does not exist', async (t) => {
+  t.mock.method(db.ComboPackage, 'findByPk', async () => null);
+
+  await assert.rejects(
+    comboTimeService.getPackageById(999),
+    (error) => {
+      assert.equal(error.statusCode, 404);
+      assert.equal(error.message, 'Không tìm thấy gói Combo với ID: 999');
+      return true;
+    }
+  );
+});
+
+test('getActiveComboByMember returns active, pending, or no combo as appropriate', async (t) => {
+  const activeCombo = {
+    toJSON: () => ({ combo_time_id: 1, status: ComboTimeStatus.ACTIVE }),
+    calculateRemainingMinutes: () => 42
+  };
+  const pendingCombo = {
+    duration_minutes: 60,
+    toJSON: () => ({ combo_time_id: 2, status: ComboTimeStatus.PENDING })
+  };
+  const responses = [activeCombo, null, pendingCombo, null, null];
+
+  const expireMock = t.mock.method(comboTimeService, 'checkAndExpireCombos', async () => 0);
+  const findOneMock = t.mock.method(db.ComboTime, 'findOne', async () => {
+    return responses.shift();
+  });
+
+  assert.equal(await comboTimeService.getActiveComboByMember(0), null);
+  assert.deepEqual(await comboTimeService.getActiveComboByMember(2), {
+    combo_time_id: 1,
+    status: ComboTimeStatus.ACTIVE,
+    remainingMinutes: 42
+  });
+  assert.deepEqual(await comboTimeService.getActiveComboByMember(2), {
+    combo_time_id: 2,
+    status: ComboTimeStatus.PENDING,
+    remainingMinutes: 60
+  });
+  assert.equal(await comboTimeService.getActiveComboByMember(2), null);
+  assert.equal(expireMock.mock.callCount(), 3);
+  assert.equal(findOneMock.mock.callCount(), 5);
+});
+
+test('getMemberComboHistory scopes results to member and includes related records', async (t) => {
+  const history = [{ combo_time_id: 10 }];
+  const findAllMock = t.mock.method(db.ComboTime, 'findAll', async () => history);
+
+  assert.equal(await comboTimeService.getMemberComboHistory(7), history);
+  const [query] = findAllMock.mock.calls[0].arguments;
+  assert.deepEqual(query.include[0].where, { used_by: 7 });
+  assert.equal(query.include[0].as, 'serviceOrder');
+  assert.deepEqual(query.order, [['combo_time_id', 'DESC']]);
+});
+
+test('purchaseCombo rejects missing, inactive, and invalid packages before opening a transaction', async (t) => {
+  let member;
+  let comboPackage;
+  t.mock.method(db.Member, 'findByPk', async () => member);
+  t.mock.method(db.ComboPackage, 'findByPk', async () => comboPackage);
+  const transactionMock = t.mock.method(db.sequelize, 'transaction', async () => {
+    throw new Error('transaction should not be opened');
+  });
+
+  await assert.rejects(
+    comboTimeService.purchaseCombo({ comboId: 1 }),
+    (error) => error.statusCode === 400
+  );
+
+  member = null;
+  await assert.rejects(
+    comboTimeService.purchaseCombo({ memberId: 2, comboId: 1 }),
+    (error) => error.statusCode === 404
+  );
+
+  member = { userInfo: { status: 'LOCKED' } };
+  await assert.rejects(
+    comboTimeService.purchaseCombo({ memberId: 2, comboId: 1 }),
+    (error) => error.statusCode === 403
+  );
+
+  member = { userInfo: { status: 'ACTIVE' } };
+  comboPackage = null;
+  await assert.rejects(
+    comboTimeService.purchaseCombo({ memberId: 2, comboId: 1 }),
+    (error) => error.statusCode === 404
+  );
+
+  comboPackage = {
+    is_active: false,
+    isTimeValid: () => true
+  };
+  await assert.rejects(
+    comboTimeService.purchaseCombo({ memberId: 2, comboId: 1 }),
+    (error) => error.statusCode === 400
+  );
+
+  comboPackage = {
+    is_active: true,
+    isTimeValid: () => false,
+    start_time_limit: '08:00',
+    end_time_limit: '22:00'
+  };
+  await assert.rejects(
+    comboTimeService.purchaseCombo({ memberId: 2, comboId: 1 }),
+    (error) => error.statusCode === 400 && error.message.includes('08:00 - 22:00')
+  );
+  assert.equal(transactionMock.mock.callCount(), 0);
+});
+
+test('endSessionEarly rejects missing data and inactive combos with rollback', async (t) => {
+  const transaction = {
+    LOCK: { UPDATE: 'UPDATE' },
+    finished: false,
+    async commit() { this.finished = 'commit'; },
+    async rollback() { this.finished = 'rollback'; }
+  };
+  const transactionMock = t.mock.method(db.sequelize, 'transaction', async () => transaction);
+  t.mock.method(db.ComboTime, 'findByPk', async () => ({
+    serviceOrder: { used_by: 2 },
+    status: ComboTimeStatus.EXPIRED
+  }));
+
+  await assert.rejects(
+    comboTimeService.endSessionEarly({ comboTimeId: 1 }),
+    (error) => error.statusCode === 400
+  );
+  assert.equal(transactionMock.mock.callCount(), 0);
+
+  await assert.rejects(
+    comboTimeService.endSessionEarly({ comboTimeId: 1, memberId: 2 }),
+    (error) => error.statusCode === 400
+  );
+  assert.equal(transaction.finished, 'rollback');
+});
+
+test('expireComboTime rolls back and returns false when persistence fails', async (t) => {
+  const transaction = {
+    LOCK: { UPDATE: 'UPDATE' },
+    finished: false,
+    async commit() { this.finished = 'commit'; },
+    async rollback() { this.finished = 'rollback'; }
+  };
+  t.mock.method(db.sequelize, 'transaction', async () => transaction);
+  t.mock.method(db.ComboTime, 'findByPk', async () => {
+    throw new Error('database unavailable');
+  });
+  const errorMock = t.mock.method(console, 'error', () => {});
+
+  assert.equal(await comboTimeService.expireComboTime(1), false);
+  assert.equal(transaction.finished, 'rollback');
+  assert.equal(errorMock.mock.callCount(), 1);
+});
+
+test('checkAndExpireCombos returns zero when no combo has expired', async (t) => {
+  const findAllMock = t.mock.method(db.ComboTime, 'findAll', async () => []);
+
+  assert.equal(await comboTimeService.checkAndExpireCombos(), 0);
+  assert.equal(findAllMock.mock.callCount(), 1);
+});
 
 // --------------------------------------------------------------------------
 // 12. Mua thêm thời gian cộng đúng vào thời điểm hết hạn hiện tại
@@ -417,8 +661,8 @@ test('14. Kết thúc sớm không hoàn tiền và không cho dùng lại thờ
   const refundCountAfter = await db.FinancialTransaction.count({ where: { category: TransactionCategory.REFUND, used_by: 2 } });
   assert.strictEqual(refundCountAfter, refundCountBefore);
 
- 
-  
+
+
 
   // Dọn dẹp
   await purchase.comboTime.destroy();
