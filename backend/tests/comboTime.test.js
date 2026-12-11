@@ -518,6 +518,16 @@ test('purchaseCombo rejects missing, inactive, and invalid packages before openi
   );
   assert.equal(transactionMock.mock.callCount(), 0);
 });
+const transaction = () => ({
+  LOCK: { UPDATE: 'UPDATE' },
+  finished: false,
+  async commit() {
+    this.finished = 'commit';
+  },
+  async rollback() {
+    this.finished = 'rollback';
+  }
+});
 
 test('endSessionEarly rejects missing data and inactive combos with rollback', async (t) => {
   const transaction = {
@@ -565,7 +575,7 @@ test('endSessionEarly throws 404 and rolls back when ComboTime does not exist', 
     }
   );
 
-  assert.equal(tx.rolledBack, true);
+  assert.equal(tx.finished, 'rollback');
 });
 test('endSessionEarly throws 403 when ComboTime has no serviceOrder', async (t) => {
   const tx = transaction();
@@ -590,7 +600,7 @@ test('endSessionEarly throws 403 when ComboTime has no serviceOrder', async (t) 
     }
   );
 
-  assert.equal(tx.rolledBack, true);
+  assert.equal(tx.finished, 'rollback');
 });
 test('endSessionEarly throws 403 when ComboTime belongs to another member', async (t) => {
   const tx = transaction();
@@ -617,7 +627,7 @@ test('endSessionEarly throws 403 when ComboTime belongs to another member', asyn
     }
   );
 
-  assert.equal(tx.rolledBack, true);
+  assert.equal(tx.finished, 'rollback');
 });
 
 test('expireComboTime rolls back and returns false when persistence fails', async (t) => {
