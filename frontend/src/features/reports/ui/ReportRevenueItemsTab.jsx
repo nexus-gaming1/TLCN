@@ -1,264 +1,183 @@
-import { Layers, ReceiptText, PackageCheck, Loader2 } from 'lucide-react';
+import { AlertTriangle, PackageCheck, ReceiptText, Loader2 } from 'lucide-react';
 import {
   formatVnd,
   formatDateTimeVN,
-  getCategoryMeta,
   PAYMENT_METHOD_LABELS,
   ReportPaginationBar
 } from './reportUiHelpers';
 
-const CATEGORY_FILTER_OPTIONS = [
-  { value: '', label: 'Tất cả 6 danh mục' },
-  { value: 'MEMBER_TOPUP', label: 'Nạp Ví Hội Viên' },
-  { value: 'SERVICE_SALE', label: 'Bán Dịch Vụ F&B' },
-  { value: 'COMBO_PURCHASE', label: 'Mua Gói Combo' },
-  { value: 'MEMBER_WITHDRAW', label: 'Rút Tiền Từ Ví' },
-  { value: 'REFUND', label: 'Hoàn Tiền Sự Cố' },
-  { value: 'REFUND_REVERSAL', label: 'Hủy Hoàn Tiền' }
-];
-
-const PAYMENT_FILTER_OPTIONS = [
-  { value: '', label: 'Mọi phương thức' },
-  { value: 'CASH', label: 'Tiền mặt' },
-  { value: 'VIETQR', label: 'VietQR' },
-  { value: 'WALLET', label: 'Ví hội viên' }
-];
-
-function CategoryBreakdownTable({ breakdown = [] }) {
-  if (breakdown.length === 0) {
-    return <p className="text-xs text-slate-400 text-center py-6">Chưa phát sinh giao dịch trong kỳ lọc.</p>;
-  }
-
-  return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-xs text-left">
-        <thead>
-          <tr className="bg-slate-50 text-slate-500 uppercase text-[10px] font-extrabold border-y border-slate-200">
-            <th className="py-2.5 px-3">Danh Mục</th>
-            <th className="py-2.5 px-3 text-center">Số Lượt</th>
-            <th className="py-2.5 px-3 text-right">Tiền Mặt</th>
-            <th className="py-2.5 px-3 text-right">VietQR</th>
-            <th className="py-2.5 px-3 text-right">Ví Hội Viên</th>
-            <th className="py-2.5 px-3 text-right">Tổng Cộng</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-slate-100">
-          {breakdown.map((row) => {
-            const meta = getCategoryMeta(row.category);
-            return (
-              <tr key={row.category} className="hover:bg-slate-50/70">
-                <td className="py-2.5 px-3">
-                  <span className={`px-2 py-0.5 rounded-md text-[11px] font-bold border ${meta.badgeClass}`}>
-                    {meta.label}
-                  </span>
-                </td>
-                <td className="py-2.5 px-3 text-center font-mono font-bold text-slate-700">{row.count}</td>
-                <td className="py-2.5 px-3 text-right font-mono text-slate-700">{formatVnd(row.cashAmount)} ₫</td>
-                <td className="py-2.5 px-3 text-right font-mono text-slate-700">{formatVnd(row.vietqrAmount)} ₫</td>
-                <td className="py-2.5 px-3 text-right font-mono text-slate-700">{formatVnd(row.walletAmount)} ₫</td>
-                <td className="py-2.5 px-3 text-right font-mono font-black text-slate-900">
-                  {formatVnd(row.totalAmount)} ₫
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
+function InventorySummaryStrip({ soldItems = [] }) {
+  const totals = soldItems.reduce(
+    (acc, item) => ({
+      gross: acc.gross + Number(item.grossQuantity || 0),
+      net: acc.net + Number(item.netSoldQuantity || 0),
+      refunded: acc.refunded + Number(item.refundedQuantity || 0),
+      restocked: acc.restocked + (item.trackInventory ? Number(item.restockedQuantity || 0) : 0),
+      discarded: acc.discarded + (item.trackInventory ? Number(item.discardedQuantity || 0) : 0)
+    }),
+    { gross: 0, net: 0, refunded: 0, restocked: 0, discarded: 0 }
   );
-}
 
-function CategoryBreakdownCard({ breakdown = [] }) {
   return (
-    <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-xs space-y-3">
-      <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
-        <Layers className="w-4 h-4 text-emerald-600" />
-        <h3 className="text-sm font-black text-slate-900">1. Cơ Cấu Theo 6 Danh Mục Giao Dịch</h3>
+    <section className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200">
+        <div className="p-5 space-y-1">
+          <span className="text-xs font-bold text-slate-700 block">Số Lượng Bán Ra / Thực Bán</span>
+          <p className="text-lg font-black font-mono text-emerald-800">
+            {totals.gross.toLocaleString('vi-VN')} / {totals.net.toLocaleString('vi-VN')}{' '}
+            <span className="text-xs font-sans font-bold text-slate-600">món / gói</span>
+          </p>
+        </div>
+
+        <div className="p-5 space-y-1">
+          <span className="text-xs font-bold text-slate-700 block">Số Lượng Khách Hoàn</span>
+          <p className="text-lg font-black font-mono text-rose-700">
+            {totals.refunded.toLocaleString('vi-VN')}{' '}
+            <span className="text-xs font-sans font-bold text-slate-600">món / gói</span>
+          </p>
+        </div>
+
+        <div className="p-5 space-y-1">
+          <span className="text-xs font-bold text-slate-700 block">Hoàn Lại Vào Kho (Hàng Đóng Gói)</span>
+          <p className="text-lg font-black font-mono text-sky-800">
+            {totals.restocked.toLocaleString('vi-VN')}{' '}
+            <span className="text-xs font-sans font-bold text-slate-600">món / gói</span>
+          </p>
+        </div>
+
+        <div className="p-5 space-y-1">
+          <span className="text-xs font-bold text-slate-700 block">Hủy Bỏ (Hao Hụt)</span>
+          <p className="text-lg font-black font-mono text-amber-800">
+            {totals.discarded.toLocaleString('vi-VN')}{' '}
+            <span className="text-xs font-sans font-bold text-slate-600">món / gói</span>
+          </p>
+        </div>
       </div>
-      <CategoryBreakdownTable breakdown={breakdown} />
-    </div>
+    </section>
   );
 }
 
-function RevenueTransactionsTable({ rows = [] }) {
-  if (rows.length === 0) {
-    return <p className="text-xs text-slate-400 text-center py-6">Không có giao dịch nào khớp bộ lọc.</p>;
-  }
+function LowStockAlertSection({ lowStockItems = [] }) {
+  if (lowStockItems.length === 0) return null;
 
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-xs text-left">
-        <thead>
-          <tr className="bg-slate-50 text-slate-500 uppercase text-[10px] font-extrabold border-y border-slate-200">
-            <th className="py-2.5 px-3">Mã GD / Thời Gian</th>
-            <th className="py-2.5 px-3">Danh Mục</th>
-            <th className="py-2.5 px-3">PTTT</th>
-            <th className="py-2.5 px-3">Hội Viên</th>
-            <th className="py-2.5 px-3">Nhân Viên</th>
-            <th className="py-2.5 px-3 text-right">Số Tiền</th>
-            <th className="py-2.5 px-3">Ghi Chú</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-slate-100">
-          {rows.map((tx) => {
-            const meta = getCategoryMeta(tx.category);
-            const isExpense = tx.type === 'EXPENSE';
-            const amountClass = isExpense ? 'text-rose-600' : 'text-emerald-700';
-            const signPrefix = isExpense ? '-' : '+';
-            return (
-              <tr key={tx.transactionId} className="hover:bg-slate-50/70">
-                <td className="py-2.5 px-3 whitespace-nowrap">
-                  <div className="font-mono font-bold text-slate-800">{tx.txnCode}</div>
-                  <div className="font-mono text-[10px] text-slate-400">{formatDateTimeVN(tx.createdAt)}</div>
-                </td>
-                <td className="py-2.5 px-3">
-                  <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold border ${meta.badgeClass}`}>
-                    {meta.label}
-                  </span>
-                </td>
-                <td className="py-2.5 px-3 font-semibold text-slate-700">
-                  {PAYMENT_METHOD_LABELS[tx.paymentMethod] || tx.paymentMethod}
-                </td>
-                <td className="py-2.5 px-3">
-                  <div className="font-bold text-slate-800">{tx.memberName}</div>
-                  {tx.username && <div className="font-mono text-[10px] text-slate-400">@{tx.username}</div>}
-                </td>
-                <td className="py-2.5 px-3 text-slate-700">{tx.staffName}</td>
-                <td className={`py-2.5 px-3 text-right font-mono font-black whitespace-nowrap ${amountClass}`}>
-                  {signPrefix}
-                  {formatVnd(tx.amount)} ₫
-                </td>
-                <td className="py-2.5 px-3 text-slate-600 max-w-[260px]">
-                  <div className="truncate" title={tx.notes || tx.description}>
-                    {tx.notes || tx.description || '—'}
-                  </div>
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
-function RevenueTransactionsCard({
-  txPage,
-  categoryFilter,
-  paymentMethodFilter,
-  onChangeCategory,
-  onChangePaymentMethod,
-  onPageChange
-}) {
-  return (
-    <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-xs space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+    <section className="bg-white rounded-2xl border border-rose-200 shadow-xs overflow-hidden">
+      <div className="px-5 py-3.5 border-b border-rose-200 bg-rose-50 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <ReceiptText className="w-4 h-4 text-sky-600" />
-          <h3 className="text-sm font-black text-slate-900">2. Chi Tiết Giao Dịch Doanh Thu</h3>
+          <AlertTriangle className="w-4 h-4 text-rose-700 shrink-0" />
+          <h2 className="text-sm font-black text-rose-900">
+            Cảnh Báo Hàng Tồn Kho Thấp ({lowStockItems.length} mặt hàng)
+          </h2>
         </div>
-
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          <div className="flex items-center gap-1.5">
-            <label htmlFor="revenue-category-filter" className="font-bold text-slate-500">
-              Danh mục:
-            </label>
-            <select
-              id="revenue-category-filter"
-              value={categoryFilter}
-              onChange={(e) => onChangeCategory(e.target.value)}
-              className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-800 font-bold text-xs outline-none cursor-pointer"
-            >
-              {CATEGORY_FILTER_OPTIONS.map((opt) => (
-                <option key={opt.value || 'ALL'} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="flex items-center gap-1.5">
-            <label htmlFor="revenue-method-filter" className="font-bold text-slate-500">
-              PTTT:
-            </label>
-            <select
-              id="revenue-method-filter"
-              value={paymentMethodFilter}
-              onChange={(e) => onChangePaymentMethod(e.target.value)}
-              className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-800 font-bold text-xs outline-none cursor-pointer"
-            >
-              {PAYMENT_FILTER_OPTIONS.map((opt) => (
-                <option key={opt.value || 'ALL'} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
+        <span className="text-xs font-semibold text-rose-800">
+          Áp dụng cho hàng đóng gói đang mở bán có tồn kho &le; 10
+        </span>
       </div>
 
-      <RevenueTransactionsTable rows={txPage.rows} />
-
-      <ReportPaginationBar
-        page={txPage.page}
-        totalPages={txPage.totalPages}
-        total={txPage.total}
-        onPageChange={onPageChange}
-      />
-    </div>
+      <div className="overflow-x-auto">
+        <table className="w-full text-xs text-left">
+          <thead>
+            <tr className="bg-slate-50 text-slate-700 font-extrabold border-b border-slate-200">
+              <th className="py-2.5 px-4">Mặt Hàng</th>
+              <th className="py-2.5 px-4">Danh Mục</th>
+              <th className="py-2.5 px-4 text-right">Đơn Giá</th>
+              <th className="py-2.5 px-4 text-center">Tồn Kho Hiện Tại</th>
+              <th className="py-2.5 px-4 text-center">Trạng Thái</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {lowStockItems.map((item) => {
+              const isOut = item.severity === 'OUT_OF_STOCK';
+              const badgeClass = isOut
+                ? 'bg-rose-100 text-rose-900 border-rose-300'
+                : 'bg-amber-100 text-amber-900 border-amber-300';
+              return (
+                <tr key={`low-${item.itemId}`} className="hover:bg-slate-50">
+                  <td className="py-2.5 px-4 font-bold text-slate-900">{item.name}</td>
+                  <td className="py-2.5 px-4 text-slate-700">{item.categoryName}</td>
+                  <td className="py-2.5 px-4 text-right font-mono text-slate-800">{formatVnd(item.price)} ₫</td>
+                  <td className="py-2.5 px-4 text-center font-mono font-black text-rose-700">
+                    {item.stockQuantity}
+                  </td>
+                  <td className="py-2.5 px-4 text-center">
+                    <span className={`px-2 py-0.5 rounded-md text-xs font-bold border ${badgeClass}`}>
+                      {isOut ? 'Hết hàng' : 'Sắp hết hàng'}
+                    </span>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </section>
   );
-}
-
-function DiscardStockCell({ item }) {
-  if (!item.trackInventory) {
-    return (
-      <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-500 text-[10px] font-bold">
-        Không theo dõi kho
-      </span>
-    );
-  }
-  return <span className="font-mono font-bold text-amber-700">{item.discardedQuantity}</span>;
 }
 
 function SoldItemsTable({ soldItems = [] }) {
   if (soldItems.length === 0) {
-    return <p className="text-xs text-slate-400 text-center py-6">Chưa có mặt hàng nào được bán trong kỳ lọc.</p>;
+    return (
+      <p className="text-xs text-slate-600 text-center py-8">
+        Chưa có mặt hàng nào được bán trong kỳ lọc.
+      </p>
+    );
   }
+
+  const sums = soldItems.reduce(
+    (acc, item) => ({
+      gross: acc.gross + Number(item.grossQuantity || 0),
+      combo: acc.combo + Number(item.comboIncludedQuantity || 0),
+      refunded: acc.refunded + Number(item.refundedQuantity || 0),
+      net: acc.net + Number(item.netSoldQuantity || 0),
+      restocked: acc.restocked + (item.trackInventory ? Number(item.restockedQuantity || 0) : 0),
+      discarded: acc.discarded + (item.trackInventory ? Number(item.discardedQuantity || 0) : 0),
+      revenue: acc.revenue + Number(item.netRevenue || 0)
+    }),
+    { gross: 0, combo: 0, refunded: 0, net: 0, restocked: 0, discarded: 0, revenue: 0 }
+  );
 
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-xs text-left">
         <thead>
-          <tr className="bg-slate-50 text-slate-500 uppercase text-[10px] font-extrabold border-y border-slate-200">
+          <tr className="bg-slate-50 text-slate-700 font-extrabold border-y border-slate-200">
             <th className="py-2.5 px-3">Mặt Hàng</th>
             <th className="py-2.5 px-3">Danh Mục</th>
-            <th className="py-2.5 px-3 text-center">Bán Gộp</th>
+            <th className="py-2.5 px-3 text-center">Xuất Bán</th>
             <th className="py-2.5 px-3 text-center">Kèm Combo</th>
-            <th className="py-2.5 px-3 text-center">Đã Hoàn</th>
-            <th className="py-2.5 px-3 text-center">Bán Ròng</th>
-            <th className="py-2.5 px-3 text-center">Nhập Kho</th>
-            <th className="py-2.5 px-3 text-center">Hủy Bỏ / Kho</th>
-            <th className="py-2.5 px-3 text-right">Doanh Thu Ròng</th>
+            <th className="py-2.5 px-3 text-center">Khách Hoàn</th>
+            <th className="py-2.5 px-3 text-center">Tỷ Lệ Hoàn</th>
+            <th className="py-2.5 px-3 text-center">Thực Bán</th>
+            <th className="py-2.5 px-3 text-center">Hoàn Lại Kho</th>
+            <th className="py-2.5 px-3 text-center">Hủy Bỏ</th>
+            <th className="py-2.5 px-3 text-center">Tỷ Trọng DT</th>
+            <th className="py-2.5 px-3 text-right">Doanh Thu Thực</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100">
           {soldItems.map((item) => {
-            const rowKey = item.itemId ? `item-${item.itemId}` : `name-${item.name}`;
-            const restockDisplay = item.trackInventory ? item.restockedQuantity : '—';
+            const rowKey = item.itemId ? `sold-${item.itemId}` : `sold-name-${item.name}`;
+            const restockDisplay = item.trackInventory ? item.restockedQuantity : '-';
+            const discardDisplay = item.trackInventory ? item.discardedQuantity : '-';
             return (
-              <tr key={rowKey} className="hover:bg-slate-50/70">
-                <td className="py-2.5 px-3 font-bold text-slate-900">{item.name}</td>
-                <td className="py-2.5 px-3 text-slate-600">{item.categoryName}</td>
-                <td className="py-2.5 px-3 text-center font-mono text-slate-700">{item.grossQuantity}</td>
-                <td className="py-2.5 px-3 text-center font-mono text-indigo-600">{item.comboIncludedQuantity}</td>
-                <td className="py-2.5 px-3 text-center font-mono font-bold text-rose-600">{item.refundedQuantity}</td>
-                <td className="py-2.5 px-3 text-center font-mono font-black text-emerald-700">
+              <tr key={rowKey} className="hover:bg-slate-50">
+                <td className="py-2.5 px-3">
+                  <div className="font-bold text-slate-900">{item.name}</div>
+                  <div className="text-xs text-slate-600">
+                    {item.trackInventory ? 'Hàng đóng gói' : 'Món chế biến'}
+                  </div>
+                </td>
+                <td className="py-2.5 px-3 text-slate-700">{item.categoryName}</td>
+                <td className="py-2.5 px-3 text-center font-mono text-slate-800">{item.grossQuantity}</td>
+                <td className="py-2.5 px-3 text-center font-mono text-indigo-800">{item.comboIncludedQuantity}</td>
+                <td className="py-2.5 px-3 text-center font-mono font-bold text-rose-700">{item.refundedQuantity}</td>
+                <td className="py-2.5 px-3 text-center font-mono text-slate-700">{item.refundRatePercent || 0}%</td>
+                <td className="py-2.5 px-3 text-center font-mono font-black text-emerald-800">
                   {item.netSoldQuantity}
                 </td>
-                <td className="py-2.5 px-3 text-center font-mono text-sky-700">{restockDisplay}</td>
-                <td className="py-2.5 px-3 text-center">
-                  <DiscardStockCell item={item} />
-                </td>
+                <td className="py-2.5 px-3 text-center font-mono text-sky-800">{restockDisplay}</td>
+                <td className="py-2.5 px-3 text-center font-mono text-amber-800">{discardDisplay}</td>
+                <td className="py-2.5 px-3 text-center font-mono text-slate-700">{item.revenueSharePercent || 0}%</td>
                 <td className="py-2.5 px-3 text-right font-mono font-black text-slate-900">
                   {formatVnd(item.netRevenue)} ₫
                 </td>
@@ -266,64 +185,143 @@ function SoldItemsTable({ soldItems = [] }) {
             );
           })}
         </tbody>
+        <tfoot>
+          <tr className="bg-slate-100 border-t-2 border-slate-300 font-black text-slate-900">
+            <td className="py-3 px-3" colSpan={2}>TỔNG CỘNG</td>
+            <td className="py-3 px-3 text-center font-mono">{sums.gross}</td>
+            <td className="py-3 px-3 text-center font-mono">{sums.combo}</td>
+            <td className="py-3 px-3 text-center font-mono text-rose-700">{sums.refunded}</td>
+            <td className="py-3 px-3 text-center font-mono">-</td>
+            <td className="py-3 px-3 text-center font-mono text-emerald-800">{sums.net}</td>
+            <td className="py-3 px-3 text-center font-mono text-sky-800">{sums.restocked}</td>
+            <td className="py-3 px-3 text-center font-mono text-amber-800">{sums.discarded}</td>
+            <td className="py-3 px-3 text-center font-mono">100%</td>
+            <td className="py-3 px-3 text-right font-mono">{formatVnd(sums.revenue)} ₫</td>
+          </tr>
+        </tfoot>
       </table>
     </div>
   );
 }
 
-function SoldItemsTableCard({ soldItems = [] }) {
+function ServiceOrdersTable({ rows = [] }) {
+  if (rows.length === 0) {
+    return (
+      <p className="text-xs text-slate-600 text-center py-8">
+        Chưa phát sinh đơn dịch vụ hoặc gói Combo nào trong kỳ lọc.
+      </p>
+    );
+  }
+
   return (
-    <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-xs space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-        <div className="flex items-center gap-2">
-          <PackageCheck className="w-4 h-4 text-amber-600" />
-          <h3 className="text-sm font-black text-slate-900">
-            3. Danh Sách Hàng Hóa Đã Bán &amp; Kiểm Soát Hoàn Kho ({soldItems.length} mặt hàng)
-          </h3>
-        </div>
-        <span className="text-[11px] text-slate-500 font-medium">
-          Món kèm gói Combo được tách riêng, không cộng trùng giá bán lẻ
-        </span>
-      </div>
-      <SoldItemsTable soldItems={soldItems} />
+    <div className="overflow-x-auto">
+      <table className="w-full text-xs text-left">
+        <thead>
+          <tr className="bg-slate-50 text-slate-700 font-extrabold border-y border-slate-200">
+            <th className="py-2.5 px-3">Mã Đơn</th>
+            <th className="py-2.5 px-3">Thời Gian</th>
+            <th className="py-2.5 px-3">Hội Viên / Máy</th>
+            <th className="py-2.5 px-3">Danh Sách Món Đặt</th>
+            <th className="py-2.5 px-3">Hình Thức Thanh Toán</th>
+            <th className="py-2.5 px-3 text-right">Tổng Tiền</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-slate-100">
+          {rows.map((order) => (
+            <tr key={`order-${order.orderId}`} className="hover:bg-slate-50">
+              <td className="py-2.5 px-3 font-mono font-bold text-slate-900 whitespace-nowrap">
+                {order.orderCode || `#${order.orderId}`}
+              </td>
+              <td className="py-2.5 px-3 font-mono text-slate-700 whitespace-nowrap">
+                {formatDateTimeVN(order.createdAt)}
+              </td>
+              <td className="py-2.5 px-3">
+                <div className="font-bold text-slate-900">{order.memberName}</div>
+                <div className="text-xs text-slate-600">
+                  {order.computerName ? `Máy ${order.computerName}` : 'Tại quầy'}
+                </div>
+              </td>
+              <td className="py-2.5 px-3 text-slate-800 max-w-[320px]">
+                <div className="font-medium break-words">{order.itemsSummary}</div>
+              </td>
+              <td className="py-2.5 px-3 whitespace-nowrap">
+                <div className="font-semibold text-slate-800">
+                  {PAYMENT_METHOD_LABELS[order.paymentMethod] || order.paymentMethod}
+                </div>
+                {order.paymentStatus === 'UNPAID' && (
+                  <span className="inline-block mt-0.5 px-2 py-0.5 rounded-md text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                    Chưa thu tiền
+                  </span>
+                )}
+              </td>
+              <td className="py-2.5 px-3 text-right font-mono font-black text-slate-900 whitespace-nowrap">
+                {formatVnd(order.totalAmount)} ₫
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }
 
-export default function ReportRevenueItemsTab({
-  revenue,
-  loading,
-  categoryFilter,
-  paymentMethodFilter,
-  onChangeCategory,
-  onChangePaymentMethod,
-  onPageChange
-}) {
+export default function ReportRevenueItemsTab({ revenue, loading, onOrdersPageChange }) {
   if (loading && !revenue) {
     return (
-      <div className="bg-white p-12 rounded-2xl border border-slate-200 flex items-center justify-center gap-2 text-slate-500 text-xs">
-        <Loader2 className="w-5 h-5 text-emerald-600 animate-spin" />
-        <span>Đang tải chi tiết doanh thu &amp; hàng hóa đã bán...</span>
+      <div className="bg-white p-12 rounded-2xl border border-slate-200 flex items-center justify-center gap-2 text-slate-700 text-xs">
+        <Loader2 className="w-5 h-5 text-emerald-700 animate-spin" />
+        <span>Đang tải dữ liệu dịch vụ, đơn hàng và tồn kho...</span>
       </div>
     );
   }
 
-  const breakdown = revenue?.breakdownByCategory || [];
-  const txPage = revenue?.transactions || { rows: [], total: 0, page: 1, totalPages: 1 };
   const soldItems = revenue?.soldItems || [];
+  const lowStockItems = revenue?.lowStockItems || [];
+  const ordersPage = revenue?.serviceOrders || { rows: [], total: 0, page: 1, totalPages: 1 };
 
   return (
     <div className="space-y-6">
-      <CategoryBreakdownCard breakdown={breakdown} />
-      <RevenueTransactionsCard
-        txPage={txPage}
-        categoryFilter={categoryFilter}
-        paymentMethodFilter={paymentMethodFilter}
-        onChangeCategory={onChangeCategory}
-        onChangePaymentMethod={onChangePaymentMethod}
-        onPageChange={onPageChange}
-      />
-      <SoldItemsTableCard soldItems={soldItems} />
+      <InventorySummaryStrip soldItems={soldItems} />
+
+      <LowStockAlertSection lowStockItems={lowStockItems} />
+
+      <section className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+          <div className="flex items-center gap-2">
+            <PackageCheck className="w-4 h-4 text-amber-800" />
+            <h2 className="text-sm font-black text-slate-900">
+              Thống Kê Bán Hàng Và Hoàn Kho Theo Mặt Hàng ({soldItems.length} mặt hàng)
+            </h2>
+          </div>
+          <span className="text-xs text-slate-600 font-medium">
+            Món chế biến tại quầy hiển thị dấu &quot;-&quot; ở cột hoàn kho và hủy bỏ
+          </span>
+        </div>
+        <SoldItemsTable soldItems={soldItems} />
+      </section>
+
+      <section className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+          <div className="flex items-center gap-2">
+            <ReceiptText className="w-4 h-4 text-sky-800" />
+            <h2 className="text-sm font-black text-slate-900">
+              Chi Tiết Đơn Dịch Vụ Và Combo Trong Kỳ ({ordersPage.total || 0} đơn)
+            </h2>
+          </div>
+          <span className="text-xs text-slate-600 font-medium">
+            Đã loại bỏ các đơn bị hủy
+          </span>
+        </div>
+
+        <ServiceOrdersTable rows={ordersPage.rows} />
+
+        <ReportPaginationBar
+          page={ordersPage.page}
+          totalPages={ordersPage.totalPages}
+          total={ordersPage.total}
+          onPageChange={onOrdersPageChange}
+        />
+      </section>
     </div>
   );
 }

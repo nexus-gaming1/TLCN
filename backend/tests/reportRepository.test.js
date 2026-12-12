@@ -19,7 +19,8 @@ function createMockModels() {
         srFindAll: [],
     srFindAndCountAll: [],
     rsFindAll: [],
-    siFindAll: []
+    siFindAll: [],
+    soFindAndCountAll: []
   };
 
   const models = {
@@ -32,7 +33,14 @@ function createMockModels() {
     User: { name: 'User' },
     Computer: { name: 'Computer' },
     RemotePairing: { name: 'RemotePairing' },
-    ServiceOrder: { name: 'ServiceOrder' },
+    ComboPackage: { name: 'ComboPackage' },
+    ServiceOrder: {
+      name: 'ServiceOrder',
+      findAndCountAll: async (opts) => {
+        calls.soFindAndCountAll.push(opts);
+        return { count: 1, rows: [{ order_id: 45 }] };
+      }
+    },
     ServiceItem: {
       name: 'ServiceItem',
       findAll: async (opts) => {
@@ -182,34 +190,67 @@ describe('ReportRepository - Phân trang Tab Doanh thu & Sổ quỹ Ví Real/Bon
     assert.strictEqual(ignoredOpts.where.payment_method, undefined);
   });
 
-  it('getRealWalletTransactionsPaginated và getBonusWalletTransactionsPaginated dựng đúng điều kiện Op.or & phân trang', async () => {
+    it('getRealWalletTransactionsPaginated và getBonusWalletTransactionsPaginated hỗ trợ đủ movementType, search (kể cả #ID) và phân trang', async () => {
     const { models, calls } = createMockModels();
     const repo = new ReportRepository(models);
 
+    // 1. Tài khoản chính: ALL, TOPUP, SPEND, REFUND, ADJUSTMENT + search theo chữ & #mã đơn
     await repo.getRealWalletTransactionsPaginated(START_DATE, END_DATE);
-    await repo.getRealWalletTransactionsPaginated(START_DATE, END_DATE, { page: 3, limit: 10 });
+    await repo.getRealWalletTransactionsPaginated(START_DATE, END_DATE, {
+      page: 2,
+      limit: 10,
+      movementType: 'TOPUP',
+      search: '#45'
+    });
+    await repo.getRealWalletTransactionsPaginated(START_DATE, END_DATE, { movementType: 'SPEND', search: 'minhquan' });
+    await repo.getRealWalletTransactionsPaginated(START_DATE, END_DATE, { movementType: 'REFUND' });
+    await repo.getRealWalletTransactionsPaginated(START_DATE, END_DATE, { movementType: 'ADJUSTMENT' });
+
+    assert.strictEqual(calls.ftFindAndCountAll[0].where[Op.and].length, 3);
+    assert.strictEqual(calls.ftFindAndCountAll[1].where[Op.and].length, 4);
+    assert.strictEqual(calls.ftFindAndCountAll[1].subQuery, false);
+    assert.strictEqual(calls.ftFindAndCountAll[1].where[Op.and][2].category, TransactionCategory.MEMBER_TOPUP);
+    assert.strictEqual(calls.ftFindAndCountAll[1].where[Op.and][3][Op.or].length, 7);
+    assert.strictEqual(calls.ftFindAndCountAll[2].where[Op.and][2].payment_method, PaymentMethodEnum.WALLET);
+    assert.strictEqual(calls.ftFindAndCountAll[3].where[Op.and][2].category, TransactionCategory.REFUND);
+    assert.strictEqual(calls.ftFindAndCountAll[4].where[Op.and][2][Op.or].length, 2);
+
+    // 2. Tiền khuyến mãi: ALL, TOPUP, ADJUSTMENT + short-circuit khi lọc SPEND/REFUND
     await repo.getBonusWalletTransactionsPaginated(START_DATE, END_DATE);
-    await repo.getBonusWalletTransactionsPaginated(START_DATE, END_DATE, { page: 2, limit: 5 });
+    await repo.getBonusWalletTransactionsPaginated(START_DATE, END_DATE, {
+      page: 2,
+      limit: 5,
+      movementType: 'TOPUP',
+      search: 'khuyenmai'
+    });
+    await repo.getBonusWalletTransactionsPaginated(START_DATE, END_DATE, { movementType: 'ADJUSTMENT' });
+    const emptySpend = await repo.getBonusWalletTransactionsPaginated(START_DATE, END_DATE, { movementType: 'SPEND' });
+    const emptyRefund = await repo.getBonusWalletTransactionsPaginated(START_DATE, END_DATE, { movementType: 'REFUND' });
 
-    const realDefault = calls.ftFindAndCountAll[0];
-    assert.strictEqual(realDefault.limit, 20);
-    assert.strictEqual(realDefault.offset, 0);
-    assert.strictEqual(realDefault.include.length, 3);
-    assert.strictEqual(realDefault.where[Op.or].length, 2);
-    assert.strictEqual(realDefault.where[Op.or][1].payment_method, PaymentMethodEnum.WALLET);
+    assert.strictEqual(calls.ftFindAndCountAll[5].include.length, 2);
+    assert.strictEqual(calls.ftFindAndCountAll[6].subQuery, false);
+    assert.strictEqual(calls.ftFindAndCountAll[6].offset, 5);
+    assert.strictEqual(calls.ftFindAndCountAll[7].where[Op.and][2][Op.or][0].category, TransactionCategory.BONUS_WITHDRAW);
+    assert.deepStrictEqual(emptySpend, { count: 0, rows: [] });
+    assert.deepStrictEqual(emptyRefund, { count: 0, rows: [] });
+  });
 
-    const realPage3 = calls.ftFindAndCountAll[1];
-    assert.strictEqual(realPage3.offset, 20);
+  it('getServiceOrdersPaginated loại đơn CANCELLED và include đủ orderItems, member/rentalSessions, processedBy, comboPackage, transactions', async () => {
+    const { models, calls } = createMockModels();
+    const repo = new ReportRepository(models);
 
-    const bonusDefault = calls.ftFindAndCountAll[2];
-    assert.strictEqual(bonusDefault.include.length, 2);
-    assert.strictEqual(bonusDefault.where[Op.or].length, 2);
-    assert.strictEqual(bonusDefault.where[Op.or][1].category, TransactionCategory.OTHER);
-    assert.strictEqual(bonusDefault.where[Op.or][1][Op.or].length, 6);
+    const res = await repo.getServiceOrdersPaginated(START_DATE, END_DATE, { page: 2, limit: 15 });
+    assert.strictEqual(res.count, 1);
 
-    const bonusPage2 = calls.ftFindAndCountAll[3];
-    assert.strictEqual(bonusPage2.limit, 5);
-    assert.strictEqual(bonusPage2.offset, 5);
+    const opts = calls.soFindAndCountAll[0];
+    assert.strictEqual(opts.where.status[Op.ne], OrderStatus.CANCELLED);
+    assert.strictEqual(opts.limit, 15);
+    assert.strictEqual(opts.offset, 15);
+    assert.strictEqual(opts.distinct, true);
+    assert.strictEqual(opts.include.length, 5);
+    assert.strictEqual(opts.include[0].as, 'orderItems');
+    assert.strictEqual(opts.include[1].as, 'member');
+    assert.strictEqual(opts.include[3].as, 'comboPackage');
   });
 });
 

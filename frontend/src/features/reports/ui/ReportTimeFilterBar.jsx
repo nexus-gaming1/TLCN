@@ -1,9 +1,10 @@
 import { Calendar, Clock } from 'lucide-react';
-import { formatLocalInputDateTime } from './reportUiHelpers';
+import { formatShortDateVN } from './reportUiHelpers';
 import { normalizeDateTimeParam } from '../../../shared/api/report.service';
 
 export const DATE_PRESETS = [
   { id: 'today', label: 'Hôm nay' },
+  { id: 'yesterday', label: 'Hôm qua' },
   { id: 'this_week', label: 'Tuần này' },
   { id: 'this_month', label: 'Tháng này' },
   { id: '7d', label: '7 ngày' },
@@ -18,6 +19,21 @@ function toLocalDateStr(date) {
   return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
 }
 
+export function computePreviousDateLabels(startDateStr, endDateStr) {
+  if (!startDateStr || !endDateStr) return null;
+  const start = new Date(`${String(startDateStr).slice(0, 19)}+07:00`);
+  const end = new Date(`${String(endDateStr).slice(0, 19)}+07:00`);
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || start > end) return null;
+
+  const durationMs = end.getTime() - start.getTime();
+  const prevEnd = new Date(start.getTime() - 1000);
+  const prevStart = new Date(prevEnd.getTime() - durationMs);
+  return {
+    startLabel: formatShortDateVN(toLocalDateStr(prevStart)),
+    endLabel: formatShortDateVN(toLocalDateStr(prevEnd))
+  };
+}
+
 export function getPresetDateTimeRange(presetId) {
   const today = new Date();
   const endDay = toLocalDateStr(today);
@@ -25,6 +41,12 @@ export function getPresetDateTimeRange(presetId) {
 
   if (presetId === 'today') {
     return { startDate: `${endDay}T00:00:00`, endDate: endDateTime };
+  }
+  if (presetId === 'yesterday') {
+    const yesterday = new Date(today);
+    yesterday.setDate(today.getDate() - 1);
+    const yDay = toLocalDateStr(yesterday);
+    return { startDate: `${yDay}T00:00:00`, endDate: `${yDay}T23:59:59` };
   }
   if (presetId === 'this_week') {
     const dayOfWeek = today.getDay();
@@ -52,34 +74,38 @@ export default function ReportTimeFilterBar({
   activePreset,
   startDate,
   endDate,
+  previousPeriod,
   filterError,
   onSelectPreset,
   onChangeStartDate,
   onChangeEndDate
 }) {
   const handleStartChange = (e) => {
-    const normalized = normalizeDateTimeParam(e.target.value, false);
-    onChangeStartDate(normalized);
+    onChangeStartDate(normalizeDateTimeParam(e.target.value, false));
   };
 
   const handleEndChange = (e) => {
-    const normalized = normalizeDateTimeParam(e.target.value, true);
-    onChangeEndDate(normalized);
+    onChangeEndDate(normalizeDateTimeParam(e.target.value, true));
   };
+
+  const currentRangeText = `${formatShortDateVN(startDate)} - ${formatShortDateVN(endDate)}`;
+  const fallbackPrev = computePreviousDateLabels(startDate, endDate);
+  const prevStartLabel = previousPeriod?.previousStartDate || fallbackPrev?.startLabel;
+  const prevEndLabel = previousPeriod?.previousEndDate || fallbackPrev?.endLabel;
 
   return (
     <div className="space-y-2">
-      <div className="bg-white p-2.5 rounded-2xl border border-slate-200/90 shadow-2xs flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-1">
+      <div className="bg-white p-3 rounded-2xl border border-slate-200 shadow-2xs flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-1.5">
           {DATE_PRESETS.map((preset) => (
             <button
               key={preset.id}
               type="button"
               onClick={() => onSelectPreset(preset.id)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
                 activePreset === preset.id
-                  ? 'bg-emerald-600 text-white shadow-xs'
-                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                  ? 'bg-emerald-700 text-white shadow-xs'
+                  : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
               }`}
             >
               {preset.label}
@@ -89,8 +115,8 @@ export default function ReportTimeFilterBar({
 
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <div className="flex items-center gap-1.5 bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-200">
-            <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-            <label htmlFor="report-start-datetime" className="text-[11px] font-bold text-slate-500">
+            <Calendar className="w-4 h-4 text-slate-600 shrink-0" />
+            <label htmlFor="report-start-datetime" className="text-xs font-bold text-slate-700">
               Từ
             </label>
             <input
@@ -99,15 +125,15 @@ export default function ReportTimeFilterBar({
               step="1"
               value={startDate}
               onChange={handleStartChange}
-              className="bg-transparent font-mono text-xs font-bold text-slate-800 outline-none cursor-pointer"
+              className="bg-transparent font-mono text-xs font-bold text-slate-900 outline-none cursor-pointer"
             />
           </div>
 
-          <span className="text-slate-400 font-bold">➔</span>
+          <span className="text-slate-600 font-bold" aria-hidden="true">→</span>
 
           <div className="flex items-center gap-1.5 bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-200">
-            <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-            <label htmlFor="report-end-datetime" className="text-[11px] font-bold text-slate-500">
+            <Calendar className="w-4 h-4 text-slate-600 shrink-0" />
+            <label htmlFor="report-end-datetime" className="text-xs font-bold text-slate-700">
               Đến
             </label>
             <input
@@ -116,26 +142,31 @@ export default function ReportTimeFilterBar({
               step="1"
               value={endDate}
               onChange={handleEndChange}
-              className="bg-transparent font-mono text-xs font-bold text-slate-800 outline-none cursor-pointer"
+              className="bg-transparent font-mono text-xs font-bold text-slate-900 outline-none cursor-pointer"
             />
           </div>
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-[11px] text-slate-500 font-medium">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-slate-700 font-medium">
         <span className="inline-flex items-center gap-1.5">
-          <Clock className="w-3.5 h-3.5 text-emerald-600" />
+          <Clock className="w-4 h-4 text-emerald-700 shrink-0" />
           <span>
-            Kỳ thống kê chuẩn (VN):{' '}
-            <strong className="font-mono text-slate-700">{formatLocalInputDateTime(startDate)}</strong>
-            {' ➔ '}
-            <strong className="font-mono text-slate-700">{formatLocalInputDateTime(endDate)}</strong>
+            Đang xem: <strong className="font-mono text-slate-900">{currentRangeText}</strong>
           </span>
         </span>
+        {prevStartLabel && prevEndLabel && (
+          <span className="text-slate-600">
+            Kỳ trước đối chiếu:{' '}
+            <strong className="font-mono text-slate-800">
+              {prevStartLabel} - {prevEndLabel}
+            </strong>
+          </span>
+        )}
       </div>
 
       {filterError && (
-        <div className="px-3.5 py-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">
+        <div className="px-3.5 py-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-bold">
           {filterError}
         </div>
       )}

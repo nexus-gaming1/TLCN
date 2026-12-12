@@ -1,4 +1,3 @@
-import React from 'react';
 import {
   ResponsiveContainer,
   AreaChart,
@@ -10,8 +9,12 @@ import {
   Legend
 } from 'recharts';
 
+const LEGEND_LABELS = Object.freeze({
+  topupRevenue: 'Nạp tài khoản',
+  serviceRevenue: 'Dịch vụ trực tiếp',
+  comboRevenue: 'Gói Combo trực tiếp'
+});
 
-//Hàm rút gọn đơn vị tiền tệ trên trục Y 
 const formatCompactVND = (value) => {
   if (value >= 1_000_000) {
     return `${(value / 1_000_000).toFixed(value % 1_000_000 === 0 ? 0 : 1)}M`;
@@ -22,54 +25,60 @@ const formatCompactVND = (value) => {
   return value;
 };
 
-
-//Custom Tooltip hiển thị chi tiết khi hover chuột vào biểu đồ
 const CustomTooltip = ({ active, payload, label }) => {
-  if (active && payload && payload.length) {
-    const data = payload[0].payload;
-    const topup = data.topupRevenue || 0;
-    const service = data.serviceRevenue || 0;
-    const total = data.totalRevenue || topup + service;
+  if (!active || !payload || payload.length === 0) return null;
 
-    return (
-      <div className="bg-slate-900/95 text-white p-3 rounded-xl shadow-xl border border-slate-700/80 text-xs backdrop-blur-md min-w-[190px]">
-        <p className="font-mono text-slate-400 font-bold mb-2 pb-1.5 border-b border-slate-700">
-          Ngày {data.date} ({label})
-        </p>
+  const data = payload[0].payload;
+  const topup = Number(data.topupRevenue || 0);
+  const service = Number(data.serviceRevenue || 0);
+  const combo = Number(data.comboRevenue || 0);
+  const total = Number(data.totalRevenue || topup + service + combo);
 
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between gap-3">
-            <span className="flex items-center gap-1.5 text-sky-400 font-medium">
-              <span className="w-2 h-2 rounded-full bg-sky-400"></span>
-              Nạp Giờ Chơi:
-            </span>
-            <span className="font-mono font-bold">{topup.toLocaleString('vi-VN')} đ</span>
-          </div>
+  return (
+    <div className="bg-slate-900 text-white p-3 rounded-xl shadow-xl border border-slate-700 text-xs min-w-[220px]">
+      <p className="font-mono text-slate-200 font-bold mb-2 pb-1.5 border-b border-slate-700">
+        Ngày {label} ({data.date})
+      </p>
 
-          <div className="flex items-center justify-between gap-3">
-            <span className="flex items-center gap-1.5 text-amber-400 font-medium">
-              <span className="w-2 h-2 rounded-full bg-amber-400"></span>
-              Dịch Vụ F&amp;B:
-            </span>
-            <span className="font-mono font-bold">{service.toLocaleString('vi-VN')} đ</span>
-          </div>
+      <div className="space-y-1.5">
+        <div className="flex items-center justify-between gap-3">
+          <span className="flex items-center gap-1.5 text-sky-300 font-medium">
+            <span className="w-2 h-2 rounded-full bg-sky-400" />
+            Nạp tài khoản:
+          </span>
+          <span className="font-mono font-bold">{topup.toLocaleString('vi-VN')} ₫</span>
+        </div>
 
-          <div className="pt-2 mt-2 border-t border-slate-700 flex items-center justify-between gap-3 font-extrabold text-emerald-400">
-            <span>Tổng Ngày:</span>
-            <span className="font-mono text-sm">{total.toLocaleString('vi-VN')} đ</span>
-          </div>
+        <div className="flex items-center justify-between gap-3">
+          <span className="flex items-center gap-1.5 text-amber-300 font-medium">
+            <span className="w-2 h-2 rounded-full bg-amber-400" />
+            Dịch vụ trực tiếp:
+          </span>
+          <span className="font-mono font-bold">{service.toLocaleString('vi-VN')} ₫</span>
+        </div>
+
+        <div className="flex items-center justify-between gap-3">
+          <span className="flex items-center gap-1.5 text-emerald-300 font-medium">
+            <span className="w-2 h-2 rounded-full bg-emerald-400" />
+            Gói Combo trực tiếp:
+          </span>
+          <span className="font-mono font-bold">{combo.toLocaleString('vi-VN')} ₫</span>
+        </div>
+
+        <div className="pt-2 mt-2 border-t border-slate-700 flex items-center justify-between gap-3 font-extrabold text-white">
+          <span>Tổng thực thu ngày:</span>
+          <span className="font-mono text-sm">{total.toLocaleString('vi-VN')} ₫</span>
         </div>
       </div>
-    );
-  }
-  return null;
+    </div>
+  );
 };
 
 export default function RevenueChart({ data = [] }) {
   if (!data || data.length === 0) {
     return (
-      <div className="w-full h-80 flex items-center justify-center text-slate-400 text-xs font-mono">
-        Không có dữ liệu biểu đồ trong khoảng thời gian này
+      <div className="w-full h-80 flex items-center justify-center text-slate-600 text-xs font-medium">
+        Chưa có dữ liệu doanh thu trong khoảng thời gian này.
       </div>
     );
   }
@@ -78,32 +87,35 @@ export default function RevenueChart({ data = [] }) {
     <div className="w-full h-[360px] pt-4">
       <ResponsiveContainer width="100%" height="100%">
         <AreaChart data={data} margin={{ top: 10, right: 20, left: 0, bottom: 0 }}>
-          {/* màu lạnh và màu nóng */}
           <defs>
             <linearGradient id="colorTopup" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="#0ea5e9" stopOpacity={0.4} />
-              <stop offset="95%" stopColor="#0ea5e9" stopOpacity={0.0} />
+              <stop offset="5%" stopColor="#0284c7" stopOpacity={0.35} />
+              <stop offset="95%" stopColor="#0284c7" stopOpacity={0} />
             </linearGradient>
             <linearGradient id="colorService" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="#f59e0b" stopOpacity={0.4} />
-              <stop offset="95%" stopColor="#f59e0b" stopOpacity={0.0} />
+              <stop offset="5%" stopColor="#d97706" stopOpacity={0.35} />
+              <stop offset="95%" stopColor="#d97706" stopOpacity={0} />
+            </linearGradient>
+            <linearGradient id="colorCombo" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="5%" stopColor="#059669" stopOpacity={0.35} />
+              <stop offset="95%" stopColor="#059669" stopOpacity={0} />
             </linearGradient>
           </defs>
 
-          <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
+          <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
 
           <XAxis
             dataKey="displayDate"
             tickLine={false}
-            axisLine={{ stroke: '#e2e8f0' }}
-            tick={{ fill: '#64748b', fontSize: 11, fontWeight: 600 }}
+            axisLine={{ stroke: '#cbd5e1' }}
+            tick={{ fill: '#334155', fontSize: 12, fontWeight: 600 }}
           />
 
           <YAxis
             tickFormatter={formatCompactVND}
             tickLine={false}
             axisLine={false}
-            tick={{ fill: '#64748b', fontSize: 11, fontFamily: 'monospace' }}
+            tick={{ fill: '#334155', fontSize: 12, fontFamily: 'monospace' }}
           />
 
           <Tooltip content={<CustomTooltip />} />
@@ -112,34 +124,38 @@ export default function RevenueChart({ data = [] }) {
             verticalAlign="top"
             align="right"
             iconType="circle"
-            wrapperStyle={{ paddingBottom: '16px', fontSize: '12px', fontWeight: 'bold' }}
+            wrapperStyle={{ paddingBottom: '16px', fontSize: '12px', fontWeight: 700 }}
             formatter={(value) => (
-              <span className="text-slate-700 ml-1">
-                {value === 'topupRevenue' ? 'Tiền Nạp Giờ Chơi' : 'Doanh Thu Dịch Vụ (F&B)'}
-              </span>
+              <span className="text-slate-700 ml-1">{LEGEND_LABELS[value] || value}</span>
             )}
           />
 
-          {/* Vùng tiền nạp (màu lạnh)*/}
           <Area
             type="monotone"
             dataKey="topupRevenue"
             name="topupRevenue"
-            stroke="#0ea5e9"
+            stroke="#0284c7"
             strokeWidth={2.5}
             fillOpacity={1}
             fill="url(#colorTopup)"
           />
-
-          {/* Vùng tiền đồ ăn ( màu nóng )*/}
           <Area
             type="monotone"
             dataKey="serviceRevenue"
             name="serviceRevenue"
-            stroke="#f59e0b"
+            stroke="#d97706"
             strokeWidth={2.5}
             fillOpacity={1}
             fill="url(#colorService)"
+          />
+          <Area
+            type="monotone"
+            dataKey="comboRevenue"
+            name="comboRevenue"
+            stroke="#059669"
+            strokeWidth={2.5}
+            fillOpacity={1}
+            fill="url(#colorCombo)"
           />
         </AreaChart>
       </ResponsiveContainer>

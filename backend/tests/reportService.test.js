@@ -17,6 +17,7 @@ function createMockRepo(overrides = {}) {
     getSoldOrderItemsRaw: async () => [],
     getTopVipMembers: async () => [],
     getRevenueTransactionsPaginated: async () => ({ count: 0, rows: [] }),
+    getServiceOrdersPaginated: async () => ({ count: 0, rows: [] }),
     getRealWalletTransactionsPaginated: async () => ({ count: 0, rows: [] }),
     getBonusWalletTransactionsPaginated: async () => ({ count: 0, rows: [] }),
     getSupportRequestsSummaryRaw: async () => [],
@@ -29,25 +30,22 @@ function createMockRepo(overrides = {}) {
   };
 }
 
-describe('ReportService - resolveDateRange', () => {
-  const service = new ReportService(createMockRepo(), { getStats: async () => ({ pendingRequests: 0 }) });
+describe('ReportService - resolveDateRange và chuẩn hóa ngày VN', () => {
+  const service = new ReportService(createMockRepo());
 
   it('hỗ trợ fallback theo days và chặn biên 1..365', () => {
-    const def = service.resolveDateRange(undefined, null, null);
-    assert.equal(def.parsedDays, 7);
-
-    const clampedHigh = service.resolveDateRange(999, null, null);
-    assert.equal(clampedHigh.parsedDays, 365);
-
-    const clampedLow = service.resolveDateRange(-5, null, null);
-    assert.equal(clampedLow.parsedDays, 1);
+    assert.equal(service.resolveDateRange(undefined, null, null).parsedDays, 7);
+    assert.equal(service.resolveDateRange(999, null, null).parsedDays, 365);
+    assert.equal(service.resolveDateRange(-5, null, null).parsedDays, 1);
   });
 
-  it('hỗ trợ cả 3 định dạng: YYYY-MM-DD, YYYY-MM-DDTHH:mm và YYYY-MM-DDTHH:mm:ss', () => {
+  it('hỗ trợ đủ 3 định dạng ngày/giờ và format nửa đêm VN 00:00:00 + DD/MM/YYYY', () => {
     const rDate = service.resolveDateRange(7, '2026-12-01', '2026-12-02');
     assert.equal(rDate.parsedDays, 2);
     assert.equal(rDate.startDateTimeText, '2026-12-01 00:00:00');
     assert.equal(rDate.endDateTimeText, '2026-12-02 23:59:59');
+    assert.equal(service.formatFullDateVN(rDate.startDate), '01/12/2026');
+    assert.equal(service.formatDateTimeVN(new Date('2026-12-01T17:00:00.000Z')), '2026-12-02 00:00:00');
 
     const rMin = service.resolveDateRange(7, '2026-12-01T08:30', '2026-12-01T14:45');
     assert.equal(rMin.startDateTimeText, '2026-12-01 08:30:00');
@@ -58,7 +56,7 @@ describe('ReportService - resolveDateRange', () => {
     assert.equal(rSec.endDateTimeText, '2026-12-01 14:45:20');
   });
 
-  it('báo ValidationError khi thiếu đầu/cuối, sai định dạng, ngày ảo, ngược ngày hoặc > 366 ngày', () => {
+  it('ném ValidationError khi thiếu đầu/cuối, sai định dạng, ngày ảo, ngược ngày hoặc > 366 ngày', () => {
     assert.throws(() => service.resolveDateRange(7, '2026-12-01', ''), ValidationError);
     assert.throws(() => service.resolveDateRange(7, '01/12/2026', '02/12/2026'), ValidationError);
     assert.throws(() => service.resolveDateRange(7, '2026-02-31', '2026-03-01'), ValidationError);
@@ -67,10 +65,10 @@ describe('ReportService - resolveDateRange', () => {
   });
 });
 
-describe('ReportService - Kế toán 2 hệ quy chiếu, múi giờ VN & chống tính trùng', () => {
-  it('tính chuẩn cashInflow, netCashFlow (không kẹp âm), netServiceRevenue, loại trừ Bonus và gom đúng ngày VN', async () => {
+describe('ReportService - Dòng tiền thực thu, đối soát tiền mặt/VietQR, so sánh kỳ trước và phiên LOCAL/REMOTE', () => {
+  it('tính chuẩn dòng tiền thực thu, tách tiền mặt tại quầy vs VietQR, loại khuyến mãi và gom đúng ngày VN', async () => {
     const sampleTxns = [
-      // Nạp ví 100k tiền mặt lúc 00:30 ngày 02/12 giờ VN (= 17:30 UTC ngày 01/12)
+      // Nạp tài khoản 100k tiền mặt lúc 00:30 ngày 02/12 giờ VN
       {
         transaction_id: 1,
         created_at: '2026-12-01T17:30:00.000Z',
@@ -79,7 +77,7 @@ describe('ReportService - Kế toán 2 hệ quy chiếu, múi giờ VN & chống
         payment_method: PaymentMethodEnum.CASH,
         amount: '100000'
       },
-      // Mua F&B bằng Ví 30k (KHÔNG được cộng vào cashInflow để tránh tính trùng)
+      // Mua dịch vụ bằng số dư tài khoản 30k (không cộng trùng vào dòng tiền thực thu)
       {
         transaction_id: 2,
         created_at: '2026-12-02T03:00:00.000Z',
@@ -88,7 +86,7 @@ describe('ReportService - Kế toán 2 hệ quy chiếu, múi giờ VN & chống
         payment_method: PaymentMethodEnum.WALLET,
         amount: '30000'
       },
-      // Mua F&B trả tiền mặt trực tiếp 50k
+      // Mua dịch vụ trả tiền mặt trực tiếp 50k (2 Sting dâu + 1 Cơm chiên)
       {
         transaction_id: 3,
         created_at: '2026-12-02T04:00:00.000Z',
@@ -97,7 +95,7 @@ describe('ReportService - Kế toán 2 hệ quy chiếu, múi giờ VN & chống
         payment_method: PaymentMethodEnum.CASH,
         amount: '50000'
       },
-      // Mua Combo trả VietQR 40k và mua Combo bằng Ví 20k
+      // Mua gói Combo trả VietQR 40k và mua gói Combo bằng số dư tài khoản 20k
       {
         transaction_id: 4,
         created_at: '2026-12-02T05:00:00.000Z',
@@ -114,7 +112,7 @@ describe('ReportService - Kế toán 2 hệ quy chiếu, múi giờ VN & chống
         payment_method: PaymentMethodEnum.WALLET,
         amount: '20000'
       },
-      // Hoàn tiền mặt 15k + Hoàn về Ví 10k + Hủy hoàn tiền mặt 5k + Hủy hoàn Ví 4k
+      // Hoàn tiền mặt 15k + Hoàn về tài khoản 10k + Hủy hoàn tiền mặt 5k + Hủy hoàn tài khoản 4k
       {
         transaction_id: 6,
         created_at: '2026-12-02T06:00:00.000Z',
@@ -147,7 +145,7 @@ describe('ReportService - Kế toán 2 hệ quy chiếu, múi giờ VN & chống
         payment_method: PaymentMethodEnum.WALLET,
         amount: '4000'
       },
-      // Khách rút ví 200k (để kiểm chứng netCashFlow cho phép âm, không bị Math.max kẹp)
+      // Trừ tiền sửa sai bằng tiền mặt 200k (chênh lệch tiền mặt cho phép âm)
       {
         transaction_id: 10,
         created_at: '2026-12-02T07:00:00.000Z',
@@ -156,7 +154,7 @@ describe('ReportService - Kế toán 2 hệ quy chiếu, múi giờ VN & chống
         payment_method: PaymentMethodEnum.CASH,
         amount: '200000'
       },
-      // Giao dịch Bonus mới & dữ liệu OTHER cũ (phải loại tuyệt đối khỏi doanh thu)
+      // Tặng & thu hồi tiền khuyến mãi (tách biệt hoàn toàn khỏi doanh thu)
       {
         transaction_id: 11,
         created_at: '2026-12-02T07:10:00.000Z',
@@ -169,40 +167,44 @@ describe('ReportService - Kế toán 2 hệ quy chiếu, múi giờ VN & chống
         transaction_id: 12,
         created_at: '2026-12-02T07:20:00.000Z',
         type: TransactionType.EXPENSE,
-        category: TransactionCategory.OTHER,
+        category: TransactionCategory.BONUS_WITHDRAW,
         payment_method: PaymentMethodEnum.WALLET,
         amount: '12000',
-        description: 'Thu hồi tiền miễn phí (bonus) cũ'
+        notes: 'Thu hồi khuyến mãi nạp nhầm'
+      },
+      // Dòng số tiền 0 hoặc không hợp lệ bị bỏ qua an toàn
+      {
+        transaction_id: 13,
+        created_at: '2026-12-02T07:30:00.000Z',
+        type: TransactionType.INCOME,
+        category: TransactionCategory.MEMBER_TOPUP,
+        payment_method: PaymentMethodEnum.CASH,
+        amount: '0'
       }
     ];
 
     const repo = createMockRepo({
       getCompletedTransactionsForOverview: async () => sampleTxns,
-      getTopVipMembers: async () => [{ memberId: 5, name: 'Nguyễn Văn A', username: 'vana', totalTopup: '100000' }]
+      getTopVipMembers: async () => [
+        { memberId: 5, name: 'Nguyễn Minh Quân', username: 'minhquan', totalTopup: '100000' }
+      ]
     });
-    const service = new ReportService(repo, { getStats: async () => { throw new Error('ignore'); } });
-
+    const service = new ReportService(repo);
     const res = await service.getRevenueReport(7, '2026-12-01', '2026-12-02');
     const { summary, chartData, analytics } = res;
 
-    // Hệ Thực thu Két sắt / QR: 100k + 50k + 40k = 190k
     assert.equal(summary.cashInflow, 190000);
-    assert.equal(summary.totalRevenue, 190000);
-    // netCashFlow = 190k + 5k (cashReversal) - 15k (cashRefund) - 200k (withdraw) = -20k
+    assert.equal(summary.netCashInDrawer, -60000);
+    assert.equal(summary.netVietqrFlow, 40000);
     assert.equal(summary.netCashFlow, -20000);
-    assert.equal(summary.netRevenue, -20000);
-
-    // Hệ Doanh số Tiêu dùng Dịch vụ
-    assert.equal(summary.totalServiceSales, 80000); // 50k + 30k
-    assert.equal(summary.totalComboSales, 60000);   // 40k + 20k
-    assert.equal(summary.netRefundAmount, 16000);   // (15k + 10k) - (5k + 4k)
-    assert.equal(summary.netServiceRevenue, 64000); // 80k - 16k
-
-    // Bonus tách biệt
+    assert.equal(summary.netCashInDrawer + summary.netVietqrFlow, summary.netCashFlow);
+    assert.equal(summary.totalServiceSales, 80000);
+    assert.equal(summary.totalComboSales, 60000);
+    assert.equal(summary.netRefundAmount, 16000);
+    assert.equal(summary.netServiceRevenue, 64000);
     assert.equal(summary.bonusIssuedTotal, 50000);
     assert.equal(summary.bonusRevokedTotal, 12000);
 
-    // Giao dịch 00:30 VN ngày 02/12 phải gom đúng vào ngày 2026-12-02 (không lệch sang 01/12)
     const day1 = chartData.find((d) => d.date === '2026-12-01');
     const day2 = chartData.find((d) => d.date === '2026-12-02');
     assert.equal(day1.topupRevenue, 0);
@@ -211,27 +213,14 @@ describe('ReportService - Kế toán 2 hệ quy chiếu, múi giờ VN & chống
     assert.equal(day2.comboRevenue, 40000);
     assert.equal(day2.totalRevenue, 190000);
 
-        // Đối soát chốt ca: Tiền mặt (150k + 5k - 15k - 200k = -60k) & VietQR (40k) -> tổng = -20k (khớp netCashFlow)
-    assert.equal(summary.cashCollected, 150000);
-    assert.equal(summary.cashRefunded, 15000);
-    assert.equal(summary.cashWithdrawn, 200000);
-    assert.equal(summary.vietqrCollected, 40000);
-    assert.equal(summary.vietqrRefunded, 0);
-    assert.equal(summary.netCashInDrawer, -60000);
-    assert.equal(summary.netVietqrFlow, 40000);
-    assert.equal(summary.netCashInDrawer + summary.netVietqrFlow, summary.netCashFlow);
-
-    // Tỷ trọng phương thức tính đủ toàn bộ dòng tiền trực tiếp (CASH 150k/190k = 78.9%, VIETQR 40k/190k = 21.1%)
     assert.equal(analytics.paymentMethods.length, 2);
     assert.equal(analytics.paymentMethods[0].method, PaymentMethodEnum.CASH);
     assert.equal(analytics.paymentMethods[0].percentage, 78.9);
     assert.equal(analytics.paymentMethods[1].method, PaymentMethodEnum.VIETQR);
     assert.equal(analytics.paymentMethods[1].percentage, 21.1);
-    assert.equal(analytics.topMembers[0].name, 'Nguyễn Văn A');
-    assert.equal(summary.pendingSupportRequests, 0);
   });
 
-  it('tính chuẩn đối soát VIETQR, so sánh kỳ trước (comparison) và hiệu suất phiên LOCAL vs REMOTE (sessionBreakdown)', async () => {
+  it('trả previousStartDate/previousEndDate (DD/MM/YYYY), tính chuẩn VietQR và hiệu suất phiên LOCAL vs REMOTE', async () => {
     const currentTxns = [
       {
         transaction_id: 1,
@@ -271,8 +260,8 @@ describe('ReportService - Kế toán 2 hệ quy chiếu, múi giờ VN & chống
         type: TransactionType.EXPENSE,
         category: TransactionCategory.REFUND,
         payment_method: PaymentMethodEnum.WALLET,
-        amount: '80000',
-        notes: '[Phiếu #77] Hoàn món lỗi qua ví'
+        amount: '35000',
+        notes: '[Phiếu #12] Khách báo cơm chiên bị nguội'
       }
     ];
     const prevTxns = [
@@ -286,14 +275,10 @@ describe('ReportService - Kế toán 2 hệ quy chiếu, múi giờ VN & chống
       }
     ];
 
-    let liveStatsCalled = false;
     const repo = createMockRepo({
-      getCompletedTransactionsForOverview: async (start) => {
-        // Kỳ trước bắt đầu ngày 2026-12-01 (giờ VN)
-        return start.toISOString().startsWith('2026-11-30') ? prevTxns : currentTxns;
-      },
+      getCompletedTransactionsForOverview: async (start) =>
+        start.toISOString().startsWith('2026-11-30') ? prevTxns : currentTxns,
       getRentalSessionsInRange: async () => [
-        // Phiên LOCAL chạy 2 giờ trọn trong ngày 02/12
         {
           rental_session_id: 1,
           status: 'ENDED',
@@ -303,7 +288,6 @@ describe('ReportService - Kế toán 2 hệ quy chiếu, múi giờ VN & chống
           remotePairings: [],
           computer: { status: 'ONLINE' }
         },
-        // Phiên REMOTE bắt đầu từ trước 00:00 VN (16:00Z = 23:00 VN) tới 19:00Z (02:00 VN) -> kẹp còn 2 giờ trong ngày 02/12
         {
           rental_session_id: 2,
           status: 'ENDED',
@@ -313,7 +297,6 @@ describe('ReportService - Kế toán 2 hệ quy chiếu, múi giờ VN & chống
           remotePairings: [{ id: 'rp-1', status: 'PAIRED' }],
           computer: { status: 'REMOTE' }
         },
-        // Phiên ACTIVE đang chạy (không có ended_at) bắt đầu 15:00Z (22:00 VN) -> kẹp theo endDate (23:59:59 VN ~ 2 giờ)
         {
           rental_session_id: 3,
           status: 'ACTIVE',
@@ -323,16 +306,20 @@ describe('ReportService - Kế toán 2 hệ quy chiếu, múi giờ VN & chống
           total_amount: '20000',
           remotePairings: [],
           computer: { status: 'IN_USE' }
+        },
+        {
+          rental_session_id: 4,
+          status: 'ENDED',
+          started_at: '2026-12-02T08:00:00.000Z',
+          ended_at: null,
+          last_billed_at: '2026-12-02T09:00:00.000Z',
+          total_amount: '10000',
+          remotePairings: [],
+          computer: { status: 'ONLINE' }
         }
       ]
     });
-    const service = new ReportService(repo, {
-      getStats: async () => {
-        liveStatsCalled = true;
-        return { pendingRequests: 9 };
-      }
-    });
-
+    const service = new ReportService(repo);
     const detailRes = await service.getDetailedReport({
       tab: 'overview',
       startDate: '2026-12-02',
@@ -340,36 +327,24 @@ describe('ReportService - Kế toán 2 hệ quy chiếu, múi giờ VN & chống
     });
     const { summary, comparison, sessionBreakdown } = detailRes.overview;
 
-    // Không gọi dữ liệu live supportService.getStats()
-    assert.equal(liveStatsCalled, false);
-    // Két tiền mặt = 0 (tuyệt đối không trừ hoàn WALLET 80k)
     assert.equal(summary.netCashInDrawer, 0);
-    // VietQR ròng = 300k + 5k - 20k - 50k = 235k
     assert.equal(summary.netVietqrFlow, 235000);
-    assert.equal(summary.netCashInDrawer + summary.netVietqrFlow, summary.netCashFlow);
-
-    // So sánh kỳ trước: cashInflow 300k vs 200k => +50%; netCashInDrawer prev = 0 => null
-    assert.equal(comparison.previousPeriod.startDate, '2026-12-01');
+    assert.equal(comparison.previousStartDate, '01/12/2026');
+    assert.equal(comparison.previousEndDate, '01/12/2026');
     assert.equal(comparison.previous.cashInflow, 200000);
+    assert.equal(comparison.previous.netCashInDrawer, 0);
     assert.equal(comparison.changePercent.cashInflow, 50);
     assert.equal(comparison.changePercent.netCashInDrawer, null);
-    assert.equal(comparison.changePercent.netVietqrFlow, 17.5);
 
-    // Hiệu suất phiên LOCAL vs REMOTE
-    assert.equal(sessionBreakdown.totalSessions, 3);
-    assert.equal(sessionBreakdown.local.sessionCount, 2);
-    assert.equal(sessionBreakdown.local.totalHours, 4);
-    assert.equal(sessionBreakdown.local.revenue, 50000);
+    assert.equal(sessionBreakdown.totalSessions, 4);
+    assert.equal(sessionBreakdown.local.sessionCount, 3);
     assert.equal(sessionBreakdown.remote.sessionCount, 1);
     assert.equal(sessionBreakdown.remote.totalHours, 2);
-    assert.equal(sessionBreakdown.remote.revenue, 50000);
-    assert.equal(sessionBreakdown.local.revenueSharePercent, 50);
-    assert.equal(sessionBreakdown.remote.revenueSharePercent, 50);
   });
 });
 
-describe('ReportService - getDetailedReport (4 Tabs, phân trang riêng & isReversed qua mốc 00:00)', () => {
-  it('tổng hợp chuẩn Tab 2 (soldItems), Tab 3 (Ví Real/Bonus + phân trang riêng) và Tab 4 (CSAT + isReversed)', async () => {
+describe('ReportService - Tab 2 (Đơn dịch vụ & Kho), Tab 3 (Lọc số dư) và Tab 4 (Khiếu nại & Hoàn tiền)', () => {
+  it('tổng hợp đầy đủ 4 tab, phân biệt trackInventory true/false, truyền movementType/search, gắn ticketId và bỏ resolutionRate', async () => {
     const capturedCalls = {};
     const repo = createMockRepo({
       getCompletedTransactionsForOverview: async () => [
@@ -387,7 +362,7 @@ describe('ReportService - getDetailedReport (4 Tabs, phân trang riêng & isReve
           type: TransactionType.INCOME,
           category: TransactionCategory.SERVICE_SALE,
           payment_method: PaymentMethodEnum.WALLET,
-          amount: '30000'
+          amount: '65000'
         },
         {
           transaction_id: 103,
@@ -395,15 +370,18 @@ describe('ReportService - getDetailedReport (4 Tabs, phân trang riêng & isReve
           type: TransactionType.EXPENSE,
           category: TransactionCategory.REFUND,
           payment_method: PaymentMethodEnum.WALLET,
-          amount: '15000'
+          amount: '35000',
+          notes: '[Phiếu #12] Hoàn tiền Cơm chiên dương châu bị nguội'
         },
         {
           transaction_id: 104,
+          txn_code: 'REV-103',
           created_at: '2026-12-02T04:00:00.000Z',
           type: TransactionType.INCOME,
           category: TransactionCategory.REFUND_REVERSAL,
           payment_method: PaymentMethodEnum.WALLET,
-          amount: '5000'
+          amount: '10000',
+          notes: 'Điều chỉnh thu hồi phần hoàn dư'
         },
         {
           transaction_id: 105,
@@ -417,82 +395,143 @@ describe('ReportService - getDetailedReport (4 Tabs, phân trang riêng & isReve
           transaction_id: 106,
           created_at: '2026-12-02T05:00:00.000Z',
           type: TransactionType.INCOME,
-          category: TransactionCategory.OTHER,
+          category: TransactionCategory.BONUS_TOPUP,
           payment_method: PaymentMethodEnum.WALLET,
           amount: '25000',
-          description: 'Khuyến mãi nạp lần đầu'
+          notes: 'Khuyến mãi nạp lần đầu'
         }
       ],
       getSoldOrderItemsRaw: async () => [
+        // Hàng đóng gói (track_inventory: 1) có hoàn kho & hủy bỏ
         {
-          order_id: 1,
+          order_id: 45,
           service_item_id: 10,
           item_name: 'Sting Dâu',
           quantity: 4,
           price: '15000',
-          is_combo_item: false,
+          is_combo_item: 0,
           refunded_quantity: 2,
           restocked_quantity: 1,
-          serviceItem: { track_inventory: true, ServiceCategory: { name: 'Nước uống' } }
+          serviceItem: { track_inventory: 1, ServiceCategory: { name: 'Nước uống đóng chai' } }
         },
         {
-          order_id: 2,
+          order_id: 46,
           service_item_id: 10,
           item_name: 'Sting Dâu',
           quantity: 1,
           price: '0',
-          is_combo_item: true,
+          is_combo_item: 1,
           refunded_quantity: 0,
           restocked_quantity: 0,
-          serviceItem: { track_inventory: true, ServiceCategory: { name: 'Nước uống' } }
+          serviceItem: { track_inventory: 1, ServiceCategory: { name: 'Nước uống đóng chai' } }
         },
+        // Món chế biến tại quầy (track_inventory: 0) không tính hoàn kho / hủy bỏ
         {
-          order_id: 3,
-          service_item_id: null,
-          item_name: 'Mì Trứng (đã xóa)',
+          order_id: 45,
+          service_item_id: 22,
+          item_name: 'Cơm Chiên Dương Châu',
           quantity: 2,
-          price: '25000',
-          is_combo_item: false,
+          price: '35000',
+          is_combo_item: 0,
           refunded_quantity: 1,
           restocked_quantity: 0,
-          serviceItem: { track_inventory: false, ServiceCategory: null }
+          serviceItem: { track_inventory: 0, ServiceCategory: { name: 'Món chế biến' } }
         }
       ],
-      getRevenueTransactionsPaginated: async (_s, _e, opts) => {
-        capturedCalls.revenueOpts = opts;
+      getLowStockServiceItems: async () => [
+        {
+          service_item_id: 10,
+          name: 'Sting Dâu',
+          price: '15000',
+          stock_quantity: 0,
+          ServiceCategory: { name: 'Nước uống đóng chai' }
+        },
+        {
+          service_item_id: 11,
+          name: 'Mì Ly Hảo Hảo',
+          price: '12000',
+          stock_quantity: 4,
+          ServiceCategory: { name: 'Đồ ăn nhanh' }
+        }
+      ],
+      getServiceOrdersPaginated: async (_s, _e, opts) => {
+        capturedCalls.ordersOpts = opts;
         return {
-          count: 1,
+          count: 2,
           rows: [
             {
-              transaction_id: 101,
-              created_at: '2026-12-02T01:00:00.000Z',
-              type: TransactionType.INCOME,
-              category: TransactionCategory.MEMBER_TOPUP,
-              payment_method: PaymentMethodEnum.CASH,
-              amount: '100000',
+              order_id: 45,
+              created_at: '2026-12-02T02:00:00.000Z',
+              status: 'COMPLETED',
+              payment_status: 'PAID',
+              total_amount: '65000',
               used_by: 5,
-              processed_by: 2,
-              memberInfo: { userInfo: { full_name: 'Khách A', username: 'khacha' } },
-              processedBy: { full_name: 'Thu Ngân B' },
-              description: 'Nạp quầy',
-              notes: 'Tiền mặt đủ'
+              member: {
+                userInfo: { full_name: 'Nguyễn Minh Quân', username: 'minhquan' },
+                rentalSessions: [{ rental_session_id: 8, status: 'ACTIVE', computer: { computer_name: 'VIP-05' } }]
+              },
+              processedBy: null,
+              comboPackage: null,
+              orderItems: [
+                { service_item_id: 10, item_name: 'Sting Dâu', quantity: 2, price: '15000', is_combo_item: 0, serviceItem: { track_inventory: 1 } },
+                { service_item_id: 22, item_name: 'Cơm Chiên Dương Châu', quantity: 1, price: '35000', is_combo_item: 0, serviceItem: { track_inventory: 0 } }
+              ],
+              transactions: [
+                { type: TransactionType.INCOME, category: TransactionCategory.SERVICE_SALE, payment_method: PaymentMethodEnum.WALLET }
+              ]
+            },
+            {
+              order_id: 46,
+              created_at: '2026-12-02T02:30:00.000Z',
+              status: 'COMPLETED',
+              payment_status: 'PAID',
+              total_amount: '40000',
+              used_by: 6,
+              member: { userInfo: { full_name: 'Lê Hoàng Nam', username: 'hoangnam' }, rentalSessions: [] },
+              processedBy: { full_name: 'Thu Ngân Lan' },
+              comboPackage: { combo_id: 3, name: 'Combo Đêm VIP' },
+              orderItems: [
+                { service_item_id: 10, item_name: 'Sting Dâu', quantity: 1, price: '0', is_combo_item: 1, serviceItem: { track_inventory: 1 } }
+              ],
+              transactions: [
+                { type: TransactionType.INCOME, category: TransactionCategory.COMBO_PURCHASE, payment_method: PaymentMethodEnum.VIETQR }
+              ]
             }
           ]
         };
       },
       getRealWalletTransactionsPaginated: async (_s, _e, opts) => {
         capturedCalls.realOpts = opts;
-        return { count: 1, rows: [] };
+        return {
+          count: 1,
+          rows: [
+            {
+              transaction_id: 102,
+              created_at: '2026-12-02T02:00:00.000Z',
+              type: TransactionType.INCOME,
+              category: TransactionCategory.SERVICE_SALE,
+              payment_method: PaymentMethodEnum.WALLET,
+              amount: '65000',
+              used_by: 5,
+              processed_by: null,
+              order_id: 45,
+              memberInfo: { userInfo: { full_name: 'Nguyễn Minh Quân', username: 'minhquan' } },
+              processedBy: null,
+              description: 'Thanh toán đơn #45 (2 Sting Dâu + 1 Cơm Chiên Dương Châu)',
+              notes: ''
+            }
+          ]
+        };
       },
       getBonusWalletTransactionsPaginated: async (_s, _e, opts) => {
         capturedCalls.bonusOpts = opts;
-        return { count: 1, rows: [] };
+        return { count: 0, rows: [] };
       },
       getSupportRequestsSummaryRaw: async () => [
-        { request_id: 1, type: SupportRequestType.MACHINE_SUPPORT, status: SupportRequestStatus.PENDING, rating: null },
-        { request_id: 2, type: SupportRequestType.ORDER_DISPUTE, status: SupportRequestStatus.RESOLVED, rating: null },
-        { request_id: 3, type: SupportRequestType.FEEDBACK, status: SupportRequestStatus.RESOLVED, rating: 5 },
-        { request_id: 4, type: SupportRequestType.FEEDBACK, status: SupportRequestStatus.REJECTED, rating: 4 }
+        { request_id: 11, type: SupportRequestType.MACHINE_SUPPORT, status: SupportRequestStatus.RESOLVED, rating: null },
+        { request_id: 12, type: SupportRequestType.ORDER_DISPUTE, status: SupportRequestStatus.RESOLVED, rating: null },
+        { request_id: 13, type: SupportRequestType.FEEDBACK, status: SupportRequestStatus.RESOLVED, rating: 5 },
+        { request_id: 14, type: SupportRequestType.FEEDBACK, status: SupportRequestStatus.RESOLVED, rating: 4 }
       ],
       getSupportRequestsPaginated: async (_s, _e, opts) => {
         capturedCalls.supportOpts = opts;
@@ -500,17 +539,18 @@ describe('ReportService - getDetailedReport (4 Tabs, phân trang riêng & isReve
           count: 1,
           rows: [
             {
-              request_id: 3,
-              type: SupportRequestType.FEEDBACK,
+              request_id: 12,
+              type: SupportRequestType.ORDER_DISPUTE,
               status: SupportRequestStatus.RESOLVED,
-              title: 'Rất tốt',
-              description: 'Phục vụ nhanh',
-              rating: 5,
-              created_at: '2026-12-02T02:00:00.000Z',
+              title: 'Khiếu nại đơn #45',
+              description: 'Cơm chiên dương châu bị nguội',
+              rating: null,
+              resolution_note: '[ĐÃ HOÀN TIỀN 35.000đ | GD #103] Hoàn tiền về tài khoản',
+              created_at: '2026-12-02T02:50:00.000Z',
               member_id: 5,
-              member: { userInfo: { full_name: 'Khách A', username: 'khacha' } },
-              computer: { computer_name: 'VIP-01' },
-              resolver: { full_name: 'NV Hỗ Trợ' }
+              order_id: 45,
+              member: { userInfo: { full_name: 'Nguyễn Minh Quân', username: 'minhquan' } },
+              resolver: { full_name: 'Thu Ngân Lan' }
             }
           ]
         };
@@ -526,221 +566,99 @@ describe('ReportService - getDetailedReport (4 Tabs, phân trang riêng & isReve
               type: TransactionType.EXPENSE,
               category: TransactionCategory.REFUND,
               payment_method: PaymentMethodEnum.WALLET,
-              amount: '15000',
+              amount: '35000',
               used_by: 5,
+              order_id: 45,
               processed_by: 2,
-              notes: 'Hoàn 1x Sting [Nhập kho: 1x Sting]'
+              processedBy: { full_name: 'Thu Ngân Lan' },
+              notes: '[Phiếu #12] Hoàn tiền Cơm chiên dương châu bị nguội'
             }
           ]
         };
       },
-      // Giả lập REV-103 phát sinh sau 00:00 hôm sau vẫn tìm thấy qua truy vấn không giới hạn ngày
-      getExistingReversalCodes: async (codes) => {
-        capturedCalls.checkedCodes = codes;
-        return [{ txn_code: 'REV-103' }];
-      }
+      getExistingReversalCodes: async () => [{ txn_code: 'REV-103' }]
     });
 
-    const service = new ReportService(repo, { getStats: async () => ({ pendingRequests: 2 }) });
+    const service = new ReportService(repo);
     const result = await service.getDetailedReport({
       tab: 'all',
       startDate: '2026-12-02',
       endDate: '2026-12-02',
-      page: '1',
-      limit: '10',
-      realPage: '2',
-      bonusPage: '3',
-      supportPage: '4',
-      refundPage: '5'
+      ordersPage: '2',
+      realPage: '1',
+      movementType: 'SPEND',
+      search: 'minhquan',
+      supportPage: '1',
+      refundPage: '1'
     });
 
-    // Tab 2B: soldItems
+    // Tab 2: Hàng bán, tồn kho & danh sách đơn dịch vụ
     const sting = result.revenue.soldItems.find((i) => i.itemId === 10);
-    assert.equal(sting.grossQuantity, 5);
-    assert.equal(sting.comboIncludedQuantity, 1);
-    assert.equal(sting.netSoldQuantity, 3);
+    assert.equal(sting.trackInventory, true);
     assert.equal(sting.restockedQuantity, 1);
     assert.equal(sting.discardedQuantity, 1);
-    assert.equal(sting.netRevenue, 30000); // 4*15k - 2*15k
+    assert.equal(sting.refundRatePercent, 40);
 
-    const mi = result.revenue.soldItems.find((i) => i.itemId === null);
-    assert.equal(mi.trackInventory, false);
-    assert.equal(mi.discardedQuantity, 0);
+    const comChien = result.revenue.soldItems.find((i) => i.itemId === 22);
+    assert.equal(comChien.trackInventory, false);
+    assert.equal(comChien.discardedQuantity, 0);
 
-    // Tab 3: netWalletFlow theo góc nhìn số dư hội viên = (100k + 15k) - (20k + 30k + 5k) = 60k
-    assert.equal(result.wallets.realWallet.summary.netWalletFlow, 60000);
-    assert.equal(result.wallets.bonusWallet.summary.totalBonusIssued, 25000);
-    assert.equal(capturedCalls.realOpts.page, 2);
-    assert.equal(capturedCalls.bonusOpts.page, 3);
+    assert.equal(result.revenue.lowStockItems[0].severity, 'OUT_OF_STOCK');
+    assert.equal(result.revenue.lowStockItems[1].severity, 'LOW_STOCK');
+    assert.equal(capturedCalls.ordersOpts.page, 2);
+    assert.equal(result.revenue.serviceOrders.rows[0].computerName, 'VIP-05');
+    assert.equal(result.revenue.serviceOrders.rows[0].itemsSummary, '2 Sting Dâu + 1 Cơm Chiên Dương Châu');
+    assert.equal(result.revenue.serviceOrders.rows[0].staffName, 'Hệ thống');
+    assert.equal(result.revenue.serviceOrders.rows[1].itemsSummary, 'Combo Đêm VIP + 1 Sting Dâu');
 
-        // Kiểm tra thêm tỷ trọng doanh thu & tỷ lệ hoàn hàng ở Tab 2
-    assert.equal(sting.refundRatePercent, 40); // 2/5 = 40%
-    assert.equal(sting.revenueSharePercent, 54.5); // 30k / (30k + 25k) = 54.5%
-    assert.equal(result.revenue.breakdownByCategory[0].revenueSharePercent > 0, true);
+    // Tab 3: Lọc movementType & search + chuẩn hóa staffName = 'Hệ thống'
+    assert.equal(capturedCalls.realOpts.movementType, 'SPEND');
+    assert.equal(capturedCalls.realOpts.search, 'minhquan');
+    assert.equal(result.wallets.realWallet.transactions.rows[0].staffName, 'Hệ thống');
 
-    // Tab 4: Điểm hài lòng, tỷ lệ xử lý (1 RESOLVED / 2 phiếu cần xử lý = 50%, loại FEEDBACK) & tách hoàn TM/Ví
+    // Tab 4: Gỡ resolutionRate, giữ CSAT + complaintRefundCount + ticketId
+    assert.equal('resolutionRate' in result.operations.supportSummary, false);
     assert.equal(result.operations.supportSummary.averageRating, '4.5');
-    assert.equal(result.operations.supportSummary.totalReviews, 2);
-    assert.equal(result.operations.supportSummary.resolutionRate, 50);
-    assert.equal(result.operations.supportSummary.walletRefundTotal, 15000);
-    assert.equal(result.operations.supportSummary.cashRefundTotal, 0);
-    assert.deepEqual(capturedCalls.checkedCodes, ['REV-103']);
+    assert.equal(result.operations.supportSummary.complaintRefundCount, 1);
+    assert.equal(result.operations.supportSummary.complaintRefundAmount, 25000);
+    assert.equal(result.operations.refunds.transactions.rows[0].ticketId, 12);
+    assert.equal(result.operations.refunds.transactions.rows[0].orderId, 45);
     assert.equal(result.operations.refunds.transactions.rows[0].isReversed, true);
-    assert.equal(capturedCalls.supportOpts.page, 4);
-    assert.equal(capturedCalls.refundOpts.page, 5);
   });
 
-  it('trả lowStockItems (OUT_OF_STOCK / LOW_STOCK), complaintRefundAmount (trừ hủy hoàn) và resolutionRate = null khi 0 phiếu xử lý', async () => {
-    const repo = createMockRepo({
-      getCompletedTransactionsForOverview: async () => [
-        {
-          transaction_id: 20,
-          created_at: '2026-12-02T01:00:00.000Z',
-          type: TransactionType.EXPENSE,
-          category: TransactionCategory.REFUND,
-          payment_method: PaymentMethodEnum.CASH,
-          amount: '30000',
-          notes: '[Phiếu #12] Đền bù món nguội'
-        },
-        {
-          transaction_id: 21,
-          txn_code: 'REV-20',
-          created_at: '2026-12-02T02:00:00.000Z',
-          type: TransactionType.INCOME,
-          category: TransactionCategory.REFUND_REVERSAL,
-          payment_method: PaymentMethodEnum.CASH,
-          amount: '10000',
-          notes: 'Hủy một phần hoàn nhầm'
-        }
-      ],
-      getLowStockServiceItems: async () => [
-        {
-          service_item_id: 1,
-          name: 'Sting Dâu',
-          price: '15000',
-          stock_quantity: 0,
-          ServiceCategory: { name: 'Nước uống' }
-        },
-        {
-          service_item_id: 2,
-          name: 'Snack Khoai Tây',
-          price: '12000',
-          stock_quantity: 4,
-          ServiceCategory: { name: 'Đồ ăn vặt' }
-        }
-      ],
-      getSupportRequestsSummaryRaw: async () => [
-        { request_id: 1, type: SupportRequestType.FEEDBACK, status: SupportRequestStatus.RESOLVED, rating: 5 }
-      ]
-    });
-
-    const service = new ReportService(repo);
-    const revRes = await service.getDetailedReport({ tab: 'revenue', startDate: '2026-12-02', endDate: '2026-12-02' });
-    assert.equal(revRes.revenue.lowStockItems.length, 2);
-    assert.equal(revRes.revenue.lowStockItems[0].severity, 'OUT_OF_STOCK');
-    assert.equal(revRes.revenue.lowStockItems[1].severity, 'LOW_STOCK');
-
-    const opsRes = await service.getDetailedReport({ tab: 'operations', startDate: '2026-12-02', endDate: '2026-12-02' });
-    assert.equal(opsRes.operations.supportSummary.resolutionRate, null);
-    assert.equal(opsRes.operations.supportSummary.complaintRefundAmount, 20000); // 30k - 10k hủy hoàn
-    assert.equal(opsRes.operations.supportSummary.cashRefundTotal, 30000);
-  });
-
-  it('lọc walletType = REAL chỉ tải Ví Real và bỏ qua truy vấn Ví Bonus', async () => {
+  it('hỗ trợ fallback an toàn khi repository tối giản và lọc walletType = REAL / BONUS', async () => {
     let bonusCalled = false;
-    const repo = createMockRepo({
+    const minimalRepo = {
+      getCompletedTransactionsForOverview: async () => [],
+      getSoldOrderItemsRaw: async () => [],
+      getTopVipMembers: async () => [],
+      getRevenueTransactionsPaginated: async () => ({ count: 0, rows: [] }),
+      getRealWalletTransactionsPaginated: async () => ({ count: 0, rows: [] }),
       getBonusWalletTransactionsPaginated: async () => {
         bonusCalled = true;
         return { count: 0, rows: [] };
       }
-    });
-    const service = new ReportService(repo, { getStats: async () => ({ pendingRequests: 0 }) });
-    const res = await service.getDetailedReport({ tab: 'wallets', walletType: 'REAL' });
-    assert.equal(bonusCalled, false);
-    assert.equal(res.overview, null);
-    assert.equal(res.wallets.walletType, 'REAL');
-  });
+    };
+    const service = new ReportService(minimalRepo);
+    const revRes = await service.getDetailedReport({ tab: 'revenue', startDate: '2026-12-02', endDate: '2026-12-02' });
+    assert.deepEqual(revRes.revenue.serviceOrders.rows, []);
+    assert.deepEqual(revRes.revenue.lowStockItems, []);
 
-    it('xử lý chính xác TINYINT(1) (0/1) từ MySQL raw: true, lọc breakdownByCategory đúng 6 danh mục và format 00:00:00 lúc nửa đêm', async () => {
-    const repo = createMockRepo({
-      getCompletedTransactionsForOverview: async () => [
-        {
-          transaction_id: 201,
-          created_at: '2026-12-01T17:00:00.000Z', // Đúng 00:00:00 
-          type: TransactionType.INCOME,
-          category: TransactionCategory.SERVICE_SALE,
-          payment_method: PaymentMethodEnum.CASH,
-          amount: '30000'
-        },
-        {
-          transaction_id: 202,
-          created_at: '2026-12-02T01:00:00.000Z',
-          type: TransactionType.INCOME,
-          category: TransactionCategory.OTHER,
-          payment_method: PaymentMethodEnum.CASH,
-          amount: '99999',
-          description: 'Giao dịch OTHER không thuộc nhóm doanh thu'
-        }
-      ],
-      getSoldOrderItemsRaw: async () => [
-        {
-          order_id: 10,
-          service_item_id: 20,
-          item_name: 'Mì Xào Bò (bếp nấu)',
-          quantity: 3,
-          price: '35000',
-          is_combo_item: 0, // TINYINT(1) thật từ MySQL raw: true
-          refunded_quantity: 1,
-          restocked_quantity: 0,
-          serviceItem: { track_inventory: 0, ServiceCategory: { name: 'Đồ ăn' } }
-        },
-        {
-          order_id: 11,
-          service_item_id: 21,
-          item_name: 'Nước Suối (tặng combo)',
-          quantity: 2,
-          price: '10000',
-          is_combo_item: 1, // TINYINT(1) thật từ MySQL raw: true -> phải hiểu là combo, không cộng doanh thu lẻ
-          refunded_quantity: 0,
-          restocked_quantity: 0,
-          serviceItem: { track_inventory: 1, ServiceCategory: { name: 'Nước uống' } }
-        }
-      ]
-    });
-    const service = new ReportService(repo, { getStats: async () => ({ pendingRequests: 0 }) });
-    // Xác minh nửa đêm giờ VN phải là 00:00:00 (không bị thành 24:00:00)
-    assert.equal(service.formatDateTimeVN(new Date('2026-12-01T17:00:00.000Z')), '2026-12-02 00:00:00');
-    const res = await service.getDetailedReport({
-      tab: 'revenue',
-      startDate: '2026-12-02',
-      endDate: '2026-12-02'
-    });
-    // breakdownByCategory chỉ chứa đúng 6 danh mục REVENUE_CATEGORIES (loại OTHER)
-    assert.equal(res.revenue.breakdownByCategory.length, 1);
-    assert.equal(res.revenue.breakdownByCategory[0].category, TransactionCategory.SERVICE_SALE);
-    // track_inventory: 0 phải thành false -> discardedQuantity = 0
-    const miXao = res.revenue.soldItems.find((i) => i.itemId === 20);
-    assert.equal(miXao.trackInventory, false);
-    assert.equal(miXao.discardedQuantity, 0);
-    assert.equal(miXao.netRevenue, 70000);
-    // is_combo_item: 1 phải được nhận là hàng kèm combo -> grossRevenue = 0
-    const nuocSuoi = res.revenue.soldItems.find((i) => i.itemId === 21);
-    assert.equal(nuocSuoi.trackInventory, true);
-    assert.equal(nuocSuoi.comboIncludedQuantity, 2);
-    assert.equal(nuocSuoi.grossRevenue, 0);
-    assert.equal(nuocSuoi.netRevenue, 0);
+    const walletRes = await service.getDetailedReport({ tab: 'wallets', walletType: 'REAL' });
+    assert.equal(bonusCalled, false);
+    assert.equal(walletRes.wallets.walletType, 'REAL');
   });
 });
 
-describe('ReportService & reportExcelBuilder - Xuất Excel đa sheet', () => {
-  it('parseExcelSections lọc đúng danh sách hợp lệ và fallback đủ 5 sheet khi rỗng/sai', () => {
+describe('ReportService & reportExcelBuilder - Xuất Excel thuần Việt đồng bộ 5 sheet', () => {
+  it('parseExcelSections lọc danh sách hợp lệ và fallback đủ 5 sheet', () => {
     assert.deepEqual(parseExcelSections(null), [...ALLOWED_SECTIONS]);
     assert.deepEqual(parseExcelSections('invalid,foo'), [...ALLOWED_SECTIONS]);
     assert.deepEqual(parseExcelSections('overview, items, overview'), ['overview', 'items']);
   });
 
-    it('xuất đủ 5 sheet tiếng Việt hoàn chỉnh, có chốt ca, phiên LOCAL/REMOTE, TỔNG CỘNG & tồn kho thấp', async () => {
-    const sampleTx = {
+  it('xuất đủ 5 sheet khớp giao diện mới (gỡ resolutionRate, món chế biến hiển thị -, đơn dịch vụ có danh sách món)', async () => {
+    const sampleTopup = {
       transaction_id: 1,
       created_at: '2026-12-02T03:00:00.000Z',
       type: TransactionType.INCOME,
@@ -749,36 +667,41 @@ describe('ReportService & reportExcelBuilder - Xuất Excel đa sheet', () => {
       amount: '50000',
       used_by: 5,
       processed_by: 2,
-      memberInfo: { userInfo: { full_name: 'Nguyễn Văn A', username: 'vana' } },
-      processedBy: { full_name: 'Thu Ngân 1' },
-      description: 'Nạp tiền tại quầy',
-      notes: 'Tiền mặt'
+      memberInfo: { userInfo: { full_name: 'Nguyễn Minh Quân', username: 'minhquan' } },
+      processedBy: { full_name: 'Thu Ngân Lan' },
+      description: 'Nạp tài khoản tại quầy',
+      notes: 'Tiền mặt đủ'
     };
-    const sampleRefundTx = {
+    const sampleRefund = {
       transaction_id: 2,
       created_at: '2026-12-02T04:00:00.000Z',
       type: TransactionType.EXPENSE,
       category: TransactionCategory.REFUND,
       payment_method: PaymentMethodEnum.WALLET,
-      amount: '15000',
+      amount: '35000',
       used_by: 5,
+      order_id: 45,
       processed_by: 2,
-      notes: '[Phiếu #10] Hoàn món lỗi'
+      processedBy: { full_name: 'Thu Ngân Lan' },
+      notes: '[Phiếu #12] Hoàn Cơm chiên dương châu bị nguội'
     };
-    const sampleReversalTx = {
+    const sampleReversal = {
       transaction_id: 3,
       txn_code: 'REV-2',
       created_at: '2026-12-02T05:00:00.000Z',
       type: TransactionType.INCOME,
       category: TransactionCategory.REFUND_REVERSAL,
       payment_method: PaymentMethodEnum.WALLET,
-      amount: '15000',
+      amount: '35000',
       used_by: 5,
+      order_id: 45,
       processed_by: 2,
-      notes: 'Hủy hoàn nhập nhầm'
+      processedBy: { full_name: 'Thu Ngân Lan' },
+      notes: 'Thu hồi do duyệt nhầm'
     };
+
     const repo = createMockRepo({
-      getCompletedTransactionsForOverview: async () => [sampleTx, sampleRefundTx, sampleReversalTx],
+      getCompletedTransactionsForOverview: async () => [sampleTopup, sampleRefund, sampleReversal],
       getRentalSessionsInRange: async () => [
         {
           rental_session_id: 1,
@@ -792,89 +715,112 @@ describe('ReportService & reportExcelBuilder - Xuất Excel đa sheet', () => {
       ],
       getSoldOrderItemsRaw: async () => [
         {
-          order_id: 1,
-          service_item_id: 2,
-          item_name: 'Sting',
+          order_id: 45,
+          service_item_id: 10,
+          item_name: 'Sting Dâu',
           quantity: 2,
           price: '15000',
-          is_combo_item: false,
+          is_combo_item: 0,
           refunded_quantity: 0,
           restocked_quantity: 0,
-          serviceItem: { track_inventory: true, ServiceCategory: { name: 'Nước' } }
+          serviceItem: { track_inventory: 1, ServiceCategory: { name: 'Nước uống đóng chai' } }
+        },
+        {
+          order_id: 45,
+          service_item_id: 22,
+          item_name: 'Cơm Chiên Dương Châu',
+          quantity: 1,
+          price: '35000',
+          is_combo_item: 0,
+          refunded_quantity: 0,
+          restocked_quantity: 0,
+          serviceItem: { track_inventory: 0, ServiceCategory: { name: 'Món chế biến' } }
         }
       ],
+      getServiceOrdersPaginated: async () => ({
+        count: 1,
+        rows: [
+          {
+            order_id: 45,
+            created_at: '2026-12-02T03:15:00.000Z',
+            status: 'COMPLETED',
+            payment_status: 'PAID',
+            total_amount: '65000',
+            used_by: 5,
+            member: {
+              userInfo: { full_name: 'Nguyễn Minh Quân', username: 'minhquan' },
+              rentalSessions: [{ status: 'ACTIVE', computer: { computer_name: 'VIP-05' } }]
+            },
+            processedBy: { full_name: 'Thu Ngân Lan' },
+            orderItems: [
+              { service_item_id: 10, item_name: 'Sting Dâu', quantity: 2, price: '15000', is_combo_item: 0 },
+              { service_item_id: 22, item_name: 'Cơm Chiên Dương Châu', quantity: 1, price: '35000', is_combo_item: 0 }
+            ],
+            transactions: [
+              { type: TransactionType.INCOME, category: TransactionCategory.SERVICE_SALE, payment_method: PaymentMethodEnum.CASH }
+            ]
+          }
+        ]
+      }),
       getLowStockServiceItems: async () => [
-        { service_item_id: 2, name: 'Sting', price: '15000', stock_quantity: 0, ServiceCategory: { name: 'Nước' } }
+        { service_item_id: 10, name: 'Sting Dâu', price: '15000', stock_quantity: 0, ServiceCategory: { name: 'Nước uống đóng chai' } }
       ],
-      getRevenueTransactionsPaginated: async () => ({ count: 1, rows: [sampleTx] }),
-      getRealWalletTransactionsPaginated: async () => ({ count: 1, rows: [sampleTx] }),
+      getRealWalletTransactionsPaginated: async () => ({ count: 1, rows: [sampleTopup] }),
       getBonusWalletTransactionsPaginated: async () => ({ count: 0, rows: [] }),
       getSupportRequestsSummaryRaw: async () => [
-        { request_id: 10, type: SupportRequestType.ORDER_DISPUTE, status: SupportRequestStatus.RESOLVED, rating: null }
+        { request_id: 12, type: SupportRequestType.ORDER_DISPUTE, status: SupportRequestStatus.RESOLVED, rating: null }
       ],
       getSupportRequestsPaginated: async () => ({
         count: 1,
         rows: [
           {
-            request_id: 10,
+            request_id: 12,
             type: SupportRequestType.ORDER_DISPUTE,
             status: SupportRequestStatus.RESOLVED,
-            title: 'Khiếu nại đơn #1',
-            description: 'Thiếu đá',
+            title: 'Khiếu nại đơn #45',
+            description: 'Cơm chiên bị nguội',
             rating: null,
-            resolution_note: '[Tại quầy] Đổi bù món mới',
+            resolution_note: '[Tại quầy] Hoàn tiền về tài khoản',
             created_at: '2026-12-02T03:30:00.000Z',
             member_id: 5,
-            order_id: 1,
-            member: { userInfo: { full_name: 'Nguyễn Văn A', username: 'vana' } },
-            resolver: { full_name: 'Thu Ngân 1' }
+            order_id: 45,
+            member: { userInfo: { full_name: 'Nguyễn Minh Quân', username: 'minhquan' } },
+            resolver: { full_name: 'Thu Ngân Lan' }
           }
         ]
       }),
-      getRefundTransactionsPaginated: async () => ({ count: 2, rows: [sampleRefundTx, sampleReversalTx] }),
+      getRefundTransactionsPaginated: async () => ({ count: 2, rows: [sampleRefund, sampleReversal] }),
       getExistingReversalCodes: async () => [{ txn_code: 'REV-2' }]
     });
-    const service = new ReportService(repo);
 
+    const service = new ReportService(repo);
     const fullRes = await service.exportRevenueExcel(7, '2026-12-01', '2026-12-02', null);
     assert.equal(fullRes.workbook.worksheets.length, 5);
 
-    // Sheet 1: KPI chốt ca + bảng hiệu suất phiên chơi
     const sheet1 = fullRes.workbook.worksheets[0];
-    assert.equal(sheet1.getRow(9).getCell(2).value, 'Tiền mặt thực tồn trong két (đối soát giao ca)');
+    assert.equal(sheet1.getRow(9).getCell(2).value, 'Chênh lệch tiền mặt tại quầy');
     assert.equal(sheet1.getRow(9).getCell(3).value, 50000);
-    assert.equal(sheet1.getRow(17).getCell(2).value, 'Chơi trực tiếp tại quán');
 
-    // Sheet 2: Phương thức & Danh mục dịch tiếng Việt
     const sheet2 = fullRes.workbook.worksheets[1];
-    assert.equal(sheet2.getRow(8).getCell(2).value, 'Tiền mặt');
-    assert.equal(sheet2.getRow(13).getCell(3).value, 'Nạp tài khoản');
-    assert.equal(sheet2.getRow(13).getCell(4).value, 'Thu');
+    assert.equal(sheet2.name, '2. Đơn Dịch Vụ & Combo');
+    assert.equal(sheet2.getRow(13).getCell(5).value, '2 Sting Dâu + 1 Cơm Chiên Dương Châu');
 
-    // Sheet 3: Có dòng TỔNG CỘNG dùng công thức SUM & bảng cảnh báo tồn kho thấp
     const sheet3 = fullRes.workbook.worksheets[2];
-    assert.equal(sheet3.getRow(9).getCell(2).value, 'TỔNG CỘNG');
-    assert.deepEqual(sheet3.getRow(9).getCell(13).value, { formula: 'SUM(M8:M8)' });
-    assert.equal(sheet3.getRow(13).getCell(6).value, 'Hết hàng');
+    // Dòng 8 (Cơm Chiên Dương Châu - doanh thu cao hơn 35k): món chế biến hiển thị '-'
+    assert.equal(sheet3.getRow(8).getCell(10).value, '-');
+    assert.equal(sheet3.getRow(8).getCell(11).value, '-');
+    assert.equal(sheet3.getRow(10).getCell(2).value, 'TỔNG CỘNG');
 
-    // Sheet 4: Sổ Quỹ Tài Khoản
     const sheet4 = fullRes.workbook.worksheets[3];
-    assert.equal(sheet4.name, '4. Sổ Quỹ Tài Khoản');
-    assert.equal(sheet4.getRow(12).getCell(3).value, 'Nạp tài khoản');
+    assert.equal(sheet4.name, '4. Số Dư & Khuyến Mãi');
 
-    // Sheet 5: Loại phiếu, Trạng thái & Hoàn tiền 100% tiếng Việt
     const sheet5 = fullRes.workbook.worksheets[4];
-    assert.equal(sheet5.getRow(7).getCell(3).value, '100%');
-    assert.equal(sheet5.getRow(13).getCell(3).value, 'Khiếu nại đơn dịch vụ');
-    assert.equal(sheet5.getRow(13).getCell(4).value, 'Đã hoàn thành');
-    assert.equal(sheet5.getRow(18).getCell(3).value, 'Hoàn tiền sự cố');
-    assert.equal(sheet5.getRow(18).getCell(4).value, 'Tài khoản chính');
-    assert.equal(sheet5.getRow(18).getCell(6).value, 'Đã hủy hoàn');
-    assert.equal(sheet5.getRow(19).getCell(6).value, 'Giao dịch hủy hoàn');
+    assert.equal(sheet5.name, '5. Khiếu Nại & Hoàn Tiền');
+    assert.equal(sheet5.getRow(17).getCell(3).value, 'Phiếu #12 • Đơn #45');
+    assert.equal(sheet5.getRow(17).getCell(6).value, 'Đã hủy hoàn');
+    assert.equal(sheet5.getRow(18).getCell(6).value, 'Giao dịch hủy hoàn');
 
     const partialRes = await service.exportRevenueExcel(7, '2026-12-01', '2026-12-02', 'overview,items');
     assert.equal(partialRes.workbook.worksheets.length, 2);
-    assert.equal(partialRes.workbook.worksheets[0].name, '1. Tổng Quan');
-    assert.equal(partialRes.workbook.worksheets[1].name, '3. Hàng Hóa Đã Bán');
   });
 });

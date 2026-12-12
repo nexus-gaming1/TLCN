@@ -72,10 +72,43 @@ class ReportRepository {
     };
   }
 
-  _buildRealWalletWhere(startDate, endDate) {
+    _buildBonusKeywordConditions() {
+    return [
+      { description: { [Op.like]: '%bonus%' } },
+      { description: { [Op.like]: '%miễn phí%' } },
+      { description: { [Op.like]: '%khuyến mãi%' } },
+      { notes: { [Op.like]: '%bonus%' } },
+      { notes: { [Op.like]: '%miễn phí%' } },
+      { notes: { [Op.like]: '%khuyến mãi%' } }
+    ];
+  }
+
+  // Xây điều kiện lọc biến động số dư chính theo movementType (ALL/TOPUP/SPEND/REFUND/ADJUSTMENT)
+  _buildRealWalletMovementCondition(movementType) {
+    if (movementType === 'TOPUP') {
+      return { category: TransactionCategory.MEMBER_TOPUP };
+    }
+    if (movementType === 'SPEND') {
+      return {
+        category: { [Op.in]: [TransactionCategory.SERVICE_SALE, TransactionCategory.COMBO_PURCHASE] },
+        payment_method: PaymentMethodEnum.WALLET
+      };
+    }
+    if (movementType === 'REFUND') {
+      return {
+        category: TransactionCategory.REFUND,
+        payment_method: PaymentMethodEnum.WALLET
+      };
+    }
+    if (movementType === 'ADJUSTMENT') {
+      return {
+        [Op.or]: [
+          { category: TransactionCategory.MEMBER_WITHDRAW },
+          { category: TransactionCategory.REFUND_REVERSAL, payment_method: PaymentMethodEnum.WALLET }
+        ]
+      };
+    }
     return {
-      status: TransactionStatusEnum.COMPLETED,
-      created_at: { [Op.gte]: startDate, [Op.lte]: endDate },
       [Op.or]: [
         {
           category: {
@@ -90,26 +123,55 @@ class ReportRepository {
     };
   }
 
-  _buildBonusWalletWhere(startDate, endDate) {
+  // Xây điều kiện lọc biến động tiền khuyến mãi theo movementType (ALL/TOPUP/ADJUSTMENT)
+  _buildBonusWalletMovementCondition(movementType) {
+    const keywordOr = this._buildBonusKeywordConditions();
+    if (movementType === 'TOPUP') {
+      return {
+        [Op.or]: [
+          { category: TransactionCategory.BONUS_TOPUP },
+          { category: TransactionCategory.OTHER, type: TransactionType.INCOME, [Op.or]: keywordOr }
+        ]
+      };
+    }
+    if (movementType === 'ADJUSTMENT') {
+      return {
+        [Op.or]: [
+          { category: TransactionCategory.BONUS_WITHDRAW },
+          { category: TransactionCategory.OTHER, type: TransactionType.EXPENSE, [Op.or]: keywordOr }
+        ]
+      };
+    }
     return {
-      status: TransactionStatusEnum.COMPLETED,
-      created_at: { [Op.gte]: startDate, [Op.lte]: endDate },
       [Op.or]: [
         { category: { [Op.in]: BONUS_CATEGORIES } },
-        {
-          category: TransactionCategory.OTHER,
-          [Op.or]: [
-            { description: { [Op.like]: '%bonus%' } },
-            { description: { [Op.like]: '%miễn phí%' } },
-            { description: { [Op.like]: '%khuyến mãi%' } },
-            { notes: { [Op.like]: '%bonus%' } },
-            { notes: { [Op.like]: '%miễn phí%' } },
-            { notes: { [Op.like]: '%khuyến mãi%' } }
-          ]
-        }
+        { category: TransactionCategory.OTHER, [Op.or]: keywordOr }
       ]
     };
   }
+
+  // Tìm kiếm theo tên/username hội viên, mã giao dịch, mã đơn hàng hoặc nội dung ghi chú
+  _buildWalletSearchCondition(search) {
+    const clean = String(search || '').trim();
+    if (!clean) return null;
+
+    const q = `%${clean}%`;
+    const conditions = [
+      { '$memberInfo.userInfo.full_name$': { [Op.like]: q } },
+      { '$memberInfo.userInfo.username$': { [Op.like]: q } },
+      { txn_code: { [Op.like]: q } },
+      { description: { [Op.like]: q } },
+      { notes: { [Op.like]: q } }
+    ];
+
+    const rawNum = clean.startsWith('#') ? clean.slice(1) : clean;
+    const numericId = Number.parseInt(rawNum, 10);
+    if (!Number.isNaN(numericId) && numericId > 0 && String(numericId) === rawNum) {
+      conditions.push({ order_id: numericId }, { transaction_id: numericId });
+    }
+    return { [Op.or]: conditions };
+  }
+
 
   // Truy vấn gọn toàn bộ giao dịch COMPLETED trong kỳ để tầng Service gom ngày chuẩn giờ VN
   async getCompletedTransactionsForOverview(startDate, endDate) {
@@ -256,11 +318,99 @@ class ReportRepository {
     });
   }
 
-  // Tab 3A: Sổ quỹ Ví Real có phân trang
-  async getRealWalletTransactionsPaginated(startDate, endDate, options = {}) {
+    // Tab 2C: Chi tiết đơn dịch vụ & gói Combo trong kỳ kèm danh sách món đặt (loại đơn CANCELLED)
+  async getServiceOrdersPaginated(startDate, endDate, options = {}) {
     const { page = 1, limit = 20 } = options;
-    return this.models.FinancialTransaction.findAndCountAll({
-      where: this._buildRealWalletWhere(startDate, endDate),
+    return this.models.ServiceOrder.findAndCountAll({
+      where: {
+        status: { [Op.ne]: OrderStatus.CANCELLED },
+        created_at: { [Op.gte]: startDate, [Op.lte]: endDate }
+      },
+      include: [
+        {
+          model: this.models.ServiceOrderItem,
+          as: 'orderItems',
+          attributes: ['order_id', 'service_item_id', 'item_name', 'quantity', 'price', 'is_combo_item'],
+          required: false,
+          include: [
+            {
+              model: this.models.ServiceItem,
+              as: 'serviceItem',
+              attributes: ['service_item_id', 'name', 'track_inventory'],
+              required: false
+            }
+          ]
+        },
+        {
+          model: this.models.Member,
+          as: 'member',
+          required: false,
+          include: [
+            {
+              model: this.models.User,
+              as: 'userInfo',
+              attributes: ['user_id', 'username', 'full_name'],
+              required: false
+            },
+            {
+              model: this.models.RentalSession,
+              as: 'rentalSessions',
+              attributes: ['rental_session_id', 'status'],
+              where: { status: 'ACTIVE' },
+              required: false,
+              include: [
+                {
+                  model: this.models.Computer,
+                  as: 'computer',
+                  attributes: ['computer_id', 'computer_name'],
+                  required: false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          model: this.models.User,
+          as: 'processedBy',
+          attributes: ['user_id', 'username', 'full_name'],
+          required: false
+        },
+        {
+          model: this.models.ComboPackage,
+          as: 'comboPackage',
+          attributes: ['combo_id', 'name', 'price'],
+          required: false
+        },
+        {
+          model: this.models.FinancialTransaction,
+          as: 'transactions',
+          attributes: ['transaction_id', 'type', 'category', 'payment_method', 'amount', 'status'],
+          required: false
+        }
+      ],
+      order: [
+        ['created_at', 'DESC'],
+        ['order_id', 'DESC']
+      ],
+      limit,
+      offset: (page - 1) * limit,
+      distinct: true
+    });
+  }
+
+  // Tab 3A: Biến động số dư tài khoản chính có phân trang + lọc movementType & search
+  async getRealWalletTransactionsPaginated(startDate, endDate, options = {}) {
+    const { page = 1, limit = 20, movementType = 'ALL', search = '' } = options;
+    const andClauses = [
+      { status: TransactionStatusEnum.COMPLETED },
+      { created_at: { [Op.gte]: startDate, [Op.lte]: endDate } },
+      this._buildRealWalletMovementCondition(movementType)
+    ];
+    const searchCond = this._buildWalletSearchCondition(search);
+    if (searchCond) andClauses.push(searchCond);
+
+    const queryOptions = {
+      where: { [Op.and]: andClauses },
       include: [
         this._buildMemberInclude(),
         this._buildStaffInclude(),
@@ -273,14 +423,27 @@ class ReportRepository {
       limit,
       offset: (page - 1) * limit,
       distinct: true
-    });
+    };
+    if (searchCond) queryOptions.subQuery = false;
+    return this.models.FinancialTransaction.findAndCountAll(queryOptions);
   }
 
-  // Tab 3B: Sổ quỹ Ví Bonus (bao gồm dữ liệu cũ category OTHER) có phân trang
+  // Tab 3B: Biến động tiền khuyến mãi có phân trang + lọc movementType & search
   async getBonusWalletTransactionsPaginated(startDate, endDate, options = {}) {
-    const { page = 1, limit = 20 } = options;
-    return this.models.FinancialTransaction.findAndCountAll({
-      where: this._buildBonusWalletWhere(startDate, endDate),
+    const { page = 1, limit = 20, movementType = 'ALL', search = '' } = options;
+    if (movementType === 'SPEND' || movementType === 'REFUND') {
+      return { count: 0, rows: [] };
+    }
+    const andClauses = [
+      { status: TransactionStatusEnum.COMPLETED },
+      { created_at: { [Op.gte]: startDate, [Op.lte]: endDate } },
+      this._buildBonusWalletMovementCondition(movementType)
+    ];
+    const searchCond = this._buildWalletSearchCondition(search);
+    if (searchCond) andClauses.push(searchCond);
+
+    const queryOptions = {
+      where: { [Op.and]: andClauses },
       include: [this._buildMemberInclude(), this._buildStaffInclude()],
       order: [
         ['created_at', 'DESC'],
@@ -289,7 +452,9 @@ class ReportRepository {
       limit,
       offset: (page - 1) * limit,
       distinct: true
-    });
+    };
+    if (searchCond) queryOptions.subQuery = false;
+    return this.models.FinancialTransaction.findAndCountAll(queryOptions);
   }
 
   // Tab 4A (Tổng hợp): Lấy gọn phiếu hỗ trợ trong kỳ để tính CSAT & đếm theo loại/trạng thái

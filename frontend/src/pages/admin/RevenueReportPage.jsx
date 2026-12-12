@@ -1,5 +1,4 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
 import Header from '../../widgets/header/Header';
 import Sidebar from '../../widgets/sidebar/Sidebar';
 import Footer from '../../widgets/footer/Footer';
@@ -20,10 +19,10 @@ import {
 } from 'lucide-react';
 
 const REPORT_TABS = [
-  { id: 'overview', label: '1. Tổng Quan', icon: BarChart3 },
-  { id: 'revenue', label: '2. Doanh Thu & Hàng Bán', icon: ReceiptText },
-  { id: 'wallets', label: '3. Sổ Quỹ Ví Real & Bonus', icon: Wallet },
-  { id: 'operations', label: '4. Hỗ Trợ & Hoàn Tiền', icon: LifeBuoy }
+  { id: 'overview', label: 'Tổng Quan Doanh Thu', icon: BarChart3 },
+  { id: 'revenue', label: 'Dịch Vụ Và Hàng Bán', icon: ReceiptText },
+  { id: 'wallets', label: 'Số Dư Hội Viên Và Khuyến Mãi', icon: Wallet },
+  { id: 'operations', label: 'Khiếu Nại Và Hoàn Tiền', icon: LifeBuoy }
 ];
 
 const EMPTY_TAB_DATA = Object.freeze({
@@ -34,14 +33,14 @@ const EMPTY_TAB_DATA = Object.freeze({
 });
 
 const INITIAL_PAGINATION = Object.freeze({
-  page: 1,
+  ordersPage: 1,
   realPage: 1,
   bonusPage: 1,
   supportPage: 1,
   refundPage: 1
 });
 
-function buildTabRequestParams(activeTab, baseRange, filters, paging) {
+function buildTabRequestParams(activeTab, baseRange, filters, paging, debouncedSearch) {
   const params = {
     tab: activeTab,
     startDate: baseRange.startDate,
@@ -50,11 +49,11 @@ function buildTabRequestParams(activeTab, baseRange, filters, paging) {
   };
 
   if (activeTab === 'revenue') {
-    params.page = paging.page;
-    if (filters.category) params.category = filters.category;
-    if (filters.paymentMethod) params.paymentMethod = filters.paymentMethod;
+    params.ordersPage = paging.ordersPage;
   } else if (activeTab === 'wallets') {
     params.walletType = filters.walletType;
+    params.movementType = filters.movementType;
+    if (debouncedSearch) params.search = debouncedSearch;
     params.realPage = paging.realPage;
     params.bonusPage = paging.bonusPage;
   } else if (activeTab === 'operations') {
@@ -88,8 +87,8 @@ async function fetchReportPreviewSummary(startDate, endDate, setPreviewData, set
       limit: 5
     });
     setPreviewData(data);
-  } catch (err) {
-    console.error('Lỗi khi tải xem trước Excel:', err);
+  } catch {
+    setPreviewData(null);
   } finally {
     setLoadingPreview(false);
   }
@@ -113,8 +112,7 @@ async function executeExcelDownload({
     onSuccess();
   } catch (err) {
     if (err.name !== 'AbortError') {
-      console.error('Lỗi khi xuất file Excel báo cáo:', err);
-      onError(err.message || 'Có lỗi xảy ra khi xuất file báo cáo Excel');
+      onError(err.message || 'Có lỗi xảy ra khi xuất file báo cáo Excel.');
     }
   } finally {
     if (!controller.signal.aborted) {
@@ -128,30 +126,22 @@ function ReportTabContent({
   tabData,
   loading,
   filters,
-  onNavigateTickets,
+  walletSearch,
   onUpdateFilter,
   onChangeWalletType,
+  onChangeMovementType,
+  onChangeWalletSearch,
   onUpdatePage
 }) {
   if (activeTab === 'overview') {
-    return (
-      <ReportOverviewTab
-        overview={tabData.overview}
-        loading={loading}
-        onNavigateTickets={onNavigateTickets}
-      />
-    );
+    return <ReportOverviewTab overview={tabData.overview} loading={loading} />;
   }
   if (activeTab === 'revenue') {
     return (
       <ReportRevenueItemsTab
         revenue={tabData.revenue}
         loading={loading}
-        categoryFilter={filters.category}
-        paymentMethodFilter={filters.paymentMethod}
-        onChangeCategory={(val) => onUpdateFilter('category', val, 'page')}
-        onChangePaymentMethod={(val) => onUpdateFilter('paymentMethod', val, 'page')}
-        onPageChange={(nextPage) => onUpdatePage('page', nextPage)}
+        onOrdersPageChange={(nextPage) => onUpdatePage('ordersPage', nextPage)}
       />
     );
   }
@@ -161,7 +151,11 @@ function ReportTabContent({
         wallets={tabData.wallets}
         loading={loading}
         walletType={filters.walletType}
+        movementType={filters.movementType}
+        searchKeyword={walletSearch}
         onChangeWalletType={onChangeWalletType}
+        onChangeMovementType={onChangeMovementType}
+        onChangeSearch={onChangeWalletSearch}
         onRealPageChange={(nextPage) => onUpdatePage('realPage', nextPage)}
         onBonusPageChange={(nextPage) => onUpdatePage('bonusPage', nextPage)}
       />
@@ -182,13 +176,13 @@ function ReportTabContent({
 }
 
 export default function RevenueReportPage({ user, onLogout }) {
-  const navigate = useNavigate();
   const initialRange = getPresetDateTimeRange('7d');
 
   const [activeTab, setActiveTab] = useState('overview');
   const [activePreset, setActivePreset] = useState('7d');
   const [startDate, setStartDate] = useState(initialRange.startDate);
   const [endDate, setEndDate] = useState(initialRange.endDate);
+  const [periodMeta, setPeriodMeta] = useState(null);
   const [filterError, setFilterError] = useState('');
   const [refreshKey, setRefreshKey] = useState(0);
 
@@ -196,12 +190,13 @@ export default function RevenueReportPage({ user, onLogout }) {
   const [loading, setLoading] = useState(true);
 
   const [filters, setFilters] = useState({
-    category: '',
-    paymentMethod: '',
     walletType: 'ALL',
+    movementType: 'ALL',
     supportType: 'ALL',
     supportStatus: 'ALL'
   });
+  const [walletSearch, setWalletSearch] = useState('');
+  const [debouncedWalletSearch, setDebouncedWalletSearch] = useState('');
   const [paging, setPaging] = useState(INITIAL_PAGINATION);
 
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
@@ -216,9 +211,18 @@ export default function RevenueReportPage({ user, onLogout }) {
     };
   }, []);
 
+  // Trì hoãn 300ms khi gõ tìm kiếm ở Tab 3 để tránh gọi API liên tục theo từng ký tự
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedWalletSearch(walletSearch.trim());
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [walletSearch]);
+
   const resetRangeState = useCallback(() => {
     setPaging(INITIAL_PAGINATION);
     setTabData(EMPTY_TAB_DATA);
+    setPeriodMeta(null);
   }, []);
 
   const handleSelectPreset = (presetId) => {
@@ -255,15 +259,21 @@ export default function RevenueReportPage({ user, onLogout }) {
     const fetchActiveTab = async () => {
       setLoading(true);
       try {
-        const params = buildTabRequestParams(activeTab, { startDate, endDate }, filters, paging);
+        const params = buildTabRequestParams(
+          activeTab,
+          { startDate, endDate },
+          filters,
+          paging,
+          debouncedWalletSearch
+        );
         const res = await reportService.getDetailedReport(params);
         if (!ignore && res) {
           setTabData((prev) => ({ ...prev, [activeTab]: res[activeTab] }));
+          if (res.period) setPeriodMeta(res.period);
         }
       } catch (err) {
         if (!ignore) {
-          console.error('Lỗi khi nạp báo cáo tài chính:', err);
-          setFilterError(err.response?.data?.message || err.message || 'Không thể tải báo cáo tài chính.');
+          setFilterError(err.response?.data?.message || err.message || 'Không thể tải báo cáo thống kê.');
         }
       } finally {
         if (!ignore) setLoading(false);
@@ -274,7 +284,7 @@ export default function RevenueReportPage({ user, onLogout }) {
     return () => {
       ignore = true;
     };
-  }, [activeTab, startDate, endDate, filters, paging, refreshKey]);
+  }, [activeTab, startDate, endDate, filters, paging, debouncedWalletSearch, refreshKey]);
 
   const handleOpenExportModal = () => {
     if (!startDate || !endDate || startDate > endDate) {
@@ -315,6 +325,16 @@ export default function RevenueReportPage({ user, onLogout }) {
     setPaging((prev) => ({ ...prev, realPage: 1, bonusPage: 1 }));
   };
 
+  const handleChangeMovementType = (val) => {
+    setFilters((prev) => ({ ...prev, movementType: val }));
+    setPaging((prev) => ({ ...prev, realPage: 1, bonusPage: 1 }));
+  };
+
+  const handleChangeWalletSearch = (val) => {
+    setWalletSearch(val);
+    setPaging((prev) => ({ ...prev, realPage: 1, bonusPage: 1 }));
+  };
+
   const handleUpdatePage = (pageKey, nextPage) => {
     setPaging((prev) => ({ ...prev, [pageKey]: nextPage }));
   };
@@ -322,37 +342,38 @@ export default function RevenueReportPage({ user, onLogout }) {
   return (
     <div className="bg-background font-sans text-on-surface antialiased min-h-screen">
       <Header user={user} onLogout={onLogout} />
-      <Sidebar activeNav="reports" bootromStatus="ONLINE" role={user?.role || 'ADMIN'} />
+      <Sidebar activeNav="reports" />
 
       <div className="lg:pl-[240px]">
         <main className="relative pt-16 pb-20 min-h-screen bg-[#F8F9FA] w-full px-6 sm:px-8 py-6 flex flex-col justify-between">
           <div className="flex flex-col w-full gap-5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div>
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center shrink-0">
+                  <BarChart3 className="w-5 h-5" />
+                </div>
                 <h1 className="text-2xl font-black text-slate-900 tracking-tight">
-                  Báo Cáo Tài Chính &amp; Vận Hành
+                  Báo Cáo Thống Kê
                 </h1>
-                <p className="text-xs text-slate-500 font-medium mt-0.5">
-                  Theo dõi thực thu chống tính trùng, hàng bán tồn kho, sổ quỹ ví và lịch sử hỗ trợ / hoàn tiền
-                </p>
               </div>
 
               <div className="flex items-center gap-2 self-start sm:self-center">
                 <button
                   type="button"
                   onClick={() => setRefreshKey((prev) => prev + 1)}
-                  className="bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs p-2.5 rounded-xl border border-slate-200 shadow-2xs transition-colors cursor-pointer"
+                  className="bg-white hover:bg-slate-100 text-slate-700 font-bold text-xs p-2.5 rounded-xl border border-slate-300 shadow-2xs transition-colors cursor-pointer"
                   title="Làm mới dữ liệu báo cáo"
                   aria-label="Làm mới dữ liệu báo cáo"
                 >
-                  <RefreshCw className={`w-4 h-4 text-slate-500 ${loading ? 'animate-spin' : ''}`} />
+                  <RefreshCw className={`w-4 h-4 text-slate-700 ${loading ? 'animate-spin' : ''}`} />
                 </button>
 
                 <button
                   type="button"
                   onClick={handleOpenExportModal}
                   disabled={Boolean(filterError)}
-                  className="bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-300 text-white font-bold text-xs px-3.5 py-2.5 rounded-xl shadow-2xs transition-all flex items-center gap-1.5 cursor-pointer disabled:cursor-not-allowed"
+                  aria-label="Mở hộp thoại xem trước và xuất Excel"
+                  className="bg-emerald-700 hover:bg-emerald-800 disabled:bg-emerald-400 text-white font-bold text-xs px-3.5 py-2.5 rounded-xl shadow-2xs transition-colors flex items-center gap-1.5 cursor-pointer disabled:cursor-not-allowed"
                 >
                   <FileSpreadsheet className="w-4 h-4 text-white" />
                   <span>Xem trước &amp; Xuất Excel</span>
@@ -364,13 +385,14 @@ export default function RevenueReportPage({ user, onLogout }) {
               activePreset={activePreset}
               startDate={startDate}
               endDate={endDate}
+              previousPeriod={periodMeta || tabData.overview?.comparison}
               filterError={filterError}
               onSelectPreset={handleSelectPreset}
               onChangeStartDate={handleStartDateChange}
               onChangeEndDate={handleEndDateChange}
             />
 
-            <div className="bg-white p-1.5 rounded-2xl border border-slate-200/90 shadow-2xs flex flex-wrap gap-1.5">
+            <div className="bg-white p-1.5 rounded-2xl border border-slate-200 shadow-2xs flex flex-wrap gap-1.5">
               {REPORT_TABS.map((tab) => {
                 const Icon = tab.icon;
                 const isActive = activeTab === tab.id;
@@ -379,10 +401,10 @@ export default function RevenueReportPage({ user, onLogout }) {
                     key={tab.id}
                     type="button"
                     onClick={() => setActiveTab(tab.id)}
-                    className={`flex-1 min-w-[160px] px-3.5 py-2.5 rounded-xl text-xs font-extrabold transition-all flex items-center justify-center gap-2 cursor-pointer ${
+                    className={`flex-1 min-w-[180px] px-3.5 py-2.5 rounded-xl text-xs font-extrabold transition-colors flex items-center justify-center gap-2 cursor-pointer ${
                       isActive
                         ? 'bg-slate-900 text-white shadow-xs'
-                        : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                        : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
                     }`}
                   >
                     <Icon className="w-4 h-4 shrink-0" />
@@ -397,9 +419,11 @@ export default function RevenueReportPage({ user, onLogout }) {
               tabData={tabData}
               loading={loading}
               filters={filters}
-              onNavigateTickets={() => navigate('/staff?tab=TICKETS')}
+              walletSearch={walletSearch}
               onUpdateFilter={handleUpdateFilter}
               onChangeWalletType={handleChangeWalletType}
+              onChangeMovementType={handleChangeMovementType}
+              onChangeWalletSearch={handleChangeWalletSearch}
               onUpdatePage={handleUpdatePage}
             />
           </div>

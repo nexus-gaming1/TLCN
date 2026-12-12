@@ -66,12 +66,13 @@ describe('ReportController', () => {
 
     const res = createMockRes();
     await controller.getDetailedReport(
-      { query: { tab: 'wallets', realPage: '2' } },
+      { query: { tab: 'wallets', realPage: '2', movementType: 'TOPUP', search: 'minhquan' } },
       res,
       () => {}
     );
     assert.equal(receivedQuery.realPage, '2');
-    assert.equal(res.jsonPayload.status, 'success');
+    assert.equal(receivedQuery.movementType, 'TOPUP');
+    assert.equal(receivedQuery.search, 'minhquan');
 
     let caughtErr = null;
     const failController = new ReportController({

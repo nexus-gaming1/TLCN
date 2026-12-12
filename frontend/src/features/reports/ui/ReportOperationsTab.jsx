@@ -2,7 +2,6 @@ import { Star, LifeBuoy, RotateCcw, Loader2 } from 'lucide-react';
 import {
   formatVnd,
   formatDateTimeVN,
-  getCategoryMeta,
   PAYMENT_METHOD_LABELS,
   SUPPORT_TYPE_LABELS,
   SUPPORT_STATUS_META,
@@ -12,10 +11,10 @@ import {
 const STAR_LEVELS = [5, 4, 3, 2, 1];
 
 const SUPPORT_TYPE_OPTIONS = [
-  { value: 'ALL', label: 'Mọi loại phiếu' },
-  { value: 'MACHINE_SUPPORT', label: 'Hỗ trợ máy' },
-  { value: 'ORDER_DISPUTE', label: 'Khiếu nại đơn' },
-  { value: 'FEEDBACK', label: 'Đánh giá CSAT' }
+  { value: 'ALL', label: 'Mọi nhóm nguyên nhân' },
+  { value: 'MACHINE_SUPPORT', label: 'Hỗ trợ máy trạm' },
+  { value: 'ORDER_DISPUTE', label: 'Khiếu nại đơn dịch vụ' },
+  { value: 'FEEDBACK', label: 'Đánh giá dịch vụ' }
 ];
 
 const SUPPORT_STATUS_OPTIONS = [
@@ -26,62 +25,70 @@ const SUPPORT_STATUS_OPTIONS = [
   { value: 'REJECTED', label: 'Đã từ chối' }
 ];
 
-function CsatSummaryGrid({ summary }) {
+function ComplaintAndCsatSummary({ summary }) {
   const totalReviews = summary.totalReviews || 0;
   const dist = summary.ratingDistribution || {};
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-      <div className="p-4 rounded-xl bg-amber-50/70 border border-amber-200/70 flex flex-col justify-between gap-2">
+    <div className="grid grid-cols-1 lg:grid-cols-3 divide-y lg:divide-y-0 lg:divide-x divide-slate-200 border-b border-slate-200">
+      {/* Cột 1: Điểm hài lòng CSAT */}
+      <div className="p-5 flex flex-col justify-between gap-2">
         <div className="flex items-center justify-between">
-          <span className="text-[11px] font-bold uppercase text-amber-800">Điểm Hài Lòng (CSAT) Trong Kỳ</span>
-          <Star className="w-5 h-5 fill-amber-400 text-amber-500" />
+          <span className="text-xs font-extrabold text-slate-800">Điểm Hài Lòng (CSAT) Trong Kỳ</span>
+          <Star className="w-5 h-5 fill-amber-500 text-amber-600" />
         </div>
         <div className="flex items-baseline gap-2">
-          <span className="text-3xl font-black font-mono text-amber-600">{summary.averageRating || '0.0'}</span>
-          <span className="text-xs font-bold text-slate-500">/ 5.0 ({totalReviews} đánh giá)</span>
+          <span className="text-3xl font-black font-mono text-amber-800">
+            {summary.averageRating || '0.0'}
+          </span>
+          <span className="text-xs font-bold text-slate-700">/ 5.0 ({totalReviews} lượt đánh giá)</span>
         </div>
-        <div className="text-[11px] text-slate-600 font-medium">
-          Hỗ trợ máy: <strong>{summary.machineSupportCount || 0}</strong> • Khiếu nại:{' '}
-          <strong>{summary.orderDisputeCount || 0}</strong> • Đánh giá:{' '}
-          <strong>{summary.feedbackCount || 0}</strong>
-        </div>
+        <p className="text-xs text-slate-600 font-medium">
+          Tổng số phiếu ghi nhận trong kỳ: <strong className="text-slate-900">{summary.totalRequests || 0}</strong>
+        </p>
       </div>
 
-      <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
-        <span className="text-[11px] font-bold uppercase text-slate-500 block mb-1">Phân Bố Đánh Giá 1–5 Sao</span>
+      {/* Cột 2: Phân bố 1-5 sao */}
+      <div className="p-5 space-y-2">
+        <span className="text-xs font-extrabold text-slate-800 block">Phân Bố Đánh Giá 1–5 Sao</span>
         {STAR_LEVELS.map((star) => {
           const count = dist[star] || 0;
           const pct = totalReviews > 0 ? Math.round((count / totalReviews) * 100) : 0;
           return (
-            <div key={star} className="flex items-center gap-2 text-[11px]">
-              <span className="font-mono font-bold text-slate-700 w-7">{star}★</span>
+            <div key={star} className="flex items-center gap-2 text-xs">
+              <span className="font-mono font-bold text-slate-800 w-7">{star}★</span>
               <div className="flex-1 h-2 rounded-full bg-slate-200 overflow-hidden">
-                <div className="h-full bg-amber-400 rounded-full" style={{ width: `${pct}%` }} />
+                <div className="h-full bg-amber-500 rounded-full" style={{ width: `${pct}%` }} />
               </div>
-              <span className="font-mono text-slate-600 w-12 text-right">{count} ({pct}%)</span>
+              <span className="font-mono text-slate-700 w-16 text-right">
+                {count} ({pct}%)
+              </span>
             </div>
           );
         })}
       </div>
 
-      <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 grid grid-cols-2 gap-2.5 text-xs">
-        <div className="p-2.5 rounded-lg bg-white border border-slate-200">
-          <span className="text-[10px] font-bold uppercase text-amber-600 block">Chờ xử lý</span>
-          <strong className="font-mono text-base text-slate-900">{summary.pendingCount || 0}</strong>
-        </div>
-        <div className="p-2.5 rounded-lg bg-white border border-slate-200">
-          <span className="text-[10px] font-bold uppercase text-sky-600 block">Đang xử lý</span>
-          <strong className="font-mono text-base text-slate-900">{summary.inProgressCount || 0}</strong>
-        </div>
-        <div className="p-2.5 rounded-lg bg-white border border-slate-200">
-          <span className="text-[10px] font-bold uppercase text-emerald-600 block">Hoàn thành</span>
-          <strong className="font-mono text-base text-slate-900">{summary.resolvedCount || 0}</strong>
-        </div>
-        <div className="p-2.5 rounded-lg bg-white border border-slate-200">
-          <span className="text-[10px] font-bold uppercase text-rose-600 block">Từ chối</span>
-          <strong className="font-mono text-base text-slate-900">{summary.rejectedCount || 0}</strong>
-        </div>
+      {/* Cột 3: Phân nhóm nguyên nhân & số ca dẫn đến hoàn tiền */}
+      <div className="p-5 space-y-2">
+        <span className="text-xs font-extrabold text-slate-800 block">
+          Phân Nhóm Nguyên Nhân Và Tác Động Hoàn Tiền
+        </span>
+        <ul className="space-y-1.5 text-xs text-slate-700 list-disc pl-4">
+          <li>
+            Hỗ trợ máy trạm: <strong className="font-mono text-slate-900">{summary.machineSupportCount || 0}</strong> phiếu
+          </li>
+          <li>
+            Khiếu nại đơn dịch vụ: <strong className="font-mono text-slate-900">{summary.orderDisputeCount || 0}</strong> phiếu
+          </li>
+          <li>
+            Đánh giá dịch vụ: <strong className="font-mono text-slate-900">{summary.feedbackCount || 0}</strong> lượt
+          </li>
+          <li className="text-rose-800 font-semibold">
+            Ca khiếu nại dẫn đến hoàn tiền:{' '}
+            <strong className="font-mono">{summary.complaintRefundCount || 0} ca</strong> (
+            <strong className="font-mono">{formatVnd(summary.complaintRefundAmount)} ₫</strong>)
+          </li>
+        </ul>
       </div>
     </div>
   );
@@ -90,8 +97,8 @@ function CsatSummaryGrid({ summary }) {
 function SupportRequestsTable({ rows = [] }) {
   if (rows.length === 0) {
     return (
-      <p className="text-xs text-slate-400 text-center py-6">
-        Không có phiếu hỗ trợ hoặc đánh giá nào trong kỳ lọc.
+      <p className="text-xs text-slate-600 text-center py-8">
+        Không có phiếu khiếu nại hoặc đánh giá nào trong kỳ lọc.
       </p>
     );
   }
@@ -100,13 +107,14 @@ function SupportRequestsTable({ rows = [] }) {
     <div className="overflow-x-auto">
       <table className="w-full text-xs text-left">
         <thead>
-          <tr className="bg-slate-50 text-slate-500 uppercase text-[10px] font-extrabold border-y border-slate-200">
+          <tr className="bg-slate-50 text-slate-700 font-extrabold border-y border-slate-200">
             <th className="py-2.5 px-3">Mã / Thời Gian</th>
-            <th className="py-2.5 px-3">Loại</th>
+            <th className="py-2.5 px-3">Nhóm Nguyên Nhân</th>
             <th className="py-2.5 px-3">Trạng Thái</th>
             <th className="py-2.5 px-3">Hội Viên</th>
             <th className="py-2.5 px-3">Máy / Đơn</th>
-            <th className="py-2.5 px-3">Nội Dung / Đánh Giá</th>
+            <th className="py-2.5 px-3">Nội Dung Phản Ánh</th>
+            <th className="py-2.5 px-3">Kết Quả Xử Lý</th>
             <th className="py-2.5 px-3">Người Xử Lý</th>
           </tr>
         </thead>
@@ -118,105 +126,39 @@ function SupportRequestsTable({ rows = [] }) {
             };
             const targetLabel = req.computerName || (req.orderId ? `Đơn #${req.orderId}` : '—');
             return (
-              <tr key={req.requestId} className="hover:bg-slate-50/70">
+              <tr key={`support-${req.requestId}`} className="hover:bg-slate-50">
                 <td className="py-2.5 px-3 whitespace-nowrap">
-                  <div className="font-mono font-bold text-slate-800">#{req.requestId}</div>
-                  <div className="font-mono text-[10px] text-slate-400">{formatDateTimeVN(req.createdAt)}</div>
+                  <div className="font-mono font-bold text-slate-900">Phiếu #{req.requestId}</div>
+                  <div className="font-mono text-xs text-slate-600">{formatDateTimeVN(req.createdAt)}</div>
                 </td>
-                <td className="py-2.5 px-3 font-bold text-slate-700">
+                <td className="py-2.5 px-3 font-bold text-slate-800">
                   {SUPPORT_TYPE_LABELS[req.type] || req.type}
                 </td>
                 <td className="py-2.5 px-3">
-                  <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold border ${statusMeta.badgeClass}`}>
+                  <span className={`px-2 py-0.5 rounded-md text-xs font-bold border ${statusMeta.badgeClass}`}>
                     {statusMeta.label}
                   </span>
                 </td>
                 <td className="py-2.5 px-3">
-                  <div className="font-bold text-slate-800">{req.memberName}</div>
-                  {req.username && <div className="font-mono text-[10px] text-slate-400">@{req.username}</div>}
+                  <div className="font-bold text-slate-900">{req.memberName}</div>
+                  {req.username && <div className="font-mono text-xs text-slate-600">@{req.username}</div>}
                 </td>
-                <td className="py-2.5 px-3 font-mono text-slate-700">{targetLabel}</td>
-                <td className="py-2.5 px-3 max-w-[260px]">
-                  {req.rating && <div className="text-amber-500 font-black text-[11px]">{req.rating} ★</div>}
-                  <div className="font-semibold text-slate-800 truncate" title={req.description || req.title}>
+                <td className="py-2.5 px-3 font-mono text-slate-800 whitespace-nowrap">{targetLabel}</td>
+                <td className="py-2.5 px-3 max-w-[240px]">
+                  {req.rating && <div className="text-amber-800 font-black text-xs">{req.rating} ★</div>}
+                  <div className="font-medium text-slate-800 break-words">
                     {req.description || req.title || '—'}
                   </div>
                 </td>
-                <td className="py-2.5 px-3 text-slate-700">{req.resolverName || '—'}</td>
+                <td className="py-2.5 px-3 max-w-[240px] text-slate-800 font-medium break-words">
+                  {req.resolutionNote || '—'}
+                </td>
+                <td className="py-2.5 px-3 text-slate-800 whitespace-nowrap">{req.resolverName || '—'}</td>
               </tr>
             );
           })}
         </tbody>
       </table>
-    </div>
-  );
-}
-
-function SupportRequestsCard({
-  supportSummary,
-  supportPage,
-  supportType,
-  supportStatus,
-  onChangeSupportType,
-  onChangeSupportStatus,
-  onSupportPageChange
-}) {
-  return (
-    <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-xs space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
-        <div className="flex items-center gap-2">
-          <LifeBuoy className="w-4 h-4 text-sky-600" />
-          <h3 className="text-sm font-black text-slate-900">1. Hỗ Trợ, Khiếu Nại &amp; Đánh Giá Khách Hàng</h3>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          <div className="flex items-center gap-1.5">
-            <label htmlFor="ops-support-type" className="font-bold text-slate-500">
-              Loại:
-            </label>
-            <select
-              id="ops-support-type"
-              value={supportType}
-              onChange={(e) => onChangeSupportType(e.target.value)}
-              className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-800 font-bold text-xs outline-none cursor-pointer"
-            >
-              {SUPPORT_TYPE_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="flex items-center gap-1.5">
-            <label htmlFor="ops-support-status" className="font-bold text-slate-500">
-              Trạng thái:
-            </label>
-            <select
-              id="ops-support-status"
-              value={supportStatus}
-              onChange={(e) => onChangeSupportStatus(e.target.value)}
-              className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-800 font-bold text-xs outline-none cursor-pointer"
-            >
-              {SUPPORT_STATUS_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-      </div>
-
-      <CsatSummaryGrid summary={supportSummary} />
-      <SupportRequestsTable rows={supportPage.rows} />
-
-      <ReportPaginationBar
-        page={supportPage.page}
-        totalPages={supportPage.totalPages}
-        total={supportPage.total}
-        onPageChange={onSupportPageChange}
-      />
     </div>
   );
 }
@@ -224,113 +166,88 @@ function SupportRequestsCard({
 function RefundStatusBadge({ tx }) {
   if (tx.category !== 'REFUND') {
     return (
-      <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-        Bút toán hủy hoàn
+      <span className="px-2 py-0.5 rounded-md text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
+        Hủy hoàn tiền
       </span>
     );
   }
   if (tx.isReversed) {
     return (
-      <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-200 text-slate-700 border border-slate-300">
+      <span className="px-2 py-0.5 rounded-md text-xs font-bold bg-slate-200 text-slate-800 border border-slate-300">
         Đã hủy hoàn
       </span>
     );
   }
   return (
-    <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
+    <span className="px-2 py-0.5 rounded-md text-xs font-bold bg-rose-50 text-rose-800 border border-rose-200">
       Đang hiệu lực
     </span>
   );
 }
 
+function formatOriginReference(tx) {
+  const refs = [];
+  if (tx.ticketId) refs.push(`Phiếu #${tx.ticketId}`);
+  if (tx.orderId) refs.push(`Đơn #${tx.orderId}`);
+  return refs.join(' • ') || '—';
+}
+
 function RefundHistoryTable({ rows = [] }) {
   if (rows.length === 0) {
-    return <p className="text-xs text-slate-400 text-center py-6">Chưa có giao dịch hoàn tiền nào trong kỳ lọc.</p>;
+    return (
+      <p className="text-xs text-slate-600 text-center py-8">
+        Chưa có giao dịch hoàn tiền hoặc hủy hoàn nào trong kỳ lọc.
+      </p>
+    );
   }
 
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-xs text-left">
         <thead>
-          <tr className="bg-slate-50 text-slate-500 uppercase text-[10px] font-extrabold border-y border-slate-200">
+          <tr className="bg-slate-50 text-slate-700 font-extrabold border-y border-slate-200">
             <th className="py-2.5 px-3">Mã GD / Thời Gian</th>
-            <th className="py-2.5 px-3">Loại</th>
-            <th className="py-2.5 px-3">Trạng Thái Hủy</th>
-            <th className="py-2.5 px-3">PTTT</th>
-            <th className="py-2.5 px-3">Nhân Viên</th>
+            <th className="py-2.5 px-3">Phiếu / Đơn Gốc</th>
+            <th className="py-2.5 px-3">Hình Thức</th>
             <th className="py-2.5 px-3 text-right">Số Tiền</th>
-            <th className="py-2.5 px-3">Ghi Chú (Tag Nhập kho / Hủy bỏ)</th>
+            <th className="py-2.5 px-3">Lý Do Hoàn Tiền</th>
+            <th className="py-2.5 px-3">Nhân Viên Duyệt</th>
+            <th className="py-2.5 px-3">Trạng Thái</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100">
           {rows.map((tx) => {
-            const meta = getCategoryMeta(tx.category);
             const isRefund = tx.category === 'REFUND';
-            const amountColor = isRefund ? 'text-rose-600' : 'text-emerald-700';
+            const amountColor = isRefund ? 'text-rose-700' : 'text-emerald-800';
             const signPrefix = isRefund ? '-' : '+';
             return (
-              <tr key={tx.transactionId} className="hover:bg-slate-50/70">
+              <tr key={`refund-tx-${tx.transactionId}`} className="hover:bg-slate-50">
                 <td className="py-2.5 px-3 whitespace-nowrap">
-                  <div className="font-mono font-bold text-slate-800">{tx.txnCode}</div>
-                  <div className="font-mono text-[10px] text-slate-400">{formatDateTimeVN(tx.createdAt)}</div>
+                  <div className="font-mono font-bold text-slate-900">{tx.txnCode}</div>
+                  <div className="font-mono text-xs text-slate-600">{formatDateTimeVN(tx.createdAt)}</div>
                 </td>
-                <td className="py-2.5 px-3">
-                  <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold border ${meta.badgeClass}`}>
-                    {meta.label}
-                  </span>
+                <td className="py-2.5 px-3 font-mono font-bold text-sky-900 whitespace-nowrap">
+                  {formatOriginReference(tx)}
                 </td>
-                <td className="py-2.5 px-3">
-                  <RefundStatusBadge tx={tx} />
-                </td>
-                <td className="py-2.5 px-3 font-semibold text-slate-700">
+                <td className="py-2.5 px-3 font-semibold text-slate-800 whitespace-nowrap">
                   {PAYMENT_METHOD_LABELS[tx.paymentMethod] || tx.paymentMethod}
                 </td>
-                <td className="py-2.5 px-3 text-slate-700">{tx.staffName}</td>
                 <td className={`py-2.5 px-3 text-right font-mono font-black whitespace-nowrap ${amountColor}`}>
                   {signPrefix}
                   {formatVnd(tx.amount)} ₫
                 </td>
-                <td className="py-2.5 px-3 text-slate-700 max-w-[300px]">
-                  <div className="font-medium break-words">{tx.notes || tx.description || '—'}</div>
+                <td className="py-2.5 px-3 text-slate-800 max-w-[300px]">
+                  <div className="font-medium break-words">{tx.reason || tx.notes || tx.description || '—'}</div>
+                </td>
+                <td className="py-2.5 px-3 text-slate-800 whitespace-nowrap">{tx.staffName || 'Hệ thống'}</td>
+                <td className="py-2.5 px-3 whitespace-nowrap">
+                  <RefundStatusBadge tx={tx} />
                 </td>
               </tr>
             );
           })}
         </tbody>
       </table>
-    </div>
-  );
-}
-
-function RefundHistoryCard({ refundSummary, refundPage, onRefundPageChange }) {
-  return (
-    <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-xs space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-        <div className="flex items-center gap-2">
-          <RotateCcw className="w-4 h-4 text-rose-600" />
-          <h3 className="text-sm font-black text-slate-900">2. Lịch Sử Hoàn Tiền &amp; Hủy Hoàn Tiền</h3>
-        </div>
-        <div className="flex flex-wrap items-center gap-3 text-xs font-mono">
-          <span className="text-rose-600 font-bold">
-            Hoàn gộp: -{formatVnd(refundSummary.grossRefundAmount)} ₫ ({refundSummary.refundCount || 0})
-          </span>
-          <span className="text-emerald-700 font-bold">
-            Hủy hoàn: +{formatVnd(refundSummary.reversalAmount)} ₫ ({refundSummary.reversalCount || 0})
-          </span>
-          <span className="text-slate-900 font-black">
-            Hoàn ròng: -{formatVnd(refundSummary.netRefundAmount)} ₫
-          </span>
-        </div>
-      </div>
-
-      <RefundHistoryTable rows={refundPage.rows} />
-
-      <ReportPaginationBar
-        page={refundPage.page}
-        totalPages={refundPage.totalPages}
-        total={refundPage.total}
-        onPageChange={onRefundPageChange}
-      />
     </div>
   );
 }
@@ -347,34 +264,126 @@ export default function ReportOperationsTab({
 }) {
   if (loading && !operations) {
     return (
-      <div className="bg-white p-12 rounded-2xl border border-slate-200 flex items-center justify-center gap-2 text-slate-500 text-xs">
-        <Loader2 className="w-5 h-5 text-emerald-600 animate-spin" />
-        <span>Đang tải dữ liệu Hỗ trợ, Đánh giá &amp; Hoàn tiền...</span>
+      <div className="bg-white p-12 rounded-2xl border border-slate-200 flex items-center justify-center gap-2 text-slate-700 text-xs">
+        <Loader2 className="w-5 h-5 text-emerald-700 animate-spin" />
+        <span>Đang tải dữ liệu khiếu nại và đối soát hoàn tiền...</span>
       </div>
     );
   }
 
-  const supportSummary = operations?.support?.summary || {};
+  const supportSummary = operations?.supportSummary || operations?.support?.summary || {};
   const supportPage = operations?.support?.requests || { rows: [], total: 0, page: 1, totalPages: 1 };
   const refundSummary = operations?.refunds?.summary || {};
   const refundPage = operations?.refunds?.transactions || { rows: [], total: 0, page: 1, totalPages: 1 };
 
   return (
     <div className="space-y-6">
-      <SupportRequestsCard
-        supportSummary={supportSummary}
-        supportPage={supportPage}
-        supportType={supportType}
-        supportStatus={supportStatus}
-        onChangeSupportType={onChangeSupportType}
-        onChangeSupportStatus={onChangeSupportStatus}
-        onSupportPageChange={onSupportPageChange}
-      />
-      <RefundHistoryCard
-        refundSummary={refundSummary}
-        refundPage={refundPage}
-        onRefundPageChange={onRefundPageChange}
-      />
+      {/* Khối 1: Tổng Hợp Khiếu Nại Và Mức Độ Hài Lòng (CSAT) */}
+      <section className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+        <div className="px-5 py-3.5 border-b border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <LifeBuoy className="w-4 h-4 text-sky-800" />
+            <h2 className="text-sm font-black text-slate-900">
+              1. Tổng Hợp Khiếu Nại Và Mức Độ Hài Lòng (CSAT)
+            </h2>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5 text-xs">
+            <div className="flex items-center gap-1.5">
+              <label htmlFor="ops-support-type" className="font-bold text-slate-700">
+                Nhóm:
+              </label>
+              <select
+                id="ops-support-type"
+                value={supportType}
+                onChange={(e) => onChangeSupportType(e.target.value)}
+                className="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-900 font-bold text-xs outline-none cursor-pointer"
+              >
+                {SUPPORT_TYPE_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="flex items-center gap-1.5">
+              <label htmlFor="ops-support-status" className="font-bold text-slate-700">
+                Trạng thái:
+              </label>
+              <select
+                id="ops-support-status"
+                value={supportStatus}
+                onChange={(e) => onChangeSupportStatus(e.target.value)}
+                className="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-900 font-bold text-xs outline-none cursor-pointer"
+              >
+                {SUPPORT_STATUS_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <ComplaintAndCsatSummary summary={supportSummary} />
+
+        <div className="p-5">
+          <SupportRequestsTable rows={supportPage.rows} />
+          <ReportPaginationBar
+            page={supportPage.page}
+            totalPages={supportPage.totalPages}
+            total={supportPage.total}
+            onPageChange={onSupportPageChange}
+          />
+        </div>
+      </section>
+
+      {/* Khối 2: Đối Soát Hoàn Tiền Và Hủy Hoàn Tiền */}
+      <section className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+        <div className="px-5 py-3.5 border-b border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <RotateCcw className="w-4 h-4 text-rose-700" />
+            <h2 className="text-sm font-black text-slate-900">
+              2. Đối Soát Hoàn Tiền Và Hủy Hoàn Tiền
+            </h2>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3 text-xs font-mono">
+            <span className="text-rose-700 font-bold">
+              Hoàn gộp: -{formatVnd(refundSummary.grossRefundAmount)} ₫ ({refundSummary.refundCount || 0})
+            </span>
+            <span className="text-emerald-800 font-bold">
+              Đã hủy hoàn: +{formatVnd(refundSummary.reversalAmount)} ₫ ({refundSummary.reversalCount || 0})
+            </span>
+            <span className="text-slate-900 font-black">
+              Hoàn thực tế: -{formatVnd(refundSummary.netRefundAmount)} ₫
+            </span>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 border-b border-slate-200 text-xs">
+          <div className="px-5 py-3 flex items-center justify-between">
+            <span className="font-bold text-slate-700">Tổng hoàn bằng tiền mặt tại quầy:</span>
+            <strong className="font-mono text-rose-700">{formatVnd(refundSummary.cashRefundTotal)} ₫</strong>
+          </div>
+          <div className="px-5 py-3 flex items-center justify-between">
+            <span className="font-bold text-slate-700">Tổng hoàn về số dư tài khoản hội viên:</span>
+            <strong className="font-mono text-sky-800">{formatVnd(refundSummary.walletRefundTotal)} ₫</strong>
+          </div>
+        </div>
+
+        <div className="p-5">
+          <RefundHistoryTable rows={refundPage.rows} />
+          <ReportPaginationBar
+            page={refundPage.page}
+            totalPages={refundPage.totalPages}
+            total={refundPage.total}
+            onPageChange={onRefundPageChange}
+          />
+        </div>
+      </section>
     </div>
   );
 }

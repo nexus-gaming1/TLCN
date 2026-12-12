@@ -6,28 +6,28 @@ import { formatVnd, formatLocalInputDateTime } from './reportUiHelpers';
 const EXCEL_SECTIONS = [
   {
     id: 'overview',
-    title: 'Sheet 1 — Tổng Quan & Dòng Tiền Theo Ngày',
-    desc: 'KPI 2 hệ quy chiếu kế toán, bảng dòng tiền theo ngày kèm công thức SUM'
+    title: 'Sheet 1 — Tổng Quan Doanh Thu Và Giờ Chơi',
+    desc: 'Tổng hợp dòng tiền thực thu, chênh lệch tiền mặt tại quầy, so sánh kỳ trước, giờ chơi Tại quán vs Từ xa và doanh thu theo ngày'
   },
   {
     id: 'revenue',
-    title: 'Sheet 2 — Chi Tiết Doanh Thu & Phương Thức TT',
-    desc: 'Cơ cấu phương thức nạp tiền và danh sách giao dịch doanh thu'
+    title: 'Sheet 2 — Đơn Dịch Vụ, Combo Và Phương Thức Thanh Toán',
+    desc: 'Tỷ lệ Tiền mặt/VietQR và danh sách chi tiết từng đơn dịch vụ/Combo kèm món đặt'
   },
   {
     id: 'items',
-    title: 'Sheet 3 — Hàng Hóa Đã Bán & Tồn Kho Hoàn',
-    desc: 'SL bán gộp, kèm Combo, SL hoàn, Nhập kho, Hủy bỏ và Doanh thu ròng'
+    title: 'Sheet 3 — Hàng Bán, Hoàn Kho Và Cảnh Báo Tồn Kho Thấp',
+    desc: 'Xuất bán, kèm Combo, khách hoàn, hoàn lại kho, hủy bỏ, dòng TỔNG CỘNG và danh sách mặt hàng sắp hết'
   },
   {
     id: 'wallets',
-    title: 'Sheet 4 — Sổ Quỹ Ví Real & Ví Bonus',
-    desc: 'Tách riêng sổ Ví Real và sổ Ví Bonus (KHÔNG tính vào doanh thu)'
+    title: 'Sheet 4 — Số Dư Hội Viên Và Tiền Khuyến Mãi',
+    desc: 'Chi tiết biến động số dư tài khoản chính và tiền khuyến mãi (tách biệt khỏi doanh thu)'
   },
   {
     id: 'operations',
-    title: 'Sheet 5 — Hỗ Trợ, Đánh Giá & Lịch Sử Hoàn Tiền',
-    desc: 'Danh sách phiếu hỗ trợ/CSAT và đối chiếu giao dịch REFUND / REFUND_REVERSAL'
+    title: 'Sheet 5 — Khiếu Nại, Đánh Giá Hài Lòng Và Hoàn Tiền',
+    desc: 'Điểm hài lòng (CSAT), phiếu khiếu nại kèm kết quả xử lý và bảng đối soát hoàn tiền theo mã phiếu/đơn gốc'
   }
 ];
 
@@ -39,8 +39,8 @@ function getSectionMetricLabel(sectionId, previewData) {
     return `Thực thu: ${formatVnd(cash)} ₫ • ${days} ngày`;
   }
   if (sectionId === 'revenue') {
-    const total = previewData.revenue?.transactions?.total || 0;
-    return `${total.toLocaleString('vi-VN')} giao dịch doanh thu`;
+    const total = previewData.revenue?.serviceOrders?.total || 0;
+    return `${total.toLocaleString('vi-VN')} đơn dịch vụ & Combo`;
   }
   if (sectionId === 'items') {
     const count = previewData.revenue?.soldItems?.length || 0;
@@ -49,34 +49,34 @@ function getSectionMetricLabel(sectionId, previewData) {
   if (sectionId === 'wallets') {
     const realCount = previewData.wallets?.realWallet?.transactions?.total || 0;
     const bonusCount = previewData.wallets?.bonusWallet?.transactions?.total || 0;
-    return `Ví Real: ${realCount} GD • Ví Bonus: ${bonusCount} GD`;
+    return `Tài khoản: ${realCount} GD • Khuyến mãi: ${bonusCount} GD`;
   }
   const supCount = previewData.operations?.support?.requests?.total || 0;
   const refCount = previewData.operations?.refunds?.transactions?.total || 0;
-  return `Hỗ trợ: ${supCount} phiếu • Hoàn tiền: ${refCount} GD`;
+  return `Khiếu nại/CSAT: ${supCount} phiếu • Hoàn tiền: ${refCount} GD`;
 }
 
 function ExcelSectionRow({ section, checked, metricLabel, onToggle }) {
   const inputId = `excel-section-${section.id}`;
   const containerClass = checked
-    ? 'bg-emerald-50/40 border-emerald-200'
-    : 'bg-slate-50/60 border-slate-200/80 opacity-75';
+    ? 'bg-emerald-50/50 border-emerald-300'
+    : 'bg-slate-50 border-slate-200';
 
   return (
-    <div className={`p-3.5 rounded-2xl border transition-all flex items-start gap-3 ${containerClass}`}>
+    <div className={`p-3.5 rounded-2xl border transition-colors flex items-start gap-3 ${containerClass}`}>
       <input
         id={inputId}
         type="checkbox"
         checked={checked}
         onChange={() => onToggle(section.id)}
-        className="mt-0.5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+        className="mt-0.5 rounded border-slate-400 text-emerald-700 focus:ring-emerald-700 cursor-pointer"
       />
-      <label htmlFor={inputId} className="flex-1 cursor-pointer space-y-0.5">
+      <label htmlFor={inputId} className="flex-1 cursor-pointer space-y-1">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-xs font-black text-slate-900">{section.title}</span>
-          <span className="text-[11px] font-mono font-bold text-emerald-700">{metricLabel}</span>
+          <span className="text-xs font-mono font-bold text-emerald-800">{metricLabel}</span>
         </div>
-        <p className="text-[11px] text-slate-500 font-medium">{section.desc}</p>
+        <p className="text-xs text-slate-700 font-medium">{section.desc}</p>
       </label>
     </div>
   );
@@ -134,21 +134,21 @@ export default function ExportExcelPreviewModal({
         tabIndex={-1}
         aria-label="Đóng hộp thoại xem trước xuất Excel"
         onClick={handleCloseSafe}
-        className="fixed inset-0 bg-slate-900/55 backdrop-blur-xs cursor-default"
+        className="fixed inset-0 bg-slate-900/55 cursor-default"
       />
 
       <div className="relative z-10 bg-white rounded-3xl border border-slate-200 shadow-2xl w-full max-w-2xl max-h-[88vh] flex flex-col overflow-hidden">
-        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between gap-3 bg-slate-50/70">
+        <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-3 bg-slate-50">
           <div className="flex items-center gap-2.5">
-            <div className="w-10 h-10 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600">
+            <div className="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center shrink-0">
               <FileSpreadsheet className="w-5 h-5" />
             </div>
             <div>
               <h3 id="export-excel-modal-title" className="text-base font-black text-slate-900">
-                Xem Trước &amp; Chọn Nội Dung Xuất Excel
+                Xem Trước Và Chọn Nội Dung Xuất Excel
               </h3>
-              <p className="text-[11px] font-mono text-slate-500 mt-0.5">
-                {formatLocalInputDateTime(startDate)} ➔ {formatLocalInputDateTime(endDate)}
+              <p className="text-xs font-mono text-slate-700 mt-0.5">
+                {formatLocalInputDateTime(startDate)} → {formatLocalInputDateTime(endDate)}
               </p>
             </div>
           </div>
@@ -157,8 +157,8 @@ export default function ExportExcelPreviewModal({
             type="button"
             onClick={handleCloseSafe}
             disabled={isExporting}
-            className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 transition cursor-pointer disabled:opacity-40"
-            aria-label="Đóng"
+            className="p-1.5 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-200 transition cursor-pointer disabled:opacity-40"
+            aria-label="Đóng hộp thoại"
           >
             <X className="w-5 h-5" />
           </button>
@@ -166,21 +166,21 @@ export default function ExportExcelPreviewModal({
 
         <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-extrabold text-slate-700">
+            <span className="text-xs font-extrabold text-slate-800">
               Chọn các Sheet đưa vào file (.xlsx) — đã chọn {selectedSections.length}/{EXCEL_SECTIONS.length}
             </span>
             <button
               type="button"
               onClick={handleToggleAll}
-              className="text-xs font-bold text-emerald-700 hover:text-emerald-800 inline-flex items-center gap-1 cursor-pointer"
+              className="text-xs font-bold text-emerald-800 hover:text-emerald-900 inline-flex items-center gap-1 cursor-pointer"
             >
-              <CheckSquare className="w-3.5 h-3.5" />
+              <CheckSquare className="w-4 h-4" />
               <span>{allSelected ? 'Bỏ chọn tất cả' : 'Chọn tất cả'}</span>
             </button>
           </div>
 
           {loadingPreview && (
-            <div className="px-3.5 py-2.5 rounded-xl bg-sky-50 border border-sky-200 text-sky-700 text-xs font-semibold flex items-center gap-2">
+            <div className="px-3.5 py-2.5 rounded-xl bg-sky-50 border border-sky-200 text-sky-900 text-xs font-semibold flex items-center gap-2">
               <Loader2 className="w-4 h-4 animate-spin" />
               <span>Đang tải bản xem trước số lượng bản ghi của 5 sheet...</span>
             </div>
@@ -199,16 +199,16 @@ export default function ExportExcelPreviewModal({
           </div>
         </div>
 
-        <div className="px-6 py-4 border-t border-slate-100 bg-slate-50/70 flex items-center justify-between gap-3">
-          <span className="text-[11px] text-slate-500 font-medium">
-            Giới hạn an toàn: tối đa 2.000 dòng / bảng chi tiết
+        <div className="px-6 py-4 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-3">
+          <span className="text-xs text-slate-700 font-medium">
+            Giới hạn an toàn: tối đa 2.000 dòng mỗi bảng
           </span>
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={handleCloseSafe}
               disabled={isExporting}
-              className="px-4 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 font-bold text-xs cursor-pointer transition-colors disabled:opacity-40"
+              className="px-4 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 font-bold text-xs cursor-pointer transition-colors disabled:opacity-40"
             >
               Hủy
             </button>
@@ -218,7 +218,7 @@ export default function ExportExcelPreviewModal({
               onClick={() => {
                 void onConfirmExport(selectedSections);
               }}
-              className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-300 text-white font-bold text-xs flex items-center gap-1.5 cursor-pointer disabled:cursor-not-allowed transition-colors"
+              className="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:bg-emerald-400 text-white font-bold text-xs flex items-center gap-1.5 cursor-pointer disabled:cursor-not-allowed transition-colors"
             >
               {isExporting ? (
                 <>

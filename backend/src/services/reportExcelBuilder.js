@@ -35,10 +35,9 @@ const TRANSACTION_TYPE_LABELS = Object.freeze({
 });
 
 const PAYMENT_METHOD_LABELS = Object.freeze({
-  CASH: 'Tiền mặt',
-  VIETQR: 'Chuyển khoản (VietQR)',
-  WALLET: 'Tài khoản chính',
-  OTHER: 'Khác'
+  CASH: 'Tiền mặt tại quầy',
+  VIETQR: 'Chuyển khoản VietQR',
+  WALLET: 'Số dư tài khoản'
 });
 
 const SUPPORT_TYPE_LABELS = Object.freeze({
@@ -151,21 +150,27 @@ function writeKpiRows(sheet, startRow, items) {
 }
 
 function writeOverviewKpiTable(sheet, summary, comparison) {
-  sheet.getCell('A6').value = '1. TỔNG HỢP THỰC THU, CHỐT CA & SO SÁNH KỲ TRƯỚC';
+  const prevRangeLabel =
+    comparison?.previousStartDate && comparison?.previousEndDate
+      ? `Kỳ Trước (${comparison.previousStartDate} - ${comparison.previousEndDate})`
+      : 'Kỳ Trước (VNĐ)';
+
+  sheet.getCell('A6').value = '1. TỔNG HỢP DÒNG TIỀN THỰC THU VÀ SO SÁNH KỲ TRƯỚC';
   sheet.getCell('A6').font = { bold: true, color: { argb: 'FF059669' } };
 
   const headerRow = sheet.getRow(7);
-  headerRow.values = ['STT', 'Chỉ Tiêu', 'Kỳ Hiện Tại (VNĐ)', 'Kỳ Trước (VNĐ)', 'Tăng / Giảm'];
+  headerRow.values = ['STT', 'Chỉ Tiêu', 'Kỳ Hiện Tại (VNĐ)', prevRangeLabel, 'Tăng / Giảm'];
   styleHeaderRow(headerRow, 'FF059669');
 
   const prev = comparison?.previous || {};
   const pct = comparison?.changePercent || {};
   const kpiRows = [
-    { label: 'Tổng tiền thu vào (không tính trùng tài khoản)', curr: summary.cashInflow || 0, prev: prev.cashInflow ?? 0, pct: pct.cashInflow },
-    { label: 'Tiền mặt thực tồn trong két (đối soát giao ca)', curr: summary.netCashInDrawer || 0, prev: prev.netCashInDrawer ?? 0, pct: pct.netCashInDrawer },
-    { label: 'Chuyển khoản VietQR ròng (đối chiếu ngân hàng)', curr: summary.netVietqrFlow || 0, prev: prev.netVietqrFlow ?? 0, pct: pct.netVietqrFlow },
+    { label: 'Tổng dòng tiền thực thu', curr: summary.cashInflow || 0, prev: prev.cashInflow ?? 0, pct: pct.cashInflow },
+    { label: 'Chênh lệch tiền mặt tại quầy', curr: summary.netCashInDrawer || 0, prev: prev.netCashInDrawer ?? 0, pct: pct.netCashInDrawer },
+    { label: 'Chuyển khoản VietQR ròng', curr: summary.netVietqrFlow || 0, prev: prev.netVietqrFlow ?? 0, pct: pct.netVietqrFlow },
     { label: 'Thực thu ròng toàn kỳ', curr: summary.netCashFlow || 0, prev: prev.netCashFlow ?? 0, pct: pct.netCashFlow },
-    { label: 'Doanh thu dịch vụ sau hoàn', curr: summary.netServiceRevenue || 0, prev: prev.netServiceRevenue ?? 0, pct: pct.netServiceRevenue },
+    { label: 'Doanh thu dịch vụ thực tế', curr: summary.netServiceRevenue || 0, prev: prev.netServiceRevenue ?? 0, pct: pct.netServiceRevenue },
+    { label: 'Tổng doanh số gói Combo', curr: summary.totalComboSales || 0, prev: prev.totalComboSales ?? 0, pct: pct.totalComboSales },
     { label: 'Hoàn tiền thực tế toàn kỳ', curr: summary.netRefundAmount || 0, prev: prev.netRefundAmount ?? 0, pct: pct.netRefundAmount }
   ];
 
@@ -179,7 +184,7 @@ function writeOverviewKpiTable(sheet, summary, comparison) {
 }
 
 function writeSessionBreakdownTable(sheet, startRow, sessionBreakdown) {
-  sheet.getCell(`A${startRow}`).value = '2. HIỆU SUẤT PHIÊN CHƠI TẠI QUÁN VS THUÊ TỪ XA';
+  sheet.getCell(`A${startRow}`).value = '2. THỐNG KÊ GIỜ CHƠI TẠI QUÁN VÀ THUÊ MÁY TỪ XA';
   sheet.getCell(`A${startRow}`).font = { bold: true, color: { argb: 'FF0284C7' } };
 
   const headerRow = sheet.getRow(startRow + 1);
@@ -210,7 +215,7 @@ function writeSessionBreakdownTable(sheet, startRow, sessionBreakdown) {
 }
 
 function writeDailyRevenueTable(sheet, startRow, chartData) {
-  sheet.getCell(`A${startRow}`).value = '3. DÒNG TIỀN THỰC THU THEO NGÀY';
+  sheet.getCell(`A${startRow}`).value = '3. DOANH THU TIỀN THẬT THEO NGÀY';
   sheet.getCell(`A${startRow}`).font = { bold: true, color: { argb: 'FF059669' } };
 
   const headerRowIdx = startRow + 1;
@@ -281,22 +286,21 @@ function buildOverviewSheet(workbook, overview, periodText) {
 }
 
 function buildRevenueSheet(workbook, overview, revenueTab, periodText) {
-  const sheet = workbook.addWorksheet('2. Chi Tiết Doanh Thu', { views: [{ showGridLines: true }] });
+  const sheet = workbook.addWorksheet('2. Đơn Dịch Vụ & Combo', { views: [{ showGridLines: true }] });
   sheet.columns = [
     { key: 'a', width: 8 },
-    { key: 'b', width: 22 },
-    { key: 'c', width: 24 },
-    { key: 'd', width: 14 },
-    { key: 'e', width: 22 },
-    { key: 'f', width: 20 },
-    { key: 'g', width: 22 },
-    { key: 'h', width: 22 },
-    { key: 'i', width: 38 }
+    { key: 'b', width: 14 },
+    { key: 'c', width: 22 },
+    { key: 'd', width: 24 },
+    { key: 'e', width: 42 },
+    { key: 'f', width: 22 },
+    { key: 'g', width: 20 },
+    { key: 'h', width: 22 }
   ];
 
-  applyBanner(sheet, 'CHI TIẾT DOANH THU & PHƯƠNG THỨC THANH TOÁN', periodText, 'A1:I1', 'A2:I2');
+  applyBanner(sheet, 'CHI TIẾT ĐƠN DỊCH VỤ, COMBO VÀ PHƯƠNG THỨC THANH TOÁN', periodText, 'A1:H1', 'A2:H2');
 
-  sheet.getCell('A6').value = '1. CƠ CẤU PHƯƠNG THỨC THANH TOÁN (DÒNG TIỀN TRỰC TIẾP)';
+  sheet.getCell('A6').value = '1. TỶ LỆ TIỀN MẶT VÀ VIETQR (NẠP TIỀN, DỊCH VỤ, COMBO)';
   sheet.getCell('A6').font = { bold: true, color: { argb: 'FF0284C7' } };
   const pmHeader = sheet.getRow(7);
   pmHeader.values = ['STT', 'Phương Thức Thanh Toán', 'Tỷ Trọng', 'Tổng Tiền (VNĐ)'];
@@ -314,39 +318,40 @@ function buildRevenueSheet(workbook, overview, revenueTab, periodText) {
     styleDataRow(row, [4], [1, 3]);
   });
 
-  const txnTitleRow = 10 + methods.length;
-  sheet.getCell(`A${txnTitleRow}`).value = '2. DANH SÁCH GIAO DỊCH DOANH THU TRONG KỲ';
-  sheet.getCell(`A${txnTitleRow}`).font = { bold: true, color: { argb: 'FF059669' } };
-  const txnHeader = sheet.getRow(txnTitleRow + 1);
-  txnHeader.values = [
+  const orderTitleRow = 10 + methods.length;
+  sheet.getCell(`A${orderTitleRow}`).value = '2. CHI TIẾT ĐƠN DỊCH VỤ VÀ COMBO TRONG KỲ';
+  sheet.getCell(`A${orderTitleRow}`).font = { bold: true, color: { argb: 'FF059669' } };
+  const orderHeader = sheet.getRow(orderTitleRow + 1);
+  orderHeader.values = [
     'STT',
+    'Mã Đơn',
     'Thời Gian',
-    'Danh Mục',
-    'Thu / Chi',
-    'Phương Thức',
-    'Số Tiền (VNĐ)',
-    'Hội Viên',
-    'Nhân Viên',
-    'Mô Tả / Ghi Chú'
+    'Hội Viên / Máy',
+    'Danh Sách Món Đặt',
+    'Hình Thức Thanh Toán',
+    'Tổng Tiền (VNĐ)',
+    'Nhân Viên'
   ];
-  styleHeaderRow(txnHeader, 'FF059669');
+  styleHeaderRow(orderHeader, 'FF059669');
 
-  const txns = revenueTab?.transactions?.rows || [];
-  txns.forEach((tx, idx) => {
-    const row = sheet.getRow(txnTitleRow + 2 + idx);
-    const noteText = tx.notes ? `${tx.description} | ${tx.notes}` : tx.description;
+  const orders = revenueTab?.serviceOrders?.rows || [];
+  orders.forEach((order, idx) => {
+    const row = sheet.getRow(orderTitleRow + 2 + idx);
+    const machineTag = order.computerName ? `${order.memberName} (${order.computerName})` : `${order.memberName} (Tại quầy)`;
+    const methodLabel = translateLabel(PAYMENT_METHOD_LABELS, order.paymentMethod);
+    const paymentDisplay =
+      order.paymentStatus === 'UNPAID' ? `${methodLabel} (Chưa thu tiền)` : methodLabel;
     row.values = [
       idx + 1,
-      formatDateTimeLabelVN(tx.createdAt),
-      translateLabel(CATEGORY_LABELS, tx.category),
-      translateLabel(TRANSACTION_TYPE_LABELS, tx.type),
-      translateLabel(PAYMENT_METHOD_LABELS, tx.paymentMethod),
-      tx.amount,
-      tx.memberName,
-      tx.staffName,
-      noteText
+      order.orderCode || `#${order.orderId}`,
+      formatDateTimeLabelVN(order.createdAt),
+      machineTag,
+      order.itemsSummary || '—',
+      paymentDisplay,
+      order.totalAmount,
+      order.staffName || 'Hệ thống'
     ];
-    styleDataRow(row, [6], [1, 2, 4]);
+    styleDataRow(row, [7], [1, 2, 3]);
   });
 }
 
@@ -407,7 +412,7 @@ function buildSoldItemsSheet(workbook, soldItems, lowStockItems, periodText) {
   ];
   styleHeaderRow(headerRow, 'FFD97706');
 
-  const startDataRow = 8;
+    const startDataRow = 8;
   const rows = soldItems || [];
   rows.forEach((item, idx) => {
     const row = sheet.getRow(startDataRow + idx);
@@ -415,14 +420,14 @@ function buildSoldItemsSheet(workbook, soldItems, lowStockItems, periodText) {
       idx + 1,
       item.name,
       item.categoryName,
-      item.trackInventory ? 'Có' : 'Không',
+      item.trackInventory ? 'Hàng đóng gói' : 'Món chế biến',
       item.grossQuantity,
       item.comboIncludedQuantity,
       item.refundedQuantity,
       `${item.refundRatePercent || 0}%`,
       item.netSoldQuantity,
-      item.restockedQuantity,
-      item.discardedQuantity,
+      item.trackInventory ? item.restockedQuantity : '-',
+      item.trackInventory ? item.discardedQuantity : '-',
       `${item.revenueSharePercent || 0}%`,
       item.netRevenue
     ];
@@ -499,7 +504,7 @@ function writeWalletTable(sheet, startRow, title, fillArgb, rows) {
 }
 
 function buildWalletLedgerSheet(workbook, walletsTab, periodText) {
-  const sheet = workbook.addWorksheet('4. Sổ Quỹ Tài Khoản', { views: [{ showGridLines: true }] });
+  const sheet = workbook.addWorksheet('4. Số Dư & Khuyến Mãi', { views: [{ showGridLines: true }] });
   sheet.columns = [
     { key: 'a', width: 8 },
     { key: 'b', width: 22 },
@@ -512,24 +517,24 @@ function buildWalletLedgerSheet(workbook, walletsTab, periodText) {
     { key: 'i', width: 38 }
   ];
 
-  applyBanner(sheet, 'SỔ QUỸ BIẾN ĐỘNG TÀI KHOẢN CHÍNH & TIỀN KHUYẾN MÃI', periodText, 'A1:I1', 'A2:I2');
+  applyBanner(sheet, 'BIẾN ĐỘNG SỐ DƯ HỘI VIÊN VÀ TIỀN KHUYẾN MÃI', periodText, 'A1:I1', 'A2:I2');
 
   const realSummary = walletsTab?.realWallet?.summary || {};
   const bonusSummary = walletsTab?.bonusWallet?.summary || {};
   writeKpiRows(sheet, 6, [
-    { label: 'Biến động ròng số dư tài khoản chính:', value: realSummary.netWalletFlow || 0, color: 'FF0284C7' },
-    { label: 'Tổng tiền khuyến mãi đã tặng:', value: bonusSummary.totalBonusIssued || 0, color: 'FF7C3AED' },
-    { label: 'Tổng tiền khuyến mãi đã thu hồi:', value: bonusSummary.totalBonusRevoked || 0, color: 'FFDC2626' }
+    { label: 'Chênh lệch nạp - chi trong kỳ (số dư tài khoản):', value: realSummary.netWalletFlow || 0, color: 'FF0284C7' },
+    { label: 'Tiền khuyến mãi đã tặng trong kỳ:', value: bonusSummary.totalBonusIssued || 0, color: 'FF0F766E' },
+    { label: 'Tiền khuyến mãi đã thu hồi trong kỳ:', value: bonusSummary.totalBonusRevoked || 0, color: 'FFDC2626' }
   ]);
 
   const realRows = walletsTab?.realWallet?.transactions?.rows || [];
   const bonusRows = walletsTab?.bonusWallet?.transactions?.rows || [];
-  const nextRow = writeWalletTable(sheet, 10, '1. SỔ QUỸ TÀI KHOẢN CHÍNH', 'FF0284C7', realRows);
+  const nextRow = writeWalletTable(sheet, 10, '1. BIẾN ĐỘNG SỐ DƯ TÀI KHOẢN HỘI VIÊN', 'FF0284C7', realRows);
   writeWalletTable(
     sheet,
     nextRow + 1,
-    '2. SỔ QUỸ TIỀN KHUYẾN MÃI (KHÔNG tính vào doanh thu)',
-    'FF7C3AED',
+    '2. BIẾN ĐỘNG TIỀN KHUYẾN MÃI (Không tính vào doanh thu)',
+    'FF0F766E',
     bonusRows
   );
 }
@@ -550,40 +555,43 @@ function formatRefundStatusLabel(tx) {
   return tx.isReversed ? 'Đã hủy hoàn' : 'Đang hiệu lực';
 }
 
+function formatRefundOriginRef(tx) {
+  const parts = [];
+  if (tx.ticketId) parts.push(`Phiếu #${tx.ticketId}`);
+  if (tx.orderId) parts.push(`Đơn #${tx.orderId}`);
+  return parts.join(' • ') || '—';
+}
+
 function buildOperationsSheet(workbook, operationsTab, periodText) {
-  const sheet = workbook.addWorksheet('5. Hỗ Trợ & Hoàn Tiền', { views: [{ showGridLines: true }] });
+  const sheet = workbook.addWorksheet('5. Khiếu Nại & Hoàn Tiền', { views: [{ showGridLines: true }] });
   sheet.columns = [
     { key: 'a', width: 8 },
     { key: 'b', width: 34 },
     { key: 'c', width: 24 },
-    { key: 'd', width: 18 },
+    { key: 'd', width: 22 },
     { key: 'e', width: 22 },
     { key: 'f', width: 20 },
     { key: 'g', width: 22 },
     { key: 'h', width: 42 }
   ];
 
-  applyBanner(sheet, 'HỖ TRỢ KHÁCH HÀNG, ĐÁNH GIÁ & LỊCH SỬ HOÀN TIỀN', periodText, 'A1:H1', 'A2:H2');
+  applyBanner(sheet, 'KHIẾU NẠI, ĐÁNH GIÁ HÀI LÒNG VÀ ĐỐI SOÁT HOÀN TIỀN', periodText, 'A1:H1', 'A2:H2');
 
   const supSum = operationsTab?.supportSummary || operationsTab?.support?.summary || {};
-  const resolutionText = supSum.resolutionRate === null || supSum.resolutionRate === undefined
-    ? '—'
-    : `${supSum.resolutionRate}%`;
   writeKpiRows(sheet, 6, [
-    { label: 'Điểm hài lòng trung bình trong kỳ:', value: `${supSum.averageRating || '0.0'} / 5.0 (${supSum.totalReviews || 0} lượt)`, isCurrency: false, color: 'FFD97706' },
-    { label: 'Tỷ lệ xử lý hoàn thành phiếu hỗ trợ / khiếu nại:', value: resolutionText, isCurrency: false, color: 'FF059669' },
-    { label: 'Tổng tiền hoàn phát sinh từ phiếu khiếu nại:', value: supSum.complaintRefundAmount || 0, color: 'FFDC2626' },
-    { label: 'Hoàn bằng tiền mặt / Hoàn về tài khoản chính:', value: `${(supSum.cashRefundTotal || 0).toLocaleString('vi-VN')} ₫ / ${(supSum.walletRefundTotal || 0).toLocaleString('vi-VN')} ₫`, isCurrency: false, color: 'FF0284C7' }
+    { label: 'Điểm hài lòng (CSAT) trong kỳ:', value: `${supSum.averageRating || '0.0'} / 5.0 (${supSum.totalReviews || 0} lượt)`, isCurrency: false, color: 'FFD97706' },
+    { label: 'Số ca & tổng tiền hoàn từ khiếu nại:', value: `${supSum.complaintRefundCount || 0} ca — ${(supSum.complaintRefundAmount || 0).toLocaleString('vi-VN')} ₫`, isCurrency: false, color: 'FFDC2626' },
+    { label: 'Hoàn tiền mặt / Hoàn về số dư tài khoản:', value: `${(supSum.cashRefundTotal || 0).toLocaleString('vi-VN')} ₫ / ${(supSum.walletRefundTotal || 0).toLocaleString('vi-VN')} ₫`, isCurrency: false, color: 'FF0284C7' }
   ]);
 
-  const supStartRow = 11;
-  sheet.getCell(`A${supStartRow}`).value = '1. PHIẾU HỖ TRỢ, KHIẾU NẠI & ĐÁNH GIÁ TRONG KỲ';
+  const supStartRow = 10;
+  sheet.getCell(`A${supStartRow}`).value = '1. TỔNG HỢP KHIẾU NẠI, HỖ TRỢ VÀ ĐÁNH GIÁ TRONG KỲ';
   sheet.getCell(`A${supStartRow}`).font = { bold: true, color: { argb: 'FF0284C7' } };
   const supHeader = sheet.getRow(supStartRow + 1);
   supHeader.values = [
     'STT',
     'Thời Gian',
-    'Loại Phiếu',
+    'Nhóm Nguyên Nhân',
     'Trạng Thái',
     'Hội Viên',
     'Máy / Đơn',
@@ -610,18 +618,18 @@ function buildOperationsSheet(workbook, operationsTab, periodText) {
   });
 
   const refundTitleRow = supStartRow + 4 + supRows.length;
-  sheet.getCell(`A${refundTitleRow}`).value = '2. LỊCH SỬ HOÀN TIỀN & HỦY HOÀN TIỀN';
+  sheet.getCell(`A${refundTitleRow}`).value = '2. ĐỐI SOÁT HOÀN TIỀN VÀ HỦY HOÀN TIỀN';
   sheet.getCell(`A${refundTitleRow}`).font = { bold: true, color: { argb: 'FFDC2626' } };
   const refHeader = sheet.getRow(refundTitleRow + 1);
   refHeader.values = [
     'STT',
     'Thời Gian',
-    'Loại Giao Dịch',
-    'Phương Thức',
+    'Phiếu / Đơn Gốc',
+    'Hình Thức',
     'Số Tiền (VNĐ)',
-    'Trạng Thái Hủy',
-    'Nhân Viên',
-    'Lý Do & Đối Chiếu Kho'
+    'Trạng Thái',
+    'Nhân Viên Duyệt',
+    'Lý Do Hoàn Tiền'
   ];
   styleHeaderRow(refHeader, 'FFDC2626');
 
@@ -631,11 +639,11 @@ function buildOperationsSheet(workbook, operationsTab, periodText) {
     row.values = [
       idx + 1,
       formatDateTimeLabelVN(tx.createdAt),
-      translateLabel(CATEGORY_LABELS, tx.category),
+      formatRefundOriginRef(tx),
       translateLabel(PAYMENT_METHOD_LABELS, tx.paymentMethod),
       tx.amount,
       formatRefundStatusLabel(tx),
-      tx.staffName,
+      tx.staffName || 'Hệ thống',
       tx.notes || tx.description || ''
     ];
     styleDataRow(row, [5], [1, 2, 6]);

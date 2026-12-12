@@ -1,53 +1,128 @@
 import {
   TrendingUp,
+  Banknote,
+  QrCode,
   Wallet,
   Utensils,
+  Package,
+  Monitor,
   RotateCcw,
-  ShieldCheck,
-  Gift,
-  BellRing,
-  Loader2,
-  Gamepad2
+  Loader2
 } from 'lucide-react';
 import RevenueChart from './RevenueChart';
 import PaymentMethodChart from './PaymentMethodChart';
 import TopMembersTable from './TopMembersTable';
 import TopSellingItems from './TopSellingItems';
-import { formatVnd, formatSignedVnd } from './reportUiHelpers';
+import {
+  formatVnd,
+  formatSignedVnd,
+  formatShortDateVN,
+  getComparisonBadge
+} from './reportUiHelpers';
 
-function KpiCard({ title, valueText, subtitle, icon, accentClass, valueClass = 'text-slate-900' }) {
+function KpiMetricCell({ title, valueText, badge, bullets = [], icon, iconClass, valueClass = 'text-slate-900' }) {
   return (
-    <div className="bg-white p-5 rounded-2xl shadow-xs border border-slate-200/90 flex flex-col justify-between gap-3 hover:shadow-md transition-all">
+    <div className="p-5 flex flex-col justify-between gap-3">
       <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 block">
-            {title}
-          </span>
-          <span className={`text-xl font-black mt-1 font-mono tracking-tight block ${valueClass}`}>
+        <div className="min-w-0 space-y-1">
+          <span className="text-xs font-bold text-slate-700 block">{title}</span>
+          <span className={`text-xl font-black font-mono tracking-tight block ${valueClass}`}>
             {valueText}
           </span>
+          {badge && (
+            <span className={`inline-block px-2 py-0.5 rounded-md text-xs font-bold border ${badge.className}`}>
+              {badge.text}
+            </span>
+          )}
         </div>
-        <div className={`w-10 h-10 rounded-2xl border flex items-center justify-center shrink-0 ${accentClass}`}>
+        <div className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${iconClass}`}>
           {icon}
         </div>
       </div>
-      <p className="text-[11px] text-slate-500 font-medium pt-2 border-t border-slate-100">
-        {subtitle}
-      </p>
+
+      {bullets.length > 0 && (
+        <ul className="space-y-1 pt-2.5 border-t border-slate-100 text-xs text-slate-700 list-disc pl-4">
+          {bullets.map((line) => (
+            <li key={line.id} className="leading-relaxed">
+              {line.text}
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }
 
-function ChartLoadingBox({ heightClass = 'min-h-[280px]' }) {
+function SessionModePanel({ sessionBreakdown }) {
+  const local = sessionBreakdown?.local || { sessionCount: 0, totalHours: 0, hoursSharePercent: 0, revenue: 0, revenueSharePercent: 0 };
+  const remote = sessionBreakdown?.remote || { sessionCount: 0, totalHours: 0, hoursSharePercent: 0, revenue: 0, revenueSharePercent: 0 };
+
   return (
-    <div className={`bg-white p-6 rounded-2xl shadow-xs border border-slate-200/90 flex items-center justify-center flex-1 ${heightClass}`}>
-      <Loader2 className="w-6 h-6 text-emerald-600 animate-spin" />
+    <div className="border-t border-slate-200">
+      <div className="px-5 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-sm font-black text-slate-900">
+          Thống Kê Giờ Chơi Tại Quán Và Thuê Máy Từ Xa
+        </h3>
+        <span className="text-xs font-bold text-slate-700 font-mono">
+          Tổng: {sessionBreakdown?.totalSessions || 0} phiên • {sessionBreakdown?.totalHours || 0} giờ
+        </span>
+      </div>
+
+      {/* Lưới phẳng chia đường kẻ divide-x (không lồng card trong card) */}
+      <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-slate-200">
+        <div className="p-5 space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-extrabold text-sky-900">Chơi Trực Tiếp Tại Quán</span>
+            <span className="px-2 py-0.5 rounded-md bg-sky-50 border border-sky-200 text-sky-800 text-xs font-bold">
+              {local.hoursSharePercent}% tổng giờ
+            </span>
+          </div>
+          <p className="text-lg font-black font-mono text-slate-900">{formatVnd(local.revenue)} ₫</p>
+          <ul className="space-y-1 text-xs text-slate-700 list-disc pl-4">
+            <li>Số phiên chơi: <strong>{local.sessionCount}</strong> phiên</li>
+            <li>Tổng thời lượng: <strong>{local.totalHours}</strong> giờ</li>
+            <li>Tỷ trọng doanh thu giờ chơi: <strong>{local.revenueSharePercent}%</strong></li>
+          </ul>
+        </div>
+
+        <div className="p-5 space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-extrabold text-emerald-900">Thuê Máy Từ Xa</span>
+            <span className="px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold">
+              {remote.hoursSharePercent}% tổng giờ
+            </span>
+          </div>
+          <p className="text-lg font-black font-mono text-slate-900">{formatVnd(remote.revenue)} ₫</p>
+          <ul className="space-y-1 text-xs text-slate-700 list-disc pl-4">
+            <li>Số phiên thuê từ xa: <strong>{remote.sessionCount}</strong> phiên</li>
+            <li>Tổng thời lượng: <strong>{remote.totalHours}</strong> giờ</li>
+            <li>Tỷ trọng doanh thu giờ chơi: <strong>{remote.revenueSharePercent}%</strong></li>
+          </ul>
+        </div>
+      </div>
     </div>
   );
 }
 
-export default function ReportOverviewTab({ overview, loading, onNavigateTickets }) {
+function ChartLoadingBox() {
+  return (
+    <div className="bg-white p-6 rounded-2xl shadow-xs border border-slate-200 flex items-center justify-center flex-1 min-h-[280px]">
+      <Loader2 className="w-6 h-6 text-emerald-700 animate-spin" />
+    </div>
+  );
+}
+
+function formatPrevShortRange(comparison) {
+  if (!comparison?.previousStartDate || !comparison?.previousEndDate) return 'Kỳ trước';
+  const s = comparison.previousStartDate.slice(0, 5);
+  const e = comparison.previousEndDate.slice(0, 5);
+  return s === e ? `Kỳ trước ${s}` : `Kỳ trước ${s} - ${e}`;
+}
+
+export default function ReportOverviewTab({ overview, loading }) {
   const summary = overview?.summary || {};
+  const comparison = overview?.comparison || {};
+  const sessionBreakdown = overview?.sessionBreakdown || {};
   const chartData = overview?.chartData || [];
   const analytics = overview?.analytics || {
     paymentMethods: [],
@@ -57,174 +132,207 @@ export default function ReportOverviewTab({ overview, loading, onNavigateTickets
     allMembers: []
   };
 
-  const netCashValue = Number.parseFloat(summary.netCashFlow || 0);
-  const netCashClass = netCashValue < 0 ? 'text-rose-600' : 'text-emerald-700';
+  const prev = comparison.previous || {};
+  const pct = comparison.changePercent || {};
+  const prevLabel = formatPrevShortRange(comparison);
+
+  const drawerValue = Number.parseFloat(summary.netCashInDrawer || 0);
+  const drawerClass = drawerValue < 0 ? 'text-rose-700' : 'text-emerald-800';
+  const vietqrValue = Number.parseFloat(summary.netVietqrFlow || 0);
+  const vietqrClass = vietqrValue < 0 ? 'text-rose-700' : 'text-sky-800';
+
+  const chartRangeTitle = `${formatShortDateVN(summary.startDate)} - ${formatShortDateVN(summary.endDate)}`;
 
   return (
     <div className="space-y-6">
-      {/* Khối 1: Hệ Thực thu Két sắt / VietQR (Chống tính trùng Ví) */}
-      <section className="space-y-2.5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-xs font-black uppercase tracking-wider text-emerald-700 flex items-center gap-1.5">
-            <ShieldCheck className="w-4 h-4" />
-            <span>Hệ 1 — Thực Thu Két Sắt &amp; VietQR (Chống tính trùng tiền Ví)</span>
-          </h2>
-          <span className="text-[11px] text-slate-500 font-medium">
-            Nạp ví + F&amp;B/Combo trả trực tiếp (không cộng lại khoản khách trừ từ Ví)
+      {/* Phân khu 1: Tổng Hợp Dòng Tiền Thực Thu */}
+      <section className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+        <div className="px-5 py-3.5 border-b border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-sm font-black text-slate-900">1. Tổng Hợp Dòng Tiền Thực Thu</h2>
+          <span className="text-xs font-medium text-slate-700">
+            Thực thu ròng toàn kỳ (Tiền mặt + VietQR):{' '}
+            <strong className="font-mono text-slate-900">{formatSignedVnd(summary.netCashFlow)} ₫</strong>
           </span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-          <KpiCard
-            title="Tổng Thực Thu (Cash Inflow)"
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200">
+          <KpiMetricCell
+            title="Tổng Thu Thực Tế"
             valueText={`${formatVnd(summary.cashInflow)} ₫`}
-            subtitle={`Nạp ví: ${formatVnd(summary.totalTopupRevenue)} ₫ • Trực tiếp F&B/Combo: ${formatVnd((summary.directServiceRevenue || 0) + (summary.directComboRevenue || 0))} ₫`}
+            badge={getComparisonBadge(pct.cashInflow)}
             icon={<TrendingUp className="w-5 h-5" />}
-            accentClass="bg-emerald-50 text-emerald-600 border-emerald-100"
+            iconClass="bg-emerald-50 text-emerald-700 border-emerald-200"
+            bullets={[
+              { id: 'topup', text: `Nạp tài khoản: ${formatVnd(summary.totalTopupRevenue)} ₫` },
+              {
+                id: 'direct',
+                text: `Dịch vụ & Combo trực tiếp: ${formatVnd((summary.directServiceRevenue || 0) + (summary.directComboRevenue || 0))} ₫`
+              },
+              { id: 'prev', text: `${prevLabel}: ${formatVnd(prev.cashInflow)} ₫` }
+            ]}
           />
-          <KpiCard
-            title="Thực Tồn Dòng Tiền (Net Cash)"
-            valueText={`${formatSignedVnd(netCashValue)} ₫`}
-            subtitle={`Hoàn TM: -${formatVnd(summary.cashRefundAmount)} ₫ • Hủy hoàn TM: +${formatVnd(summary.cashReversalAmount)} ₫`}
+
+          <KpiMetricCell
+            title="Thu Tiền Mặt Tại Quầy"
+            valueText={`${formatVnd(summary.cashCollected)} ₫`}
+            icon={<Banknote className="w-5 h-5" />}
+            iconClass="bg-amber-50 text-amber-800 border-amber-200"
+            bullets={[
+              { id: 'c-ref', text: `Hoàn tiền mặt: -${formatVnd(summary.cashRefundAmount)} ₫` },
+              { id: 'c-wd', text: `Trừ tiền sửa sai (TM): -${formatVnd(summary.cashWithdrawAmount)} ₫` },
+              { id: 'c-rev', text: `Thu hồi hoàn TM: +${formatVnd(summary.cashReversalAmount)} ₫` }
+            ]}
+          />
+
+          <KpiMetricCell
+            title="Chuyển Khoản VietQR Ròng"
+            valueText={`${formatSignedVnd(vietqrValue)} ₫`}
+            badge={getComparisonBadge(pct.netVietqrFlow)}
+            valueClass={vietqrClass}
+            icon={<QrCode className="w-5 h-5" />}
+            iconClass="bg-sky-50 text-sky-800 border-sky-200"
+            bullets={[
+              { id: 'q-in', text: `Thu qua VietQR: ${formatVnd(summary.vietqrCollected)} ₫` },
+              {
+                id: 'q-out',
+                text: `Hoàn & rút VietQR: -${formatVnd((summary.vietqrRefundAmount || 0) + (summary.vietqrWithdrawAmount || 0))} ₫`
+              },
+              { id: 'q-prev', text: `${prevLabel}: ${formatSignedVnd(prev.netVietqrFlow)} ₫` }
+            ]}
+          />
+
+          <KpiMetricCell
+            title="Chênh Lệch Tiền Mặt Tại Quầy"
+            valueText={`${formatSignedVnd(drawerValue)} ₫`}
+            badge={getComparisonBadge(pct.netCashInDrawer)}
+            valueClass={drawerClass}
             icon={<Wallet className="w-5 h-5" />}
-            accentClass="bg-sky-50 text-sky-600 border-sky-100"
-            valueClass={netCashClass}
-          />
-          <KpiCard
-            title="Khách Rút Tiền Từ Ví"
-            valueText={`-${formatVnd(summary.memberWithdrawAmount)} ₫`}
-            subtitle="Tiền mặt chi trả khi hội viên rút số dư Ví Real"
-            icon={<Gamepad2 className="w-5 h-5" />}
-            accentClass="bg-orange-50 text-orange-600 border-orange-100"
-            valueClass="text-orange-700"
-          />
-          <KpiCard
-            title="Phiếu Hỗ Trợ Đang Mở"
-            valueText={`${summary.pendingSupportRequests || 0} phiếu`}
-            subtitle="Tổng hợp sự cố máy & khiếu nại F&B chờ nhân viên xử lý"
-            icon={<BellRing className="w-5 h-5" />}
-            accentClass="bg-amber-50 text-amber-600 border-amber-100"
-            valueClass="text-amber-700"
+            iconClass="bg-slate-100 text-slate-800 border-slate-300"
+            bullets={[
+              { id: 'd-rule', text: 'Thu tiền mặt trừ hoàn và rút tiền mặt (không trừ hoàn về tài khoản)' },
+              { id: 'd-prev', text: `${prevLabel}: ${formatSignedVnd(prev.netCashInDrawer)} ₫` }
+            ]}
           />
         </div>
       </section>
 
-      {/* Khối 2: Hệ Doanh số Tiêu dùng Dịch vụ (Gồm cả thanh toán bằng Ví) */}
-      <section className="space-y-2.5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-xs font-black uppercase tracking-wider text-amber-700 flex items-center gap-1.5">
-            <Utensils className="w-4 h-4" />
-            <span>Hệ 2 — Doanh Số Tiêu Dùng Dịch Vụ (Bao gồm thanh toán qua Ví)</span>
+      {/* Phân khu 2: Doanh Thu Tiêu Dùng Và Giờ Chơi Phòng Máy */}
+      <section className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+        <div className="px-5 py-3.5 border-b border-slate-200 bg-slate-50">
+          <h2 className="text-sm font-black text-slate-900">
+            2. Doanh Thu Tiêu Dùng Và Giờ Chơi Phòng Máy
           </h2>
-          {onNavigateTickets && (
-            <button
-              type="button"
-              onClick={onNavigateTickets}
-              className="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 font-bold text-xs border border-amber-200 cursor-pointer transition-colors"
-            >
-              Mở xử lý phiếu hỗ trợ ➔
-            </button>
-          )}
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-          <KpiCard
-            title="Tổng Doanh Số F&B"
-            valueText={`${formatVnd(summary.totalServiceSales)} ₫`}
-            subtitle={`Trực tiếp: ${formatVnd(summary.directServiceRevenue)} ₫ • Qua Ví: ${formatVnd(summary.walletServiceRevenue)} ₫`}
-            icon={<Utensils className="w-5 h-5" />}
-            accentClass="bg-amber-50 text-amber-600 border-amber-100"
-            valueClass="text-amber-700"
-          />
-          <KpiCard
-            title="Tổng Doanh Số Combo"
-            valueText={`${formatVnd(summary.totalComboSales)} ₫`}
-            subtitle={`Trực tiếp: ${formatVnd(summary.directComboRevenue)} ₫ • Qua Ví: ${formatVnd(summary.walletComboRevenue)} ₫`}
-            icon={<Gamepad2 className="w-5 h-5" />}
-            accentClass="bg-indigo-50 text-indigo-600 border-indigo-100"
-            valueClass="text-indigo-700"
-          />
-          <KpiCard
-            title="Hoàn Tiền Ròng Kỳ Này"
-            valueText={`-${formatVnd(summary.netRefundAmount)} ₫`}
-            subtitle={`Hoàn gộp: ${formatVnd(summary.grossRefundAmount)} ₫ (${summary.refundCount || 0} lượt) • Hủy hoàn: ${formatVnd(summary.refundReversalAmount)} ₫`}
-            icon={<RotateCcw className="w-5 h-5" />}
-            accentClass="bg-rose-50 text-rose-600 border-rose-100"
-            valueClass="text-rose-600"
-          />
-          <KpiCard
-            title="Doanh Thu F&B Sau Hoàn"
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200">
+          <KpiMetricCell
+            title="Doanh Thu Dịch Vụ Thực Tế"
             valueText={`${formatVnd(summary.netServiceRevenue)} ₫`}
-            subtitle="Bằng Tổng Doanh Số F&B trừ Hoàn Tiền Ròng trong kỳ"
-            icon={<ShieldCheck className="w-5 h-5" />}
-            accentClass="bg-emerald-50 text-emerald-600 border-emerald-100"
-            valueClass="text-emerald-700"
+            badge={getComparisonBadge(pct.netServiceRevenue)}
+            valueClass="text-emerald-800"
+            icon={<Utensils className="w-5 h-5" />}
+            iconClass="bg-amber-50 text-amber-800 border-amber-200"
+            bullets={[
+              { id: 's-gross', text: `Doanh số bán gộp: ${formatVnd(summary.totalServiceSales)} ₫` },
+              {
+                id: 's-split',
+                text: `Trực tiếp ${formatVnd(summary.directServiceRevenue)} ₫ • Tài khoản ${formatVnd(summary.walletServiceRevenue)} ₫`
+              },
+              { id: 's-prev', text: `${prevLabel}: ${formatVnd(prev.netServiceRevenue)} ₫` }
+            ]}
+          />
+
+          <KpiMetricCell
+            title="Tổng Doanh Số Gói Combo"
+            valueText={`${formatVnd(summary.totalComboSales)} ₫`}
+            badge={getComparisonBadge(pct.totalComboSales)}
+            valueClass="text-indigo-800"
+            icon={<Package className="w-5 h-5" />}
+            iconClass="bg-indigo-50 text-indigo-800 border-indigo-200"
+            bullets={[
+              { id: 'cb-dir', text: `Thu trực tiếp: ${formatVnd(summary.directComboRevenue)} ₫` },
+              { id: 'cb-wal', text: `Trừ số dư tài khoản: ${formatVnd(summary.walletComboRevenue)} ₫` },
+              { id: 'cb-prev', text: `${prevLabel}: ${formatVnd(prev.totalComboSales)} ₫` }
+            ]}
+          />
+
+          <KpiMetricCell
+            title="Doanh Thu Giờ Chơi Phòng Máy"
+            valueText={`${formatVnd(sessionBreakdown.totalRevenue)} ₫`}
+            valueClass="text-sky-800"
+            icon={<Monitor className="w-5 h-5" />}
+            iconClass="bg-sky-50 text-sky-800 border-sky-200"
+            bullets={[
+              { id: 'ss-cnt', text: `Tổng số phiên: ${sessionBreakdown.totalSessions || 0} phiên` },
+              { id: 'ss-hrs', text: `Tổng thời lượng: ${sessionBreakdown.totalHours || 0} giờ` }
+            ]}
+          />
+
+          <KpiMetricCell
+            title="Hoàn Tiền Thực Tế Toàn Kỳ"
+            valueText={`-${formatVnd(summary.netRefundAmount)} ₫`}
+            badge={getComparisonBadge(pct.netRefundAmount)}
+            valueClass="text-rose-700"
+            icon={<RotateCcw className="w-5 h-5" />}
+            iconClass="bg-rose-50 text-rose-700 border-rose-200"
+            bullets={[
+              { id: 'rf-gross', text: `Hoàn gộp: ${formatVnd(summary.grossRefundAmount)} ₫ (${summary.refundCount || 0} lượt)` },
+              { id: 'rf-rev', text: `Đã hủy hoàn: ${formatVnd(summary.refundReversalAmount)} ₫` },
+              { id: 'rf-prev', text: `${prevLabel}: ${formatVnd(prev.netRefundAmount)} ₫` }
+            ]}
           />
         </div>
+
+        <SessionModePanel sessionBreakdown={sessionBreakdown} />
       </section>
 
-      {/* Ghi chú tham chiếu Ví Bonus (Loại trừ tuyệt đối khỏi doanh thu) */}
-      <div className="bg-purple-50/70 border border-purple-200/80 rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
-        <div className="flex items-center gap-2 text-purple-800 font-bold">
-          <Gift className="w-4 h-4 shrink-0 text-purple-600" />
-          <span>Tham chiếu Ví Bonus (KHÔNG cộng vào Doanh Thu):</span>
+      {/* Biểu đồ Doanh Thu Tiền Thật Theo Ngày */}
+      <section className="bg-white p-6 rounded-2xl shadow-xs border border-slate-200 flex flex-col">
+        <div className="border-b border-slate-200 pb-3">
+          <h2 className="text-sm font-black text-slate-900 tracking-tight">
+            Doanh Thu Tiền Thật Theo Ngày ({chartRangeTitle})
+          </h2>
         </div>
-        <div className="flex flex-wrap items-center gap-4 font-mono text-xs">
-          <span className="text-purple-700 font-bold">
-            Đã tặng: +{formatVnd(summary.bonusIssuedTotal)} ₫ ({summary.bonusIssuedCount || 0} lượt)
-          </span>
-          <span className="text-fuchsia-700 font-bold">
-            Đã thu hồi: -{formatVnd(summary.bonusRevokedTotal)} ₫ ({summary.bonusRevokedCount || 0} lượt)
-          </span>
-        </div>
-      </div>
 
-      {/* Biểu đồ xu hướng doanh thu theo ngày */}
-      <div className="bg-white p-6 rounded-2xl shadow-xs border border-slate-200/90 flex flex-col">
-        <div className="border-b border-slate-100 pb-3">
-          <h3 className="text-sm font-black text-slate-900 tracking-tight">
-            Biểu Đồ Xu Hướng Thực Thu Theo Ngày ({summary.startDate || '—'} ➔ {summary.endDate || '—'})
-          </h3>
-          <p className="text-[11px] text-slate-400 mt-0.5">
-            Gom nhóm theo múi giờ Việt Nam (Asia/Ho_Chi_Minh), tách rõ Nạp Giờ Chơi và Dịch Vụ F&amp;B thu trực tiếp
-          </p>
-        </div>
         {loading ? (
-          <div className="w-full h-80 flex flex-col items-center justify-center gap-2 text-slate-400">
-            <Loader2 className="w-8 h-8 text-emerald-600 animate-spin" />
+          <div className="w-full h-80 flex flex-col items-center justify-center gap-2 text-slate-600">
+            <Loader2 className="w-8 h-8 text-emerald-700 animate-spin" />
             <span className="font-mono text-xs">Đang tổng hợp dữ liệu biểu đồ...</span>
           </div>
         ) : (
           <RevenueChart data={chartData} />
         )}
-      </div>
+      </section>
 
-      {/* 3 cột phân tích: Phương thức thanh toán | Top Hội Viên | Top Món F&B */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
-        <div className="flex flex-col">
-          {loading ? <ChartLoadingBox /> : <PaymentMethodChart data={analytics.paymentMethods} />}
+      {/* 3 cột phân tích: Phương thức thanh toán | Top Hội Viên | Mặt Hàng Bán Chạy */}
+      <section className="space-y-3">
+        <h2 className="text-sm font-black text-slate-900">Phân Tích Cơ Cấu Và Xếp Hạng Trong Kỳ</h2>
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
+          <div className="flex flex-col">
+            {loading ? <ChartLoadingBox /> : <PaymentMethodChart data={analytics.paymentMethods} />}
+          </div>
+          <div className="flex flex-col">
+            {loading ? (
+              <ChartLoadingBox />
+            ) : (
+              <TopMembersTable
+                data={analytics.topMembers}
+                allMembers={analytics.allMembers || analytics.topMembers}
+              />
+            )}
+          </div>
+          <div className="flex flex-col">
+            {loading ? (
+              <ChartLoadingBox />
+            ) : (
+              <TopSellingItems
+                data={analytics.topItems}
+                allItems={analytics.allItems || analytics.topItems}
+              />
+            )}
+          </div>
         </div>
-        <div className="flex flex-col">
-          {loading ? (
-            <ChartLoadingBox />
-          ) : (
-            <TopMembersTable
-              data={analytics.topMembers}
-              allMembers={analytics.allMembers || analytics.topMembers}
-            />
-          )}
-        </div>
-        <div className="flex flex-col">
-          {loading ? (
-            <ChartLoadingBox />
-          ) : (
-            <TopSellingItems
-              data={analytics.topItems}
-              allItems={analytics.allItems || analytics.topItems}
-            />
-          )}
-        </div>
-      </div>
+      </section>
     </div>
   );
 }

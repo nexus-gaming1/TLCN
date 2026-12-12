@@ -8,10 +8,13 @@ const API_BASE_URL =
 const OPTIONAL_QUERY_KEYS = [
   'tab',
   'page',
+  'ordersPage',
   'limit',
   'category',
   'paymentMethod',
   'walletType',
+  'movementType',
+  'search',
   'realPage',
   'bonusPage',
   'supportType',

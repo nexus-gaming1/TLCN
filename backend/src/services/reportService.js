@@ -63,7 +63,7 @@ class ReportService {
     return `${pick('year')}-${pick('month')}-${pick('day')} ${pick('hour')}:${pick('minute')}:${pick('second')}`;
   }
 
-  formatDisplayDateVN(date) {
+    formatDisplayDateVN(date) {
     const parts = new Intl.DateTimeFormat('vi-VN', {
       timeZone: 'Asia/Ho_Chi_Minh',
       day: '2-digit',
@@ -72,6 +72,17 @@ class ReportService {
     const day = parts.find((p) => p.type === 'day')?.value || '';
     const month = parts.find((p) => p.type === 'month')?.value || '';
     return `${day}/${month}`;
+  }
+
+  formatFullDateVN(date) {
+    const parts = new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Asia/Ho_Chi_Minh',
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric'
+    }).formatToParts(date);
+    const pick = (type) => parts.find((p) => p.type === type)?.value || '';
+    return `${pick('day')}/${pick('month')}/${pick('year')}`;
   }
 
   _parsePositiveInt(rawValue, fallback, maxVal = 10000) {
@@ -613,13 +624,14 @@ class ReportService {
     return Number((((curr - prev) / Math.abs(prev)) * 100).toFixed(1));
   }
 
-  _buildPeriodComparison(currentSummary, prevRangeInfo, prevSummary) {
+    _buildPeriodComparison(currentSummary, prevRangeInfo, prevSummary) {
     const keys = [
       'cashInflow',
       'netCashInDrawer',
       'netVietqrFlow',
       'netCashFlow',
       'netServiceRevenue',
+      'totalComboSales',
       'netRefundAmount'
     ];
     const previous = {};
@@ -628,10 +640,16 @@ class ReportService {
       previous[key] = prevSummary[key] || 0;
       changePercent[key] = this._calculateChangePercent(currentSummary[key], prevSummary[key]);
     }
+    const previousStartDate = this.formatFullDateVN(prevRangeInfo.startDate);
+    const previousEndDate = this.formatFullDateVN(prevRangeInfo.endDate);
     return {
+      previousStartDate,
+      previousEndDate,
       previousPeriod: {
         startDate: prevRangeInfo.startDateText,
         endDate: prevRangeInfo.endDateText,
+        displayStartDate: previousStartDate,
+        displayEndDate: previousEndDate,
         startDateTime: prevRangeInfo.startDateTimeText,
         endDateTime: prevRangeInfo.endDateTimeText
       },
@@ -722,6 +740,12 @@ class ReportService {
     }));
   }
 
+    _extractTicketId(row) {
+    const text = `${row.notes || ''} ${row.description || ''}`;
+    const match = /\[Phiếu #(\d+)\]/i.exec(text);
+    return match ? Number.parseInt(match[1], 10) : null;
+  }
+
   _formatTransactionRow(tx, reversedCodeSet = null) {
     const userInfo = tx.memberInfo?.userInfo || null;
     const staffInfo = tx.processedBy || null;
@@ -742,9 +766,11 @@ class ReportService {
       memberName: userInfo?.full_name || userInfo?.username || 'Hội viên',
       username: userInfo?.username || '',
       staffId: tx.processed_by || null,
-      staffName: staffInfo?.full_name || 'Hệ thống / Tự động',
+      staffName: staffInfo?.full_name || 'Hệ thống',
       orderId: tx.order_id || tx.serviceOrder?.order_id || null,
       orderStatus: tx.serviceOrder?.status || null,
+      ticketId: this._extractTicketId(tx),
+      reason: tx.notes || tx.description || '',
       description: tx.description || '',
       notes: tx.notes || '',
       isReversed
@@ -789,23 +815,12 @@ class ReportService {
     };
   }
 
-    _isActionableSupportType(type) {
-    return type === SupportRequestType.MACHINE_SUPPORT || type === SupportRequestType.ORDER_DISPUTE;
-  }
-
-  _accumulateSupportRow(summary, req) {
+      _accumulateSupportRow(summary, req) {
     const typeField = SUPPORT_TYPE_COUNT_FIELD[req.type];
     if (typeField) summary[typeField] += 1;
 
     const statusField = SUPPORT_STATUS_COUNT_FIELD[req.status];
     if (statusField) summary[statusField] += 1;
-
-    if (this._isActionableSupportType(req.type)) {
-      summary.actionableTotal += 1;
-      if (req.status === SupportRequestStatus.RESOLVED) {
-        summary.actionableResolved += 1;
-      }
-    }
 
     const star = Number.parseInt(req.rating, 10);
     if (Number.isInteger(star) && star >= 1 && star <= 5) {
@@ -829,9 +844,7 @@ class ReportService {
       inProgressCount: 0,
       resolvedCount: 0,
       rejectedCount: 0,
-      actionableTotal: 0,
-      actionableResolved: 0,
-      resolutionRate: null,
+      complaintRefundCount: metrics?.complaintRefundIds?.size || 0,
       complaintRefundAmount,
       cashRefundTotal: metrics?.cashRefundAmount || 0,
       walletRefundTotal: metrics?.walletRefundAmount || 0,
@@ -847,11 +860,6 @@ class ReportService {
 
     if (summary.totalReviews > 0) {
       summary.averageRating = (ratingSum / summary.totalReviews).toFixed(1);
-    }
-    if (summary.actionableTotal > 0) {
-      summary.resolutionRate = Number(
-        ((summary.actionableResolved / summary.actionableTotal) * 100).toFixed(1)
-      );
     }
     return summary;
   }
@@ -883,11 +891,71 @@ class ReportService {
     return this.repository.getRentalSessionsInRange(startDate, endDate);
   }
 
-  _safeFetchLowStockItems(threshold = 10) {
+    _safeFetchLowStockItems(threshold = 10) {
     if (typeof this.repository.getLowStockServiceItems !== 'function') {
       return Promise.resolve([]);
     }
     return this.repository.getLowStockServiceItems(threshold);
+  }
+
+  _safeFetchServiceOrders(startDate, endDate, options = {}) {
+    if (typeof this.repository.getServiceOrdersPaginated !== 'function') {
+      return Promise.resolve({ count: 0, rows: [] });
+    }
+    return this.repository.getServiceOrdersPaginated(startDate, endDate, options);
+  }
+
+  _resolveOrderPaymentMethod(order) {
+    const txns = Array.isArray(order.transactions) ? order.transactions : [];
+    const saleTx = txns.find(
+      (tx) =>
+        tx.type === TransactionType.INCOME &&
+        (tx.category === TransactionCategory.SERVICE_SALE ||
+          tx.category === TransactionCategory.COMBO_PURCHASE)
+    );
+    if (saleTx?.payment_method) return saleTx.payment_method;
+    return order.payment_method || PaymentMethodEnum.CASH;
+  }
+
+  _formatServiceOrderRow(order) {
+    const userInfo = order.member?.userInfo || null;
+    const activeSession = Array.isArray(order.member?.rentalSessions)
+      ? order.member.rentalSessions[0]
+      : null;
+    const items = (order.orderItems || []).map((item) => {
+      const rawTrack = item.serviceItem?.track_inventory;
+      const hasRaw = rawTrack !== undefined && rawTrack !== null;
+      return {
+        serviceItemId: item.service_item_id || null,
+        itemName: item.item_name || item.serviceItem?.name || 'Món không tên',
+        quantity: Number.parseInt(item.quantity || 0, 10),
+        price: Number.parseFloat(item.price || 0),
+        isComboItem: Boolean(Number(item.is_combo_item || 0)),
+        trackInventory: hasRaw ? Boolean(Number(rawTrack)) : true
+      };
+    });
+
+    const itemTexts = items.map((i) => `${i.quantity} ${i.itemName}`);
+    const comboName = order.comboPackage?.name || null;
+    const summaryParts = comboName ? [comboName, ...itemTexts] : itemTexts;
+
+    return {
+      orderId: order.order_id,
+      orderCode: `#${order.order_id}`,
+      createdAt: order.created_at,
+      status: order.status,
+      paymentStatus: order.payment_status,
+      paymentMethod: this._resolveOrderPaymentMethod(order),
+      totalAmount: Number.parseFloat(order.total_amount || 0),
+      memberId: order.used_by || null,
+      memberName: userInfo?.full_name || userInfo?.username || 'Hội viên',
+      username: userInfo?.username || '',
+      computerName: activeSession?.computer?.computer_name || null,
+      staffName: order.processedBy?.full_name || 'Hệ thống',
+      comboName,
+      items,
+      itemsSummary: summaryParts.join(' + ') || '—'
+    };
   }
 
   _buildOverviewPayload(rangeInfo, overviewAgg, topMemberRows, soldItems, extras = {}) {
@@ -949,8 +1017,10 @@ class ReportService {
     });
   }
 
-  async _loadWalletsTab(rangeInfo, metrics, query, basePage, limit) {
-    const walletType = String(query.walletType || 'ALL').trim().toUpperCase();
+    async _loadWalletsTab(rangeInfo, metrics, query, basePage, limit) {
+    const walletType = this._normalizeUpperFilter(query.walletType) || 'ALL';
+    const movementType = this._normalizeUpperFilter(query.movementType) || 'ALL';
+    const search = query.search ? String(query.search).trim() : '';
     const realPage = this._parsePositiveInt(query.realPage, basePage);
     const bonusPage = this._parsePositiveInt(query.bonusPage, basePage);
     const { realSummary, bonusSummary } = this._buildWalletSummaries(metrics);
@@ -961,18 +1031,24 @@ class ReportService {
         ? Promise.resolve(emptyPage)
         : this.repository.getRealWalletTransactionsPaginated(rangeInfo.startDate, rangeInfo.endDate, {
             page: realPage,
-            limit
+            limit,
+            movementType,
+            search
           }),
       walletType === 'REAL'
         ? Promise.resolve(emptyPage)
         : this.repository.getBonusWalletTransactionsPaginated(rangeInfo.startDate, rangeInfo.endDate, {
             page: bonusPage,
-            limit
+            limit,
+            movementType,
+            search
           })
     ]);
 
     return {
       walletType,
+      movementType,
+      search,
       realWallet: {
         summary: realSummary,
         transactions: this._formatPaginatedResult(realRes, realPage, limit, (tx) =>
@@ -1077,24 +1153,40 @@ class ReportService {
     });
   }
 
-    _buildRevenueTabSection(categoryBreakdown, revenuePaginated, page, limit, soldItems, lowStockItems = []) {
+      _buildRevenueTabSection({
+    categoryBreakdown,
+    revenuePaginated,
+    serviceOrdersPaginated,
+    page,
+    ordersPage,
+    limit,
+    soldItems,
+    lowStockItems = []
+  }) {
     const transactions = revenuePaginated
       ? this._formatPaginatedResult(revenuePaginated, page, limit, (tx) => this._formatTransactionRow(tx))
-      : { rows: [] };
+      : { rows: [], total: 0, page: 1, limit, totalPages: 1 };
+    const serviceOrders = serviceOrdersPaginated
+      ? this._formatPaginatedResult(serviceOrdersPaginated, ordersPage, limit, (order) =>
+          this._formatServiceOrderRow(order)
+        )
+      : { rows: [], total: 0, page: 1, limit, totalPages: 1 };
     return {
       breakdownByCategory: categoryBreakdown,
       transactions,
+      serviceOrders,
       soldItems,
       lowStockItems
     };
   }
 
-  // API mới GET /api/reports/details (4 Tab độc lập, so sánh kỳ trước, phiên LOCAL/REMOTE, cảnh báo tồn kho)
+  // API GET /api/reports/details (4 Tab độc lập, so sánh kỳ trước, phiên LOCAL/REMOTE, đơn dịch vụ & tồn kho)
   async getDetailedReport(query = {}) {
     const rangeInfo = this.resolveDateRange(query.days, query.startDate, query.endDate);
     const prevRangeInfo = this._computePreviousRange(rangeInfo);
     const flags = this._resolveTabFlags(query.tab);
     const basePage = this._parsePositiveInt(query.page, 1);
+    const ordersPage = this._parsePositiveInt(query.ordersPage, basePage);
     const limit = this._parsePositiveInt(query.limit, 20, 100);
     const needItems = flags.needOverview || flags.needRevenue;
 
@@ -1111,6 +1203,7 @@ class ReportService {
       lowStockRaw,
       topMemberRows,
       revenuePaginated,
+      serviceOrdersPaginated,
       wallets,
       operations
     ] = await Promise.all([
@@ -1141,6 +1234,11 @@ class ReportService {
         null
       ),
       this._fetchOptional(
+        flags.needRevenue,
+        () => this._safeFetchServiceOrders(rangeInfo.startDate, rangeInfo.endDate, { page: ordersPage, limit }),
+        null
+      ),
+      this._fetchOptional(
         flags.needWallets,
         () => this._loadWalletsTab(rangeInfo, overviewAgg.metrics, query, basePage, limit),
         null
@@ -1162,14 +1260,16 @@ class ReportService {
         })
       : null;
     const revenue = flags.needRevenue
-      ? this._buildRevenueTabSection(
-          overviewAgg.categoryBreakdown,
+      ? this._buildRevenueTabSection({
+          categoryBreakdown: overviewAgg.categoryBreakdown,
           revenuePaginated,
-          basePage,
+          serviceOrdersPaginated,
+          page: basePage,
+          ordersPage,
           limit,
           soldItems,
           lowStockItems
-        )
+        })
       : null;
 
     return {
@@ -1178,6 +1278,10 @@ class ReportService {
         days: rangeInfo.parsedDays,
         startDate: rangeInfo.startDateText,
         endDate: rangeInfo.endDateText,
+        displayStartDate: this.formatFullDateVN(rangeInfo.startDate),
+        displayEndDate: this.formatFullDateVN(rangeInfo.endDate),
+        previousStartDate: this.formatFullDateVN(prevRangeInfo.startDate),
+        previousEndDate: this.formatFullDateVN(prevRangeInfo.endDate),
         startDateTime: rangeInfo.startDateTimeText,
         endDateTime: rangeInfo.endDateTimeText
       },
@@ -1188,7 +1292,7 @@ class ReportService {
     };
   }
 
-  // Xuất Excel đa sheet theo tham số sections tùy chọn (đồng bộ 100% số liệu mới)
+  // Xuất Excel đa sheet theo tham số sections tùy chọn (đồng bộ 100% số liệu & thuật ngữ với Web)
   async exportRevenueExcel(days = 7, startDateParam = null, endDateParam = null, sectionsParam = null) {
     const sections = parseExcelSections(sectionsParam);
     const rangeInfo = this.resolveDateRange(days, startDateParam, endDateParam);
@@ -1211,6 +1315,7 @@ class ReportService {
       lowStockRaw,
       topMemberRows,
       revenuePaginated,
+      serviceOrdersPaginated,
       wallets,
       operations
     ] = await Promise.all([
@@ -1241,6 +1346,11 @@ class ReportService {
         null
       ),
       this._fetchOptional(
+        needRevenue,
+        () => this._safeFetchServiceOrders(rangeInfo.startDate, rangeInfo.endDate, { page: 1, limit: EXCEL_EXPORT_ROW_LIMIT }),
+        null
+      ),
+      this._fetchOptional(
         sections.includes('wallets'),
         () => this._loadWalletsTab(rangeInfo, overviewAgg.metrics, {}, 1, EXCEL_EXPORT_ROW_LIMIT),
         null
@@ -1260,14 +1370,16 @@ class ReportService {
       rentalSessions
     });
     const revenue = needRevenueSection
-      ? this._buildRevenueTabSection(
-          overviewAgg.categoryBreakdown,
+      ? this._buildRevenueTabSection({
+          categoryBreakdown: overviewAgg.categoryBreakdown,
           revenuePaginated,
-          1,
-          EXCEL_EXPORT_ROW_LIMIT,
+          serviceOrdersPaginated,
+          page: 1,
+          ordersPage: 1,
+          limit: EXCEL_EXPORT_ROW_LIMIT,
           soldItems,
           lowStockItems
-        )
+        })
       : null;
 
     const { workbook } = buildRevenueWorkbook(
