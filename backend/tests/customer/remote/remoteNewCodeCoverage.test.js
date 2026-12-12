@@ -1,8 +1,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const http = require('node:http');
 const express = require('express');
 const EventEmitter = require('node:events');
+const request = require('supertest');
 
 const db = require('../../../src/models');
 const billingService = require('../../../src/services/billingService');
@@ -307,40 +307,25 @@ test('[NEW-CODE-07] [ComputerController & Routes] /my-session and /my-session/lo
     res.status(err.statusCode || 500).json({ status: 'error', message: err.message });
   });
 
-  const server = http.createServer(app);
-  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
-  const { port } = server.address();
-  const baseUrl = `http://127.0.0.1:${port}/api/computers`;
+  // 401 when missing token
+  const unauthRes = await request(app).get('/api/computers/my-session');
+  assert.equal(unauthRes.status, 401);
 
-  try {
-    // 401 when missing token
-    const unauthRes = await fetch(`${baseUrl}/my-session`);
-    assert.equal(unauthRes.status, 401);
+  const token = generateAccessToken({ user_id: 42, username: 'member42', role: 'MEMBER' });
+  const getRes = await request(app)
+    .get('/api/computers/my-session')
+    .set('Authorization', `Bearer ${token}`);
+  assert.equal(getRes.status, 200);
+  assert.equal(getRes.body.data.hasActiveSession, true);
+  assert.equal(getRes.body.data.session.computer_name, 'PC-12');
 
-    const token = generateAccessToken({ user_id: 42, username: 'member42', role: 'MEMBER' });
-    const getRes = await fetch(`${baseUrl}/my-session`, {
-      headers: { Authorization: `Bearer ${token}` }
-    });
-    assert.equal(getRes.status, 200);
-    const getBody = await getRes.json();
-    assert.equal(getBody.data.hasActiveSession, true);
-    assert.equal(getBody.data.session.computer_name, 'PC-12');
-
-    const postRes = await fetch(`${baseUrl}/my-session/logout`, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${token}`,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({ rental_session_id: 12 })
-    });
-    assert.equal(postRes.status, 200);
-    const postBody = await postRes.json();
-    assert.equal(postBody.data.success, true);
-    assert.equal(postBody.data.status, 'LOGGED_OUT');
-  } finally {
-    await new Promise((resolve) => server.close(resolve));
-  }
+  const postRes = await request(app)
+    .post('/api/computers/my-session/logout')
+    .set('Authorization', `Bearer ${token}`)
+    .send({ rental_session_id: 12 });
+  assert.equal(postRes.status, 200);
+  assert.equal(postRes.body.data.success, true);
+  assert.equal(postRes.body.data.status, 'LOGGED_OUT');
 });
 
 test('[NEW-CODE-08] [ComputerController] getMyActiveSession & logoutMyActiveSession forward errors to next()', async (t) => {

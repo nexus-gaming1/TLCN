@@ -158,6 +158,23 @@ test('authorizeLogin rolls back when no plan is available and propagates databas
     /query failed/
   );
   assert.equal(failedTx.rolledBack, true);
+    const expectedError = new Error('query failed');
+
+  t.mock.method(db.sequelize, 'transaction', async () => failedTx);
+
+  t.mock.method(db.Computer, 'findByPk', async () => {
+    throw expectedError;
+  });
+
+  await assert.rejects(
+    billingService.authorizeLogin({
+      username: 'member',
+      computerId: 1
+    }),
+    (error) => error === expectedError
+  );
+
+  assert.equal(failedTx.rolledBack, true);
 });
 
 test('getActiveCombo selects a tier-compatible combo and returns null when none applies', async (t) => {

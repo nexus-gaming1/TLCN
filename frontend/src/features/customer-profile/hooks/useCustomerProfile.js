@@ -1,5 +1,6 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import profileService from '../../../shared/api/profile.service';
+import { socket, connectSocket } from '../../../shared/socket/socket';
 
 /**
  * Custom Hook for Customer Profile
@@ -12,34 +13,86 @@ export function useCustomerProfile(memberId) {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState(null);
   const [error, setError] = useState(null);
+  const latestBalanceUpdateRef = useRef(null);
+  const profileRequestRef = useRef(0);
+
+  const fetchProfile = useCallback(async () => {
+    if (!memberId && memberId !== 0) return;
+    const requestId = ++profileRequestRef.current;
+    try {
+      setLoading(true);
+      setError(null);
+      const data = await profileService.getProfile(memberId);
+      if (requestId !== profileRequestRef.current) return;
+
+      const latestBalanceUpdate = latestBalanceUpdateRef.current;
+      const profileData = latestBalanceUpdate && Number(latestBalanceUpdate.memberId) === Number(memberId)
+        ? {
+          ...data,
+          balances: {
+            ...data.balances,
+            real_balance: latestBalanceUpdate.realBalance,
+            bonus_balance: latestBalanceUpdate.bonusBalance
+          }
+        }
+        : data;
+      setProfile(profileData);
+      setFormData({
+        full_name: profileData.full_name,
+        phone: profileData.phone || ''
+      });
+    } catch (err) {
+      if (requestId !== profileRequestRef.current) return;
+      console.error('Lỗi khi tải thông tin hồ sơ:', err);
+      setError(err.message || 'Không thể tải thông tin hồ sơ từ hệ thống.');
+    } finally {
+      if (requestId === profileRequestRef.current) {
+        setLoading(false);
+      }
+    }
+  }, [memberId]);
 
   useEffect(() => {
+    latestBalanceUpdateRef.current = null;
     if (!memberId && memberId !== 0) {
       setLoading(false);
       setError('Chưa xác thực người dùng hoặc thiếu mã thành viên hợp lệ. Vui lòng đăng nhập lại.');
       return;
     }
     fetchProfile();
-  }, [memberId]);
+  }, [memberId, fetchProfile]);
 
-  const fetchProfile = async () => {
-    if (!memberId && memberId !== 0) return;
-    try {
-      setLoading(true);
-      setError(null);
-      const data = await profileService.getProfile(memberId);
-      setProfile(data);
-      setFormData({
-        full_name: data.full_name,
-        phone: data.phone || ''
+  useEffect(() => {
+    const handleMemberBalanceUpdated = (data) => {
+      if (!data || Number(data.memberId) !== Number(memberId)) return;
+      latestBalanceUpdateRef.current = data;
+      setProfile((prev) => {
+        if (!prev) return prev;
+        return {
+          ...prev,
+          balances: {
+            ...prev.balances,
+            real_balance: data.realBalance,
+            bonus_balance: data.bonusBalance
+          }
+        };
       });
-    } catch (err) {
-      console.error('Lỗi khi tải thông tin hồ sơ:', err);
-      setError(err.message || 'Không thể tải thông tin hồ sơ từ hệ thống.');
-    } finally {
-      setLoading(false);
-    }
-  };
+    };
+
+    const handleConnect = () => {
+      latestBalanceUpdateRef.current = null;
+      fetchProfile();
+    };
+
+    socket.on('member:balance_updated', handleMemberBalanceUpdated);
+    socket.on('connect', handleConnect);
+    connectSocket();
+
+    return () => {
+      socket.off('member:balance_updated', handleMemberBalanceUpdated);
+      socket.off('connect', handleConnect);
+    };
+  }, [memberId, fetchProfile]);
 
   const handleAccountFormChange = (field, value) => {
     setFormData((prev) => ({ ...prev, [field]: value }));

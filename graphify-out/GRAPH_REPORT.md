@@ -1,566 +1,542 @@
-# Graph Report - TLCN  (2026-11-08)
+# Graph Report - TLCN  (2026-12-10)
 
 ## Corpus Check
-- 373 files · ~188,718 words
+- 422 files · ~280,168 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 94 file(s) not represented in the graph (top: .dll 45, (none) 10, .resx 8)
-- WARNING: 94 of 467 files seen (20%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
+- Unclassified: 78 file(s) not represented in the graph (top: .dll 45, (none) 8, .bat 6)
 
 ## Summary
-- 2276 nodes · 4268 edges · 164 communities (86 shown, 78 thin omitted)
-- Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 179 edges (avg confidence: 0.85)
-- Token cost: 2,500 input · 1,200 output
+- 1982 nodes · 3578 edges · 177 communities (84 shown, 93 thin omitted)
+- Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 136 edges (avg confidence: 0.85)
+- Token cost: 0 input · 0 output
+
+## Graph Freshness
+- Built from commit: `48469112`
+- Run `git rev-parse HEAD` and compare to check if the graph is stale.
+- Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
-- Community 0
-- Community 1
-- Community 2
-- Community 3
-- Community 4
-- Community 5
-- Community 6
-- Community 7
-- Community 8
-- Community 9
-- Community 10
-- Community 11
-- Community 12
-- Community 13
-- Community 14
-- Community 15
-- Community 16
-- Community 17
-- Community 18
-- Community 19
-- Community 20
-- Community 21
-- Community 22
-- Community 23
-- Community 24
-- Community 25
-- Community 26
-- Community 27
-- Community 28
-- Community 29
-- Community 31
-- Community 32
-- Community 33
-- Community 34
-- Community 35
-- Community 36
-- Community 37
-- Community 38
-- Community 39
-- Community 40
-- Community 41
-- Community 42
-- Community 43
-- Community 44
-- Community 45
-- Community 46
-- Community 47
-- Community 48
-- Community 49
-- Community 50
-- Community 51
-- Community 52
-- Community 53
-- Community 54
-- Community 55
-- Community 56
-- Community 57
-- Community 58
-- Community 59
-- Community 60
-- Community 61
-- Community 62
-- Community 63
-- Community 64
-- Community 65
-- Community 66
-- Community 67
-- Community 68
-- Community 69
-- Community 70
-- Community 71
-- Community 72
-- Community 73
-- Community 74
-- Community 75
-- Community 76
-- Community 77
-- Community 78
-- Community 79
-- Community 80
-- Community 81
-- Community 82
-- Community 83
-- Community 84
-- Community 85
-- Community 86
-- Community 87
-- Community 88
-- Community 89
-- Community 90
-- Community 91
-- Community 92
-- Community 93
-- Community 94
-- Community 95
-- Community 96
-- Community 97
-- Community 99
-- Community 100
-- Community 101
-- Community 102
-- Community 103
-- Community 104
-- Community 105
-- Community 106
-- Community 107
-- Community 108
-- Community 109
-- Community 110
-- Community 111
-- Community 112
-- Community 113
-- Community 114
-- Community 115
-- Community 116
-- Community 117
-- Community 118
-- Community 119
-- Community 120
-- Community 121
-- Community 122
-- Community 123
-- Community 124
-- Community 125
-- Community 126
-- Community 127
-- Community 128
-- Community 129
-- Community 130
-- Community 131
-- Community 132
-- Community 133
-- Community 134
-- Community 135
-- Community 136
-- Community 137
-- Community 138
-- Community 139
-- Community 140
-- Community 141
-- Community 142
-- Community 143
-- Community 144
-- Community 145
-- Community 146
-- Community 147
-- Community 148
-- Community 149
-- Community 150
-- Community 151
-- Community 153
-- Community 154
-- Community 155
-- Community 156
-- Community 157
-- Community 161
+- backend/index.js
+- constants/enums.js
+- react
+- SessionService
+- MemberRepository
+- models/index.js
+- LoginPage.jsx
+- IpcMessage
+- NetClient.Shared.Models
+- AdminDashboardPage.jsx
+- SocketContracts.cs
+- IpcClientService
+- PerformanceData
+- SessionService
+- jwt.js
+- NetClient.Service.Services
+- ComputerController
+- ServiceCatalogService
+- AccountManagementPage.jsx
+- NetClient.Tests
+- frontend/package.json
+- App.jsx
+- RevenueReportPage.jsx
+- LockOverlay
+- MemberController
+- pricing-plans/pricingPlanRoutes.test.js
+- MachineManagementPage.jsx
+- transactionService.js
+- scripts
+- gameService.test.js
+- HardwareProfileFormModal.jsx
+- with
+- dependencies
+- test-server/package.json
+- AuthApiService
+- GameRepository
+- TransactionManagementPage.jsx
+- PricingPlanManagementPage.jsx
+- GameManagementPage.jsx
+- backend/package.json
+- ComboTimeService
+- ref_express
+- IpcMessages.cs
+- ComboService
+- ComboController
+- ServiceCatalogRepository
+- BusinessLogicError
+- ValidationError
+- IpcAction
+- HardwareProfileService
+- ComputerService
+- remoteNewCodeCoverage.test.js
+- NotFoundError
+- jobs
+- OrderController
+- TransactionRepository
+- pricingPlanService.js
+- MachineService
+- steps
+- transactionService.js
+- Computer
+- Member
+- OrderRepository
+- ref_node_assert
+- ComboTime
+- GameAssignmentService
+- ComputerSocketService
+- NetClient.Shared.Models
+- dashboardRoutes.js
+- backend
+- lucide-react
+- GameService
+- server.js
+- Nexus Control API Client — AI Reference
+- MemberService
+- RevenueChart.jsx
+- RegisterPayload
+- ReportService
+- User
+- Game
+- BillingService
+- MachineStore
+- system_text
+- NetClient.Service/Program.cs
+- frontend
+- mysql
+- services
+- sonarqube
+- stage-4-security-scan
+- ServiceItem
+- computer.route.test.js
+- healthcheck
+- OrderService
+- TransactionController
+- ComboPackage
+- ServiceOrder
+- ReportRepository
+- CategoryService
+- StationControlService
+- lucide-react
+- TransactionManagementPage.jsx
+- config/enums.js
+- stage-5-package-docker
+- MachineInfo
+- env
+- PricingPlan
+- gameService.js
+- BillingWorker
+- PairingManagementService
+- MemberService
+- .oxlintrc.json
+- Mandatory Graphify-First Workflow
+- SupportService
+- ComboItem.js
+- GameCategory.js
+- MembershipRank.js
+- RentalSession.js
+- ServiceOrderItem.js
+- BootromGateway
+- SePayService
+- constants.js
+- hardwareSpecValidator.js
+- Member Real & Bonus Balance Lifecycle
+- migrationRunner.js
+- LoginAck
+- stage-6-deploy
+- ComputerZone
+- FinancialTransaction
+- sequelize
+- cookie-parser
+- gamePresets.js
+- vercel.json
+- ComputerStatus
+- socket.io@^4.8.4
+- NetClient Service & App Architecture
+- Quickstart Tương Tác Backend Client
 
 ## God Nodes (most connected - your core abstractions)
 1. `react` - 94 edges
-2. `lucide-react` - 80 edges
-3. `ComputersScreen` - 41 edges
-4. `sequelize` - 36 edges
-5. `LockOverlay` - 34 edges
-6. `IpcMessage` - 33 edges
-7. `AmountInputForm` - 31 edges
-8. `db` - 31 edges
-9. `SessionService` - 28 edges
-10. `IpcServerService` - 27 edges
+2. `lucide-react` - 78 edges
+3. `sequelize` - 36 edges
+4. `LockOverlay` - 34 edges
+5. `IpcMessage` - 33 edges
+6. `db` - 30 edges
+7. `SessionService` - 28 edges
+8. `IpcServerService` - 27 edges
+9. `ComputerController` - 25 edges
+10. `SocketService` - 25 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `Nexus Cyber Management System Overview` --conceptually_related_to--> `NetClient Service & App Architecture`  [INFERRED]
   README.md → NetClient/README.md
-- `SocketService` --references--> `AuthApiService`  [EXTRACTED]
-  NetClient/NetClient.Service/Services/SocketService.cs → NetClient/NetClient.Service/Services/AuthApiService.cs
-- `CommandService` --references--> `IpcServerService`  [EXTRACTED]
-  NetClient/NetClient.Service/Services/CommandService.cs → NetClient/NetClient.Service/Services/IpcServerService.cs
-- `SocketService` --references--> `CommandService`  [EXTRACTED]
-  NetClient/NetClient.Service/Services/SocketService.cs → NetClient/NetClient.Service/Services/CommandService.cs
-- `IpcServerService` --references--> `SessionService`  [EXTRACTED]
-  NetClient/NetClient.Service/Services/IpcServerService.cs → NetClient/NetClient.Service/Services/SessionService.cs
+- `StationDrawer()` --calls--> `AmountInputModal()`  [EXTRACTED]
+  frontend/src/features/station-drawer/ui/StationDrawer.jsx → frontend/src/features/transactions/ui/AmountInputModal.jsx
+- `AdminDashboardPage()` --calls--> `StationDrawer()`  [EXTRACTED]
+  frontend/src/pages/admin/AdminDashboardPage.jsx → frontend/src/features/station-drawer/ui/StationDrawer.jsx
+- `AdminWrapper()` --calls--> `AdminDashboardPage()`  [EXTRACTED]
+  frontend/src/App.jsx → frontend/src/pages/admin/AdminDashboardPage.jsx
+- `AdminDashboardPage()` --calls--> `BootromLogModal()`  [EXTRACTED]
+  frontend/src/pages/admin/AdminDashboardPage.jsx → frontend/src/features/bootrom/BootromLogModal.jsx
 
 ## Import Cycles
 - None detected.
 
-## Communities (164 total, 78 thin omitted)
+## Communities (177 total, 93 thin omitted)
 
-### Community 0 - "Community 0"
-Cohesion: 0.05
-Nodes (39): allowedOrigins, app, cookieParser, cors, express, http, io, server (+31 more)
-
-### Community 1 - "Community 1"
+### Community 0 - "backend/index.js"
 Cohesion: 0.09
-Nodes (32): ComboTimeStatus, ComputerStatus, OrderStatus, PaymentMethodEnum, PaymentStatus, SessionType, TransactionCategory, TransactionStatusEnum (+24 more)
+Nodes (20): allowedOrigins, app, cookieParser, cors, express, http, io, server (+12 more)
 
-### Community 2 - "Community 2"
-Cohesion: 0.08
-Nodes (19): ActivateComboModal(), PurchaseComboModal(), SwitchComboStationModal(), ProfileAccountForm(), ProfileIdentityHeader(), RankRewardsWidget(), TopUpModal(), WalletBalanceWidget() (+11 more)
+### Community 1 - "constants/enums.js"
+Cohesion: 0.13
+Nodes (23): ComboTimeStatus, OrderStatus, PaymentMethodEnum, PaymentStatus, SessionType, TransactionCategory, TransactionStatusEnum, TransactionType (+15 more)
 
-### Community 3 - "Community 3"
-Cohesion: 0.12
-Nodes (12): ApiResponse, Data, ErrorMessage, IsSuccess, Message, Status, ApiClient, BaseUrl (+4 more)
+### Community 2 - "react"
+Cohesion: 0.14
+Nodes (14): ProfileAccountForm(), ProfileIdentityHeader(), RankRewardsWidget(), TopUpModal(), WalletBalanceWidget(), CustomerProfileView(), useCustomerProfile(), CustomerDashboardPage() (+6 more)
 
-### Community 4 - "Community 4"
-Cohesion: 0.08
-Nodes (20): CommandService, SessionService, CurrentMemberId, CurrentSessionStartedAt, CurrentStatus, CurrentUser, Hostname, MachineId (+12 more)
+### Community 4 - "SessionService"
+Cohesion: 0.15
+Nodes (11): CommandService, CommandAck, Command, Error, MachineId, Success, CommandPayload, Command (+3 more)
 
-### Community 5 - "Community 5"
+### Community 5 - "MemberRepository"
 Cohesion: 0.07
 Nodes (9): ProfileDto, MemberRepository, ProfileService, assert, MockMemberRepository, test, assert, MockMemberRepository (+1 more)
 
-### Community 6 - "Community 6"
-Cohesion: 0.08
-Nodes (16): path, db, fs, path, sequelize, { Sequelize, DataTypes }, defaultInstance, { Op } (+8 more)
-
-### Community 7 - "Community 7"
-Cohesion: 0.10
-Nodes (15): LiveStats(), LoginForm(), ShowcaseVisuals(), SocialAuthOptions(), CreateTopUpModal(), RefundConfirmModal(), TransactionFilterBar(), TransactionKpiCards() (+7 more)
-
-### Community 8 - "Community 8"
-Cohesion: 0.13
-Nodes (3): Program, IpcServerService, SocketService
-
-### Community 9 - "Community 9"
+### Community 6 - "models/index.js"
 Cohesion: 0.09
-Nodes (8): BalanceAction, BonusAdd, BonusDeduct, TopUp, Withdraw, IconService, MachineSocketService, ComputersScreen
+Nodes (14): path, db, fs, path, sequelize, { Sequelize, DataTypes }, computerServiceInstance, { Op } (+6 more)
 
-### Community 10 - "Community 10"
-Cohesion: 0.12
-Nodes (4): NexusControl.Services, NexusControl.Enums, NexusControl.Constants, AppColors
+### Community 7 - "LoginPage.jsx"
+Cohesion: 0.22
+Nodes (9): LiveStats(), LoginForm(), ShowcaseVisuals(), SocialAuthOptions(), LoginPage(), useToggle(), GlassBadge(), SocialIcon() (+1 more)
 
-### Community 11 - "Community 11"
-Cohesion: 0.12
-Nodes (19): BootromLogModal(), StationDrawer(), AmountInputModal(), PRESET_AMOUNTS, AdminDashboardPage(), MemberDashboardPage(), DEFAULT_STATUS_CONFIG, mapComputerToMachineDTO() (+11 more)
+### Community 11 - "AdminDashboardPage.jsx"
+Cohesion: 0.08
+Nodes (16): BootromLogModal(), AmountInputModal(), PRESET_AMOUNTS, AdminDashboardPage(), DEFAULT_STATUS_CONFIG, mapComputerToMachineDTO(), STATUS_CONFIG_MAP, ZONE_ICON_MAP (+8 more)
 
-### Community 12 - "Community 12"
-Cohesion: 0.06
-Nodes (32): MachineStatus, IN_USE, LOCKED, OFFLINE, ONLINE, LoginAck, Error, MachineId (+24 more)
+### Community 12 - "SocketContracts.cs"
+Cohesion: 0.07
+Nodes (27): LoginAck, Error, MachineId, Password, Success, Username, LoginPayload, Command (+19 more)
 
-### Community 13 - "Community 13"
-Cohesion: 0.12
+### Community 13 - "IpcClientService"
+Cohesion: 0.14
 Nodes (13): IpcMessage, Action, MachineId, Message, Password, Status, Success, Title (+5 more)
 
-### Community 14 - "Community 14"
+### Community 14 - "PerformanceData"
 Cohesion: 0.08
 Nodes (21): MEMORYSTATUSEX, PerformanceMonitor, PerformanceData, CpuUsage, DiskUsage, GpuMemoryUsageMb, GpuTemperature, GpuUsage (+13 more)
 
-### Community 15 - "Community 15"
-Cohesion: 0.06
-Nodes (30): LoginResponseData, AccessToken, RefreshToken, Token, TokenType, User, UserDto, AvatarUrl (+22 more)
+### Community 15 - "SessionService"
+Cohesion: 0.10
+Nodes (14): SessionService, CurrentMemberId, CurrentSessionStartedAt, CurrentStatus, CurrentUser, Hostname, MachineId, Password (+6 more)
 
-### Community 16 - "Community 16"
+### Community 16 - "jwt.js"
 Cohesion: 0.13
 Nodes (13): AuthController, AuthService, bcrypt, crypto, ensureSecretsLoaded(), generateAccessToken(), generateRefreshToken(), hashToken() (+5 more)
 
-### Community 18 - "Community 18"
-Cohesion: 0.14
-Nodes (5): NetClient.Shared.Models, NetClient.Service, NetClient.Service.Services, NetClient.Tests, IpcCommunicationTests
+### Community 18 - "NetClient.Service.Services"
+Cohesion: 0.29
+Nodes (3): NetClient.Service.Services, NetClient.Tests, IpcCommunicationTests
 
-### Community 19 - "Community 19"
+### Community 19 - "ComputerController"
 Cohesion: 0.08
 Nodes (3): ComputerController, findMachineByAddress(), machineNotFoundResponse()
 
-### Community 21 - "Community 21"
-Cohesion: 0.16
-Nodes (16): CreateMemberModal(), EditMemberModal(), ExportMemberModal(), MemberBulkActionBar(), MemberDetailModal(), MemberFilterBar(), MemberKpiCards(), MemberPrintView() (+8 more)
+### Community 21 - "AccountManagementPage.jsx"
+Cohesion: 0.17
+Nodes (15): CreateMemberModal(), EditMemberModal(), ExportMemberModal(), MemberDetailModal(), MemberFilterBar(), MemberKpiCards(), MemberPrintView(), AccountStatusBadge() (+7 more)
 
-### Community 22 - "Community 22"
+### Community 22 - "NetClient.Tests"
 Cohesion: 0.10
 Nodes (23): net10.0, NetClient.Service, net10.0-windows, SocketIOClient (4.0.5), Microsoft.NET.Sdk, Microsoft.NET.Sdk, NetClient.Tests, net10.0-windows (+15 more)
 
-### Community 23 - "Community 23"
+### Community 23 - "frontend/package.json"
 Cohesion: 0.11
 Nodes (25): devDependencies, autoprefixer@^10.5.4, eslint@^8.57.1, eslint-plugin-react@^7.37.5, oxlint@^1.79.0, postcss@^8.5.28, tailwindcss@^3.4.19, @tailwindcss/container-queries@^0.1.1 (+17 more)
 
-### Community 24 - "Community 24"
-Cohesion: 0.20
-Nodes (22): AccountMembersWrapper(), AdminWrapper(), App(), CustomerComboWrapper(), CustomerProfileWrapper(), CustomerWrapper(), GameManagementWrapper(), LoginWrapper() (+14 more)
+### Community 24 - "App.jsx"
+Cohesion: 0.18
+Nodes (23): AccountMembersWrapper(), AdminWrapper(), App(), CustomerComboWrapper(), CustomerProfileWrapper(), CustomerWrapper(), GameManagementWrapper(), LoginWrapper() (+15 more)
 
-### Community 27 - "Community 27"
+### Community 27 - "RevenueReportPage.jsx"
+Cohesion: 0.14
+Nodes (20): CatalogTable(), ItemStatusBadge(), CreateItemModal(), HardwareFilterBar(), HardwareKpiBento(), HardwareTelemetryModal(), CustomPieTooltip(), METHOD_COLORS (+12 more)
+
+### Community 28 - "LockOverlay"
+Cohesion: 0.06
+Nodes (8): NetClientApp, NetClient.App.Forms, NetClient.App.Services, LockOverlay, CreateParams, Program, MainScreen, Program
+
+### Community 29 - "MemberController"
+Cohesion: 0.18
+Nodes (5): MemberController, express, router, assert, test
+
+### Community 31 - "pricing-plans/pricingPlanRoutes.test.js"
+Cohesion: 0.50
+Nodes (3): router, assert, test
+
+### Community 32 - "MachineManagementPage.jsx"
 Cohesion: 0.15
-Nodes (15): CustomPieTooltip(), METHOD_COLORS, METHOD_LABELS, PaymentMethodChart(), CustomTooltip(), RevenueChart(), RankBadge(), TopMembersTable() (+7 more)
+Nodes (17): StationCard(), typeIconMap, CreateMachineModal(), EditMachineModal(), MachineBulkActionBar(), MachineFilterBar(), MachineKpiCards(), MachineTable() (+9 more)
 
-### Community 29 - "Community 29"
-Cohesion: 0.10
-Nodes (9): UserStatus, MemberController, express, router, bcrypt, MemberService, assert, test (+1 more)
+### Community 33 - "transactionService.js"
+Cohesion: 0.21
+Nodes (6): WebhookController, verifySePayWebhook(), express, router, express, router
 
-### Community 31 - "Community 31"
-Cohesion: 0.12
-Nodes (11): router, assert, test, assert, test, assert, test, assert (+3 more)
-
-### Community 32 - "Community 32"
-Cohesion: 0.19
-Nodes (13): StationCard(), typeIconMap, CreateMachineModal(), EditMachineModal(), MachineBulkActionBar(), MachineFilterBar(), MachineKpiCards(), MachineTable() (+5 more)
-
-### Community 33 - "Community 33"
-Cohesion: 0.13
-Nodes (8): WebhookController, verifySePayWebhook(), express, router, express, router, assert, test
-
-### Community 34 - "Community 34"
+### Community 34 - "scripts"
 Cohesion: 0.10
 Nodes (20): scripts, coverage, coverage:combo, coverage:hardware, coverage:members, coverage:pricing, coverage:transactions, db:migrate (+12 more)
 
-### Community 35 - "Community 35"
-Cohesion: 0.16
-Nodes (11): CategoryController, defaultInstance, defaultInstance, GameController, defaultInstance, express, router, defaultInstance (+3 more)
+### Community 35 - "gameService.test.js"
+Cohesion: 0.19
+Nodes (9): CategoryController, defaultInstance, defaultInstance, GameController, express, router, express, router (+1 more)
 
-### Community 36 - "Community 36"
-Cohesion: 0.20
-Nodes (10): CreateHardwareModal(), EditHardwareModal(), HardwareDiagnostics(), HardwareFilterBar(), HardwareKpiBento(), HARDWARE_FIELDS, HardwareProfileFormModal(), HardwareTelemetryModal() (+2 more)
+### Community 36 - "HardwareProfileFormModal.jsx"
+Cohesion: 0.48
+Nodes (4): CreateHardwareModal(), EditHardwareModal(), HARDWARE_FIELDS, HardwareProfileFormModal()
 
-### Community 37 - "Community 37"
+### Community 37 - "with"
 Cohesion: 0.10
 Nodes (20): with, args, cache, cache-dependency-path, cache-from, cache-to, context, file (+12 more)
 
-### Community 38 - "Community 38"
+### Community 38 - "dependencies"
 Cohesion: 0.11
 Nodes (19): dependencies, bcryptjs@^3.0.3, cookie-parser@^1.4.7, cors@^2.8.6, dotenv@^17.4.2, express@^5.2.1, jsonwebtoken@^9.0.3, mysql2@^3.24.3 (+11 more)
 
-### Community 39 - "Community 39"
+### Community 39 - "test-server/package.json"
 Cohesion: 0.12
 Nodes (18): author, dependencies, cors@^2.8.5, express@^4.21.2, socket.io@^4.8.3, description, cors, express (+10 more)
 
-### Community 40 - "Community 40"
-Cohesion: 0.11
-Nodes (13): AuthApiService, AuthLoginData, User, AuthLoginResponse, Data, Message, Status, AuthMemberProfile (+5 more)
+### Community 40 - "AuthApiService"
+Cohesion: 0.09
+Nodes (14): AuthApiService, AuthLoginData, User, AuthLoginResponse, Data, Message, Status, AuthLoginResult (+6 more)
 
-### Community 42 - "Community 42"
-Cohesion: 0.21
-Nodes (11): HardwareSpecsTable(), TransactionDetailDrawer(), TransactionTable(), buildReceiptTemplate(), DEFAULT_RECEIPT_CONFIG, escapeHtml(), formatReceiptData(), numberToWordsVietnamese() (+3 more)
+### Community 42 - "TransactionManagementPage.jsx"
+Cohesion: 0.33
+Nodes (8): TransactionDetailDrawer(), buildReceiptTemplate(), DEFAULT_RECEIPT_CONFIG, escapeHtml(), formatReceiptData(), numberToWordsVietnamese(), printTransactionReceipt(), printViaIframe()
 
-### Community 43 - "Community 43"
+### Community 43 - "PricingPlanManagementPage.jsx"
 Cohesion: 0.27
 Nodes (10): CreatePricingPlanModal(), PricingPlanDetailModal(), PricingPlanFilterBar(), PricingPlanKpiCards(), PlanTypeBadge(), PricingPlanTable(), PricingPlanManagementPage(), formatNumberWithCommas() (+2 more)
 
-### Community 44 - "Community 44"
+### Community 44 - "GameManagementPage.jsx"
 Cohesion: 0.23
 Nodes (9): CreateGameModal(), EditGameModal(), FilterDropdown(), GameFilterBar(), GameFormModal(), GameKpiCards(), GameTable(), GameTableSkeleton() (+1 more)
 
-### Community 45 - "Community 45"
+### Community 45 - "backend/package.json"
 Cohesion: 0.15
 Nodes (15): author, description, devDependencies, c8@^12.0.0, eslint@^8.57.1, nodemon@^3.1.14, eslint, keywords (+7 more)
 
-### Community 47 - "Community 47"
-Cohesion: 0.17
-Nodes (4): NetClientApp, NetClient.App.Forms, NetClient.App.Services, MainScreen
-
-### Community 48 - "Community 48"
-Cohesion: 0.17
-Nodes (9): NexusControl.Models, LoginRequest, Password, Username, UserProfileResponseData, User, MemberBalanceDto, BonusBalance (+1 more)
-
-### Community 49 - "Community 49"
+### Community 47 - "ref_express"
 Cohesion: 0.16
-Nodes (12): ComputerGridRow, ComputerName, CurrentUsername, HasActiveCombo, HourlyRate, IpAddress, MacAddress, MemberId (+4 more)
+Nodes (11): authenticateToken(), authorizeRoles(), express, router, express, optionalAuth(), express, express (+3 more)
 
-### Community 54 - "Community 54"
-Cohesion: 0.13
-Nodes (14): IpcAction, ClientLogin, ClientLogout, HideOverlay, LegacyClientLogin, LoginResult, Ping, Pong (+6 more)
+### Community 54 - "IpcAction"
+Cohesion: 0.15
+Nodes (13): IpcAction, ClientLogin, ClientLogout, HideOverlay, LegacyClientLogin, LoginResult, Ping, Pong (+5 more)
 
-### Community 57 - "Community 57"
-Cohesion: 0.20
-Nodes (6): recordStatusChange(), initSocket(), { Server }, { Op }, registerMachineSocket(), syncComputerStatus()
+### Community 57 - "remoteNewCodeCoverage.test.js"
+Cohesion: 0.27
+Nodes (4): recordStatusChange(), { Op }, registerMachineSocket(), syncComputerStatus()
 
-### Community 59 - "Community 59"
+### Community 59 - "jobs"
 Cohesion: 0.14
 Nodes (13): env, BACKEND_IMAGE_NAME, FRONTEND_IMAGE_NAME, REGISTRY, jobs, stage-1-build, stage-3-test, name (+5 more)
 
-### Community 62 - "Community 62"
-Cohesion: 0.29
-Nodes (6): PricingPlanService, sanitizeTime(), syncZoneAssociations(), validatePlanName(), validatePricePerHour(), validateTimeRange()
+### Community 62 - "pricingPlanService.js"
+Cohesion: 0.12
+Nodes (9): PricingPlanController, PricingPlanService, sanitizeTime(), syncZoneAssociations(), validatePlanName(), validatePricePerHour(), validateTimeRange(), assert (+1 more)
 
-### Community 63 - "Community 63"
-Cohesion: 0.15
-Nodes (8): NexusControl.Properties, Resources, Culture, eye, eye_off, _lock, ResourceManager, user
+### Community 64 - "MachineService"
+Cohesion: 0.06
+Nodes (3): CatalogService, MachineService, MemberService
 
-### Community 65 - "Community 65"
+### Community 65 - "steps"
 Cohesion: 0.23
 Nodes (13): stage-2-lint, steps, name, needs, runs-on, steps, steps, steps (+5 more)
 
-### Community 66 - "Community 66"
-Cohesion: 0.15
-Nodes (13): ComputerOverviewDto, ComputerId, ComputerName, CurrentUsername, HasActiveCombo, HourlyRate, IpAddress, MacAddress (+5 more)
+### Community 66 - "transactionService.js"
+Cohesion: 0.19
+Nodes (4): { Op }, DEFAULT_TRANSACTION_CONFIG, assert, test
 
-### Community 70 - "Community 70"
+### Community 70 - "ref_node_assert"
+Cohesion: 0.09
+Nodes (19): calculateDuration(), extractGameFromLog(), formatStationDTO(), STATUS_MAP, SYSTEM_LOG_PREFIXES, assert, test, assert (+11 more)
+
+### Community 72 - "GameAssignmentService"
 Cohesion: 0.29
-Nodes (9): calculateDuration(), extractGameFromLog(), formatStationDTO(), STATUS_MAP, SYSTEM_LOG_PREFIXES, assert, test, assert (+1 more)
+Nodes (3): AppError, ConflictError, UnauthorizedError
 
-### Community 72 - "Community 72"
-Cohesion: 0.27
-Nodes (4): defaultInstance, AppError, ConflictError, UnauthorizedError
+### Community 74 - "NetClient.Shared.Models"
+Cohesion: 0.25
+Nodes (3): NetClient.UI.Forms, NetClient.UI, NetClient.UI.Services
 
-### Community 74 - "Community 74"
-Cohesion: 0.18
-Nodes (5): NetClient.UI.Forms, NetClient.UI, NetClient.UI.Services, Program, Program
+### Community 75 - "dashboardRoutes.js"
+Cohesion: 0.33
+Nodes (3): DashboardController, express, router
 
-### Community 75 - "Community 75"
-Cohesion: 0.18
-Nodes (4): NexusControl.UserControls, NexusControl, NexusControl.Forms, Program
-
-### Community 76 - "Community 76"
+### Community 76 - "backend"
 Cohesion: 0.18
 Nodes (11): container_name, depends_on, env_file, environment, networks, ports, restart, stop_grace_period (+3 more)
 
-### Community 77 - "Community 77"
-Cohesion: 0.35
-Nodes (6): CatalogTable(), ItemStatusBadge(), ComboManagementSection(), CreateEditComboModal(), CreateItemModal(), ServiceCatalogPage()
-
-### Community 79 - "Community 79"
+### Community 77 - "lucide-react"
 Cohesion: 0.18
-Nodes (8): app, cors, express, http, io, path, { Server }, store
+Nodes (8): ComboManagementSection(), CreateEditComboModal(), ActivateComboModal(), PurchaseComboModal(), SwitchComboStationModal(), CustomerComboPage(), comboService, lucide-react
 
-### Community 80 - "Community 80"
-Cohesion: 0.20
-Nodes (10): dependencies, lucide-react@^1.50.0, react@^19.2.8, react-hot-toast@^2.6.1, react-router-dom@^7.18.3, recharts@^3.10.1, socket.io-client@^4.8.4, @tanstack/react-query@^5.104.1 (+2 more)
+### Community 79 - "server.js"
+Cohesion: 0.11
+Nodes (10): app, broadcastUpdate(), cors, express, http, io, MachineStore, path (+2 more)
 
-### Community 83 - "Community 83"
-Cohesion: 0.20
+### Community 80 - "Nexus Control API Client — AI Reference"
+Cohesion: 0.22
+Nodes (9): dependencies, lucide-react@^1.50.0, react@^19.2.8, react-hot-toast@^2.6.1, react-router-dom@^7.18.3, socket.io-client@^4.8.4, @tanstack/react-query@^5.104.1, react-hot-toast (+1 more)
+
+### Community 82 - "RevenueChart.jsx"
+Cohesion: 0.40
+Nodes (4): recharts@^3.10.1, CustomTooltip(), RevenueChart(), recharts
+
+### Community 83 - "RegisterPayload"
+Cohesion: 0.18
 Nodes (10): RegisterPayload, Hostname, LocalIp, MacAddress, MachineId, MemberId, SessionStartedAt, Status (+2 more)
 
-### Community 84 - "Community 84"
+### Community 84 - "ReportService"
 Cohesion: 0.22
 Nodes (4): exceljs@^4.4.0, ReportController, ExcelJS, exceljs
 
-### Community 85 - "Community 85"
-Cohesion: 0.22
-Nodes (4): assert, test, assert, test
-
-### Community 90 - "Community 90"
-Cohesion: 0.22
-Nodes (8): MachineSocketDto, CurrentUser, LocalIp, MacAddress, MachineId, MemberId, SessionStartedAt, Status
-
-### Community 91 - "Community 91"
+### Community 91 - "frontend"
 Cohesion: 0.22
 Nodes (9): condition, backend, container_name, depends_on, networks, ports, restart, stop_grace_period (+1 more)
 
-### Community 92 - "Community 92"
+### Community 92 - "mysql"
 Cohesion: 0.22
 Nodes (9): container_name, env_file, image, networks, ports, restart, stop_grace_period, volumes (+1 more)
 
-### Community 93 - "Community 93"
+### Community 93 - "services"
 Cohesion: 0.22
 Nodes (9): driver, driver, driver, driver, volumes, mysql_data, sonarqube_data, sonarqube_extensions (+1 more)
 
-### Community 94 - "Community 94"
+### Community 94 - "sonarqube"
 Cohesion: 0.22
 Nodes (9): sonarqube, container_name, environment, image, networks, ports, profiles, restart (+1 more)
 
-### Community 95 - "Community 95"
+### Community 95 - "stage-4-security-scan"
 Cohesion: 0.22
 Nodes (9): SONAR_HOST_URL, SONAR_TOKEN, stage-4-security-scan, name, needs, runs-on, steps, continue-on-error (+1 more)
 
-### Community 99 - "Community 99"
+### Community 99 - "computer.route.test.js"
 Cohesion: 0.25
 Nodes (8): deploy, resources, deploy, cpus, memory, deploy, limits, deploy
 
-### Community 100 - "Community 100"
+### Community 100 - "healthcheck"
 Cohesion: 0.54
 Nodes (8): healthcheck, healthcheck, interval, retries, start_period, test, timeout, healthcheck
 
-### Community 109 - "Community 109"
+### Community 109 - "lucide-react"
 Cohesion: 0.38
 Nodes (4): react-dom@^19.2.8, queryClient, react-dom, @tanstack/react-query
 
-### Community 111 - "Community 111"
+### Community 110 - "TransactionManagementPage.jsx"
+Cohesion: 0.14
+Nodes (9): HardwareSpecsTable(), CreateTopUpModal(), RefundConfirmModal(), TransactionFilterBar(), TransactionKpiCards(), TransactionTable(), TransactionManagementPage(), TransactionService (+1 more)
+
+### Community 111 - "config/enums.js"
 Cohesion: 0.29
 Nodes (6): ComputerStatus, OrderStatus, SessionStatus, TransactionCategory, TransactionType, UserRole
 
-### Community 112 - "Community 112"
+### Community 112 - "stage-5-package-docker"
 Cohesion: 0.29
 Nodes (7): stage-5-package-docker, contents, packages, name, needs, permissions, runs-on
 
-### Community 113 - "Community 113"
+### Community 113 - "MachineInfo"
 Cohesion: 0.29
 Nodes (7): MachineInfo, Hostname, LocalIp, MacAddress, MachineId, Status, WindowsUser
 
-### Community 120 - "Community 120"
+### Community 114 - "env"
+Cohesion: 0.27
+Nodes (3): ProfileController, express, router
+
+### Community 116 - "gameService.js"
+Cohesion: 0.18
+Nodes (6): CategoryRepository, defaultInstance, defaultInstance, { Op }, defaultInstance, defaultInstance
+
+### Community 120 - "MemberService"
 Cohesion: 0.33
 Nodes (5): networks, nexus_network, driver, services, version
 
-### Community 121 - "Community 121"
+### Community 121 - ".oxlintrc.json"
 Cohesion: 0.33
 Nodes (5): plugins, rules, react/only-export-components, react/rules-of-hooks, $schema
 
-### Community 122 - "Community 122"
+### Community 122 - "Mandatory Graphify-First Workflow"
 Cohesion: 0.33
 Nodes (6): scripts, build, dev, lint, preview, test
 
-### Community 124 - "Community 124"
+### Community 124 - "SupportService"
 Cohesion: 0.67
 Nodes (4): useMachineSocket(), connectSocket(), disconnectSocket(), socket
 
-### Community 125 - "Community 125"
-Cohesion: 0.33
-Nodes (4): net10.0-windows, SocketIOClient (4.0.5), Microsoft.NET.Sdk, AntdUI (2.4.18)
-
-### Community 129 - "Community 129"
+### Community 129 - "RentalSession.js"
 Cohesion: 0.40
 Nodes (4): BillingMode, { Model, DataTypes }, RentalSession, RentalSessionStatus
 
-### Community 133 - "Community 133"
+### Community 133 - "constants.js"
 Cohesion: 0.40
 Nodes (4): PAYMENT_METHODS, TRANSACTION_CATEGORIES, TRANSACTION_STATUS, TRANSACTION_TYPES
 
-### Community 134 - "Community 134"
+### Community 134 - "hardwareSpecValidator.js"
 Cohesion: 0.70
 Nodes (3): checkComponentField(), createValidationError(), validateHardwareSpecInput()
 
-### Community 135 - "Community 135"
+### Community 135 - "Member Real & Bonus Balance Lifecycle"
 Cohesion: 0.40
 Nodes (5): Member Real & Bonus Balance Lifecycle, Socket.IO Real-time Machine & Session Protocol, AI Agent Backend Client Guidelines, Quy Trình Tương Tác Backend Client, NexusControl API Client Specifications
 
-### Community 136 - "Community 136"
+### Community 136 - "migrationRunner.js"
 Cohesion: 0.40
 Nodes (4): vite@^8.2.2, @vitejs/plugin-react@^6.1.0, vite, @vitejs/plugin-react
 
-### Community 138 - "Community 138"
+### Community 138 - "stage-6-deploy"
 Cohesion: 0.40
 Nodes (5): stage-6-deploy, if, name, needs, runs-on
 
-### Community 139 - "Community 139"
+### Community 139 - "ComputerZone"
 Cohesion: 0.40
 Nodes (5): on, pull_request, push, branches, branches
 
-### Community 144 - "Community 144"
+### Community 142 - "sequelize"
+Cohesion: 0.09
+Nodes (14): ComputerGame, { Model, DataTypes }, HardwareComponent, { Model, DataTypes }, HardwareProfile, { Model, DataTypes }, { Model, DataTypes }, RefreshToken (+6 more)
+
+### Community 144 - "cookie-parser"
 Cohesion: 0.67
 Nodes (4): build, context, dockerfile, build
 
-### Community 145 - "Community 145"
+### Community 145 - "gamePresets.js"
 Cohesion: 0.67
 Nodes (3): CYBER_GAME_PRESETS, extractSteamAppId(), findPresetByQuery()
 
+### Community 148 - "ComputerStatus"
+Cohesion: 0.13
+Nodes (7): ComputerStatus, { Model, DataTypes }, ComputerStatusLog, { Model, DataTypes }, ComputerZone, { Model, DataTypes }, { Op }
+
 ## Knowledge Gaps
-- **211 isolated node(s):** `net10.0-windows`, `Microsoft.Extensions.Hosting (10.0.12)`, `Microsoft.Extensions.Hosting.WindowsServices (10.0.12)`, `SocketIOClient (4.0.5)`, `System.Management (10.0.12)` (+206 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1025 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **78 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **125 isolated node(s):** `Hostname`, `LocalIp`, `MacAddress`, `MachineId`, `Status` (+120 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 924 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **93 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `sequelize` connect `Community 1` to `Community 128`, `Community 129`, `Community 130`, `Community 0`, `Community 6`, `Community 142`, `Community 143`, `Community 147`, `Community 149`, `Community 150`, `Community 151`, `Community 38`, `Community 45`, `Community 57`, `Community 68`, `Community 86`, `Community 97`, `Community 104`, `Community 126`, `Community 127`?**
-  _High betweenness centrality (0.053) - this node is a cross-community bridge._
-- **What connects `net10.0-windows`, `Microsoft.Extensions.Hosting (10.0.12)`, `Microsoft.Extensions.Hosting.WindowsServices (10.0.12)` to the rest of the system?**
-  _211 weakly-connected nodes found - possible documentation gaps or missing edges._
-- **Should `Community 0` be split into smaller, more focused modules?**
-  _Cohesion score 0.052884615384615384 - nodes in this community are weakly interconnected._
-- **Why does `ComputersScreen` connect `Community 9` to `Community 98`, `Community 3`, `Community 10`, `Community 75`, `Community 13`, `Community 15`, `Community 17`, `Community 49`?**
+- **Why does `sequelize` connect `sequelize` to `MembershipRank.js`, `constants/enums.js`, `RentalSession.js`, `ServiceItem`, `Member`, `ServiceOrderItem.js`, `dependencies`, `models/index.js`, `ComboPackage`, `transactionService.js`, `backend/package.json`, `ComputerStatus`, `gameService.js`, `Game`, `remoteNewCodeCoverage.test.js`, `ComboItem.js`, `GameCategory.js`?**
+  _High betweenness centrality (0.076) - this node is a cross-community bridge._
+- **What connects `Hostname`, `LocalIp`, `MacAddress` to the rest of the system?**
+  _125 weakly-connected nodes found - possible documentation gaps or missing edges._
+- **Should `backend/index.js` be split into smaller, more focused modules?**
+  _Cohesion score 0.09230769230769231 - nodes in this community are weakly interconnected._
+- **Why does `db` connect `models/index.js` to `backend/index.js`, `constants/enums.js`, `transactionService.js`, `ref_node_assert`, `sequelize`, `jwt.js`, `gameService.js`, `ComputerStatus`, `remoteNewCodeCoverage.test.js`, `MemberController`, `pricingPlanService.js`?**
+  _High betweenness centrality (0.028) - this node is a cross-community bridge._
+- **Should `constants/enums.js` be split into smaller, more focused modules?**
+  _Cohesion score 0.12857142857142856 - nodes in this community are weakly interconnected._
+- **Why does `react` connect `react` to `MachineManagementPage.jsx`, `HardwareProfileFormModal.jsx`, `LoginPage.jsx`, `TransactionManagementPage.jsx`, `AdminDashboardPage.jsx`, `GameManagementPage.jsx`, `lucide-react`, `TransactionManagementPage.jsx`, `PricingPlanManagementPage.jsx`, `Nexus Control API Client — AI Reference`, `lucide-react`, `RevenueChart.jsx`, `AccountManagementPage.jsx`, `frontend/package.json`, `App.jsx`, `RevenueReportPage.jsx`, `SupportService`?**
   _High betweenness centrality (0.022) - this node is a cross-community bridge._
-- **Should `Community 1` be split into smaller, more focused modules?**
-  _Cohesion score 0.0859538784067086 - nodes in this community are weakly interconnected._
-- **Why does `db` connect `Community 6` to `Community 0`, `Community 1`, `Community 33`, `Community 16`, `Community 119`, `Community 57`, `Community 29`, `Community 62`, `Community 31`?**
-  _High betweenness centrality (0.022) - this node is a cross-community bridge._
-- **Should `Community 2` be split into smaller, more focused modules?**
-  _Cohesion score 0.07653061224489796 - nodes in this community are weakly interconnected._
+- **Should `react` be split into smaller, more focused modules?**
+  _Cohesion score 0.13911290322580644 - nodes in this community are weakly interconnected._
