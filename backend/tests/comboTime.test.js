@@ -61,20 +61,43 @@ test('1. CRUD ComboPackage và validation', async () => {
     description: 'Dành cho test CRUD',
     price: 35000,
     duration_minutes: 120,
-    allowed_tier: 2
+    allowed_tier: 2,
+    items: [
+      { service_item_id: 1, quantity: 2 },
+      { service_item_id: 2, quantity: -1 }
+    ]
   });
   assert.strictEqual(pkg.name, 'Combo Thử Nghiệm 2H');
   assert.strictEqual(parseFloat(pkg.price), 35000);
   assert.strictEqual(pkg.duration_minutes, 120);
   assert.strictEqual(pkg.allowed_tier, 2);
+  assert.equal(pkg.comboItems.length, 1);
+  assert.equal(pkg.comboItems[0].quantity, 2);
 
   // E. Update
   const updated = await comboTimeService.updatePackage(pkg.combo_id, {
+    name: 'Combo Updated',
+    description: 'Updated description',
     price: 38000,
-    duration_minutes: 150
+    duration_minutes: 150,
+    start_time_limit: '08:00',
+    end_time_limit: '22:00',
+    allowed_tier: 3,
+    is_active: true,
+    items: [
+      { service_item_id: 2, quantity: 3 },
+      { service_item_id: 1, quantity: -1 }
+    ]
   });
+  assert.strictEqual(updated.name, 'Combo Updated');
+  assert.strictEqual(updated.description, 'Updated description');
   assert.strictEqual(parseFloat(updated.price), 38000);
   assert.strictEqual(updated.duration_minutes, 150);
+  assert.strictEqual(updated.start_time_limit, '08:00:00');
+  assert.strictEqual(updated.end_time_limit, '22:00:00');
+  assert.strictEqual(updated.allowed_tier, 3);
+  assert.equal(updated.comboItems.length, 1);
+  assert.equal(updated.comboItems[0].quantity, 3);
 
   // F. Toggle status
   const toggled = await comboTimeService.togglePackageStatus(pkg.combo_id, false);
@@ -99,7 +122,8 @@ test('2. Quản lý ComboItem, kiểm tra service item và số lượng', async
   // A. Thêm dịch vụ đi kèm hợp lệ (service_item_id = 1: Mì trứng, 2: Sting)
   const updated = await comboTimeService.setComboItems(pkg.combo_id, [
     { service_item_id: 1, quantity: 1 },
-    { service_item_id: 2, quantity: 2 }
+    { service_item_id: 2, quantity: 2 },
+    { service_item_id: 1, quantity: -1 }
   ]);
 
   assert.strictEqual(updated.comboItems.length, 2);
@@ -213,7 +237,6 @@ test('5. Bắt đầu sử dụng lần đầu gán máy trạm và bảo toàn 
 
   assert.strictEqual(activateRes.success, true);
   assert.strictEqual(activateRes.comboTime.status, ComboTimeStatus.ACTIVE);
-  assert.strictEqual(activateRes.comboTime.computer_id, computer.computer_id);
 
   // StartedAt bảo toàn mốc thời gian lúc mua
   const startedAtMs = new Date(activateRes.startedAt).getTime();
@@ -269,7 +292,7 @@ test('6. Nhiều request bắt đầu đồng thời không kích hoạt nhiều
         computerId: computer.computer_id
       });
     },
-    /đang hoạt động trên máy trạm khác hoặc đã được gán máy/
+    /hiện đang có người sử dụng/
   );
 
   // Dọn dẹp
@@ -325,207 +348,331 @@ test('7. Combo Zone 2 sử dụng ở Zone 2 thành công', async () => {
   await comboTimeService.deletePackage(pkgTier2.combo_id);
 });
 
-// --------------------------------------------------------------------------
-// 8. Combo Zone 2 chuyển xuống Zone 1 thành công
-// --------------------------------------------------------------------------
-test('8. Combo Zone 2 chuyển xuống Zone 1 thành công (target.level <= combo.level)', async () => {
-  // Combo allowed_tier = 2
-  const pkgTier2 = await comboTimeService.createPackage({
-    name: 'Combo Cấp 2',
-    price: 50000,
-    duration_minutes: 120,
-    allowed_tier: 2
-  });
+test('8. getAllPackages returns all packages when includeInactive is true', async (t) => {
+  const packages = [{ package_id: 1 }, { package_id: 2 }];
 
-  const purchase = await comboTimeService.purchaseCombo({
-    memberId: 2,
-    comboId: pkgTier2.combo_id,
-    paymentMethod: 'CASH'
-  });
-
-  // Kích hoạt tại máy Zone 2 (tier 2)
-  const compSource = await db.Computer.findOne({
-    where: { zone_id: 2, status: { [db.Sequelize.Op.ne]: ComputerStatus.IN_USE } }
-  });
-  await comboTimeService.activateSession({
-    comboTimeId: purchase.comboTime.combo_time_id,
-    memberId: 2,
-    computerId: compSource.computer_id
-  });
-
-  // Chuyển sang máy Zone 3 (tier 1: 1 <= 2 hợp lệ)
-  const compTarget = await db.Computer.findOne({
-    where: { zone_id: 3, status: { [db.Sequelize.Op.ne]: ComputerStatus.IN_USE } }
-  });
-  assert.ok(compTarget, 'Tìm thấy máy đích Zone 3 (tier 1)');
-
-  const switchRes = await comboTimeService.switchStation({
-    comboTimeId: purchase.comboTime.combo_time_id,
-    memberId: 2,
-    targetComputerId: compTarget.computer_id
-  });
-
-  assert.strictEqual(switchRes.success, true);
-  assert.strictEqual(switchRes.comboTime.computer_id, compTarget.computer_id);
-
-  // Dọn dẹp
-  await comboTimeService.endSessionEarly({
-    comboTimeId: purchase.comboTime.combo_time_id,
-    memberId: 2
-  });
-  await purchase.comboTime.destroy();
-  await purchase.order.destroy();
-  await purchase.transaction.destroy();
-  await comboTimeService.deletePackage(pkgTier2.combo_id);
-});
-
-// --------------------------------------------------------------------------
-// 9. Combo Zone 2 chuyển lên Zone 3 (hoặc Stream Studio tier 3) bị từ chối ở backend
-// --------------------------------------------------------------------------
-test('9. Combo Zone 2 chuyển lên Zone cao hơn (tier 3) bị từ chối ở backend', async () => {
-  const pkgTier2 = await comboTimeService.createPackage({
-    name: 'Combo Cấp 2 Thử Nghiệm',
-    price: 50000,
-    duration_minutes: 120,
-    allowed_tier: 2
-  });
-
-  const purchase = await comboTimeService.purchaseCombo({
-    memberId: 2,
-    comboId: pkgTier2.combo_id,
-    paymentMethod: 'CASH'
-  });
-
-  const compSource = await db.Computer.findOne({
-    where: { zone_id: 2, status: { [db.Sequelize.Op.ne]: ComputerStatus.IN_USE } }
-  });
-  await comboTimeService.activateSession({
-    comboTimeId: purchase.comboTime.combo_time_id,
-    memberId: 2,
-    computerId: compSource.computer_id
-  });
-
-  // Máy Zone 4 (Stream Studio có tier_level = 3 > 2)
-  const compStudio = await db.Computer.findOne({
-    where: { zone_id: 4, status: { [db.Sequelize.Op.ne]: ComputerStatus.IN_USE } }
-  });
-  assert.ok(compStudio, 'Tìm thấy máy Zone 4 (tier 3)');
-
-  await assert.rejects(
-    async () => {
-      await comboTimeService.switchStation({
-        comboTimeId: purchase.comboTime.combo_time_id,
-        memberId: 2,
-        targetComputerId: compStudio.computer_id
-      });
-    },
-    /áp dụng tối đa cho phân khu cấp/
+  const findAllMock = t.mock.method(
+    db.ComboPackage,
+    'findAll',
+    async () => packages
   );
 
-  // Dọn dẹp
-  await comboTimeService.endSessionEarly({
-    comboTimeId: purchase.comboTime.combo_time_id,
-    memberId: 2
+  const result = await comboTimeService.getAllPackages({
+    includeInactive: true
   });
-  await purchase.comboTime.destroy();
-  await purchase.order.destroy();
-  await purchase.transaction.destroy();
-  await comboTimeService.deletePackage(pkgTier2.combo_id);
+
+  assert.deepEqual(result, packages);
+
+  assert.deepEqual(findAllMock.mock.calls[0].arguments[0].where, {});
 });
 
-// --------------------------------------------------------------------------
-// 10. Chuyển máy không reset thời gian hoặc tạo ComboTime mới
-// --------------------------------------------------------------------------
-test('10. Chuyển máy không reset thời gian hoặc tạo ComboTime mới', async () => {
-  const pkg = await comboTimeService.createPackage({
-    name: 'Combo Chuyển Máy Test',
-    price: 40000,
-    duration_minutes: 100,
-    allowed_tier: 2
+test('9. getAllPackages only returns active packages by default', async (t) => {
+  const packages = [{ package_id: 1 }];
+
+  const findAllMock = t.mock.method(
+    db.ComboPackage,
+    'findAll',
+    async () => packages
+  );
+
+  const result = await comboTimeService.getAllPackages();
+
+  assert.deepEqual(result, packages);
+
+  assert.deepEqual(findAllMock.mock.calls[0].arguments[0].where, {
+    is_active: true
   });
-
-  const purchase = await comboTimeService.purchaseCombo({
-    memberId: 2,
-    comboId: pkg.combo_id,
-    paymentMethod: 'CASH'
-  });
-
-  const comp1 = await db.Computer.findOne({ where: { zone_id: 2 } });
-  const actRes = await comboTimeService.activateSession({
-    comboTimeId: purchase.comboTime.combo_time_id,
-    memberId: 2,
-    computerId: comp1.computer_id
-  });
-
-  const initialStartTime = new Date(actRes.comboTime.start_time).getTime();
-  const initialEndTime = new Date(actRes.comboTime.end_time).getTime();
-  const initialId = actRes.comboTime.combo_time_id;
-
-  const comp2 = await db.Computer.findOne({
-    where: { zone_id: 2, computer_id: { [db.Sequelize.Op.ne]: comp1.computer_id } }
-  });
-
-  const switchRes = await comboTimeService.switchStation({
-    comboTimeId: purchase.comboTime.combo_time_id,
-    memberId: 2,
-    targetComputerId: comp2.computer_id
-  });
-
-  assert.strictEqual(switchRes.comboTime.combo_time_id, initialId, 'Không tạo ComboTime mới');
-  assert.strictEqual(Math.floor(new Date(switchRes.comboTime.start_time).getTime() / 1000), Math.floor(initialStartTime / 1000), 'start_time không đổi');
-  assert.strictEqual(Math.floor(new Date(switchRes.comboTime.end_time).getTime() / 1000), Math.floor(initialEndTime / 1000), 'end_time không đổi');
-
-  // Dọn dẹp
-  await comboTimeService.endSessionEarly({ comboTimeId: initialId, memberId: 2 });
-  await purchase.comboTime.destroy();
-  await purchase.order.destroy();
-  await purchase.transaction.destroy();
-  await comboTimeService.deletePackage(pkg.combo_id);
 });
 
-// --------------------------------------------------------------------------
-// 11. Máy đích offline hoặc đang được sử dụng thì không thể chuyển
-// --------------------------------------------------------------------------
-test('11. Máy đích đang được sử dụng thì không thể chuyển', async () => {
-  const pkg = await comboTimeService.createPackage({
-    name: 'Combo InUse Target Test',
-    price: 40000,
+test('10. getPackageById returns package when found', async (t) => {
+  const pkg = {
+    combo_package_id: 1,
+    name: 'Gaming Package',
+    comboItems: []
+  };
+
+  const findByPkMock = t.mock.method(
+    db.ComboPackage,
+    'findByPk',
+    async () => pkg
+  );
+
+  const result = await comboTimeService.getPackageById(1);
+
+  assert.equal(result, pkg);
+
+  assert.equal(findByPkMock.mock.calls[0].arguments[0], 1);
+  assert.equal(
+    findByPkMock.mock.calls[0].arguments[1].include[0].as,
+    'comboItems'
+  );
+});
+
+test('getPackageById throws 404 when package does not exist', async (t) => {
+  t.mock.method(db.ComboPackage, 'findByPk', async () => null);
+
+  await assert.rejects(
+    comboTimeService.getPackageById(999),
+    (error) => {
+      assert.equal(error.statusCode, 404);
+      assert.equal(error.message, 'Không tìm thấy gói Combo với ID: 999');
+      return true;
+    }
+  );
+});
+
+test('getActiveComboByMember returns active, pending, or no combo as appropriate', async (t) => {
+  const activeCombo = {
+    toJSON: () => ({ combo_time_id: 1, status: ComboTimeStatus.ACTIVE }),
+    calculateRemainingMinutes: () => 42
+  };
+  const pendingCombo = {
     duration_minutes: 60,
-    allowed_tier: 2
+    toJSON: () => ({ combo_time_id: 2, status: ComboTimeStatus.PENDING })
+  };
+  const responses = [activeCombo, null, pendingCombo, null, null];
+
+  const expireMock = t.mock.method(comboTimeService, 'checkAndExpireCombos', async () => 0);
+  const findOneMock = t.mock.method(db.ComboTime, 'findOne', async () => {
+    return responses.shift();
   });
 
-  const purchase = await comboTimeService.purchaseCombo({ memberId: 2, comboId: pkg.combo_id, paymentMethod: 'CASH' });
-  const comp1 = await db.Computer.findOne({ where: { zone_id: 2, status: { [db.Sequelize.Op.ne]: ComputerStatus.IN_USE } } });
-  await comboTimeService.activateSession({ comboTimeId: purchase.comboTime.combo_time_id, memberId: 2, computerId: comp1.computer_id });
-
-  // Đặt máy đích thành IN_USE
-  const compInUse = await db.Computer.findOne({
-    where: { computer_id: { [db.Sequelize.Op.ne]: comp1.computer_id } }
+  assert.equal(await comboTimeService.getActiveComboByMember(0), null);
+  assert.deepEqual(await comboTimeService.getActiveComboByMember(2), {
+    combo_time_id: 1,
+    status: ComboTimeStatus.ACTIVE,
+    remainingMinutes: 42
   });
-  const originalStatus = compInUse.status;
-  compInUse.status = ComputerStatus.IN_USE;
-  await compInUse.save();
+  assert.deepEqual(await comboTimeService.getActiveComboByMember(2), {
+    combo_time_id: 2,
+    status: ComboTimeStatus.PENDING,
+    remainingMinutes: 60
+  });
+  assert.equal(await comboTimeService.getActiveComboByMember(2), null);
+  assert.equal(expireMock.mock.callCount(), 3);
+  assert.equal(findOneMock.mock.callCount(), 5);
+});
 
-  try {
-    await assert.rejects(
-      async () => {
-        await comboTimeService.switchStation({
-          comboTimeId: purchase.comboTime.combo_time_id,
-          memberId: 2,
-          targetComputerId: compInUse.computer_id
-        });
-      },
-      /không ở trạng thái sẵn sàng/
-    );
-  } finally {
-    compInUse.status = originalStatus;
-    await compInUse.save();
-    await comboTimeService.endSessionEarly({ comboTimeId: purchase.comboTime.combo_time_id, memberId: 2 });
-    await purchase.comboTime.destroy();
-    await purchase.order.destroy();
-    await purchase.transaction.destroy();
-    await comboTimeService.deletePackage(pkg.combo_id);
+test('getMemberComboHistory scopes results to member and includes related records', async (t) => {
+  const history = [{ combo_time_id: 10 }];
+  const findAllMock = t.mock.method(db.ComboTime, 'findAll', async () => history);
+
+  assert.equal(await comboTimeService.getMemberComboHistory(7), history);
+  const [query] = findAllMock.mock.calls[0].arguments;
+  assert.deepEqual(query.include[0].where, { used_by: 7 });
+  assert.equal(query.include[0].as, 'serviceOrder');
+  assert.deepEqual(query.order, [['combo_time_id', 'DESC']]);
+});
+
+test('purchaseCombo rejects missing, inactive, and invalid packages before opening a transaction', async (t) => {
+  let member;
+  let comboPackage;
+  t.mock.method(db.Member, 'findByPk', async () => member);
+  t.mock.method(db.ComboPackage, 'findByPk', async () => comboPackage);
+  const transactionMock = t.mock.method(db.sequelize, 'transaction', async () => {
+    throw new Error('transaction should not be opened');
+  });
+
+  await assert.rejects(
+    comboTimeService.purchaseCombo({ comboId: 1 }),
+    (error) => error.statusCode === 400
+  );
+
+  member = null;
+  await assert.rejects(
+    comboTimeService.purchaseCombo({ memberId: 2, comboId: 1 }),
+    (error) => error.statusCode === 404
+  );
+
+  member = { userInfo: { status: 'LOCKED' } };
+  await assert.rejects(
+    comboTimeService.purchaseCombo({ memberId: 2, comboId: 1 }),
+    (error) => error.statusCode === 403
+  );
+
+  member = { userInfo: { status: 'ACTIVE' } };
+  comboPackage = null;
+  await assert.rejects(
+    comboTimeService.purchaseCombo({ memberId: 2, comboId: 1 }),
+    (error) => error.statusCode === 404
+  );
+
+  comboPackage = {
+    is_active: false,
+    isTimeValid: () => true
+  };
+  await assert.rejects(
+    comboTimeService.purchaseCombo({ memberId: 2, comboId: 1 }),
+    (error) => error.statusCode === 400
+  );
+
+  comboPackage = {
+    is_active: true,
+    isTimeValid: () => false,
+    start_time_limit: '08:00',
+    end_time_limit: '22:00'
+  };
+  await assert.rejects(
+    comboTimeService.purchaseCombo({ memberId: 2, comboId: 1 }),
+    (error) => error.statusCode === 400 && error.message.includes('08:00 - 22:00')
+  );
+  assert.equal(transactionMock.mock.callCount(), 0);
+});
+const transaction = () => ({
+  LOCK: { UPDATE: 'UPDATE' },
+  finished: false,
+  async commit() {
+    this.finished = 'commit';
+  },
+  async rollback() {
+    this.finished = 'rollback';
   }
+});
+
+test('endSessionEarly rejects missing data and inactive combos with rollback', async (t) => {
+  const transaction = {
+    LOCK: { UPDATE: 'UPDATE' },
+    finished: false,
+    async commit() { this.finished = 'commit'; },
+    async rollback() { this.finished = 'rollback'; }
+  };
+  const transactionMock = t.mock.method(db.sequelize, 'transaction', async () => transaction);
+  t.mock.method(db.ComboTime, 'findByPk', async () => ({
+    serviceOrder: { used_by: 2 },
+    status: ComboTimeStatus.EXPIRED
+  }));
+
+  await assert.rejects(
+    comboTimeService.endSessionEarly({ comboTimeId: 1 }),
+    (error) => error.statusCode === 400
+  );
+  assert.equal(transactionMock.mock.callCount(), 0);
+
+  await assert.rejects(
+    comboTimeService.endSessionEarly({ comboTimeId: 1, memberId: 2 }),
+    (error) => error.statusCode === 400
+  );
+  assert.equal(transaction.finished, 'rollback');
+});
+test('endSessionEarly throws 404 and rolls back when ComboTime does not exist', async (t) => {
+  const tx = transaction();
+
+  t.mock.method(db.sequelize, 'transaction', async () => tx);
+  t.mock.method(db.ComboTime, 'findByPk', async () => null);
+
+  await assert.rejects(
+    comboTimeService.endSessionEarly({
+      comboTimeId: 999,
+      memberId: 1
+    }),
+    (error) => {
+      assert.equal(error.statusCode, 404);
+      assert.equal(
+        error.message,
+        'Không tìm thấy ComboTime với ID: 999'
+      );
+      return true;
+    }
+  );
+
+  assert.equal(tx.finished, 'rollback');
+});
+test('endSessionEarly throws 403 when ComboTime has no serviceOrder', async (t) => {
+  const tx = transaction();
+
+  t.mock.method(db.sequelize, 'transaction', async () => tx);
+  t.mock.method(db.ComboTime, 'findByPk', async () => ({
+    serviceOrder: null
+  }));
+
+  await assert.rejects(
+    comboTimeService.endSessionEarly({
+      comboTimeId: 1,
+      memberId: 10
+    }),
+    (error) => {
+      assert.equal(error.statusCode, 403);
+      assert.equal(
+        error.message,
+        'Bạn không có quyền kết thúc Combo của hội viên khác.'
+      );
+      return true;
+    }
+  );
+
+  assert.equal(tx.finished, 'rollback');
+});
+test('endSessionEarly throws 403 when ComboTime belongs to another member', async (t) => {
+  const tx = transaction();
+
+  t.mock.method(db.sequelize, 'transaction', async () => tx);
+  t.mock.method(db.ComboTime, 'findByPk', async () => ({
+    serviceOrder: {
+      used_by: 20
+    }
+  }));
+
+  await assert.rejects(
+    comboTimeService.endSessionEarly({
+      comboTimeId: 1,
+      memberId: 10
+    }),
+    (error) => {
+      assert.equal(error.statusCode, 403);
+      assert.equal(
+        error.message,
+        'Bạn không có quyền kết thúc Combo của hội viên khác.'
+      );
+      return true;
+    }
+  );
+
+  assert.equal(tx.finished, 'rollback');
+});
+
+test('expireComboTime rolls back and returns false when persistence fails', async (t) => {
+  const transaction = {
+    LOCK: { UPDATE: 'UPDATE' },
+    finished: false,
+    async commit() { this.finished = 'commit'; },
+    async rollback() { this.finished = 'rollback'; }
+  };
+  t.mock.method(db.sequelize, 'transaction', async () => transaction);
+  t.mock.method(db.ComboTime, 'findByPk', async () => {
+    throw new Error('database unavailable');
+  });
+  const errorMock = t.mock.method(console, 'error', () => {});
+
+  assert.equal(await comboTimeService.expireComboTime(1), false);
+  assert.equal(transaction.finished, 'rollback');
+  assert.equal(errorMock.mock.callCount(), 1);
+});
+test('expireComboTime returns false and rolls back when combo does not exist', async (t) => {
+  const transaction = {
+    LOCK: { UPDATE: 'UPDATE' },
+    finished: false,
+    async commit() {
+      this.finished = 'commit';
+    },
+    async rollback() {
+      this.finished = 'rollback';
+    }
+  };
+
+  t.mock.method(db.sequelize, 'transaction', async () => transaction);
+  t.mock.method(db.ComboTime, 'findByPk', async () => null);
+
+  const result = await comboTimeService.expireComboTime(999);
+
+  assert.equal(result, false);
+  assert.equal(transaction.finished, 'rollback');
+});
+
+test('checkAndExpireCombos returns zero when no combo has expired', async (t) => {
+  const findAllMock = t.mock.method(db.ComboTime, 'findAll', async () => []);
+
+  assert.equal(await comboTimeService.checkAndExpireCombos(), 0);
+  assert.equal(findAllMock.mock.callCount(), 1);
 });
 
 // --------------------------------------------------------------------------
@@ -613,23 +760,14 @@ test('14. Kết thúc sớm không hoàn tiền và không cho dùng lại thờ
     memberId: 2
   });
   assert.strictEqual(endRes.success, true);
-  assert.strictEqual(endRes.comboTime.status, ComboTimeStatus.CANCELLED);
+  assert.strictEqual(endRes.comboTime.status, ComboTimeStatus.EXPIRED);
 
   // Không có giao dịch hoàn tiền nào được tạo
   const refundCountAfter = await db.FinancialTransaction.count({ where: { category: TransactionCategory.REFUND, used_by: 2 } });
   assert.strictEqual(refundCountAfter, refundCountBefore);
 
-  // Không thể tiếp tục sử dụng hay chuyển máy khi đã CANCELLED
-  await assert.rejects(
-    async () => {
-      await comboTimeService.switchStation({
-        comboTimeId: purchase.comboTime.combo_time_id,
-        memberId: 2,
-        targetComputerId: comp.computer_id
-      });
-    },
-    /Chỉ có thể chuyển máy khi phiên Combo Time đang hoạt động/
-  );
+
+
 
   // Dọn dẹp
   await purchase.comboTime.destroy();

@@ -54,22 +54,7 @@ class ComboTime extends Model {
     return this.save();
   }
 
-  activate(computerId = null) {
-    if (this.status !== ComboTimeStatus.PENDING && this.status !== ComboTimeStatus.ACTIVE) {
-      throw new Error('ComboTime đã kết thúc hoặc không ở trạng thái hợp lệ');
-    }
-    if (this.status === ComboTimeStatus.PENDING) {
-      const now = new Date();
-      this.start_time = now;
-      const duration = this.duration_minutes || 60;
-      this.end_time = new Date(now.getTime() + duration * 60 * 1000);
-      this.status = ComboTimeStatus.ACTIVE;
-    }
-    if (computerId) {
-      this.computer_id = computerId;
-    }
-    return this.save();
-  }
+  
 }
 
 module.exports = (sequelize) => {
@@ -84,7 +69,6 @@ module.exports = (sequelize) => {
     allowed_tier: { type: DataTypes.INTEGER },
     order_id: { type: DataTypes.INTEGER, allowNull: false, unique: true },
     combo_id: { type: DataTypes.INTEGER, allowNull: true },
-    computer_id: { type: DataTypes.INTEGER, allowNull: true },
     duration_minutes: { type: DataTypes.INTEGER, allowNull: true }
   }, {
     sequelize,
@@ -96,7 +80,6 @@ module.exports = (sequelize) => {
   ComboTime.associate = (models) => {
     ComboTime.belongsTo(models.ServiceOrder, { foreignKey: 'order_id', as: 'serviceOrder' });
     ComboTime.belongsTo(models.ComboPackage, { foreignKey: 'combo_id', as: 'comboPackage' });
-    ComboTime.belongsTo(models.Computer, { foreignKey: 'computer_id', as: 'computer' });
     ComboTime.hasMany(models.RentalSession, { foreignKey: 'combo_time_id', as: 'rentalSessions' });
   };
 

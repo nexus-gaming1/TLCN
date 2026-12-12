@@ -210,9 +210,7 @@ export default function AdminDashboardPage({ user, onLogout }) {
                 ip_address: station.ip_address || machine.localIp,
                 mac_address: station.mac_address || machine.macAddress,
                 performance: machine.performance || station.performance,
-                telemetry: machine.performance
-                    ? `CPU ${Number(machine.performance.cpuUsage || 0).toFixed(1)}% • RAM ${Number(machine.performance.ramUsage || 0).toFixed(1)}% • GPU ${machine.performance.gpuUsage == null ? '--' : `${Number(machine.performance.gpuUsage).toFixed(1)}%`}`
-                    : station.telemetry
+                telemetry: station.telemetry || machine.telemetry
             };
         };
 
@@ -254,7 +252,18 @@ export default function AdminDashboardPage({ user, onLogout }) {
     }, []);
 
     const handleMachinesList = useCallback((machinesList) => {
-        Object.values(machinesList || {}).forEach(updateStationFromSocket);
+        Object.values(machinesList || {}).forEach((machine) => {
+            updateStationFromSocket({
+                machineId: machine.machineId,
+                computerId: machine.computerId,
+                computerName: machine.computerName,
+                localIp: machine.localIp,
+                macAddress: machine.macAddress,
+                status: machine.status,
+                isRemote: machine.isRemote,
+                performance: machine.performance
+            });
+        });
     }, [updateStationFromSocket]);
 
     const handleHeartbeat = useCallback(({ localIp, performance }) => {

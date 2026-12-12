@@ -600,11 +600,7 @@ class ComboTimeService {
           err.statusCode = 400;
           throw err;
         }
-        if (comboTime.computer_id) {
-          const err = new Error(`Gói Combo đang hoạt động trên máy trạm khác hoặc đã được gán máy.`);
-          err.statusCode = 400;
-          throw err;
-        }
+
       }
 
       // 🔒 Pessimistic Lock on Computer
@@ -680,7 +676,6 @@ class ComboTimeService {
       comboTime.start_time = startedAt;
       comboTime.end_time = expiresAt;
       comboTime.status = ComboTimeStatus.ACTIVE;
-      comboTime.computer_id = computerId;
       await comboTime.save({ transaction });
 
       // Update computer status to IN_USE
@@ -725,311 +720,123 @@ class ComboTimeService {
     }
   }
 
-  /**
-   * 10. Switch Station (Rule 2.7)
-   */
-  async switchStation({ comboTimeId, memberId, targetComputerId }) {
-    if (!comboTimeId || !targetComputerId) {
-      const err = new Error('Thiếu thông tin chuyển máy (comboTimeId và targetComputerId là bắt buộc)');
-      err.statusCode = 400;
-      throw err;
-    }
-
-    const transaction = await db.sequelize.transaction();
-    try {
-      // 🔒 Lock comboTime
-      const comboTime = await db.ComboTime.findByPk(comboTimeId, {
-        include: [
-          { model: db.ServiceOrder, as: 'serviceOrder' },
-          { model: db.ComboPackage, as: 'comboPackage' }
-        ],
-        transaction,
-        lock: transaction.LOCK.UPDATE
-      });
-
-      if (!comboTime) {
-        const err = new Error(`Không tìm thấy ComboTime với ID: ${comboTimeId}`);
-        err.statusCode = 404;
-        throw err;
-      }
-
-      if (comboTime.status !== ComboTimeStatus.ACTIVE || !comboTime.end_time || new Date() >= new Date(comboTime.end_time)) {
-        const err = new Error('Chỉ có thể chuyển máy khi phiên Combo Time đang hoạt động và còn thời gian.');
-        err.statusCode = 400;
-        throw err;
-      }
-
-      if (memberId && Number(comboTime.serviceOrder.used_by) !== Number(memberId)) {
-        const err = new Error('Bạn không có quyền chuyển máy cho phiên chơi của người khác.');
-        err.statusCode = 403;
-        throw err;
-      }
-
-      const sourceComputerId = comboTime.computer_id;
-      if (!sourceComputerId) {
-        const err = new Error('Phiên combo này chưa được kích hoạt trên máy nào.');
-        err.statusCode = 400;
-        throw err;
-      }
-
-      if (Number(sourceComputerId) === Number(targetComputerId)) {
-        const err = new Error('Máy nguồn và máy đích không được trùng nhau');
-        err.statusCode = 400;
-        throw err;
-      }
-
-      // 🔒 Lock source and target computers
-      const sourceComp = await db.Computer.findByPk(sourceComputerId, {
-        transaction,
-        lock: transaction.LOCK.UPDATE
-      });
-      const targetComp = await db.Computer.findByPk(targetComputerId, {
-        include: [{ model: db.ComputerZone }],
-        transaction,
-        lock: transaction.LOCK.UPDATE
-      });
-
-      if (!sourceComp) throw new Error(`Không tìm thấy máy nguồn ID: ${sourceComputerId}`);
-      if (!targetComp) throw new Error(`Không tìm thấy máy đích ID: ${targetComputerId}`);
-
-      // Target computer must be available
-      if (targetComp.status === ComputerStatus.IN_USE || targetComp.status === ComputerStatus.MAINTENANCE) {
-        const err = new Error(`Máy đích ${targetComp.computer_name} hiện không ở trạng thái sẵn sàng để chuyển sang (${targetComp.status})`);
-        err.statusCode = 400;
-        throw err;
-      }
-
-      // Verify Zone hierarchy (Rule 2.2: targetZone.level <= comboZone.level)
-      const targetZoneTier = targetComp.ComputerZone ? targetComp.ComputerZone.tier_level : 1;
-      const comboAllowedTier = comboTime.allowed_tier;
-      if (comboAllowedTier && Number(targetZoneTier) > Number(comboAllowedTier)) {
-        const err = new Error(
-          `Không thể chuyển lên phân khu cấp ${targetZoneTier} (${targetComp.ComputerZone?.zone_name || ''}). ` +
-          `Gói Combo của bạn chỉ áp dụng tối đa cho phân khu cấp ${comboAllowedTier}.`
-        );
-        err.statusCode = 400;
-        throw err;
-      }
-
-      // Release source computer
-      const sourceMachine = machineStore.get(sourceComp.computer_name) || machineStore.get(sourceComp.ip_address);
-      const isSourceConnected = Boolean(sourceMachine && sourceMachine.socketId);
-      sourceComp.status = isSourceConnected ? ComputerStatus.ONLINE : ComputerStatus.OFFLINE;
-      await sourceComp.save({ transaction });
-
-      await db.ComputerStatusLog.create({
-        computer_id: sourceComputerId,
-        status: sourceComp.status,
-        session_type: SessionType.SYSTEM,
-        notes: `Đã chuyển phiên Combo sang máy ${targetComp.computer_name}`
-      }, { transaction });
-
-      // Claim target computer
-      targetComp.status = ComputerStatus.IN_USE;
-      await targetComp.save({ transaction });
-
-      await db.ComputerStatusLog.create({
-        computer_id: targetComputerId,
-        member_id: comboTime.serviceOrder.used_by,
-        status: ComputerStatus.IN_USE,
-        session_type: SessionType.MEMBER,
-        start_time: new Date(),
-        notes: `Chuyển phiên Combo từ máy ${sourceComp.computer_name}`
-      }, { transaction });
-
-      // Update ComboTime computer link (Keep start_time and end_time intact!)
-      comboTime.computer_id = targetComputerId;
-      await comboTime.save({ transaction });
-
-      await transaction.commit();
-
-      // NetClient Signals
-      try {
-        // Lock source machine overlay
-        computerSocketService.logout(sourceComp.computer_name);
-      } catch (e) {
-        console.warn(`[Socket Warning] Logout signal to source ${sourceComp.computer_name} failed:`, e.message);
-      }
-
-      try {
-        // Unlock target machine overlay
-        const memberUser = await db.User.findByPk(comboTime.serviceOrder.used_by);
-        const username = memberUser ? memberUser.username : 'Member';
-        computerSocketService.login(targetComp.computer_name, username);
-      } catch (e) {
-        console.warn(`[Socket Warning] Login signal to target ${targetComp.computer_name} failed:`, e.message);
-      }
-
-      return {
-        success: true,
-        message: `Đã chuyển phiên chơi từ máy ${sourceComp.computer_name} sang máy ${targetComp.computer_name} thành công.`,
-        fromComputer: sourceComp,
-        toComputer: targetComp,
-        comboTime
-      };
-    } catch (error) {
-      await transaction.rollback();
-      throw error;
-    }
-  }
-
+  
   /**
    * 11. Early Session Termination (Rule 2.5)
    * No refund for remaining time. Void and lock immediately.
    */
-  async endSessionEarly({ comboTimeId, memberId }) {
-    if (!comboTimeId) {
-      const err = new Error('Thiếu comboTimeId để kết thúc phiên');
+ 
+async endSessionEarly({ comboTimeId, memberId }) {
+  if (!comboTimeId || !memberId) {
+    const err = new Error(
+      'Thiếu comboTimeId hoặc memberId để kết thúc Combo.'
+    );
+    err.statusCode = 400;
+    throw err;
+  }
+
+  const transaction = await db.sequelize.transaction();
+
+  try {
+    // Lock ComboTime.
+    const comboTime = await db.ComboTime.findByPk(comboTimeId, {
+      include: [
+        { model: db.ServiceOrder, as: 'serviceOrder' }
+      ],
+      transaction,
+      lock: transaction.LOCK.UPDATE
+    });
+
+    if (!comboTime) {
+      const err = new Error(
+        `Không tìm thấy ComboTime với ID: ${comboTimeId}`
+      );
+      err.statusCode = 404;
+      throw err;
+    }
+
+    // Verify ownership.
+    if (
+      !comboTime.serviceOrder ||
+      Number(comboTime.serviceOrder.used_by) !== Number(memberId)
+    ) {
+      const err = new Error(
+        'Bạn không có quyền kết thúc Combo của hội viên khác.'
+      );
+      err.statusCode = 403;
+      throw err;
+    }
+
+    // Verify status.
+    if (comboTime.status !== ComboTimeStatus.ACTIVE) {
+      const err = new Error(
+        `Combo không ở trạng thái ACTIVE (Trạng thái hiện tại: ${comboTime.status}).`
+      );
       err.statusCode = 400;
       throw err;
     }
 
-    const transaction = await db.sequelize.transaction();
-    try {
-      // 🔒 Lock comboTime
-      const comboTime = await db.ComboTime.findByPk(comboTimeId, {
-        include: [{ model: db.ServiceOrder, as: 'serviceOrder' }],
-        transaction,
-        lock: transaction.LOCK.UPDATE
-      });
+    // Mark ComboTime as expired.
+    comboTime.status = ComboTimeStatus.EXPIRED;
+    await comboTime.save({ transaction });
 
-      if (!comboTime) {
-        const err = new Error(`Không tìm thấy ComboTime với ID: ${comboTimeId}`);
-        err.statusCode = 404;
-        throw err;
-      }
+    await transaction.commit();
 
-      if (comboTime.status !== ComboTimeStatus.ACTIVE) {
-        const err = new Error(`Phiên không ở trạng thái ACTIVE (Trạng thái hiện tại: ${comboTime.status})`);
-        err.statusCode = 400;
-        throw err;
-      }
+    return {
+      success: true,
+      message: 'Combo đã được kết thúc. Thời gian còn lại không được bảo lưu hoặc hoàn tiền.',
+      comboTime
+    };
 
-      if (memberId && Number(comboTime.serviceOrder.used_by) !== Number(memberId)) {
-        const err = new Error('Bạn không có quyền kết thúc phiên của hội viên khác.');
-        err.statusCode = 403;
-        throw err;
-      }
-
-      // Mark cancelled immediately
-      comboTime.status = ComboTimeStatus.CANCELLED;
-      await comboTime.save({ transaction });
-
-      let releasedComp = null;
-      if (comboTime.computer_id) {
-        const computer = await db.Computer.findByPk(comboTime.computer_id, {
-          transaction,
-          lock: transaction.LOCK.UPDATE
-        });
-        if (computer) {
-          const machine = machineStore.get(computer.computer_name) || machineStore.get(computer.ip_address);
-          const isConnected = Boolean(machine && machine.socketId);
-          computer.status = isConnected ? ComputerStatus.ONLINE : ComputerStatus.OFFLINE;
-          await computer.save({ transaction });
-          releasedComp = computer;
-
-          await db.ComputerStatusLog.create({
-            computer_id: computer.computer_id,
-            member_id: comboTime.serviceOrder.used_by,
-            status: computer.status,
-            session_type: SessionType.SYSTEM,
-            notes: 'Khách chủ động kết thúc phiên Combo sớm (Không bảo lưu/hoàn tiền thời gian dư)'
-          }, { transaction });
-        }
-      }
-
-      await transaction.commit();
-
-      if (releasedComp) {
-        try {
-          computerSocketService.logout(releasedComp.computer_name);
-        } catch (e) {
-          console.warn(`[Socket Warning] Logout to ${releasedComp.computer_name} failed:`, e.message);
-        }
-      }
-
-      return {
-        success: true,
-        message: 'Phiên chơi đã kết thúc sớm. Thời gian dư đã bị hủy theo quy định.',
-        comboTime
-      };
-    } catch (error) {
+  } catch (error) {
+    if (!transaction.finished) {
       await transaction.rollback();
-      throw error;
     }
+
+    throw error;
   }
+}
 
   /**
    * 12. Idempotent Expiration Execution for a single ComboTime (Rule 2.6)
    */
-  async expireComboTime(comboTimeId) {
-    const transaction = await db.sequelize.transaction();
-    let releasedComp = null;
-    let comboRecord = null;
+  
+async expireComboTime(comboTimeId) {
+  const transaction = await db.sequelize.transaction();
 
-    try {
-      const comboTime = await db.ComboTime.findByPk(comboTimeId, {
-        transaction,
-        lock: transaction.LOCK.UPDATE
-      });
+  try {
+    const comboTime = await db.ComboTime.findByPk(comboTimeId, {
+      transaction,
+      lock: transaction.LOCK.UPDATE
+    });
 
-      if (!comboTime || comboTime.status !== ComboTimeStatus.ACTIVE) {
-        // Idempotency: Already expired or cancelled
-        await transaction.rollback();
-        return false;
-      }
-
-      comboTime.status = ComboTimeStatus.EXPIRED;
-      await comboTime.save({ transaction });
-      comboRecord = comboTime;
-
-      if (comboTime.computer_id) {
-        const computer = await db.Computer.findByPk(comboTime.computer_id, {
-          transaction,
-          lock: transaction.LOCK.UPDATE
-        });
-
-        if (computer) {
-          const machine = machineStore.get(computer.computer_name) || machineStore.get(computer.ip_address);
-          const isConnected = Boolean(machine && machine.socketId);
-          computer.status = isConnected ? ComputerStatus.ONLINE : ComputerStatus.OFFLINE;
-          await computer.save({ transaction });
-          releasedComp = computer;
-
-          await db.ComputerStatusLog.create({
-            computer_id: computer.computer_id,
-            member_id: null,
-            status: computer.status,
-            session_type: SessionType.SYSTEM,
-            notes: 'Combo Time hết giờ - Tự động kết thúc phiên và khóa máy trạm'
-          }, { transaction });
-        }
-      }
-
-      await transaction.commit();
-    } catch (error) {
+    // Idempotency: Không xử lý nếu không tồn tại hoặc đã hết hiệu lực.
+    if (!comboTime || comboTime.status !== ComboTimeStatus.ACTIVE) {
       await transaction.rollback();
-      console.error(`[ComboTime] Lỗi khi xử lý hết hạn combo #${comboTimeId}:`, error);
       return false;
     }
 
-    // Hardware Lock Execution via Socket.IO
-    if (releasedComp) {
-      try {
-        computerSocketService.logout(releasedComp.computer_name);
-        computerSocketService.sendNotification(
-          releasedComp.computer_name,
-          'Hết giờ chơi',
-          'Thời gian Combo đã kết thúc. Máy trạm đã được tự động khóa.',
-          5
-        );
-      } catch (sockErr) {
-        console.warn(`[Socket Warning] Khóa máy ${releasedComp.computer_name} thất bại:`, sockErr.message);
-      }
-    }
+    // Đánh dấu ComboTime hết hạn.
+    comboTime.status = ComboTimeStatus.EXPIRED;
+    await comboTime.save({ transaction });
+
+    await transaction.commit();
 
     return true;
+
+  } catch (error) {
+    if (!transaction.finished) {
+      await transaction.rollback();
+    }
+
+    console.error(
+      `[ComboTime] Lỗi khi xử lý hết hạn combo #${comboTimeId}:`,
+      error
+    );
+
+    return false;
   }
+}
 
   /**
    * 13. Scheduler Expiration Sweeper (Rule 2.6)

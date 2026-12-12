@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import CustomerLayout from '../../widgets/layouts/customer/CustomerLayout';
 import {
   Clock,
@@ -17,14 +18,16 @@ import {
 } from 'lucide-react';
 import comboService from '../../shared/api/combo.service';
 import profileService from '../../shared/api/profile.service';
+import machineService from '../../shared/api/machine.service';
 import PurchaseComboModal from '../../features/combos/ui/PurchaseComboModal';
 import ActivateComboModal from '../../features/combos/ui/ActivateComboModal';
-import SwitchComboStationModal from '../../features/combos/ui/SwitchComboStationModal';
 
 export default function CustomerComboPage({ user, onLogout }) {
+  const navigate = useNavigate();
   const memberId = user?.member_id ?? user?.id ?? user?.user_id;
 
   const [activeCombo, setActiveCombo] = useState(null);
+  const [hasActiveRentalSession, setHasActiveRentalSession] = useState(false);
   const [historyCombos, setHistoryCombos] = useState([]);
   const [availableCombos, setAvailableCombos] = useState([]);
   const [userProfile, setUserProfile] = useState(null);
@@ -48,17 +51,19 @@ export default function CustomerComboPage({ user, onLogout }) {
   const loadData = async () => {
     setLoading(true);
     try {
-      const [combosList, activeData, historyData, profileData] = await Promise.all([
+      const [combosList, activeData, historyData, profileData, sessionData] = await Promise.all([
         comboService.getCombos(false),
         memberId ? comboService.getActiveCombo(memberId) : Promise.resolve(null),
         memberId ? comboService.getComboHistory(memberId) : Promise.resolve([]),
-        memberId ? profileService.getProfile(memberId).catch(() => null) : Promise.resolve(null)
+        memberId ? profileService.getProfile(memberId).catch(() => null) : Promise.resolve(null),
+        memberId ? machineService.getMyActiveSession().catch(() => ({ hasActiveSession: false })) : Promise.resolve({ hasActiveSession: false })
       ]);
 
       setAvailableCombos(combosList || []);
       setActiveCombo(activeData || null);
       setHistoryCombos(historyData || []);
       setUserProfile(profileData);
+      setHasActiveRentalSession(Boolean(sessionData?.hasActiveSession));
     } catch (err) {
       console.error('Lỗi khi tải dữ liệu Combo:', err);
       showToast(err.message || 'Lỗi khi tải dữ liệu combo', true);
@@ -253,14 +258,16 @@ export default function CustomerComboPage({ user, onLogout }) {
                 {/* Action Controls */}
                 <div className="flex flex-col justify-between gap-2.5">
                   {!activeCombo.computer_id ? (
-                    <button
-                      type="button"
-                      onClick={() => setSelectedComboForActivate(activeCombo)}
-                      className="flex-1 px-4 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs flex items-center justify-center gap-2 shadow-md transition-all cursor-pointer animate-pulse"
-                    >
-                      <Play className="w-4 h-4 fill-current" />
-                      <span>Chọn Máy Trạm Ngồi Chơi</span>
-                    </button>
+                    !hasActiveRentalSession && (
+                      <button
+                        type="button"
+                        onClick={() => navigate('/customer/remote-rental')}
+                        className="flex-1 px-4 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs flex items-center justify-center gap-2 shadow-md transition-all cursor-pointer animate-pulse"
+                      >
+                        <Play className="w-4 h-4 fill-current" />
+                        <span>Chọn Máy Trạm Ngồi Chơi</span>
+                      </button>
+                    )
                   ) : (
                     <button
                       type="button"
@@ -536,16 +543,7 @@ export default function CustomerComboPage({ user, onLogout }) {
         }}
       />
 
-      <SwitchComboStationModal
-        isOpen={isSwitchModalOpen}
-        onClose={() => setIsSwitchModalOpen(false)}
-        comboTime={activeCombo}
-        memberId={memberId}
-        onSuccess={(msg) => {
-          showToast(msg);
-          loadData();
-        }}
-      />
+     
     </CustomerLayout>
   );
 }
