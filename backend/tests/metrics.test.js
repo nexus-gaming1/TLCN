@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const app = require('../src/app');
+const app = require('../index'); // Import ứng dụng Express từ backend/index.js
 
 test('GET /metrics trả về dữ liệu Prometheus', async (t) => {
   const server = app.listen(0);
