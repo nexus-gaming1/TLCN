@@ -37,8 +37,18 @@ const announcementRoutes = require('./src/routes/announcementRoutes');
 const announcementSocketService = require('./src/services/announcementSocketService');
 const supportRoutes = require('./src/routes/supportRoutes');
 const supportSocketService = require('./src/services/supportSocketService');
+const client = require('prom-client');
+
+client.collectDefaultMetrics({
+    prefix: 'nexus_'
+});
+
 
 const app = express();
+app.get('/metrics', async (req, res) => {
+    res.set('Content-Type', client.register.contentType);
+    res.end(await client.register.metrics());
+});
 const PORT = process.env.PORT || 3001;
 
 // Cấu hình CORS an toàn hỗ trợ HttpOnly Cookie Credentials
