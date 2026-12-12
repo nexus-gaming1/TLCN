@@ -3,6 +3,7 @@ const { Op } = require('sequelize');
 const db = require('../models');
 const machineStore = require('../stores/machineStore');
 const computerSocketService = require('./computerSocketService');
+const { getSupportedComputersByGame } = require('./gameSupportedComputersHelper');
 const { escapeLikePattern } = require('../repositories/gameRepository');
 const { ComputerStatus, RemotePairingStatus } = require('../constants/enums');
 const {
@@ -465,6 +466,11 @@ class GameAssignmentService {
         : Promise.resolve([])
     ]);
 
+    const supportedComputersByGame = await getSupportedComputersByGame(
+      this.models,
+      rawGames.map((g) => Number(g.game_id))
+    );
+
     const games = rawGames.map((g) => {
       const plain = g.toJSON ? g.toJSON() : { ...g };
       const isAssigned = assignedGameIdsForComputer
@@ -472,7 +478,8 @@ class GameAssignmentService {
         : true;
       return {
         ...plain,
-        is_assigned_to_computer: isAssigned
+        is_assigned_to_computer: isAssigned,
+        supported_computers: supportedComputersByGame.get(Number(plain.game_id)) || []
       };
     });
 

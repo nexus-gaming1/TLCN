@@ -16,6 +16,7 @@ import {
 import CustomerLayout from '../../widgets/layouts/customer/CustomerLayout';
 import gameService from '../../shared/api/game.service';
 import FloatingToast from '../../shared/ui/FloatingToast';
+import SupportedComputersBadgeList from '../../features/games/ui/SupportedComputersBadgeList';
 import { socket, connectSocket } from '../../shared/socket/socket';
 
 export default function CustomerGamesPage({ user, onLogout }) {
@@ -324,6 +325,8 @@ export default function CustomerGamesPage({ user, onLogout }) {
                           </span>
                         )}
                       </div>
+
+                      <SupportedComputersBadgeList computers={game.supported_computers} />
                     </div>
 
                     <button
