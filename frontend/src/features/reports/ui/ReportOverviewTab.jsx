@@ -136,10 +136,12 @@ export default function ReportOverviewTab({ overview, loading }) {
   const pct = comparison.changePercent || {};
   const prevLabel = formatPrevShortRange(comparison);
 
-  const drawerValue = Number.parseFloat(summary.netCashInDrawer || 0);
+    const drawerValue = Number.parseFloat(summary.netCashInDrawer || 0);
   const drawerClass = drawerValue < 0 ? 'text-rose-700' : 'text-emerald-800';
   const vietqrValue = Number.parseFloat(summary.netVietqrFlow || 0);
   const vietqrClass = vietqrValue < 0 ? 'text-rose-700' : 'text-sky-800';
+  const netCashFlowValue = Number.parseFloat(summary.netCashFlow || 0);
+  const netCashFlowClass = netCashFlowValue < 0 ? 'text-rose-700' : 'text-slate-900';
 
   const chartRangeTitle = `${formatShortDateVN(summary.startDate)} - ${formatShortDateVN(summary.endDate)}`;
 
@@ -150,8 +152,7 @@ export default function ReportOverviewTab({ overview, loading }) {
         <div className="px-5 py-3.5 border-b border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-sm font-black text-slate-900">1. Tổng Hợp Dòng Tiền Thực Thu</h2>
           <span className="text-xs font-medium text-slate-700">
-            Thực thu ròng toàn kỳ (Tiền mặt + VietQR):{' '}
-            <strong className="font-mono text-slate-900">{formatSignedVnd(summary.netCashFlow)} ₫</strong>
+            Chỉ tính tiền thật thu trực tiếp, không cộng trùng khoản trừ từ số dư tài khoản
           </span>
         </div>
 
@@ -159,7 +160,7 @@ export default function ReportOverviewTab({ overview, loading }) {
           <KpiMetricCell
             title="Tổng Thu Thực Tế"
             valueText={`${formatVnd(summary.cashInflow)} ₫`}
-            badge={getComparisonBadge(pct.cashInflow)}
+            badge={getComparisonBadge(summary.cashInflow, prev.cashInflow, pct.cashInflow)}
             icon={<TrendingUp className="w-5 h-5" />}
             iconClass="bg-emerald-50 text-emerald-700 border-emerald-200"
             bullets={[
@@ -173,11 +174,14 @@ export default function ReportOverviewTab({ overview, loading }) {
           />
 
           <KpiMetricCell
-            title="Thu Tiền Mặt Tại Quầy"
-            valueText={`${formatVnd(summary.cashCollected)} ₫`}
+            title="Tiền Mặt Tại Quầy (Ròng)"
+            valueText={`${formatSignedVnd(drawerValue)} ₫`}
+            badge={getComparisonBadge(summary.netCashInDrawer, prev.netCashInDrawer, pct.netCashInDrawer)}
+            valueClass={drawerClass}
             icon={<Banknote className="w-5 h-5" />}
             iconClass="bg-amber-50 text-amber-800 border-amber-200"
             bullets={[
+              { id: 'c-in', text: `Thu tiền mặt: ${formatVnd(summary.cashCollected)} ₫` },
               { id: 'c-ref', text: `Hoàn tiền mặt: -${formatVnd(summary.cashRefundAmount)} ₫` },
               { id: 'c-wd', text: `Trừ tiền sửa sai (TM): -${formatVnd(summary.cashWithdrawAmount)} ₫` },
               { id: 'c-rev', text: `Thu hồi hoàn TM: +${formatVnd(summary.cashReversalAmount)} ₫` }
@@ -187,7 +191,7 @@ export default function ReportOverviewTab({ overview, loading }) {
           <KpiMetricCell
             title="Chuyển Khoản VietQR Ròng"
             valueText={`${formatSignedVnd(vietqrValue)} ₫`}
-            badge={getComparisonBadge(pct.netVietqrFlow)}
+            badge={getComparisonBadge(summary.netVietqrFlow, prev.netVietqrFlow, pct.netVietqrFlow)}
             valueClass={vietqrClass}
             icon={<QrCode className="w-5 h-5" />}
             iconClass="bg-sky-50 text-sky-800 border-sky-200"
@@ -202,15 +206,18 @@ export default function ReportOverviewTab({ overview, loading }) {
           />
 
           <KpiMetricCell
-            title="Chênh Lệch Tiền Mặt Tại Quầy"
-            valueText={`${formatSignedVnd(drawerValue)} ₫`}
-            badge={getComparisonBadge(pct.netCashInDrawer)}
-            valueClass={drawerClass}
+            title="Thực Thu Ròng Toàn Kỳ"
+            valueText={`${formatSignedVnd(netCashFlowValue)} ₫`}
+            badge={getComparisonBadge(summary.netCashFlow, prev.netCashFlow, pct.netCashFlow)}
+            valueClass={netCashFlowClass}
             icon={<Wallet className="w-5 h-5" />}
             iconClass="bg-slate-100 text-slate-800 border-slate-300"
             bullets={[
-              { id: 'd-rule', text: 'Thu tiền mặt trừ hoàn và rút tiền mặt (không trừ hoàn về tài khoản)' },
-              { id: 'd-prev', text: `${prevLabel}: ${formatSignedVnd(prev.netCashInDrawer)} ₫` }
+              {
+                id: 'net-sum',
+                text: `Tiền mặt ròng (${formatSignedVnd(drawerValue)} ₫) + VietQR ròng (${formatSignedVnd(vietqrValue)} ₫)`
+              },
+              { id: 'net-prev', text: `${prevLabel}: ${formatSignedVnd(prev.netCashFlow)} ₫` }
             ]}
           />
         </div>
@@ -228,7 +235,7 @@ export default function ReportOverviewTab({ overview, loading }) {
           <KpiMetricCell
             title="Doanh Thu Dịch Vụ Thực Tế"
             valueText={`${formatVnd(summary.netServiceRevenue)} ₫`}
-            badge={getComparisonBadge(pct.netServiceRevenue)}
+            badge={getComparisonBadge(summary.netServiceRevenue, prev.netServiceRevenue, pct.netServiceRevenue)}
             valueClass="text-emerald-800"
             icon={<Utensils className="w-5 h-5" />}
             iconClass="bg-amber-50 text-amber-800 border-amber-200"
@@ -245,7 +252,7 @@ export default function ReportOverviewTab({ overview, loading }) {
           <KpiMetricCell
             title="Tổng Doanh Số Gói Combo"
             valueText={`${formatVnd(summary.totalComboSales)} ₫`}
-            badge={getComparisonBadge(pct.totalComboSales)}
+            badge={getComparisonBadge(summary.totalComboSales, prev.totalComboSales, pct.totalComboSales)}
             valueClass="text-indigo-800"
             icon={<Package className="w-5 h-5" />}
             iconClass="bg-indigo-50 text-indigo-800 border-indigo-200"
@@ -271,7 +278,7 @@ export default function ReportOverviewTab({ overview, loading }) {
           <KpiMetricCell
             title="Hoàn Tiền Thực Tế Toàn Kỳ"
             valueText={`-${formatVnd(summary.netRefundAmount)} ₫`}
-            badge={getComparisonBadge(pct.netRefundAmount)}
+            badge={getComparisonBadge(summary.netRefundAmount, prev.netRefundAmount, pct.netRefundAmount)}
             valueClass="text-rose-700"
             icon={<RotateCcw className="w-5 h-5" />}
             iconClass="bg-rose-50 text-rose-700 border-rose-200"

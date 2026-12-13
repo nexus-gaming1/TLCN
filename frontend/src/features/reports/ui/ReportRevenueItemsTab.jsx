@@ -1,4 +1,12 @@
-import { AlertTriangle, PackageCheck, ReceiptText, Loader2 } from 'lucide-react';
+import { useState } from 'react';
+import {
+  AlertTriangle,
+  PackageCheck,
+  ReceiptText,
+  Loader2,
+  ChevronDown,
+  ChevronUp
+} from 'lucide-react';
 import {
   formatVnd,
   formatDateTimeVN,
@@ -22,35 +30,41 @@ function InventorySummaryStrip({ soldItems = [] }) {
     <section className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200">
         <div className="p-5 space-y-1">
-          <span className="text-xs font-bold text-slate-700 block">Số Lượng Bán Ra / Thực Bán</span>
+          <span className="text-xs font-bold text-slate-700 block">Số Lượng Thực Bán</span>
           <p className="text-lg font-black font-mono text-emerald-800">
-            {totals.gross.toLocaleString('vi-VN')} / {totals.net.toLocaleString('vi-VN')}{' '}
-            <span className="text-xs font-sans font-bold text-slate-600">món / gói</span>
+            {totals.net.toLocaleString('vi-VN')}{' '}
+            <span className="text-xs font-sans font-bold text-slate-600">món</span>
           </p>
+          <span className="text-xs text-slate-600 block">
+            Xuất bán: {totals.gross.toLocaleString('vi-VN')} • Khách hoàn: {totals.refunded.toLocaleString('vi-VN')}
+          </span>
         </div>
 
         <div className="p-5 space-y-1">
           <span className="text-xs font-bold text-slate-700 block">Số Lượng Khách Hoàn</span>
           <p className="text-lg font-black font-mono text-rose-700">
             {totals.refunded.toLocaleString('vi-VN')}{' '}
-            <span className="text-xs font-sans font-bold text-slate-600">món / gói</span>
+            <span className="text-xs font-sans font-bold text-slate-600">món</span>
           </p>
+          <span className="text-xs text-slate-600 block">Chỉ áp dụng cho món dịch vụ lẻ</span>
         </div>
 
         <div className="p-5 space-y-1">
-          <span className="text-xs font-bold text-slate-700 block">Hoàn Lại Vào Kho (Hàng Đóng Gói)</span>
+          <span className="text-xs font-bold text-slate-700 block">Hoàn Lại Vào Kho</span>
           <p className="text-lg font-black font-mono text-sky-800">
             {totals.restocked.toLocaleString('vi-VN')}{' '}
-            <span className="text-xs font-sans font-bold text-slate-600">món / gói</span>
+            <span className="text-xs font-sans font-bold text-slate-600">món</span>
           </p>
+          <span className="text-xs text-slate-600 block">Hàng đóng gói</span>
         </div>
 
         <div className="p-5 space-y-1">
           <span className="text-xs font-bold text-slate-700 block">Hủy Bỏ (Hao Hụt)</span>
           <p className="text-lg font-black font-mono text-amber-800">
             {totals.discarded.toLocaleString('vi-VN')}{' '}
-            <span className="text-xs font-sans font-bold text-slate-600">món / gói</span>
+            <span className="text-xs font-sans font-bold text-slate-600">món</span>
           </p>
+          <span className="text-xs text-slate-600 block">Món chế biến / hư hỏng</span>
         </div>
       </div>
     </section>
@@ -204,6 +218,45 @@ function SoldItemsTable({ soldItems = [] }) {
   );
 }
 
+function extractOrderItemParts(order) {
+  const parts = [];
+  if (order.comboName) parts.push(order.comboName);
+  if (Array.isArray(order.items) && order.items.length > 0) {
+    for (const item of order.items) {
+      parts.push(`${item.quantity} ${item.itemName}`);
+    }
+    return parts;
+  }
+  if (order.itemsSummary && order.itemsSummary !== '—') {
+    return String(order.itemsSummary).split(' + ').filter(Boolean);
+  }
+  return [];
+}
+
+function OrderItemsCell({ order }) {
+  const parts = extractOrderItemParts(order);
+  const fullText = order.itemsSummary || parts.join(' + ') || '—';
+
+  if (parts.length < 3) {
+    return (
+      <div className="font-medium break-words" title={fullText}>
+        {fullText}
+      </div>
+    );
+  }
+
+  const previewText = `${parts[0]} + ${parts[1]}`;
+  const extraCount = parts.length - 2;
+  return (
+    <div className="flex flex-wrap items-center gap-1.5" title={fullText}>
+      <span className="font-medium text-slate-800">{previewText}</span>
+      <span className="px-2 py-0.5 rounded-md bg-slate-100 border border-slate-300 text-slate-800 font-bold text-xs whitespace-nowrap">
+        +{extraCount} món khác
+      </span>
+    </div>
+  );
+}
+
 function ServiceOrdersTable({ rows = [] }) {
   if (rows.length === 0) {
     return (
@@ -241,8 +294,8 @@ function ServiceOrdersTable({ rows = [] }) {
                   {order.computerName ? `Máy ${order.computerName}` : 'Tại quầy'}
                 </div>
               </td>
-              <td className="py-2.5 px-3 text-slate-800 max-w-[320px]">
-                <div className="font-medium break-words">{order.itemsSummary}</div>
+              <td className="py-2.5 px-3 text-slate-800 max-w-[340px]">
+                <OrderItemsCell order={order} />
               </td>
               <td className="py-2.5 px-3 whitespace-nowrap">
                 <div className="font-semibold text-slate-800">
@@ -266,6 +319,8 @@ function ServiceOrdersTable({ rows = [] }) {
 }
 
 export default function ReportRevenueItemsTab({ revenue, loading, onOrdersPageChange }) {
+  const [showOrders, setShowOrders] = useState(false);
+
   if (loading && !revenue) {
     return (
       <div className="bg-white p-12 rounded-2xl border border-slate-200 flex items-center justify-center gap-2 text-slate-700 text-xs">
@@ -278,6 +333,7 @@ export default function ReportRevenueItemsTab({ revenue, loading, onOrdersPageCh
   const soldItems = revenue?.soldItems || [];
   const lowStockItems = revenue?.lowStockItems || [];
   const ordersPage = revenue?.serviceOrders || { rows: [], total: 0, page: 1, totalPages: 1 };
+  const totalOrders = ordersPage.total || 0;
 
   return (
     <div className="space-y-6">
@@ -300,27 +356,45 @@ export default function ReportRevenueItemsTab({ revenue, loading, onOrdersPageCh
         <SoldItemsTable soldItems={soldItems} />
       </section>
 
-      <section className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+      <section className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+        <div className="px-5 py-3.5 bg-slate-50 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <ReceiptText className="w-4 h-4 text-sky-800" />
             <h2 className="text-sm font-black text-slate-900">
-              Chi Tiết Đơn Dịch Vụ Và Combo Trong Kỳ ({ordersPage.total || 0} đơn)
+              Chi Tiết Đơn Dịch Vụ Và Combo Trong Kỳ ({totalOrders.toLocaleString('vi-VN')} đơn)
             </h2>
           </div>
-          <span className="text-xs text-slate-600 font-medium">
-            Đã loại bỏ các đơn bị hủy
-          </span>
+
+          <button
+            type="button"
+            aria-expanded={showOrders}
+            aria-label={showOrders ? 'Thu gọn danh sách đơn hàng' : 'Mở xem chi tiết đơn hàng trong kỳ'}
+            onClick={() => setShowOrders((prev) => !prev)}
+            className="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+          >
+            <span>
+              {showOrders
+                ? 'Thu gọn danh sách đơn hàng'
+                : `Xem chi tiết ${totalOrders.toLocaleString('vi-VN')} đơn hàng trong kỳ`}
+            </span>
+            {showOrders ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+          </button>
         </div>
 
-        <ServiceOrdersTable rows={ordersPage.rows} />
-
-        <ReportPaginationBar
-          page={ordersPage.page}
-          totalPages={ordersPage.totalPages}
-          total={ordersPage.total}
-          onPageChange={onOrdersPageChange}
-        />
+        {showOrders && (
+          <div className="p-5 border-t border-slate-200 space-y-3">
+            <p className="text-xs text-slate-600 font-medium">
+              Danh sách chỉ gồm đơn hợp lệ (đã loại đơn bị hủy). Di chuột vào cột Danh Sách Món Đặt để xem trọn bộ món.
+            </p>
+            <ServiceOrdersTable rows={ordersPage.rows} />
+            <ReportPaginationBar
+              page={ordersPage.page}
+              totalPages={ordersPage.totalPages}
+              total={ordersPage.total}
+              onPageChange={onOrdersPageChange}
+            />
+          </div>
+        )}
       </section>
     </div>
   );

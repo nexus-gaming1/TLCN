@@ -1,4 +1,5 @@
-import { Star, LifeBuoy, RotateCcw, Loader2 } from 'lucide-react';
+import { useState } from 'react';
+import { Star, LifeBuoy, RotateCcw, Loader2, ChevronDown, ChevronUp } from 'lucide-react';
 import {
   formatVnd,
   formatDateTimeVN,
@@ -31,7 +32,6 @@ function ComplaintAndCsatSummary({ summary }) {
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 divide-y lg:divide-y-0 lg:divide-x divide-slate-200 border-b border-slate-200">
-      {/* Cột 1: Điểm hài lòng CSAT */}
       <div className="p-5 flex flex-col justify-between gap-2">
         <div className="flex items-center justify-between">
           <span className="text-xs font-extrabold text-slate-800">Điểm Hài Lòng (CSAT) Trong Kỳ</span>
@@ -48,7 +48,6 @@ function ComplaintAndCsatSummary({ summary }) {
         </p>
       </div>
 
-      {/* Cột 2: Phân bố 1-5 sao */}
       <div className="p-5 space-y-2">
         <span className="text-xs font-extrabold text-slate-800 block">Phân Bố Đánh Giá 1–5 Sao</span>
         {STAR_LEVELS.map((star) => {
@@ -68,7 +67,6 @@ function ComplaintAndCsatSummary({ summary }) {
         })}
       </div>
 
-      {/* Cột 3: Phân nhóm nguyên nhân & số ca dẫn đến hoàn tiền */}
       <div className="p-5 space-y-2">
         <span className="text-xs font-extrabold text-slate-800 block">
           Phân Nhóm Nguyên Nhân Và Tác Động Hoàn Tiền
@@ -262,6 +260,8 @@ export default function ReportOperationsTab({
   onSupportPageChange,
   onRefundPageChange
 }) {
+  const [showSupportList, setShowSupportList] = useState(false);
+
   if (loading && !operations) {
     return (
       <div className="bg-white p-12 rounded-2xl border border-slate-200 flex items-center justify-center gap-2 text-slate-700 text-xs">
@@ -275,6 +275,17 @@ export default function ReportOperationsTab({
   const supportPage = operations?.support?.requests || { rows: [], total: 0, page: 1, totalPages: 1 };
   const refundSummary = operations?.refunds?.summary || {};
   const refundPage = operations?.refunds?.transactions || { rows: [], total: 0, page: 1, totalPages: 1 };
+  const totalSupport = supportPage.total || 0;
+
+  const handleTypeChange = (val) => {
+    onChangeSupportType(val);
+    setShowSupportList(true);
+  };
+
+  const handleStatusChange = (val) => {
+    onChangeSupportStatus(val);
+    setShowSupportList(true);
+  };
 
   return (
     <div className="space-y-6">
@@ -296,7 +307,7 @@ export default function ReportOperationsTab({
               <select
                 id="ops-support-type"
                 value={supportType}
-                onChange={(e) => onChangeSupportType(e.target.value)}
+                onChange={(e) => handleTypeChange(e.target.value)}
                 className="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-900 font-bold text-xs outline-none cursor-pointer"
               >
                 {SUPPORT_TYPE_OPTIONS.map((opt) => (
@@ -314,7 +325,7 @@ export default function ReportOperationsTab({
               <select
                 id="ops-support-status"
                 value={supportStatus}
-                onChange={(e) => onChangeSupportStatus(e.target.value)}
+                onChange={(e) => handleStatusChange(e.target.value)}
                 className="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-900 font-bold text-xs outline-none cursor-pointer"
               >
                 {SUPPORT_STATUS_OPTIONS.map((opt) => (
@@ -329,18 +340,40 @@ export default function ReportOperationsTab({
 
         <ComplaintAndCsatSummary summary={supportSummary} />
 
-        <div className="p-5">
-          <SupportRequestsTable rows={supportPage.rows} />
-          <ReportPaginationBar
-            page={supportPage.page}
-            totalPages={supportPage.totalPages}
-            total={supportPage.total}
-            onPageChange={onSupportPageChange}
-          />
+        <div className="px-5 py-3.5 bg-slate-50/70 flex flex-wrap items-center justify-between gap-3">
+          <span className="text-xs font-medium text-slate-700">
+            Chi tiết danh sách phiếu phản ánh &amp; đánh giá trong kỳ
+          </span>
+          <button
+            type="button"
+            aria-expanded={showSupportList}
+            aria-label={showSupportList ? 'Thu gọn danh sách phiếu phản ánh' : 'Mở danh sách phiếu phản ánh trong kỳ'}
+            onClick={() => setShowSupportList((prev) => !prev)}
+            className="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+          >
+            <span>
+              {showSupportList
+                ? 'Thu gọn danh sách phiếu phản ánh'
+                : `Xem danh sách ${totalSupport.toLocaleString('vi-VN')} phiếu phản ánh trong kỳ`}
+            </span>
+            {showSupportList ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+          </button>
         </div>
+
+        {showSupportList && (
+          <div className="p-5 border-t border-slate-200">
+            <SupportRequestsTable rows={supportPage.rows} />
+            <ReportPaginationBar
+              page={supportPage.page}
+              totalPages={supportPage.totalPages}
+              total={supportPage.total}
+              onPageChange={onSupportPageChange}
+            />
+          </div>
+        )}
       </section>
 
-      {/* Khối 2: Đối Soát Hoàn Tiền Và Hủy Hoàn Tiền */}
+      {/* Khối 2: Đối Soát Hoàn Tiền Và Hủy Hoàn Tiền (giữ mở mặc định) */}
       <section className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
         <div className="px-5 py-3.5 border-b border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">

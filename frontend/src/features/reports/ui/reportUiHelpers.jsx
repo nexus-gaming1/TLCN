@@ -90,17 +90,27 @@ export function getCategoryMeta(category) {
   };
 }
 
-export function getComparisonBadge(changePercent) {
-  if (changePercent === null || changePercent === undefined) {
-    return { text: 'Kỳ trước bằng 0', className: 'bg-slate-100 text-slate-700 border-slate-200' };
+export function getComparisonBadge(currentValue, previousValue, changePercent) {
+  const curr = Number.parseFloat(currentValue || 0);
+  const prev = Number.parseFloat(previousValue || 0);
+  const safeCurr = Number.isNaN(curr) ? 0 : curr;
+  const safePrev = Number.isNaN(prev) ? 0 : prev;
+  const delta = safeCurr - safePrev;
+  const deltaText = `${formatSignedVnd(delta)} ₫`;
+
+  let className = 'bg-slate-100 text-slate-700 border-slate-200';
+  if (delta > 0) {
+    className = 'bg-emerald-50 text-emerald-800 border-emerald-200';
+  } else if (delta < 0) {
+    className = 'bg-rose-50 text-rose-800 border-rose-200';
   }
-  if (changePercent > 0) {
-    return { text: `+${changePercent}%`, className: 'bg-emerald-50 text-emerald-800 border-emerald-200' };
+
+  if (changePercent === null || changePercent === undefined || safePrev === 0) {
+    return { text: `${deltaText} (Kỳ trước: 0 ₫)`, className };
   }
-  if (changePercent < 0) {
-    return { text: `${changePercent}%`, className: 'bg-rose-50 text-rose-800 border-rose-200' };
-  }
-  return { text: '0%', className: 'bg-slate-100 text-slate-700 border-slate-200' };
+
+  const pctPrefix = changePercent > 0 ? '+' : '';
+  return { text: `${deltaText} (${pctPrefix}${changePercent}%)`, className };
 }
 
 export function ReportPaginationBar({ page = 1, totalPages = 1, total = 0, onPageChange }) {
