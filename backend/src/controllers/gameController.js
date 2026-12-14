@@ -173,8 +173,8 @@ class GameController {
 
   getCustomerGames = asyncHandler(async (req, res) => {
     const memberId = req.user?.member_id || req.user?.user_id || req.user?.id;
-    const { search, category_id } = req.query;
-    const data = await this.assignmentService.getCustomerGames(memberId, { search, category_id });
+    const { search, category_id, scope } = req.query;
+    const data = await this.assignmentService.getCustomerGames(memberId, { search, category_id, scope });
     return res.json({
       status: 'success',
       data,
