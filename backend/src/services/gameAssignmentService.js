@@ -422,7 +422,15 @@ class GameAssignmentService {
       assignedGameIdsForComputer = new Set(computerLinks.map((l) => Number(l.game_id)));
     }
 
-    if (ctx.sessionMode === 'REMOTE') {
+    const shouldFilterByComputer = ctx.hasActiveSession
+      ? (filter.scope === 'all'
+          ? false
+          : filter.scope === 'assigned'
+            ? true
+            : ctx.sessionMode === 'REMOTE')
+      : false;
+
+    if (shouldFilterByComputer) {
       const linkedIds = assignedGameIdsForComputer ? Array.from(assignedGameIdsForComputer) : [];
       if (linkedIds.length === 0) {
         const categories = this.models.GameCategory
@@ -436,8 +444,8 @@ class GameAssignmentService {
           categories,
           sessionContext: {
             hasActiveSession: true,
-            sessionMode: 'REMOTE',
-            isRemote: true,
+            sessionMode: ctx.sessionMode,
+            isRemote: ctx.isRemote,
             computerId: ctx.computer?.computer_id || null,
             computerName: ctx.computer?.computer_name || null
           }
