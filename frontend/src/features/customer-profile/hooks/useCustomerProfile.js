@@ -98,6 +98,11 @@ export function useCustomerProfile(memberId) {
     setFormData((prev) => ({ ...prev, [field]: value }));
   };
 
+  const showAvatarError = (msg) => {
+    setError(msg);
+    setTimeout(() => setError(null), 3000);
+  };
+
   const handleAvatarChange = async (newAvatarUrl) => {
     try {
       setSaving(true);
@@ -154,6 +159,7 @@ export function useCustomerProfile(memberId) {
     isDirty,
     handleAccountFormChange,
     handleAvatarChange,
+    showAvatarError,
     handleSaveProfile
   };
 }

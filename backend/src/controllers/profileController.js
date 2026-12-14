@@ -18,7 +18,13 @@ class ProfileController {
    * Server NEVER trusts client-supplied IDs without validating requester authorization.
    */
   resolveMemberIdAndAuthorize(req) {
-    const requesterId = req.user?.member_id || req.user?.id || req.user?.user_id;
+    const requesterId = req.user?.member_id ?? req.user?.id ?? req.user?.user_id;
+    if (!requesterId) {
+      const err = new Error('Chưa xác thực người dùng hoặc thiếu mã thành viên.');
+      err.statusCode = 401;
+      throw err;
+    }
+
     const requestedParamId = req.params.id && req.params.id !== 'me' ? Number(req.params.id) : null;
 
     if (requestedParamId !== null && (isNaN(requestedParamId) || requestedParamId <= 0)) {
@@ -27,16 +33,10 @@ class ProfileController {
       throw err;
     }
 
-    const targetMemberId = requestedParamId || requesterId;
-
-    if (!targetMemberId) {
-      const err = new Error('Chưa xác thực người dùng hoặc thiếu mã thành viên.');
-      err.statusCode = 401;
-      throw err;
-    }
+    const targetMemberId = requestedParamId ?? requesterId;
 
     // IDOR Security Check: Non-staff users can ONLY access/update their own profile
-    if (requesterId && Number(targetMemberId) !== Number(requesterId)) {
+    if (Number(targetMemberId) !== Number(requesterId)) {
       const role = req.user?.role;
       if (role !== 'ADMIN' && role !== 'EMPLOYEE' && role !== 'STAFF' && role !== 'MANAGER') {
         const err = new Error('Bạn không có quyền truy cập hoặc chỉnh sửa hồ sơ của người dùng khác.');

@@ -63,12 +63,19 @@ class ProfileService {
    * Update customer avatar image
    */
   async updateAvatar(memberId, avatarUrl) {
+    const avatarCheck = ProfileDto.validateAvatarUrl(avatarUrl);
+    if (!avatarCheck.isValid) {
+      const err = new Error(avatarCheck.error);
+      err.statusCode = 400;
+      throw err;
+    }
+
     const member = await this.memberRepository.findById(memberId);
     if (!member || !member.userInfo) {
       throw new Error('Hội viên không tồn tại');
     }
 
-    member.userInfo.avatar_url = avatarUrl;
+    member.userInfo.avatar_url = avatarCheck.value;
     await this.memberRepository.saveUser(member.userInfo);
 
     const updatedMember = await this.memberRepository.findById(memberId);

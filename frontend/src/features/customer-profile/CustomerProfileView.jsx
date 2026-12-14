@@ -29,6 +29,7 @@ export default function CustomerProfileView({ user, memberId }) {
     handleAccountFormChange,
     handleCloudPrefChange,
     handleAvatarChange,
+    showAvatarError,
     handleSaveProfile
   } = useCustomerProfile(effectiveMemberId);
 
@@ -126,7 +127,11 @@ export default function CustomerProfileView({ user, memberId }) {
         {/* CENTER MAIN COLUMN (8 Cols) */}
         <div className="lg:col-span-8 flex flex-col gap-6">
           {/* Personal Identity Banner */}
-          <ProfileIdentityHeader profile={profile} onAvatarChange={handleAvatarChange} />
+          <ProfileIdentityHeader
+            profile={profile}
+            onAvatarChange={handleAvatarChange}
+            onAvatarError={showAvatarError}
+          />
 
           {/* Account Details Form Card */}
           <form onSubmit={handleSaveProfile} className="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-6 flex flex-col gap-6">

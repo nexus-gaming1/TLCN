@@ -82,3 +82,51 @@ test('Customer Profile - ProfileDto.generateUid Edge Cases', () => {
   assert.strictEqual(ProfileDto.generateUid(5), 'NX-0005');
   assert.strictEqual(ProfileDto.generateUid(null), 'NX-0000');
 });
+
+test('Customer Profile - Avatar validation rejects unsafe formats and oversized base64', async () => {
+  const mockRepo = new MockMemberRepository();
+  const profileService = new ProfileService(mockRepo);
+
+  await assert.rejects(
+    () => profileService.updateAvatar(3, 'data:image/svg+xml;base64,PHN2Zz48L3N2Zz4='),
+    { message: /PNG, JPG, WEBP hoặc GIF/ }
+  );
+
+  await assert.rejects(
+    () => profileService.updateAvatar(3, 'javascript:alert(1)'),
+    { message: /HTTP hoặc HTTPS/ }
+  );
+
+  const oversized = `data:image/jpeg;base64,${'A'.repeat(65001)}`;
+  await assert.rejects(
+    () => profileService.updateAvatar(3, oversized),
+    { message: /quá lớn/ }
+  );
+
+  const validPng = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
+  const updated = await profileService.updateAvatar(3, validPng);
+  assert.strictEqual(updated.avatar_url, validPng);
+});
+
+test('Customer Profile - Controller rejects unauthenticated and cross-user IDOR access', () => {
+  const profileController = require('../../../src/controllers/profileController');
+
+  assert.throws(
+    () => profileController.resolveMemberIdAndAuthorize({ params: { id: '3' } }),
+    (err) => err.statusCode === 401
+  );
+
+  assert.throws(
+    () => profileController.resolveMemberIdAndAuthorize({
+      user: { member_id: 3, role: 'MEMBER' },
+      params: { id: '4' }
+    }),
+    (err) => err.statusCode === 403
+  );
+
+  const selfId = profileController.resolveMemberIdAndAuthorize({
+    user: { member_id: 3, role: 'MEMBER' },
+    params: { id: '3' }
+  });
+  assert.strictEqual(selfId, 3);
+});

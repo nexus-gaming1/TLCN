@@ -1,11 +1,14 @@
 const express = require('express');
 const router = express.Router();
 const profileController = require('../controllers/profileController');
+const { authenticateToken } = require('../middleware/authMiddleware');
 
 /**
  * Customer Profile Routes
- * Supports /me, /, and /:id endpoints safely without path-to-regexp ? syntax errors.
+ * All profile endpoints require a valid authenticated JWT token.
  */
+router.use(authenticateToken);
+
 router.get('/me', (req, res, next) => profileController.getProfile(req, res, next));
 router.get('/', (req, res, next) => profileController.getProfile(req, res, next));
 router.get('/:id', (req, res, next) => profileController.getProfile(req, res, next));

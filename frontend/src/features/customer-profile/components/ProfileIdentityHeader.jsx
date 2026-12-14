@@ -1,6 +1,54 @@
 import React, { useState } from 'react';
 import { Camera, Star, ShieldCheck, Copy, Check } from 'lucide-react';
 
+const ALLOWED_AVATAR_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
+const MAX_RAW_AVATAR_BYTES = 2 * 1024 * 1024; // 2MB
+const MAX_AVATAR_DATA_URL_LENGTH = 65000;
+const AVATAR_MAX_DIMENSION = 256;
+
+function compressAvatarImage(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Không thể đọc tệp ảnh đã chọn.'));
+    reader.onloadend = () => {
+      const dataUrl = reader.result;
+      if (file.type === 'image/gif') {
+        if (typeof dataUrl === 'string' && dataUrl.length <= MAX_AVATAR_DATA_URL_LENGTH) {
+          resolve(dataUrl);
+        } else {
+          reject(new Error('Ảnh GIF quá lớn (tối đa ~48KB). Vui lòng chọn ảnh nhỏ hơn hoặc định dạng JPG/PNG.'));
+        }
+        return;
+      }
+
+      const img = new Image();
+      img.onerror = () => reject(new Error('Tệp ảnh không hợp lệ hoặc bị hỏng.'));
+      img.onload = () => {
+        const scale = Math.min(1, AVATAR_MAX_DIMENSION / Math.max(img.width, img.height));
+        const width = Math.max(1, Math.round(img.width * scale));
+        const height = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          reject(new Error('Trình duyệt không hỗ trợ xử lý ảnh.'));
+          return;
+        }
+        ctx.drawImage(img, 0, 0, width, height);
+        const compressed = canvas.toDataURL('image/jpeg', 0.8);
+        if (compressed.length > MAX_AVATAR_DATA_URL_LENGTH) {
+          reject(new Error('Ảnh sau khi nén vẫn vượt quá giới hạn lưu trữ. Vui lòng chọn ảnh khác.'));
+          return;
+        }
+        resolve(compressed);
+      };
+      img.src = dataUrl;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
 /**
  * ProfileIdentityHeader Component
  * Fixes text overlapping by enforcing clear vertical & horizontal hierarchy:
@@ -9,7 +57,7 @@ import { Camera, Star, ShieldCheck, Copy, Check } from 'lucide-react';
  * Row 3: KYC Level 1 Status + Active Status Tags
  * Right: UID Copy Capsule Box
  */
-export default function ProfileIdentityHeader({ profile, onAvatarChange }) {
+export default function ProfileIdentityHeader({ profile, onAvatarChange, onAvatarError }) {
   const [copied, setCopied] = useState(false);
   const uidString = profile?.uid || 'NX-0002-VN01';
   const fileInputRef = React.useRef(null);
@@ -26,14 +74,26 @@ export default function ProfileIdentityHeader({ profile, onAvatarChange }) {
     }
   };
 
-  const handleFileChange = (e) => {
-    const file = e.target.files[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        if (onAvatarChange) onAvatarChange(reader.result);
-      };
-      reader.readAsDataURL(file);
+  const handleFileChange = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    if (!ALLOWED_AVATAR_TYPES.includes(file.type)) {
+      onAvatarError?.('Chỉ hỗ trợ ảnh định dạng PNG, JPG, WEBP hoặc GIF.');
+      return;
+    }
+
+    if (file.size > MAX_RAW_AVATAR_BYTES) {
+      onAvatarError?.('Dung lượng ảnh tối đa là 2MB.');
+      return;
+    }
+
+    try {
+      const processedAvatar = await compressAvatarImage(file);
+      if (onAvatarChange) onAvatarChange(processedAvatar);
+    } catch (err) {
+      onAvatarError?.(err.message || 'Không thể xử lý ảnh đại diện.');
     }
   };
 
@@ -62,7 +122,7 @@ export default function ProfileIdentityHeader({ profile, onAvatarChange }) {
         <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5 relative z-20">
           {/* Avatar Container */}
           <div className="relative group shrink-0 -mt-12 sm:-mt-14">
-            <input type="file" ref={fileInputRef} className="hidden" accept="image/*" onChange={handleFileChange} />
+            <input type="file" ref={fileInputRef} className="hidden" accept="image/png,image/jpeg,image/webp,image/gif" onChange={handleFileChange} />
             <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-full overflow-hidden shrink-0 shadow-xl ring-4 ring-white bg-slate-100 relative">
               <img
                 className="w-full h-full max-w-full max-h-full block object-cover transition-transform duration-300 group-hover:scale-105"

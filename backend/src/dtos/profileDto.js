@@ -4,6 +4,10 @@ const {
   SYSTEM_UID_PREFIX
 } = require('../constants/profileDefaults');
 
+const MAX_AVATAR_URL_LENGTH = 2048;
+const MAX_AVATAR_DATA_URL_LENGTH = 65000; // Fits safely within MySQL TEXT (65,535 bytes)
+const DATA_URL_IMAGE_REGEX = /^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/;
+
 /**
  * Profile Data Transfer Object & Response Formatter
  * Formats DB models into UI DTO responses and validates incoming update requests.
@@ -66,6 +70,47 @@ class ProfileDto {
   }
 
   /**
+   * Validate avatar URL or base64 Data URL against allowed formats and size limits
+   */
+  static validateAvatarUrl(avatarUrl) {
+    if (typeof avatarUrl !== 'string' || !avatarUrl.trim()) {
+      return { isValid: false, error: 'Đường dẫn ảnh đại diện không hợp lệ' };
+    }
+
+    const trimmed = avatarUrl.trim();
+
+    if (trimmed.startsWith('data:')) {
+      if (!DATA_URL_IMAGE_REGEX.test(trimmed)) {
+        return {
+          isValid: false,
+          error: 'Ảnh đại diện chỉ hỗ trợ định dạng PNG, JPG, WEBP hoặc GIF'
+        };
+      }
+      if (trimmed.length > MAX_AVATAR_DATA_URL_LENGTH) {
+        return {
+          isValid: false,
+          error: 'Kích thước ảnh đại diện quá lớn (tối đa ~48KB sau mã hóa)'
+        };
+      }
+      return { isValid: true, value: trimmed };
+    }
+
+    if (trimmed.length > MAX_AVATAR_URL_LENGTH) {
+      return { isValid: false, error: 'Đường dẫn ảnh đại diện quá dài (tối đa 2048 ký tự)' };
+    }
+
+    try {
+      const parsed = new URL(trimmed);
+      if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+        return { isValid: false, error: 'Đường dẫn ảnh đại diện phải sử dụng giao thức HTTP hoặc HTTPS' };
+      }
+      return { isValid: true, value: trimmed };
+    } catch {
+      return { isValid: false, error: 'Đường dẫn ảnh đại diện không đúng định dạng URL' };
+    }
+  }
+
+  /**
    * Comprehensive validation for profile update payload
    */
   static validateUpdate(data = {}) {
@@ -75,6 +120,14 @@ class ProfileDto {
     if (data.phone !== undefined && data.phone !== null && data.phone !== '') {
       if (!/^\+?[0-9\s-]{9,15}$/.test(data.phone)) {
         errors.push('Số điện thoại không đúng định dạng (9-15 chữ số)');
+      }
+    }
+
+    // 2. Avatar validation if included in update payload
+    if (data.avatar_url !== undefined && data.avatar_url !== null && data.avatar_url !== '') {
+      const avatarCheck = ProfileDto.validateAvatarUrl(data.avatar_url);
+      if (!avatarCheck.isValid) {
+        errors.push(avatarCheck.error);
       }
     }
 
