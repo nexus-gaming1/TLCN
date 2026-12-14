@@ -35,8 +35,9 @@ function getSectionMetricLabel(sectionId, previewData) {
   if (!previewData) return 'Đang đồng bộ số liệu...';
   if (sectionId === 'overview') {
     const cash = previewData.overview?.summary?.cashInflow || 0;
-    const days = previewData.overview?.chartData?.length || 0;
-    return `Thực thu: ${formatVnd(cash)} ₫ • ${days} ngày`;
+    const buckets = previewData.overview?.chartData?.length || 0;
+    const unitLabel = previewData.overview?.chartGranularity === 'hourly' ? 'khung giờ' : 'ngày';
+    return `Thực thu: ${formatVnd(cash)} ₫ • ${buckets} ${unitLabel}`;
   }
   if (sectionId === 'revenue') {
     const total = previewData.revenue?.serviceOrders?.total || 0;

@@ -475,7 +475,9 @@ class ReportRepository {
       created_at: { [Op.gte]: startDate, [Op.lte]: endDate }
     };
 
-    if (supportType && supportType !== 'ALL') {
+    if (supportType === 'INCIDENTS') {
+      where.type = { [Op.in]: ['MACHINE_SUPPORT', 'ORDER_DISPUTE'] };
+    } else if (supportType && supportType !== 'ALL') {
       where.type = supportType;
     }
     if (supportStatus && supportStatus !== 'ALL') {

@@ -25,7 +25,7 @@ const formatCompactVND = (value) => {
   return value;
 };
 
-const CustomTooltip = ({ active, payload, label }) => {
+const CustomTooltip = ({ active, payload, label, granularity }) => {
   if (!active || !payload || payload.length === 0) return null;
 
   const data = payload[0].payload;
@@ -33,11 +33,14 @@ const CustomTooltip = ({ active, payload, label }) => {
   const service = Number(data.serviceRevenue || 0);
   const combo = Number(data.comboRevenue || 0);
   const total = Number(data.totalRevenue || topup + service + combo);
+  const isHourly = granularity === 'hourly';
+  const headingText = isHourly ? `Khung giờ ${label}` : `Ngày ${label} (${data.date})`;
+  const totalLabel = isHourly ? 'Tổng thực thu khung giờ:' : 'Tổng thực thu ngày:';
 
   return (
-    <div className="bg-slate-900 text-white p-3 rounded-xl shadow-xl border border-slate-700 text-xs min-w-[220px]">
+    <div className="bg-slate-900 text-white p-3 rounded-xl shadow-xl border border-slate-700 text-xs min-w-[230px]">
       <p className="font-mono text-slate-200 font-bold mb-2 pb-1.5 border-b border-slate-700">
-        Ngày {label} ({data.date})
+        {headingText}
       </p>
 
       <div className="space-y-1.5">
@@ -66,7 +69,7 @@ const CustomTooltip = ({ active, payload, label }) => {
         </div>
 
         <div className="pt-2 mt-2 border-t border-slate-700 flex items-center justify-between gap-3 font-extrabold text-white">
-          <span>Tổng thực thu ngày:</span>
+          <span>{totalLabel}</span>
           <span className="font-mono text-sm">{total.toLocaleString('vi-VN')} ₫</span>
         </div>
       </div>
@@ -74,7 +77,7 @@ const CustomTooltip = ({ active, payload, label }) => {
   );
 };
 
-export default function RevenueChart({ data = [] }) {
+export default function RevenueChart({ data = [], granularity = 'daily' }) {
   if (!data || data.length === 0) {
     return (
       <div className="w-full h-80 flex items-center justify-center text-slate-600 text-xs font-medium">
@@ -83,8 +86,11 @@ export default function RevenueChart({ data = [] }) {
     );
   }
 
+  const isHourly = granularity === 'hourly';
+  const dotConfig = isHourly ? { r: 3.5, strokeWidth: 2 } : false;
+
   return (
-    <div className="w-full h-[360px] pt-4">
+    <div className="w-full h-[340px] pt-4">
       <ResponsiveContainer width="100%" height="100%">
         <AreaChart data={data} margin={{ top: 10, right: 20, left: 0, bottom: 0 }}>
           <defs>
@@ -118,7 +124,7 @@ export default function RevenueChart({ data = [] }) {
             tick={{ fill: '#334155', fontSize: 12, fontFamily: 'monospace' }}
           />
 
-          <Tooltip content={<CustomTooltip />} />
+          <Tooltip content={<CustomTooltip granularity={granularity} />} />
 
           <Legend
             verticalAlign="top"
@@ -136,6 +142,7 @@ export default function RevenueChart({ data = [] }) {
             name="topupRevenue"
             stroke="#0284c7"
             strokeWidth={2.5}
+            dot={dotConfig}
             fillOpacity={1}
             fill="url(#colorTopup)"
           />
@@ -145,6 +152,7 @@ export default function RevenueChart({ data = [] }) {
             name="serviceRevenue"
             stroke="#d97706"
             strokeWidth={2.5}
+            dot={dotConfig}
             fillOpacity={1}
             fill="url(#colorService)"
           />
@@ -154,6 +162,7 @@ export default function RevenueChart({ data = [] }) {
             name="comboRevenue"
             stroke="#059669"
             strokeWidth={2.5}
+            dot={dotConfig}
             fillOpacity={1}
             fill="url(#colorCombo)"
           />

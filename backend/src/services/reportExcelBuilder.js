@@ -150,9 +150,10 @@ function writeKpiRows(sheet, startRow, items) {
 }
 
 function writeOverviewKpiTable(sheet, summary, comparison) {
+  const prevPrefix = comparison?.comparisonLabel || 'Kỳ Trước';
   const prevRangeLabel =
     comparison?.previousStartDate && comparison?.previousEndDate
-      ? `Kỳ Trước (${comparison.previousStartDate} - ${comparison.previousEndDate})`
+      ? `${prevPrefix} (${comparison.previousStartDate} - ${comparison.previousEndDate})`
       : 'Kỳ Trước (VNĐ)';
 
   sheet.getCell('A6').value = '1. TỔNG HỢP DÒNG TIỀN THỰC THU VÀ SO SÁNH KỲ TRƯỚC';
@@ -165,13 +166,14 @@ function writeOverviewKpiTable(sheet, summary, comparison) {
   const prev = comparison?.previous || {};
   const pct = comparison?.changePercent || {};
   const kpiRows = [
-    { label: 'Tổng dòng tiền thực thu', curr: summary.cashInflow || 0, prev: prev.cashInflow ?? 0, pct: pct.cashInflow },
-    { label: 'Chênh lệch tiền mặt tại quầy', curr: summary.netCashInDrawer || 0, prev: prev.netCashInDrawer ?? 0, pct: pct.netCashInDrawer },
+    { label: 'Tổng tiền thu vào', curr: summary.cashInflow || 0, prev: prev.cashInflow ?? 0, pct: pct.cashInflow },
+    { label: 'Tổng hoàn và chi thực tế', curr: summary.totalCashOutflow || 0, prev: prev.totalCashOutflow ?? 0, pct: pct.totalCashOutflow },
+    { label: 'Tiền mặt tại quầy ròng', curr: summary.netCashInDrawer || 0, prev: prev.netCashInDrawer ?? 0, pct: pct.netCashInDrawer },
     { label: 'Chuyển khoản VietQR ròng', curr: summary.netVietqrFlow || 0, prev: prev.netVietqrFlow ?? 0, pct: pct.netVietqrFlow },
     { label: 'Thực thu ròng toàn kỳ', curr: summary.netCashFlow || 0, prev: prev.netCashFlow ?? 0, pct: pct.netCashFlow },
     { label: 'Doanh thu dịch vụ thực tế', curr: summary.netServiceRevenue || 0, prev: prev.netServiceRevenue ?? 0, pct: pct.netServiceRevenue },
     { label: 'Tổng doanh số gói Combo', curr: summary.totalComboSales || 0, prev: prev.totalComboSales ?? 0, pct: pct.totalComboSales },
-    { label: 'Hoàn tiền thực tế toàn kỳ', curr: summary.netRefundAmount || 0, prev: prev.netRefundAmount ?? 0, pct: pct.netRefundAmount }
+    { label: 'Khuyến mãi thực tặng trong kỳ', curr: summary.netBonusChange || 0, prev: prev.netBonusChange ?? 0, pct: pct.netBonusChange }
   ];
 
   kpiRows.forEach((item, idx) => {
@@ -214,20 +216,23 @@ function writeSessionBreakdownTable(sheet, startRow, sessionBreakdown) {
   return startRow + 5;
 }
 
-function writeDailyRevenueTable(sheet, startRow, chartData) {
-  sheet.getCell(`A${startRow}`).value = '3. DOANH THU TIỀN THẬT THEO NGÀY';
+function writeDailyRevenueTable(sheet, startRow, chartData, chartGranularity = 'daily') {
+  const isHourly = chartGranularity === 'hourly';
+  sheet.getCell(`A${startRow}`).value = isHourly
+    ? '3. DOANH THU TIỀN THẬT THEO KHUNG GIỜ'
+    : '3. DOANH THU TIỀN THẬT THEO NGÀY';
   sheet.getCell(`A${startRow}`).font = { bold: true, color: { argb: 'FF059669' } };
 
   const headerRowIdx = startRow + 1;
   const headerRow = sheet.getRow(headerRowIdx);
   headerRow.values = [
     'STT',
-    'Ngày',
+    isHourly ? 'Khung Giờ' : 'Ngày',
     'Nạp Tài Khoản (VNĐ)',
     'Dịch Vụ Trực Tiếp (VNĐ)',
     'Gói Combo Trực Tiếp (VNĐ)',
     'Dịch Vụ Qua Tài Khoản (Tham chiếu)',
-    'Tổng Tiền Thu Trong Ngày (VNĐ)'
+    isHourly ? 'Tổng Tiền Thu Khung Giờ (VNĐ)' : 'Tổng Tiền Thu Trong Ngày (VNĐ)'
   ];
   styleHeaderRow(headerRow, 'FF059669');
 
@@ -237,7 +242,7 @@ function writeDailyRevenueTable(sheet, startRow, chartData) {
     const row = sheet.getRow(startDataRow + idx);
     row.values = [
       idx + 1,
-      item.date,
+      isHourly ? item.displayDate : item.date,
       item.topupRevenue,
       item.serviceRevenue,
       item.comboRevenue || 0,
@@ -282,7 +287,7 @@ function buildOverviewSheet(workbook, overview, periodText) {
   applyBanner(sheet, 'BÁO CÁO TỔNG QUAN DOANH THU & ĐỐI SOÁT CHỐT CA', periodText, 'A1:G1', 'A2:G2');
   const nextAfterKpi = writeOverviewKpiTable(sheet, overview.summary || {}, overview.comparison);
   const nextAfterSession = writeSessionBreakdownTable(sheet, nextAfterKpi, overview.sessionBreakdown);
-  writeDailyRevenueTable(sheet, nextAfterSession, overview.chartData);
+  writeDailyRevenueTable(sheet, nextAfterSession, overview.chartData, overview.chartGranularity);
 }
 
 function buildRevenueSheet(workbook, overview, revenueTab, periodText) {

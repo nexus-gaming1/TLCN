@@ -90,20 +90,22 @@ export function getCategoryMeta(category) {
   };
 }
 
-export function getComparisonBadge(currentValue, previousValue, changePercent) {
+function resolveComparisonBadgeClass(delta, invertColor) {
+  if (delta === 0) return 'bg-slate-100 text-slate-700 border-slate-200';
+  const isPositiveOutcome = invertColor ? delta < 0 : delta > 0;
+  return isPositiveOutcome
+    ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+    : 'bg-rose-50 text-rose-800 border-rose-200';
+}
+
+export function getComparisonBadge(currentValue, previousValue, changePercent, invertColor = false) {
   const curr = Number.parseFloat(currentValue || 0);
   const prev = Number.parseFloat(previousValue || 0);
   const safeCurr = Number.isNaN(curr) ? 0 : curr;
   const safePrev = Number.isNaN(prev) ? 0 : prev;
   const delta = safeCurr - safePrev;
   const deltaText = `${formatSignedVnd(delta)} ₫`;
-
-  let className = 'bg-slate-100 text-slate-700 border-slate-200';
-  if (delta > 0) {
-    className = 'bg-emerald-50 text-emerald-800 border-emerald-200';
-  } else if (delta < 0) {
-    className = 'bg-rose-50 text-rose-800 border-rose-200';
-  }
+  const className = resolveComparisonBadgeClass(delta, invertColor);
 
   if (changePercent === null || changePercent === undefined || safePrev === 0) {
     return { text: `${deltaText} (Kỳ trước: 0 ₫)`, className };

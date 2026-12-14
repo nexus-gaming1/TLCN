@@ -7,6 +7,7 @@ const API_BASE_URL =
 
 const OPTIONAL_QUERY_KEYS = [
   'tab',
+  'preset',
   'page',
   'ordersPage',
   'limit',
@@ -20,6 +21,7 @@ const OPTIONAL_QUERY_KEYS = [
   'supportType',
   'supportStatus',
   'supportPage',
+  'feedbackPage',
   'refundPage',
   'sections'
 ];

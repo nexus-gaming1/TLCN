@@ -285,6 +285,13 @@ describe('ReportRepository - Tab Hỗ trợ, Hoàn tiền & Kiểm tra đảo ho
     assert.strictEqual(specificOpts.where.status, 'RESOLVED');
     assert.strictEqual(specificOpts.offset, 10);
     assert.strictEqual(specificOpts.include.length, 4);
+
+    // Trường hợp lọc riêng nhóm sự cố (INCIDENTS = MACHINE_SUPPORT + ORDER_DISPUTE)
+    await repo.getSupportRequestsPaginated(START_DATE, END_DATE, {
+      supportType: 'INCIDENTS'
+    });
+    const incidentOpts = calls.srFindAndCountAll[3];
+    assert.deepStrictEqual(incidentOpts.where.type[Op.in], ['MACHINE_SUPPORT', 'ORDER_DISPUTE']);
   });
 
   it('getRefundTransactionsPaginated truy vấn REFUND + REFUND_REVERSAL và getExistingReversalCodes xử lý cả mảng rỗng lẫn có mã', async () => {

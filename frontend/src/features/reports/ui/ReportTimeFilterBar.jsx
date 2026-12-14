@@ -19,16 +19,27 @@ function toLocalDateStr(date) {
   return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
 }
 
-export function computePreviousDateLabels(startDateStr, endDateStr) {
+export function computePreviousDateLabels(startDateStr, endDateStr, preset = 'custom') {
   if (!startDateStr || !endDateStr) return null;
   const start = new Date(`${String(startDateStr).slice(0, 19)}+07:00`);
   const end = new Date(`${String(endDateStr).slice(0, 19)}+07:00`);
   if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || start > end) return null;
 
+  if (preset === 'today' || preset === 'yesterday') {
+    const prevDay = new Date(start.getTime() - 24 * 60 * 60 * 1000);
+    const label = formatShortDateVN(toLocalDateStr(prevDay));
+    return {
+      comparisonLabel: preset === 'today' ? 'So với trọn Hôm qua' : 'So với trọn Hôm kia',
+      startLabel: label,
+      endLabel: label
+    };
+  }
+
   const durationMs = end.getTime() - start.getTime();
   const prevEnd = new Date(start.getTime() - 1000);
   const prevStart = new Date(prevEnd.getTime() - durationMs);
   return {
+    comparisonLabel: 'So với kỳ liền trước',
     startLabel: formatShortDateVN(toLocalDateStr(prevStart)),
     endLabel: formatShortDateVN(toLocalDateStr(prevEnd))
   };
@@ -88,10 +99,17 @@ export default function ReportTimeFilterBar({
     onChangeEndDate(normalizeDateTimeParam(e.target.value, true));
   };
 
-  const currentRangeText = `${formatShortDateVN(startDate)} - ${formatShortDateVN(endDate)}`;
-  const fallbackPrev = computePreviousDateLabels(startDate, endDate);
+  const startShort = formatShortDateVN(startDate);
+  const endShort = formatShortDateVN(endDate);
+  const currentRangeText = startShort === endShort ? startShort : `${startShort} - ${endShort}`;
+  const fallbackPrev = computePreviousDateLabels(startDate, endDate, activePreset);
   const prevStartLabel = previousPeriod?.previousStartDate || fallbackPrev?.startLabel;
   const prevEndLabel = previousPeriod?.previousEndDate || fallbackPrev?.endLabel;
+  const comparisonTitle = previousPeriod?.comparisonLabel || fallbackPrev?.comparisonLabel || 'Kỳ trước đối chiếu';
+  const prevRangeDisplay =
+    prevStartLabel && prevEndLabel && prevStartLabel === prevEndLabel
+      ? prevStartLabel
+      : `${prevStartLabel || ''} - ${prevEndLabel || ''}`;
 
   return (
     <div className="space-y-2">
@@ -157,10 +175,8 @@ export default function ReportTimeFilterBar({
         </span>
         {prevStartLabel && prevEndLabel && (
           <span className="text-slate-600">
-            Kỳ trước đối chiếu:{' '}
-            <strong className="font-mono text-slate-800">
-              {prevStartLabel} - {prevEndLabel}
-            </strong>
+            {comparisonTitle}:{' '}
+            <strong className="font-mono text-slate-800">{prevRangeDisplay}</strong>
           </span>
         )}
       </div>

@@ -4,67 +4,35 @@ import Sidebar from '../../widgets/sidebar/Sidebar';
 import Footer from '../../widgets/footer/Footer';
 import reportService from '../../shared/api/report.service';
 import ReportTimeFilterBar, { getPresetDateTimeRange } from '../../features/reports/ui/ReportTimeFilterBar';
-import ReportOverviewTab from '../../features/reports/ui/ReportOverviewTab';
-import ReportRevenueItemsTab from '../../features/reports/ui/ReportRevenueItemsTab';
-import ReportWalletLedgerTab from '../../features/reports/ui/ReportWalletLedgerTab';
-import ReportOperationsTab from '../../features/reports/ui/ReportOperationsTab';
+import ReportTier1Financials from '../../features/reports/ui/ReportTier1Financials';
+import ReportTier2Trends from '../../features/reports/ui/ReportTier2Trends';
+import ReportTier3ServicesInventory from '../../features/reports/ui/ReportTier3ServicesInventory';
+import ReportTier4QualityRefunds from '../../features/reports/ui/ReportTier4QualityRefunds';
 import ExportExcelPreviewModal from '../../features/reports/ui/ExportExcelPreviewModal';
 import {
   RefreshCw,
   FileSpreadsheet,
   BarChart3,
-  ReceiptText,
-  Wallet,
-  LifeBuoy
+  TrendingUp,
+  PackageCheck,
+  ShieldCheck
 } from 'lucide-react';
 
-const REPORT_TABS = [
-  { id: 'overview', label: 'Tổng Quan Doanh Thu', icon: BarChart3 },
-  { id: 'revenue', label: 'Dịch Vụ Và Hàng Bán', icon: ReceiptText },
-  { id: 'wallets', label: 'Số Dư Hội Viên Và Khuyến Mãi', icon: Wallet },
-  { id: 'operations', label: 'Khiếu Nại Và Hoàn Tiền', icon: LifeBuoy }
+const TIER_NAV_ITEMS = [
+  { id: 'tier-1', label: 'Tầng 1: Chốt Tài Chính', icon: BarChart3 },
+  { id: 'tier-2', label: 'Tầng 2: Xu Hướng Và So Sánh', icon: TrendingUp },
+  { id: 'tier-3', label: 'Tầng 3: Dịch Vụ Và Kho', icon: PackageCheck },
+  { id: 'tier-4', label: 'Tầng 4: Chất Lượng Và Sự Cố', icon: ShieldCheck }
 ];
-
-const EMPTY_TAB_DATA = Object.freeze({
-  overview: null,
-  revenue: null,
-  wallets: null,
-  operations: null
-});
 
 const INITIAL_PAGINATION = Object.freeze({
   ordersPage: 1,
   realPage: 1,
   bonusPage: 1,
   supportPage: 1,
+  feedbackPage: 1,
   refundPage: 1
 });
-
-function buildTabRequestParams(activeTab, baseRange, filters, paging, debouncedSearch) {
-  const params = {
-    tab: activeTab,
-    startDate: baseRange.startDate,
-    endDate: baseRange.endDate,
-    limit: 20
-  };
-
-  if (activeTab === 'revenue') {
-    params.ordersPage = paging.ordersPage;
-  } else if (activeTab === 'wallets') {
-    params.walletType = filters.walletType;
-    params.movementType = filters.movementType;
-    if (debouncedSearch) params.search = debouncedSearch;
-    params.realPage = paging.realPage;
-    params.bonusPage = paging.bonusPage;
-  } else if (activeTab === 'operations') {
-    params.supportType = filters.supportType;
-    params.supportStatus = filters.supportStatus;
-    params.supportPage = paging.supportPage;
-    params.refundPage = paging.refundPage;
-  }
-
-  return params;
-}
 
 function triggerBlobDownload(blob, filename) {
   const downloadUrl = globalThis.URL.createObjectURL(blob);
@@ -77,11 +45,12 @@ function triggerBlobDownload(blob, filename) {
   globalThis.URL.revokeObjectURL(downloadUrl);
 }
 
-async function fetchReportPreviewSummary(startDate, endDate, setPreviewData, setLoadingPreview) {
+async function fetchReportPreviewSummary(startDate, endDate, preset, setPreviewData, setLoadingPreview) {
   setLoadingPreview(true);
   try {
     const data = await reportService.getDetailedReport({
       tab: 'all',
+      preset,
       startDate,
       endDate,
       limit: 5
@@ -97,6 +66,7 @@ async function fetchReportPreviewSummary(startDate, endDate, setPreviewData, set
 async function executeExcelDownload({
   startDate,
   endDate,
+  preset,
   selectedSections,
   controller,
   onSuccess,
@@ -105,7 +75,7 @@ async function executeExcelDownload({
 }) {
   try {
     const { blob, filename } = await reportService.exportRevenueExcel(
-      { startDate, endDate, sections: selectedSections.join(',') },
+      { startDate, endDate, preset, sections: selectedSections.join(',') },
       controller.signal
     );
     triggerBlobDownload(blob, filename);
@@ -121,78 +91,66 @@ async function executeExcelDownload({
   }
 }
 
-function ReportTabContent({
-  activeTab,
-  tabData,
-  loading,
-  filters,
-  walletSearch,
-  onUpdateFilter,
-  onChangeWalletType,
-  onChangeMovementType,
-  onChangeWalletSearch,
-  onUpdatePage
-}) {
-  if (activeTab === 'overview') {
-    return <ReportOverviewTab overview={tabData.overview} loading={loading} />;
-  }
-  if (activeTab === 'revenue') {
-    return (
-      <ReportRevenueItemsTab
-        revenue={tabData.revenue}
-        loading={loading}
-        onOrdersPageChange={(nextPage) => onUpdatePage('ordersPage', nextPage)}
-      />
-    );
-  }
-  if (activeTab === 'wallets') {
-    return (
-      <ReportWalletLedgerTab
-        wallets={tabData.wallets}
-        loading={loading}
-        walletType={filters.walletType}
-        movementType={filters.movementType}
-        searchKeyword={walletSearch}
-        onChangeWalletType={onChangeWalletType}
-        onChangeMovementType={onChangeMovementType}
-        onChangeSearch={onChangeWalletSearch}
-        onRealPageChange={(nextPage) => onUpdatePage('realPage', nextPage)}
-        onBonusPageChange={(nextPage) => onUpdatePage('bonusPage', nextPage)}
-      />
-    );
-  }
+function StickyTierNav({ activeTier, onNavigateTier }) {
   return (
-    <ReportOperationsTab
-      operations={tabData.operations}
-      loading={loading}
-      supportType={filters.supportType}
-      supportStatus={filters.supportStatus}
-      onChangeSupportType={(val) => onUpdateFilter('supportType', val, 'supportPage')}
-      onChangeSupportStatus={(val) => onUpdateFilter('supportStatus', val, 'supportPage')}
-      onSupportPageChange={(nextPage) => onUpdatePage('supportPage', nextPage)}
-      onRefundPageChange={(nextPage) => onUpdatePage('refundPage', nextPage)}
-    />
+    <nav
+      aria-label="Điều hướng nhanh 4 tầng báo cáo"
+      className="sticky top-16 z-20 bg-white/95 backdrop-blur-xs p-1.5 rounded-2xl border border-slate-200 shadow-xs flex flex-wrap gap-1.5"
+    >
+      {TIER_NAV_ITEMS.map((item) => {
+        const Icon = item.icon;
+        const isActive = activeTier === item.id;
+        return (
+          <button
+            key={item.id}
+            type="button"
+            onClick={() => onNavigateTier(item.id)}
+            className={`flex-1 min-w-[170px] px-3 py-2 rounded-xl text-xs font-extrabold transition-colors flex items-center justify-center gap-2 cursor-pointer ${
+              isActive
+                ? 'bg-slate-900 text-white shadow-xs'
+                : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
+            }`}
+          >
+            <Icon className="w-4 h-4 shrink-0" />
+            <span>{item.label}</span>
+          </button>
+        );
+      })}
+    </nav>
   );
 }
 
 export default function RevenueReportPage({ user, onLogout }) {
-  const initialRange = getPresetDateTimeRange('7d');
+  const initialRange = getPresetDateTimeRange('today');
 
-  const [activeTab, setActiveTab] = useState('overview');
-  const [activePreset, setActivePreset] = useState('7d');
+  const [activePreset, setActivePreset] = useState('today');
   const [startDate, setStartDate] = useState(initialRange.startDate);
   const [endDate, setEndDate] = useState(initialRange.endDate);
   const [periodMeta, setPeriodMeta] = useState(null);
   const [filterError, setFilterError] = useState('');
   const [refreshKey, setRefreshKey] = useState(0);
+  const [activeTier, setActiveTier] = useState('tier-1');
 
-  const [tabData, setTabData] = useState(EMPTY_TAB_DATA);
-  const [loading, setLoading] = useState(true);
+  // Dữ liệu tách riêng theo nhịp tải cuốn chiếu
+  const [overviewData, setOverviewData] = useState(null);
+  const [revenueData, setRevenueData] = useState(null);
+  const [walletsData, setWalletsData] = useState(null);
+  const [operationsData, setOperationsData] = useState(null);
+
+  const [loadingOverview, setLoadingOverview] = useState(true);
+  const [loadingTier3, setLoadingTier3] = useState(false);
+  const [loadingTier4, setLoadingTier4] = useState(false);
+
+  const [tier3Activated, setTier3Activated] = useState(false);
+  const [tier4Activated, setTier4Activated] = useState(false);
+
+  const tier3TriggerRef = useRef(null);
+  const tier4TriggerRef = useRef(null);
 
   const [filters, setFilters] = useState({
     walletType: 'ALL',
     movementType: 'ALL',
-    supportType: 'ALL',
+    supportType: 'INCIDENTS',
     supportStatus: 'ALL'
   });
   const [walletSearch, setWalletSearch] = useState('');
@@ -211,7 +169,7 @@ export default function RevenueReportPage({ user, onLogout }) {
     };
   }, []);
 
-  // Trì hoãn 300ms khi gõ tìm kiếm ở Tab 3 để tránh gọi API liên tục theo từng ký tự
+  // Trì hoãn 300ms khi gõ tìm kiếm số dư ở Tầng 3
   useEffect(() => {
     const timer = setTimeout(() => {
       setDebouncedWalletSearch(walletSearch.trim());
@@ -221,8 +179,13 @@ export default function RevenueReportPage({ user, onLogout }) {
 
   const resetRangeState = useCallback(() => {
     setPaging(INITIAL_PAGINATION);
-    setTabData(EMPTY_TAB_DATA);
+    setOverviewData(null);
+    setRevenueData(null);
+    setWalletsData(null);
+    setOperationsData(null);
     setPeriodMeta(null);
+    setTier3Activated(false);
+    setTier4Activated(false);
   }, []);
 
   const handleSelectPreset = (presetId) => {
@@ -246,6 +209,7 @@ export default function RevenueReportPage({ user, onLogout }) {
     resetRangeState();
   };
 
+  // Nhịp 1: Luôn tải ngay Tầng 1 và Tầng 2 (tab=overview)
   useEffect(() => {
     if (!startDate || !endDate) return undefined;
     if (startDate > endDate) {
@@ -256,35 +220,179 @@ export default function RevenueReportPage({ user, onLogout }) {
     let ignore = false;
     setFilterError('');
 
-    const fetchActiveTab = async () => {
-      setLoading(true);
+    const fetchOverview = async () => {
+      setLoadingOverview(true);
       try {
-        const params = buildTabRequestParams(
-          activeTab,
-          { startDate, endDate },
-          filters,
-          paging,
-          debouncedWalletSearch
-        );
-        const res = await reportService.getDetailedReport(params);
+        const res = await reportService.getDetailedReport({
+          tab: 'overview',
+          preset: activePreset,
+          startDate,
+          endDate
+        });
         if (!ignore && res) {
-          setTabData((prev) => ({ ...prev, [activeTab]: res[activeTab] }));
+          setOverviewData(res.overview || null);
           if (res.period) setPeriodMeta(res.period);
         }
       } catch (err) {
         if (!ignore) {
-          setFilterError(err.response?.data?.message || err.message || 'Không thể tải báo cáo thống kê.');
+          setFilterError(err.response?.data?.message || err.message || 'Không thể tải báo cáo tổng quan.');
         }
       } finally {
-        if (!ignore) setLoading(false);
+        if (!ignore) setLoadingOverview(false);
       }
     };
 
-    void fetchActiveTab();
+    void fetchOverview();
     return () => {
       ignore = true;
     };
-  }, [activeTab, startDate, endDate, filters, paging, debouncedWalletSearch, refreshKey]);
+  }, [activePreset, startDate, endDate, refreshKey]);
+
+  // Quan sát cuộn (IntersectionObserver) để tự động kích hoạt tải cuốn chiếu Tầng 3 và Tầng 4
+  useEffect(() => {
+    if (typeof IntersectionObserver === 'undefined') {
+      setTier3Activated(true);
+      setTier4Activated(true);
+      return undefined;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          if (entry.target === tier3TriggerRef.current) setTier3Activated(true);
+          if (entry.target === tier4TriggerRef.current) setTier4Activated(true);
+        }
+      },
+      { rootMargin: '220px 0px' }
+    );
+
+    if (!tier3Activated && tier3TriggerRef.current) observer.observe(tier3TriggerRef.current);
+    if (!tier4Activated && tier4TriggerRef.current) observer.observe(tier4TriggerRef.current);
+
+    return () => observer.disconnect();
+  }, [tier3Activated, tier4Activated]);
+
+  // Nhịp 2A: Tải Tầng 3 (Dịch vụ & Kho + Biến động số dư) khi đã kích hoạt
+  useEffect(() => {
+    if (!tier3Activated || !startDate || !endDate || startDate > endDate) return undefined;
+    let ignore = false;
+
+    const fetchTier3 = async () => {
+      setLoadingTier3(true);
+      try {
+        const walletParams = {
+          tab: 'wallets',
+          startDate,
+          endDate,
+          limit: 20,
+          walletType: filters.walletType,
+          movementType: filters.movementType,
+          realPage: paging.realPage,
+          bonusPage: paging.bonusPage
+        };
+        if (debouncedWalletSearch) walletParams.search = debouncedWalletSearch;
+
+        const [revRes, walRes] = await Promise.all([
+          reportService.getDetailedReport({
+            tab: 'revenue',
+            startDate,
+            endDate,
+            limit: 20,
+            ordersPage: paging.ordersPage
+          }),
+          reportService.getDetailedReport(walletParams)
+        ]);
+
+        if (!ignore) {
+          if (revRes?.revenue) setRevenueData(revRes.revenue);
+          if (walRes?.wallets) setWalletsData(walRes.wallets);
+        }
+      } catch (err) {
+        if (!ignore) {
+          setFilterError(err.response?.data?.message || err.message || 'Không thể tải dữ liệu Dịch vụ và Kho.');
+        }
+      } finally {
+        if (!ignore) setLoadingTier3(false);
+      }
+    };
+
+    void fetchTier3();
+    return () => {
+      ignore = true;
+    };
+  }, [
+    tier3Activated,
+    startDate,
+    endDate,
+    paging.ordersPage,
+    paging.realPage,
+    paging.bonusPage,
+    filters.walletType,
+    filters.movementType,
+    debouncedWalletSearch,
+    refreshKey
+  ]);
+
+  // Nhịp 2B: Tải Tầng 4 (CSAT & Đối soát hoàn tiền) khi đã kích hoạt
+  useEffect(() => {
+    if (!tier4Activated || !startDate || !endDate || startDate > endDate) return undefined;
+    let ignore = false;
+
+    const fetchTier4 = async () => {
+      setLoadingTier4(true);
+      try {
+        const res = await reportService.getDetailedReport({
+          tab: 'operations',
+          startDate,
+          endDate,
+          limit: 20,
+          supportType: filters.supportType,
+          supportStatus: filters.supportStatus,
+          supportPage: paging.supportPage,
+          feedbackPage: paging.feedbackPage,
+          refundPage: paging.refundPage
+        });
+        if (!ignore && res?.operations) {
+          setOperationsData(res.operations);
+        }
+      } catch (err) {
+        if (!ignore) {
+          setFilterError(err.response?.data?.message || err.message || 'Không thể tải dữ liệu Chất lượng và Sự cố.');
+        }
+      } finally {
+        if (!ignore) setLoadingTier4(false);
+      }
+    };
+
+    void fetchTier4();
+    return () => {
+      ignore = true;
+    };
+  }, [
+    tier4Activated,
+    startDate,
+    endDate,
+    filters.supportType,
+    filters.supportStatus,
+    paging.supportPage,
+    paging.feedbackPage,
+    paging.refundPage,
+    refreshKey
+  ]);
+
+  const handleNavigateTier = (tierId) => {
+    setActiveTier(tierId);
+    if (tierId === 'tier-3') setTier3Activated(true);
+    if (tierId === 'tier-4') {
+      setTier3Activated(true);
+      setTier4Activated(true);
+    }
+    const el = document.getElementById(tierId);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
 
   const handleOpenExportModal = () => {
     if (!startDate || !endDate || startDate > endDate) {
@@ -293,7 +401,13 @@ export default function RevenueReportPage({ user, onLogout }) {
     }
     setExportPreviewData(null);
     setIsExportModalOpen(true);
-    void fetchReportPreviewSummary(startDate, endDate, setExportPreviewData, setLoadingExportPreview);
+    void fetchReportPreviewSummary(
+      startDate,
+      endDate,
+      activePreset,
+      setExportPreviewData,
+      setLoadingExportPreview
+    );
   };
 
   const handleConfirmExport = async (selectedSections) => {
@@ -307,6 +421,7 @@ export default function RevenueReportPage({ user, onLogout }) {
     await executeExcelDownload({
       startDate,
       endDate,
+      preset: activePreset,
       selectedSections,
       controller,
       onSuccess: () => setIsExportModalOpen(false),
@@ -315,9 +430,8 @@ export default function RevenueReportPage({ user, onLogout }) {
     });
   };
 
-  const handleUpdateFilter = (key, value, pageKey) => {
-    setFilters((prev) => ({ ...prev, [key]: value }));
-    setPaging((prev) => ({ ...prev, [pageKey]: 1 }));
+  const handleUpdatePage = (pageKey, nextPage) => {
+    setPaging((prev) => ({ ...prev, [pageKey]: nextPage }));
   };
 
   const handleChangeWalletType = (val) => {
@@ -335,8 +449,9 @@ export default function RevenueReportPage({ user, onLogout }) {
     setPaging((prev) => ({ ...prev, realPage: 1, bonusPage: 1 }));
   };
 
-  const handleUpdatePage = (pageKey, nextPage) => {
-    setPaging((prev) => ({ ...prev, [pageKey]: nextPage }));
+  const handleUpdateSupportFilter = (key, value) => {
+    setFilters((prev) => ({ ...prev, [key]: value }));
+    setPaging((prev) => ({ ...prev, supportPage: 1 }));
   };
 
   return (
@@ -365,7 +480,7 @@ export default function RevenueReportPage({ user, onLogout }) {
                   title="Làm mới dữ liệu báo cáo"
                   aria-label="Làm mới dữ liệu báo cáo"
                 >
-                  <RefreshCw className={`w-4 h-4 text-slate-700 ${loading ? 'animate-spin' : ''}`} />
+                  <RefreshCw className={`w-4 h-4 text-slate-700 ${loadingOverview ? 'animate-spin' : ''}`} />
                 </button>
 
                 <button
@@ -385,47 +500,56 @@ export default function RevenueReportPage({ user, onLogout }) {
               activePreset={activePreset}
               startDate={startDate}
               endDate={endDate}
-              previousPeriod={periodMeta || tabData.overview?.comparison}
+              previousPeriod={overviewData?.comparison || periodMeta}
               filterError={filterError}
               onSelectPreset={handleSelectPreset}
               onChangeStartDate={handleStartDateChange}
               onChangeEndDate={handleEndDateChange}
             />
 
-            <div className="bg-white p-1.5 rounded-2xl border border-slate-200 shadow-2xs flex flex-wrap gap-1.5">
-              {REPORT_TABS.map((tab) => {
-                const Icon = tab.icon;
-                const isActive = activeTab === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => setActiveTab(tab.id)}
-                    className={`flex-1 min-w-[180px] px-3.5 py-2.5 rounded-xl text-xs font-extrabold transition-colors flex items-center justify-center gap-2 cursor-pointer ${
-                      isActive
-                        ? 'bg-slate-900 text-white shadow-xs'
-                        : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
-                    }`}
-                  >
-                    <Icon className="w-4 h-4 shrink-0" />
-                    <span>{tab.label}</span>
-                  </button>
-                );
-              })}
+            <StickyTierNav activeTier={activeTier} onNavigateTier={handleNavigateTier} />
+
+            {/* Tầng 1: Chốt Tài Chính */}
+            <ReportTier1Financials overview={overviewData} loading={loadingOverview} />
+
+            {/* Tầng 2: Xu Hướng Và So Sánh */}
+            <ReportTier2Trends overview={overviewData} loading={loadingOverview} />
+
+            {/* Tầng 3: Dịch Vụ Và Kho (tự động tải cuốn chiếu khi cuộn tới) */}
+            <div ref={tier3TriggerRef}>
+              <ReportTier3ServicesInventory
+                overview={overviewData}
+                revenue={revenueData}
+                wallets={walletsData}
+                activated={tier3Activated}
+                loading={loadingTier3}
+                walletType={filters.walletType}
+                movementType={filters.movementType}
+                walletSearch={walletSearch}
+                onOrdersPageChange={(nextPage) => handleUpdatePage('ordersPage', nextPage)}
+                onChangeWalletType={handleChangeWalletType}
+                onChangeMovementType={handleChangeMovementType}
+                onChangeWalletSearch={handleChangeWalletSearch}
+                onRealPageChange={(nextPage) => handleUpdatePage('realPage', nextPage)}
+                onBonusPageChange={(nextPage) => handleUpdatePage('bonusPage', nextPage)}
+              />
             </div>
 
-            <ReportTabContent
-              activeTab={activeTab}
-              tabData={tabData}
-              loading={loading}
-              filters={filters}
-              walletSearch={walletSearch}
-              onUpdateFilter={handleUpdateFilter}
-              onChangeWalletType={handleChangeWalletType}
-              onChangeMovementType={handleChangeMovementType}
-              onChangeWalletSearch={handleChangeWalletSearch}
-              onUpdatePage={handleUpdatePage}
-            />
+            {/* Tầng 4: Chất Lượng Và Sự Cố (tự động tải cuốn chiếu khi cuộn tới) */}
+            <div ref={tier4TriggerRef}>
+              <ReportTier4QualityRefunds
+                operations={operationsData}
+                activated={tier4Activated}
+                loading={loadingTier4}
+                supportType={filters.supportType}
+                supportStatus={filters.supportStatus}
+                onChangeSupportType={(val) => handleUpdateSupportFilter('supportType', val)}
+                onChangeSupportStatus={(val) => handleUpdateSupportFilter('supportStatus', val)}
+                onSupportPageChange={(nextPage) => handleUpdatePage('supportPage', nextPage)}
+                onFeedbackPageChange={(nextPage) => handleUpdatePage('feedbackPage', nextPage)}
+                onRefundPageChange={(nextPage) => handleUpdatePage('refundPage', nextPage)}
+              />
+            </div>
           </div>
 
           <ExportExcelPreviewModal

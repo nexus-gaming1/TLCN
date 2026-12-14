@@ -13,7 +13,17 @@ const {
 
 const DATE_INPUT_REGEX = /^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2})?)?$/;
 const ALLOWED_TABS = new Set(['overview', 'revenue', 'wallets', 'operations', 'all']);
+const ALLOWED_PRESETS = new Set(['today', 'yesterday', 'this_week', 'this_month', '7d', '30d', 'custom']);
 const EXCEL_EXPORT_ROW_LIMIT = 2000;
+
+const HOURLY_SLOTS = Object.freeze([
+  { key: '00-04', label: '00h - 04h' },
+  { key: '04-08', label: '04h - 08h' },
+  { key: '08-12', label: '08h - 12h' },
+  { key: '12-16', label: '12h - 16h' },
+  { key: '16-20', label: '16h - 20h' },
+  { key: '20-24', label: '20h - 24h' }
+]);
 
 const REVENUE_CATEGORY_SET = new Set([
   TransactionCategory.MEMBER_TOPUP,
@@ -172,6 +182,34 @@ class ReportService {
     };
   }
 
+    formatHourVN(date) {
+    const rawHour = new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Asia/Ho_Chi_Minh',
+      hour: '2-digit',
+      hourCycle: 'h23'
+    }).format(date);
+    const parsed = Number.parseInt(rawHour, 10);
+    if (Number.isNaN(parsed)) return 0;
+    return parsed % 24;
+  }
+
+  _buildEmptyHourlyMap(dateText) {
+    const slotMap = {};
+    for (const slot of HOURLY_SLOTS) {
+      slotMap[slot.key] = {
+        date: `${dateText} (${slot.label})`,
+        bucketKey: slot.key,
+        displayDate: slot.label,
+        topupRevenue: 0,
+        serviceRevenue: 0,
+        comboRevenue: 0,
+        walletServiceRevenue: 0,
+        totalRevenue: 0
+      };
+    }
+    return slotMap;
+  }
+
   _buildEmptyDateMap(startDate, parsedDays) {
     const dateMap = {};
     const startNoon = new Date(`${this.formatDateVN(startDate)}T12:00:00.000+07:00`);
@@ -189,6 +227,17 @@ class ReportService {
       };
     }
     return dateMap;
+  }
+
+  _resolveChartBucket(bucketMap, createdAt, isHourly) {
+    const txDate = new Date(createdAt);
+    if (isHourly) {
+      const hour = this.formatHourVN(txDate);
+      const slotIndex = Math.min(HOURLY_SLOTS.length - 1, Math.floor(hour / 4));
+      return bucketMap[HOURLY_SLOTS[slotIndex].key] || null;
+    }
+    const dateKey = this.formatDateVN(txDate);
+    return bucketMap[dateKey] || null;
   }
 
     _createInitialMetrics() {
@@ -386,8 +435,12 @@ class ReportService {
     else if (row.payment_method === PaymentMethodEnum.WALLET) entry.walletAmount += amount;
   }
 
-  _aggregateTransactions(rawTxns, startDate, parsedDays) {
-    const dateMap = this._buildEmptyDateMap(startDate, parsedDays);
+    _aggregateTransactions(rawTxns, startDate, parsedDays) {
+    const isHourly = parsedDays === 1;
+    const dateText = this.formatDateVN(startDate);
+    const bucketMap = isHourly
+      ? this._buildEmptyHourlyMap(dateText)
+      : this._buildEmptyDateMap(startDate, parsedDays);
     const metrics = this._createInitialMetrics();
     const pmMap = new Map();
     const categoryMap = new Map();
@@ -397,25 +450,17 @@ class ReportService {
       if (Number.isNaN(amount) || amount <= 0) continue;
 
       if (this._isBonusTransaction(row)) {
-        if (row.type === TransactionType.INCOME) {
-          metrics.bonusIssuedTotal += amount;
-          metrics.bonusIssuedCount += 1;
-        } else if (row.type === TransactionType.EXPENSE) {
-          metrics.bonusRevokedTotal += amount;
-          metrics.bonusRevokedCount += 1;
-        }
+        this._accumulateBonusTransaction(metrics, row.type, amount);
         continue;
       }
 
-      const dateKey = this.formatDateVN(new Date(row.created_at));
-      const dayBucket = dateMap[dateKey] || null;
-
-      this._accumulateSalesAndTopup(metrics, dayBucket, pmMap, row, amount);
+      const bucket = this._resolveChartBucket(bucketMap, row.created_at, isHourly);
+      this._accumulateSalesAndTopup(metrics, bucket, pmMap, row, amount);
       this._accumulateRefundAndWithdraw(metrics, row, amount);
       this._accumulateCategoryBreakdown(categoryMap, row, amount);
     }
 
-    const chartData = Object.values(dateMap).map((item) => ({
+    const chartData = Object.values(bucketMap).map((item) => ({
       ...item,
       totalRevenue: item.topupRevenue + item.serviceRevenue + item.comboRevenue
     }));
@@ -428,7 +473,23 @@ class ReportService {
         totalCategoryAmount > 0 ? Number(((item.totalAmount / totalCategoryAmount) * 100).toFixed(1)) : 0
     }));
 
-    return { metrics, chartData, pmMap, categoryBreakdown };
+    return {
+      metrics,
+      chartData,
+      chartGranularity: isHourly ? 'hourly' : 'daily',
+      pmMap,
+      categoryBreakdown
+    };
+  }
+
+  _accumulateBonusTransaction(metrics, type, amount) {
+    if (type === TransactionType.INCOME) {
+      metrics.bonusIssuedTotal += amount;
+      metrics.bonusIssuedCount += 1;
+    } else if (type === TransactionType.EXPENSE) {
+      metrics.bonusRevokedTotal += amount;
+      metrics.bonusRevokedCount += 1;
+    }
   }
 
    _mergeSoldOrderItemRow(itemMap, row) {
@@ -535,17 +596,27 @@ class ReportService {
       metrics.vietqrReversalAmount -
       metrics.vietqrRefundAmount -
       metrics.vietqrWithdrawAmount;
-    const netCashFlow = netCashInDrawer + netVietqrFlow;
+        const netCashFlow = netCashInDrawer + netVietqrFlow;
+    // Tổng hoàn và chi thực tế bằng tiền thật (Tiền mặt + VietQR), đã trừ đi các khoản thu hồi hoàn tiền
+    const rawCashOutflow =
+      metrics.cashRefundAmount +
+      metrics.vietqrRefundAmount +
+      metrics.cashWithdrawAmount +
+      metrics.vietqrWithdrawAmount -
+      (metrics.cashReversalAmount + metrics.vietqrReversalAmount);
+    const totalCashOutflow = Math.max(0, rawCashOutflow);
 
     const totalServiceSales = metrics.directServiceRevenue + metrics.walletServiceRevenue;
     const totalComboSales = metrics.directComboRevenue + metrics.walletComboRevenue;
     const netRefundAmount = Math.max(0, metrics.grossRefundAmount - metrics.refundReversalAmount);
     const netServiceRevenue = Math.max(0, totalServiceSales - netRefundAmount);
+    const netBonusChange = metrics.bonusIssuedTotal - metrics.bonusRevokedTotal;
 
     return {
       // Thực thu & Đối soát chốt ca (Tiền mặt + Chuyển khoản VietQR)
       cashInflow,
       totalRevenue: cashInflow,
+      totalCashOutflow,
       cashCollected: metrics.cashInflowCash,
       cashInflowCash: metrics.cashInflowCash,
       vietqrCollected: metrics.cashInflowVietqr,
@@ -588,6 +659,7 @@ class ReportService {
       // Tiền khuyến mãi tách biệt hoàn toàn khỏi doanh thu
       bonusIssuedTotal: metrics.bonusIssuedTotal,
       bonusRevokedTotal: metrics.bonusRevokedTotal,
+      netBonusChange,
       bonusIssuedCount: metrics.bonusIssuedCount,
       bonusRevokedCount: metrics.bonusRevokedCount,
 
@@ -600,7 +672,82 @@ class ReportService {
     };
   }
 
-  _computePreviousRange(rangeInfo) {
+  _normalizePreset(rawPreset) {
+    const clean = String(rawPreset || '').trim().toLowerCase();
+    return ALLOWED_PRESETS.has(clean) ? clean : 'custom';
+  }
+
+  _shiftVNDateText(dateText, deltaDays) {
+    const noon = new Date(`${dateText}T12:00:00.000+07:00`);
+    const shifted = new Date(noon.getTime() + deltaDays * 24 * 60 * 60 * 1000);
+    return this.formatDateVN(shifted);
+  }
+
+  _buildFullDayRangeInfo(startText, endText, parsedDays, comparisonLabel) {
+    const startDate = new Date(`${startText}T00:00:00.000+07:00`);
+    const endDate = new Date(`${endText}T23:59:59.999+07:00`);
+    return {
+      startDate,
+      endDate,
+      parsedDays,
+      startDateText: startText,
+      endDateText: endText,
+      startDateTimeText: this.formatDateTimeVN(startDate),
+      endDateTimeText: this.formatDateTimeVN(endDate),
+      comparisonLabel
+    };
+  }
+
+  _computePreviousCalendarWeek(startDateText) {
+    const noon = new Date(`${startDateText}T12:00:00.000+07:00`);
+    const dow = noon.getUTCDay();
+    const diffToMonday = dow === 0 ? 6 : dow - 1;
+    const thisMondayText = this._shiftVNDateText(startDateText, -diffToMonday);
+    const prevMondayText = this._shiftVNDateText(thisMondayText, -7);
+    const prevSundayText = this._shiftVNDateText(thisMondayText, -1);
+    return this._buildFullDayRangeInfo(prevMondayText, prevSundayText, 7, 'So với trọn Tuần trước');
+  }
+
+  _computePreviousCalendarMonth(startDateText) {
+    const [rawYear, rawMonth] = String(startDateText).split('-');
+    const year = Number.parseInt(rawYear, 10);
+    const month = Number.parseInt(rawMonth, 10);
+    const prevYear = month === 1 ? year - 1 : year;
+    const prevMonth = month === 1 ? 12 : month - 1;
+    const lastDay = new Date(Date.UTC(prevYear, prevMonth, 0)).getUTCDate();
+    const mm = String(prevMonth).padStart(2, '0');
+    const dd = String(lastDay).padStart(2, '0');
+    return this._buildFullDayRangeInfo(
+      `${prevYear}-${mm}-01`,
+      `${prevYear}-${mm}-${dd}`,
+      lastDay,
+      'So với trọn Tháng trước'
+    );
+  }
+
+  _resolveAdjacentLabel(preset) {
+    if (preset === '7d') return 'So với 7 ngày liền trước';
+    if (preset === '30d') return 'So với 30 ngày liền trước';
+    return 'So với kỳ liền trước';
+  }
+
+  _computePreviousRange(rangeInfo, rawPreset = null) {
+    const preset = this._normalizePreset(rawPreset);
+    if (preset === 'today') {
+      const prevDay = this._shiftVNDateText(rangeInfo.startDateText, -1);
+      return this._buildFullDayRangeInfo(prevDay, prevDay, 1, 'So với trọn Hôm qua');
+    }
+    if (preset === 'yesterday') {
+      const prevDay = this._shiftVNDateText(rangeInfo.startDateText, -1);
+      return this._buildFullDayRangeInfo(prevDay, prevDay, 1, 'So với trọn Hôm kia');
+    }
+    if (preset === 'this_week') {
+      return this._computePreviousCalendarWeek(rangeInfo.startDateText);
+    }
+    if (preset === 'this_month') {
+      return this._computePreviousCalendarMonth(rangeInfo.startDateText);
+    }
+
     const durationMs = rangeInfo.endDate.getTime() - rangeInfo.startDate.getTime();
     const prevEnd = new Date(rangeInfo.startDate.getTime() - 1);
     const prevStart = new Date(prevEnd.getTime() - durationMs);
@@ -611,7 +758,8 @@ class ReportService {
       startDateText: this.formatDateVN(prevStart),
       endDateText: this.formatDateVN(prevEnd),
       startDateTimeText: this.formatDateTimeVN(prevStart),
-      endDateTimeText: this.formatDateTimeVN(prevEnd)
+      endDateTimeText: this.formatDateTimeVN(prevEnd),
+      comparisonLabel: this._resolveAdjacentLabel(preset)
     };
   }
 
@@ -624,15 +772,17 @@ class ReportService {
     return Number((((curr - prev) / Math.abs(prev)) * 100).toFixed(1));
   }
 
-    _buildPeriodComparison(currentSummary, prevRangeInfo, prevSummary) {
+  _buildPeriodComparison(currentSummary, prevRangeInfo, prevSummary) {
     const keys = [
       'cashInflow',
+      'totalCashOutflow',
       'netCashInDrawer',
       'netVietqrFlow',
       'netCashFlow',
       'netServiceRevenue',
       'totalComboSales',
-      'netRefundAmount'
+      'netRefundAmount',
+      'netBonusChange'
     ];
     const previous = {};
     const changePercent = {};
@@ -643,6 +793,7 @@ class ReportService {
     const previousStartDate = this.formatFullDateVN(prevRangeInfo.startDate);
     const previousEndDate = this.formatFullDateVN(prevRangeInfo.endDate);
     return {
+      comparisonLabel: prevRangeInfo.comparisonLabel || 'So với kỳ liền trước',
       previousStartDate,
       previousEndDate,
       previousPeriod: {
@@ -981,10 +1132,11 @@ class ReportService {
       rangeInfo.endDate
     );
 
-    return {
+        return {
       summary,
       comparison,
       sessionBreakdown,
+      chartGranularity: overviewAgg.chartGranularity || 'daily',
       chartData: overviewAgg.chartData,
       analytics: {
         paymentMethods: this._formatPaymentMethods(overviewAgg.pmMap),
@@ -1064,17 +1216,24 @@ class ReportService {
     };
   }
 
-  async _loadOperationsTab(rangeInfo, metrics, query, basePage, limit) {
+    async _loadOperationsTab(rangeInfo, metrics, query, basePage, limit) {
     const supportPage = this._parsePositiveInt(query.supportPage, basePage);
+    const feedbackPage = this._parsePositiveInt(query.feedbackPage, 1);
+    const feedbackLimit = Math.min(limit, 10);
     const refundPage = this._parsePositiveInt(query.refundPage, basePage);
 
-    const [rawSupportList, supportPaginated, refundPaginated] = await Promise.all([
+    const [rawSupportList, supportPaginated, feedbackPaginated, refundPaginated] = await Promise.all([
       this.repository.getSupportRequestsSummaryRaw(rangeInfo.startDate, rangeInfo.endDate),
       this.repository.getSupportRequestsPaginated(rangeInfo.startDate, rangeInfo.endDate, {
         page: supportPage,
         limit,
         supportType: query.supportType || null,
         supportStatus: query.supportStatus || null
+      }),
+      this.repository.getSupportRequestsPaginated(rangeInfo.startDate, rangeInfo.endDate, {
+        page: feedbackPage,
+        limit: feedbackLimit,
+        supportType: SupportRequestType.FEEDBACK
       }),
       this.repository.getRefundTransactionsPaginated(rangeInfo.startDate, rangeInfo.endDate, {
         page: refundPage,
@@ -1089,11 +1248,14 @@ class ReportService {
     const existingReversals = await this.repository.getExistingReversalCodes(refundCodesToCheck);
     const reversedCodeSet = new Set((existingReversals || []).map((row) => row.txn_code));
 
-        const supportSummary = this._buildSupportSummary(rawSupportList, metrics);
+    const supportSummary = this._buildSupportSummary(rawSupportList, metrics);
     const complaintRefundAmount = supportSummary.complaintRefundAmount;
 
     return {
       supportSummary,
+      feedbacks: this._formatPaginatedResult(feedbackPaginated, feedbackPage, feedbackLimit, (req) =>
+        this._formatSupportRequestRow(req)
+      ),
       support: {
         summary: supportSummary,
         requests: this._formatPaginatedResult(supportPaginated, supportPage, limit, (req) =>
@@ -1183,7 +1345,7 @@ class ReportService {
   // API GET /api/reports/details (4 Tab độc lập, so sánh kỳ trước, phiên LOCAL/REMOTE, đơn dịch vụ & tồn kho)
   async getDetailedReport(query = {}) {
     const rangeInfo = this.resolveDateRange(query.days, query.startDate, query.endDate);
-    const prevRangeInfo = this._computePreviousRange(rangeInfo);
+    const prevRangeInfo = this._computePreviousRange(rangeInfo, query.preset);
     const flags = this._resolveTabFlags(query.tab);
     const basePage = this._parsePositiveInt(query.page, 1);
     const ordersPage = this._parsePositiveInt(query.ordersPage, basePage);
@@ -1280,6 +1442,7 @@ class ReportService {
         endDate: rangeInfo.endDateText,
         displayStartDate: this.formatFullDateVN(rangeInfo.startDate),
         displayEndDate: this.formatFullDateVN(rangeInfo.endDate),
+        comparisonLabel: prevRangeInfo.comparisonLabel || 'So với kỳ liền trước',
         previousStartDate: this.formatFullDateVN(prevRangeInfo.startDate),
         previousEndDate: this.formatFullDateVN(prevRangeInfo.endDate),
         startDateTime: rangeInfo.startDateTimeText,

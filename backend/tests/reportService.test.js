@@ -798,8 +798,10 @@ describe('ReportService & reportExcelBuilder - Xuất Excel thuần Việt đồ
     assert.equal(fullRes.workbook.worksheets.length, 5);
 
     const sheet1 = fullRes.workbook.worksheets[0];
-    assert.equal(sheet1.getRow(9).getCell(2).value, 'Chênh lệch tiền mặt tại quầy');
-    assert.equal(sheet1.getRow(9).getCell(3).value, 50000);
+    assert.equal(sheet1.getRow(8).getCell(2).value, 'Tổng tiền thu vào');
+    assert.equal(sheet1.getRow(9).getCell(2).value, 'Tổng hoàn và chi thực tế');
+    assert.equal(sheet1.getRow(10).getCell(2).value, 'Tiền mặt tại quầy ròng');
+    assert.equal(sheet1.getRow(10).getCell(3).value, 50000);
 
     const sheet2 = fullRes.workbook.worksheets[1];
     assert.equal(sheet2.name, '2. Đơn Dịch Vụ & Combo');
@@ -822,5 +824,210 @@ describe('ReportService & reportExcelBuilder - Xuất Excel thuần Việt đồ
 
     const partialRes = await service.exportRevenueExcel(7, '2026-12-01', '2026-12-02', 'overview,items');
     assert.equal(partialRes.workbook.worksheets.length, 2);
+
+    const hourlyRes = await service.exportRevenueExcel(1, '2026-12-02', '2026-12-02', 'overview');
+    const hourlySheet = hourlyRes.workbook.worksheets[0];
+    assert.equal(hourlySheet.getRow(22).getCell(1).value, '3. DOANH THU TIỀN THẬT THEO KHUNG GIỜ');
+  });
+});
+
+describe('ReportService - Biểu đồ 6 khung giờ (hourly), so sánh kỳ lịch trọn vẹn và totalCashOutflow', () => {
+  it('tự động chia 6 khung giờ Việt Nam khi lọc 1 ngày và tính chuẩn totalCashOutflow + netBonusChange', async () => {
+    const singleDayTxns = [
+      // 02:15 VN (19:15 UTC hôm trước) -> khung 00h - 04h
+      {
+        transaction_id: 1,
+        created_at: '2026-12-13T19:15:00.000Z',
+        type: TransactionType.INCOME,
+        category: TransactionCategory.MEMBER_TOPUP,
+        payment_method: PaymentMethodEnum.CASH,
+        amount: '150000'
+      },
+      // 09:30 VN -> khung 08h - 12h
+      {
+        transaction_id: 2,
+        created_at: '2026-12-14T02:30:00.000Z',
+        type: TransactionType.INCOME,
+        category: TransactionCategory.SERVICE_SALE,
+        payment_method: PaymentMethodEnum.CASH,
+        amount: '45000'
+      },
+      // 21:45 VN -> khung 20h - 24h
+      {
+        transaction_id: 3,
+        created_at: '2026-12-14T14:45:00.000Z',
+        type: TransactionType.INCOME,
+        category: TransactionCategory.COMBO_PURCHASE,
+        payment_method: PaymentMethodEnum.VIETQR,
+        amount: '60000'
+      },
+      // Hoàn tiền mặt 20k + Trừ tiền sửa sai TM 30k - Thu hồi hoàn TM 5k = 45k chi thực tế
+      {
+        transaction_id: 4,
+        created_at: '2026-12-14T05:00:00.000Z',
+        type: TransactionType.EXPENSE,
+        category: TransactionCategory.REFUND,
+        payment_method: PaymentMethodEnum.CASH,
+        amount: '20000'
+      },
+      {
+        transaction_id: 5,
+        created_at: '2026-12-14T06:00:00.000Z',
+        type: TransactionType.EXPENSE,
+        category: TransactionCategory.MEMBER_WITHDRAW,
+        payment_method: PaymentMethodEnum.CASH,
+        amount: '30000'
+      },
+      {
+        transaction_id: 6,
+        created_at: '2026-12-14T07:00:00.000Z',
+        type: TransactionType.INCOME,
+        category: TransactionCategory.REFUND_REVERSAL,
+        payment_method: PaymentMethodEnum.CASH,
+        amount: '5000'
+      },
+      // Hoàn về WALLET 15k không được cộng vào totalCashOutflow tiền thật
+      {
+        transaction_id: 7,
+        created_at: '2026-12-14T07:15:00.000Z',
+        type: TransactionType.EXPENSE,
+        category: TransactionCategory.REFUND,
+        payment_method: PaymentMethodEnum.WALLET,
+        amount: '15000'
+      },
+      // Tặng khuyến mãi 30k, thu hồi 10k -> thực tặng +20k
+      {
+        transaction_id: 8,
+        created_at: '2026-12-14T08:00:00.000Z',
+        type: TransactionType.INCOME,
+        category: TransactionCategory.BONUS_TOPUP,
+        payment_method: PaymentMethodEnum.WALLET,
+        amount: '30000'
+      },
+      {
+        transaction_id: 9,
+        created_at: '2026-12-14T08:30:00.000Z',
+        type: TransactionType.EXPENSE,
+        category: TransactionCategory.BONUS_WITHDRAW,
+        payment_method: PaymentMethodEnum.WALLET,
+        amount: '10000'
+      }
+    ];
+
+    const repo = createMockRepo({
+      getCompletedTransactionsForOverview: async (start) =>
+        start.toISOString().startsWith('2026-12-12') ? [] : singleDayTxns
+    });
+    const service = new ReportService(repo);
+    const res = await service.getDetailedReport({
+      tab: 'overview',
+      preset: 'today',
+      startDate: '2026-12-14',
+      endDate: '2026-12-14'
+    });
+
+    assert.equal(res.overview.chartGranularity, 'hourly');
+    assert.equal(res.overview.chartData.length, 6);
+    assert.equal(res.overview.chartData[0].displayDate, '00h - 04h');
+    assert.equal(res.overview.chartData[0].topupRevenue, 150000);
+    assert.equal(res.overview.chartData[2].displayDate, '08h - 12h');
+    assert.equal(res.overview.chartData[2].serviceRevenue, 45000);
+    assert.equal(res.overview.chartData[5].displayDate, '20h - 24h');
+    assert.equal(res.overview.chartData[5].comboRevenue, 60000);
+    assert.equal(res.overview.chartData[5].totalRevenue, 60000);
+
+    assert.equal(res.overview.summary.cashInflow, 255000);
+    assert.equal(res.overview.summary.totalCashOutflow, 45000);
+    assert.equal(res.overview.summary.netCashFlow, 210000);
+    assert.equal(res.overview.summary.netBonusChange, 20000);
+    assert.equal(res.overview.comparison.comparisonLabel, 'So với trọn Hôm qua');
+    assert.equal(res.overview.comparison.previousStartDate, '13/12/2026');
+    assert.equal(res.overview.comparison.previousEndDate, '13/12/2026');
+  });
+
+  it('tính chính xác kỳ đối chiếu trọn vẹn cho yesterday, this_week, this_month (kể cả tháng 1), 7d và 30d', () => {
+    const service = new ReportService(createMockRepo());
+
+    const yestPrev = service._computePreviousRange(
+      service.resolveDateRange(1, '2026-12-13', '2026-12-13'),
+      'yesterday'
+    );
+    assert.equal(yestPrev.startDateText, '2026-12-12');
+    assert.equal(yestPrev.endDateText, '2026-12-12');
+    assert.equal(yestPrev.comparisonLabel, 'So với trọn Hôm kia');
+
+    // Tuần hiện tại bắt đầu từ Chủ nhật 2026-12-13 (thuộc tuần 07/12..13/12 -> tuần trước 30/11..06/12)
+    const weekSunPrev = service._computePreviousRange(
+      service.resolveDateRange(1, '2026-12-13', '2026-12-13'),
+      'this_week'
+    );
+    assert.equal(weekSunPrev.startDateText, '2026-11-30');
+    assert.equal(weekSunPrev.endDateText, '2026-12-06');
+    assert.equal(weekSunPrev.comparisonLabel, 'So với trọn Tuần trước');
+
+    // Tháng 12/2026 -> trọn tháng 11/2026 (30 ngày)
+    const decPrev = service._computePreviousRange(
+      service.resolveDateRange(14, '2026-12-01', '2026-12-14'),
+      'this_month'
+    );
+    assert.equal(decPrev.startDateText, '2026-11-01');
+    assert.equal(decPrev.endDateText, '2026-11-30');
+    assert.equal(decPrev.comparisonLabel, 'So với trọn Tháng trước');
+
+    // Tháng 01/2026 -> trọn tháng 12/2025 (31 ngày)
+    const janPrev = service._computePreviousRange(
+      service.resolveDateRange(5, '2026-01-01', '2026-01-05'),
+      'this_month'
+    );
+    assert.equal(janPrev.startDateText, '2025-12-01');
+    assert.equal(janPrev.endDateText, '2025-12-31');
+
+    const prev7d = service._computePreviousRange(
+      service.resolveDateRange(7, '2026-12-08', '2026-12-14'),
+      '7d'
+    );
+    assert.equal(prev7d.comparisonLabel, 'So với 7 ngày liền trước');
+
+    const prev30d = service._computePreviousRange(
+      service.resolveDateRange(30, '2026-11-15', '2026-12-14'),
+      '30d'
+    );
+    assert.equal(prev30d.comparisonLabel, 'So với 30 ngày liền trước');
+  });
+
+  it('trả riêng danh sách nhận xét feedbacks (CSAT) song song với danh sách sự cố ở tab operations', async () => {
+    const repo = createMockRepo({
+      getSupportRequestsPaginated: async (_s, _e, opts) => {
+        if (opts.supportType === SupportRequestType.FEEDBACK) {
+          return {
+            count: 1,
+            rows: [
+              {
+                request_id: 90,
+                type: SupportRequestType.FEEDBACK,
+                status: SupportRequestStatus.RESOLVED,
+                rating: 5,
+                description: 'Phòng máy mát, phục vụ nhanh',
+                created_at: '2026-12-14T04:00:00.000Z',
+                member: { userInfo: { full_name: 'Trần Quốc Bảo', username: 'quocbao' } }
+              }
+            ]
+          };
+        }
+        return { count: 0, rows: [] };
+      }
+    });
+    const service = new ReportService(repo);
+    const res = await service.getDetailedReport({
+      tab: 'operations',
+      startDate: '2026-12-14',
+      endDate: '2026-12-14',
+      supportType: 'INCIDENTS',
+      feedbackPage: '1'
+    });
+
+    assert.equal(res.operations.feedbacks.total, 1);
+    assert.equal(res.operations.feedbacks.rows[0].rating, 5);
+    assert.equal(res.operations.feedbacks.rows[0].memberName, 'Trần Quốc Bảo');
   });
 });
