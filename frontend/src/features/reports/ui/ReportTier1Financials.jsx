@@ -1,10 +1,9 @@
 import {
   TrendingUp,
   ArrowDownCircle,
-  Banknote,
   Wallet,
+  Banknote,
   QrCode,
-  Utensils,
   Gift,
   Loader2
 } from 'lucide-react';
@@ -56,7 +55,6 @@ export default function ReportTier1Financials({ overview, loading }) {
 
   const summary = overview?.summary || {};
   const comparison = overview?.comparison || {};
-  const sessionBreakdown = overview?.sessionBreakdown || {};
   const prev = comparison.previous || {};
   const pct = comparison.changePercent || {};
   const cmpLabel = comparison.comparisonLabel || 'So với kỳ liền trước';
@@ -67,17 +65,11 @@ export default function ReportTier1Financials({ overview, loading }) {
   const bonusNetVal = Number.parseFloat(summary.netBonusChange || 0);
 
   const drawerClass = drawerVal < 0 ? 'text-rose-700' : 'text-emerald-800';
-  const netCashClass = netCashVal < 0 ? 'text-rose-700' : 'text-slate-900';
   const vietqrClass = vietqrVal < 0 ? 'text-rose-700' : 'text-sky-800';
+  const netCashClass = netCashVal < 0 ? 'text-rose-700' : 'text-slate-900';
 
-  const directServiceAndCombo = (summary.directServiceRevenue || 0) + (summary.directComboRevenue || 0);
   const totalWithdraw = (summary.cashWithdrawAmount || 0) + (summary.vietqrWithdrawAmount || 0);
   const totalReversalReal = (summary.cashReversalAmount || 0) + (summary.vietqrReversalAmount || 0);
-  const vietqrOut = (summary.vietqrRefundAmount || 0) + (summary.vietqrWithdrawAmount || 0);
-  const totalConsumption =
-    (summary.netServiceRevenue || 0) +
-    (summary.totalComboSales || 0) +
-    (sessionBreakdown.totalRevenue || 0);
 
   return (
     <section id="tier-1" className="scroll-mt-32 bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
@@ -90,8 +82,8 @@ export default function ReportTier1Financials({ overview, loading }) {
         </span>
       </div>
 
-      {/* Hàng 1: 4 thẻ KPI chính */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200">
+      {/* Hàng 1: Dòng Tiền Thu Và Chi Thực Tế (3 cột cân đối) */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
         <KpiCell
           title="Tổng Tiền Thu Vào"
           valueText={`${formatVnd(summary.cashInflow)} ₫`}
@@ -99,43 +91,25 @@ export default function ReportTier1Financials({ overview, loading }) {
           icon={<TrendingUp className="w-5 h-5" />}
           iconClass="bg-emerald-50 text-emerald-700 border-emerald-200"
           bullets={[
-            { id: 'in-topup', text: `Nạp tài khoản: ${formatVnd(summary.totalTopupRevenue)} ₫` },
-            { id: 'in-direct', text: `Dịch vụ & Combo trực tiếp: ${formatVnd(directServiceAndCombo)} ₫` },
+            { id: 'in-topup', text: `Nạp tài khoản hội viên: ${formatVnd(summary.totalTopupRevenue)} ₫` },
+            { id: 'in-service', text: `Thanh toán dịch vụ: ${formatVnd(summary.directServiceRevenue)} ₫` },
+            { id: 'in-combo', text: `Mua gói Combo: ${formatVnd(summary.directComboRevenue)} ₫` },
             { id: 'in-prev', text: `${cmpLabel}: ${formatVnd(prev.cashInflow)} ₫` }
           ]}
         />
 
         <KpiCell
-          title="Tổng Hoàn Và Chi Thực Tế"
+          title="Tổng Tiền Hoàn Và Điều Chỉnh Giảm"
           valueText={`-${formatVnd(summary.totalCashOutflow)} ₫`}
           badge={getComparisonBadge(summary.totalCashOutflow, prev.totalCashOutflow, pct.totalCashOutflow, true)}
           valueClass="text-rose-700"
           icon={<ArrowDownCircle className="w-5 h-5" />}
           iconClass="bg-rose-50 text-rose-700 border-rose-200"
           bullets={[
-            {
-              id: 'out-ref',
-              text: `Hoàn tiền mặt ${formatVnd(summary.cashRefundAmount)} ₫ • Hoàn VietQR ${formatVnd(summary.vietqrRefundAmount)} ₫`
-            },
-            { id: 'out-wd', text: `Trừ tiền sửa sai (TM/QR): ${formatVnd(totalWithdraw)} ₫` },
-            { id: 'out-rev', text: `Đã thu hồi hoàn (TM/QR): -${formatVnd(totalReversalReal)} ₫` }
-          ]}
-        />
-
-        <KpiCell
-          title="Tiền Mặt Tại Quầy Ròng"
-          valueText={`${formatSignedVnd(drawerVal)} ₫`}
-          badge={getComparisonBadge(summary.netCashInDrawer, prev.netCashInDrawer, pct.netCashInDrawer)}
-          valueClass={drawerClass}
-          icon={<Banknote className="w-5 h-5" />}
-          iconClass="bg-amber-50 text-amber-800 border-amber-200"
-          bullets={[
-            { id: 'dr-in', text: `Thu tiền mặt: ${formatVnd(summary.cashCollected)} ₫` },
-            {
-              id: 'dr-out',
-              text: `Hoàn TM -${formatVnd(summary.cashRefundAmount)} ₫ • Sửa sai -${formatVnd(summary.cashWithdrawAmount)} ₫`
-            },
-            { id: 'dr-rev', text: `Thu hồi hoàn TM: +${formatVnd(summary.cashReversalAmount)} ₫` }
+            { id: 'out-cash', text: `Hoàn tiền mặt: ${formatVnd(summary.cashRefundAmount)} ₫` },
+            { id: 'out-qr', text: `Hoàn chuyển khoản VietQR: ${formatVnd(summary.vietqrRefundAmount)} ₫` },
+            { id: 'out-wd', text: `Điều chỉnh giảm nạp nhầm: ${formatVnd(totalWithdraw)} ₫` },
+            { id: 'out-rev', text: `Trừ đi hủy hoàn tiền: -${formatVnd(totalReversalReal)} ₫` }
           ]}
         />
 
@@ -147,49 +121,47 @@ export default function ReportTier1Financials({ overview, loading }) {
           icon={<Wallet className="w-5 h-5" />}
           iconClass="bg-slate-100 text-slate-800 border-slate-300"
           bullets={[
-            {
-              id: 'net-split',
-              text: `Tiền mặt ròng (${formatSignedVnd(drawerVal)} ₫) + VietQR ròng (${formatSignedVnd(vietqrVal)} ₫)`
-            },
+            { id: 'net-in', text: `Tổng tiền thu vào: +${formatVnd(summary.cashInflow)} ₫` },
+            { id: 'net-out', text: `Tổng tiền hoàn và điều chỉnh giảm: -${formatVnd(summary.totalCashOutflow)} ₫` },
             { id: 'net-prev', text: `${cmpLabel}: ${formatSignedVnd(prev.netCashFlow)} ₫` }
           ]}
         />
       </div>
 
-      {/* Hàng 2: 3 thẻ tóm tắt cơ cấu nguồn tiền và quỹ khuyến mãi */}
+      {/* Hàng 2: Đối Soát Kênh Giữ Tiền Và Quỹ Khuyến Mãi (3 cột cân đối) */}
       <div className="grid grid-cols-1 lg:grid-cols-3 divide-y lg:divide-y-0 lg:divide-x divide-slate-200 border-t border-slate-200 bg-slate-50/40">
         <KpiCell
-          title="Nạp Tài Khoản Và VietQR Ròng"
+          title="Tiền Mặt Tại Quầy (Ròng)"
+          valueText={`${formatSignedVnd(drawerVal)} ₫`}
+          badge={getComparisonBadge(summary.netCashInDrawer, prev.netCashInDrawer, pct.netCashInDrawer)}
+          valueClass={drawerClass}
+          icon={<Banknote className="w-5 h-5" />}
+          iconClass="bg-amber-50 text-amber-800 border-amber-200"
+          bullets={[
+            { id: 'dr-in', text: `Thu tiền mặt: +${formatVnd(summary.cashCollected)} ₫` },
+            { id: 'dr-ref', text: `Hoàn tiền mặt: -${formatVnd(summary.cashRefundAmount)} ₫` },
+            { id: 'dr-wd', text: `Điều chỉnh giảm tiền mặt: -${formatVnd(summary.cashWithdrawAmount)} ₫` },
+            { id: 'dr-rev', text: `Hủy hoàn tiền mặt: +${formatVnd(summary.cashReversalAmount)} ₫` }
+          ]}
+        />
+
+        <KpiCell
+          title="Chuyển Khoản VietQR (Ròng)"
           valueText={`${formatSignedVnd(vietqrVal)} ₫`}
           badge={getComparisonBadge(summary.netVietqrFlow, prev.netVietqrFlow, pct.netVietqrFlow)}
           valueClass={vietqrClass}
           icon={<QrCode className="w-5 h-5" />}
           iconClass="bg-sky-50 text-sky-800 border-sky-200"
           bullets={[
-            { id: 'vq-topup', text: `Tổng nạp tài khoản (TM + QR): ${formatVnd(summary.totalTopupRevenue)} ₫` },
-            { id: 'vq-in', text: `Thu qua VietQR: ${formatVnd(summary.vietqrCollected)} ₫` },
-            { id: 'vq-out', text: `Hoàn & rút VietQR: -${formatVnd(vietqrOut)} ₫ • Thu hồi +${formatVnd(summary.vietqrReversalAmount)} ₫` }
+            { id: 'vq-in', text: `Thu qua VietQR: +${formatVnd(summary.vietqrCollected)} ₫` },
+            { id: 'vq-ref', text: `Hoàn qua VietQR: -${formatVnd(summary.vietqrRefundAmount)} ₫` },
+            { id: 'vq-wd', text: `Điều chỉnh giảm VietQR: -${formatVnd(summary.vietqrWithdrawAmount)} ₫` },
+            { id: 'vq-rev', text: `Hủy hoàn VietQR: +${formatVnd(summary.vietqrReversalAmount)} ₫` }
           ]}
         />
 
         <KpiCell
-          title="Doanh Thu Tiêu Dùng"
-          valueText={`${formatVnd(totalConsumption)} ₫`}
-          valueClass="text-indigo-800"
-          icon={<Utensils className="w-5 h-5" />}
-          iconClass="bg-indigo-50 text-indigo-800 border-indigo-200"
-          bullets={[
-            { id: 'cs-srv', text: `Dịch vụ thực tế: ${formatVnd(summary.netServiceRevenue)} ₫` },
-            { id: 'cs-cmb', text: `Doanh số gói Combo: ${formatVnd(summary.totalComboSales)} ₫` },
-            {
-              id: 'cs-ses',
-              text: `Giờ chơi phòng máy: ${formatVnd(sessionBreakdown.totalRevenue)} ₫ (${sessionBreakdown.totalHours || 0} giờ)`
-            }
-          ]}
-        />
-
-        <KpiCell
-          title="Khuyến Mãi Thực Tặng Trong Kỳ"
+          title="Khuyến Mãi Thực Tặng Cho Khách"
           valueText={`${formatSignedVnd(bonusNetVal)} ₫`}
           valueClass="text-teal-800"
           icon={<Gift className="w-5 h-5" />}
@@ -197,11 +169,11 @@ export default function ReportTier1Financials({ overview, loading }) {
           bullets={[
             {
               id: 'bn-in',
-              text: `Đã tặng: +${formatVnd(summary.bonusIssuedTotal)} ₫ (${summary.bonusIssuedCount || 0} lượt)`
+              text: `Đã tặng khuyến mãi: +${formatVnd(summary.bonusIssuedTotal)} ₫ (${summary.bonusIssuedCount || 0} lượt)`
             },
             {
               id: 'bn-out',
-              text: `Đã thu hồi: -${formatVnd(summary.bonusRevokedTotal)} ₫ (${summary.bonusRevokedCount || 0} lượt)`
+              text: `Thu hồi khuyến mãi tặng nhầm: -${formatVnd(summary.bonusRevokedTotal)} ₫ (${summary.bonusRevokedCount || 0} lượt)`
             },
             { id: 'bn-note', text: 'Không tính vào doanh thu tiền thật' }
           ]}

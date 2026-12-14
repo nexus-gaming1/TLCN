@@ -134,7 +134,8 @@ export default function RevenueReportPage({ user, onLogout }) {
   // Dữ liệu tách riêng theo nhịp tải cuốn chiếu
   const [overviewData, setOverviewData] = useState(null);
   const [revenueData, setRevenueData] = useState(null);
-  const [walletsData, setWalletsData] = useState(null);
+  const [realWalletData, setRealWalletData] = useState(null);
+  const [bonusWalletData, setBonusWalletData] = useState(null);
   const [operationsData, setOperationsData] = useState(null);
 
   const [loadingOverview, setLoadingOverview] = useState(true);
@@ -148,13 +149,16 @@ export default function RevenueReportPage({ user, onLogout }) {
   const tier4TriggerRef = useRef(null);
 
   const [filters, setFilters] = useState({
-    walletType: 'ALL',
-    movementType: 'ALL',
+    ordersPaymentStatus: 'ALL',
+    realMovementType: 'ALL',
+    bonusMovementType: 'ALL',
     supportType: 'INCIDENTS',
     supportStatus: 'ALL'
   });
-  const [walletSearch, setWalletSearch] = useState('');
-  const [debouncedWalletSearch, setDebouncedWalletSearch] = useState('');
+  const [realSearch, setRealSearch] = useState('');
+  const [debouncedRealSearch, setDebouncedRealSearch] = useState('');
+  const [bonusSearch, setBonusSearch] = useState('');
+  const [debouncedBonusSearch, setDebouncedBonusSearch] = useState('');
   const [paging, setPaging] = useState(INITIAL_PAGINATION);
 
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
@@ -169,19 +173,27 @@ export default function RevenueReportPage({ user, onLogout }) {
     };
   }, []);
 
-  // Trì hoãn 300ms khi gõ tìm kiếm số dư ở Tầng 3
+  // Trì hoãn 300ms khi gõ tìm kiếm sổ tài khoản & sổ khuyến mãi ở Tầng 3
   useEffect(() => {
     const timer = setTimeout(() => {
-      setDebouncedWalletSearch(walletSearch.trim());
+      setDebouncedRealSearch(realSearch.trim());
     }, 300);
     return () => clearTimeout(timer);
-  }, [walletSearch]);
+  }, [realSearch]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedBonusSearch(bonusSearch.trim());
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [bonusSearch]);
 
   const resetRangeState = useCallback(() => {
     setPaging(INITIAL_PAGINATION);
     setOverviewData(null);
     setRevenueData(null);
-    setWalletsData(null);
+    setRealWalletData(null);
+    setBonusWalletData(null);
     setOperationsData(null);
     setPeriodMeta(null);
     setTier3Activated(false);
@@ -273,7 +285,7 @@ export default function RevenueReportPage({ user, onLogout }) {
     return () => observer.disconnect();
   }, [tier3Activated, tier4Activated]);
 
-  // Nhịp 2A: Tải Tầng 3 (Dịch vụ & Kho + Biến động số dư) khi đã kích hoạt
+  // Nhịp 2A: Tải Tầng 3 (Hàng bán, Combo, Đơn hàng + 2 sổ độc lập Tài khoản & Khuyến mãi)
   useEffect(() => {
     if (!tier3Activated || !startDate || !endDate || startDate > endDate) return undefined;
     let ignore = false;
@@ -281,32 +293,45 @@ export default function RevenueReportPage({ user, onLogout }) {
     const fetchTier3 = async () => {
       setLoadingTier3(true);
       try {
-        const walletParams = {
+        const realParams = {
           tab: 'wallets',
+          walletType: 'REAL',
           startDate,
           endDate,
           limit: 20,
-          walletType: filters.walletType,
-          movementType: filters.movementType,
-          realPage: paging.realPage,
+          movementType: filters.realMovementType,
+          realPage: paging.realPage
+        };
+        if (debouncedRealSearch) realParams.search = debouncedRealSearch;
+
+        const bonusParams = {
+          tab: 'wallets',
+          walletType: 'BONUS',
+          startDate,
+          endDate,
+          limit: 20,
+          movementType: filters.bonusMovementType,
           bonusPage: paging.bonusPage
         };
-        if (debouncedWalletSearch) walletParams.search = debouncedWalletSearch;
+        if (debouncedBonusSearch) bonusParams.search = debouncedBonusSearch;
 
-        const [revRes, walRes] = await Promise.all([
+        const [revRes, realRes, bonusRes] = await Promise.all([
           reportService.getDetailedReport({
             tab: 'revenue',
             startDate,
             endDate,
             limit: 20,
-            ordersPage: paging.ordersPage
+            ordersPage: paging.ordersPage,
+            ordersPaymentStatus: filters.ordersPaymentStatus
           }),
-          reportService.getDetailedReport(walletParams)
+          reportService.getDetailedReport(realParams),
+          reportService.getDetailedReport(bonusParams)
         ]);
 
         if (!ignore) {
           if (revRes?.revenue) setRevenueData(revRes.revenue);
-          if (walRes?.wallets) setWalletsData(walRes.wallets);
+          if (realRes?.wallets?.realWallet) setRealWalletData(realRes.wallets.realWallet);
+          if (bonusRes?.wallets?.bonusWallet) setBonusWalletData(bonusRes.wallets.bonusWallet);
         }
       } catch (err) {
         if (!ignore) {
@@ -328,9 +353,11 @@ export default function RevenueReportPage({ user, onLogout }) {
     paging.ordersPage,
     paging.realPage,
     paging.bonusPage,
-    filters.walletType,
-    filters.movementType,
-    debouncedWalletSearch,
+    filters.ordersPaymentStatus,
+    filters.realMovementType,
+    filters.bonusMovementType,
+    debouncedRealSearch,
+    debouncedBonusSearch,
     refreshKey
   ]);
 
@@ -434,19 +461,29 @@ export default function RevenueReportPage({ user, onLogout }) {
     setPaging((prev) => ({ ...prev, [pageKey]: nextPage }));
   };
 
-  const handleChangeWalletType = (val) => {
-    setFilters((prev) => ({ ...prev, walletType: val }));
-    setPaging((prev) => ({ ...prev, realPage: 1, bonusPage: 1 }));
+  const handleChangeOrdersPaymentStatus = (val) => {
+    setFilters((prev) => ({ ...prev, ordersPaymentStatus: val }));
+    setPaging((prev) => ({ ...prev, ordersPage: 1 }));
   };
 
-  const handleChangeMovementType = (val) => {
-    setFilters((prev) => ({ ...prev, movementType: val }));
-    setPaging((prev) => ({ ...prev, realPage: 1, bonusPage: 1 }));
+  const handleChangeRealMovementType = (val) => {
+    setFilters((prev) => ({ ...prev, realMovementType: val }));
+    setPaging((prev) => ({ ...prev, realPage: 1 }));
   };
 
-  const handleChangeWalletSearch = (val) => {
-    setWalletSearch(val);
-    setPaging((prev) => ({ ...prev, realPage: 1, bonusPage: 1 }));
+  const handleChangeRealSearch = (val) => {
+    setRealSearch(val);
+    setPaging((prev) => ({ ...prev, realPage: 1 }));
+  };
+
+  const handleChangeBonusMovementType = (val) => {
+    setFilters((prev) => ({ ...prev, bonusMovementType: val }));
+    setPaging((prev) => ({ ...prev, bonusPage: 1 }));
+  };
+
+  const handleChangeBonusSearch = (val) => {
+    setBonusSearch(val);
+    setPaging((prev) => ({ ...prev, bonusPage: 1 }));
   };
 
   const handleUpdateSupportFilter = (key, value) => {
@@ -518,18 +555,22 @@ export default function RevenueReportPage({ user, onLogout }) {
             {/* Tầng 3: Dịch Vụ Và Kho (tự động tải cuốn chiếu khi cuộn tới) */}
             <div ref={tier3TriggerRef}>
               <ReportTier3ServicesInventory
-                overview={overviewData}
                 revenue={revenueData}
-                wallets={walletsData}
+                realWallet={realWalletData}
+                bonusWallet={bonusWalletData}
                 activated={tier3Activated}
                 loading={loadingTier3}
-                walletType={filters.walletType}
-                movementType={filters.movementType}
-                walletSearch={walletSearch}
+                ordersPaymentStatus={filters.ordersPaymentStatus}
+                realMovementType={filters.realMovementType}
+                realSearchKeyword={realSearch}
+                bonusMovementType={filters.bonusMovementType}
+                bonusSearchKeyword={bonusSearch}
+                onChangeOrdersPaymentStatus={handleChangeOrdersPaymentStatus}
                 onOrdersPageChange={(nextPage) => handleUpdatePage('ordersPage', nextPage)}
-                onChangeWalletType={handleChangeWalletType}
-                onChangeMovementType={handleChangeMovementType}
-                onChangeWalletSearch={handleChangeWalletSearch}
+                onChangeRealMovementType={handleChangeRealMovementType}
+                onChangeRealSearch={handleChangeRealSearch}
+                onChangeBonusMovementType={handleChangeBonusMovementType}
+                onChangeBonusSearch={handleChangeBonusSearch}
                 onRealPageChange={(nextPage) => handleUpdatePage('realPage', nextPage)}
                 onBonusPageChange={(nextPage) => handleUpdatePage('bonusPage', nextPage)}
               />

@@ -504,12 +504,16 @@ class ReportService {
     const trackInventory = hasRawTrack ? Boolean(Number(rawTrack)) : true;
     const categoryName = row.serviceItem?.ServiceCategory?.name || 'Chưa phân loại';
 
+    const catalogPrice = Number.parseFloat(row.serviceItem?.price || 0);
+    const resolvedUnitPrice = !isCombo && unitPrice > 0 ? unitPrice : catalogPrice;
+
     if (!itemMap.has(key)) {
       itemMap.set(key, {
         itemId: row.service_item_id || null,
         name: row.item_name || 'Món không tên',
         categoryName,
         trackInventory,
+        unitPrice: resolvedUnitPrice,
         grossQuantity: 0,
         comboIncludedQuantity: 0,
         refundedQuantity: 0,
@@ -520,6 +524,9 @@ class ReportService {
     }
 
     const acc = itemMap.get(key);
+    if (acc.unitPrice <= 0 && resolvedUnitPrice > 0) {
+      acc.unitPrice = resolvedUnitPrice;
+    }
     acc.grossQuantity += qty;
     if (isCombo) acc.comboIncludedQuantity += qty;
     acc.refundedQuantity += refundedQty;
@@ -580,6 +587,54 @@ class ReportService {
         severity: stockQuantity <= 0 ? 'OUT_OF_STOCK' : 'LOW_STOCK'
       };
     });
+  }
+
+  _aggregateSoldCombos(rawComboOrders = []) {
+    const comboMap = new Map();
+
+    for (const order of rawComboOrders || []) {
+      const comboId = order.combo_id || order.comboPackage?.combo_id || null;
+      const name = order.comboPackage?.name || `Gói Combo #${comboId || order.order_id}`;
+      const key = comboId ? `combo-${comboId}` : `combo-name-${name}`;
+      const amount = Number.parseFloat(order.total_amount || order.comboPackage?.price || 0);
+      const unitPrice = Number.parseFloat(order.comboPackage?.price || amount || 0);
+      const method = this._resolveOrderPaymentMethod(order);
+
+      if (!comboMap.has(key)) {
+        comboMap.set(key, {
+          comboId,
+          name,
+          unitPrice,
+          soldCount: 0,
+          walletCount: 0,
+          walletRevenue: 0,
+          directCount: 0,
+          directRevenue: 0,
+          totalRevenue: 0
+        });
+      }
+
+      const acc = comboMap.get(key);
+      acc.soldCount += 1;
+      acc.totalRevenue += amount;
+      if (method === PaymentMethodEnum.WALLET) {
+        acc.walletCount += 1;
+        acc.walletRevenue += amount;
+      } else {
+        acc.directCount += 1;
+        acc.directRevenue += amount;
+      }
+    }
+
+    const list = Array.from(comboMap.values());
+    const grandTotal = list.reduce((sum, item) => sum + item.totalRevenue, 0);
+    return list
+      .map((item) => ({
+        ...item,
+        revenueSharePercent:
+          grandTotal > 0 ? Number(((item.totalRevenue / grandTotal) * 100).toFixed(1)) : 0
+      }))
+      .sort((a, b) => b.totalRevenue - a.totalRevenue || b.soldCount - a.soldCount);
   }
 
   _buildSummaryObject(metrics, rangeInfo, pendingSupportRequests = 0) {
@@ -891,10 +946,23 @@ class ReportService {
     }));
   }
 
-    _extractTicketId(row) {
+  _extractTicketId(row) {
     const text = `${row.notes || ''} ${row.description || ''}`;
     const match = /\[Phiếu #(\d+)\]/i.exec(text);
     return match ? Number.parseInt(match[1], 10) : null;
+  }
+
+  _extractRefundHandlingDetails(rawText) {
+    const text = String(rawText || '').trim();
+    const itemBracketMatch = /\[(Món:[^\]]+)\]/i.exec(text);
+    if (!itemBracketMatch) {
+      return { cleanReason: text, inventoryHandling: 'Không biến động kho' };
+    }
+    const cleanReason = text.replace(itemBracketMatch[0], '').replace(/\s{2,}/g, ' ').trim();
+    return {
+      cleanReason: cleanReason || text,
+      inventoryHandling: itemBracketMatch[1].trim()
+    };
   }
 
   _formatTransactionRow(tx, reversedCodeSet = null) {
@@ -904,6 +972,9 @@ class ReportService {
     const isReversed = isRefund && reversedCodeSet
       ? reversedCodeSet.has(`REV-${tx.transaction_id}`)
       : false;
+    const ticketId = this._extractTicketId(tx);
+    const rawReason = tx.notes || tx.description || '';
+    const { cleanReason, inventoryHandling } = this._extractRefundHandlingDetails(rawReason);
 
     return {
       transactionId: tx.transaction_id,
@@ -920,8 +991,11 @@ class ReportService {
       staffName: staffInfo?.full_name || 'Hệ thống',
       orderId: tx.order_id || tx.serviceOrder?.order_id || null,
       orderStatus: tx.serviceOrder?.status || null,
-      ticketId: this._extractTicketId(tx),
-      reason: tx.notes || tx.description || '',
+      ticketId,
+      refundSource: ticketId ? 'COMPLAINT' : 'COUNTER',
+      cleanReason,
+      inventoryHandling,
+      reason: rawReason,
       description: tx.description || '',
       notes: tx.notes || '',
       isReversed
@@ -1047,6 +1121,13 @@ class ReportService {
       return Promise.resolve([]);
     }
     return this.repository.getLowStockServiceItems(threshold);
+  }
+
+  _safeFetchSoldCombos(startDate, endDate) {
+    if (typeof this.repository.getSoldCombosRaw !== 'function') {
+      return Promise.resolve([]);
+    }
+    return this.repository.getSoldCombosRaw(startDate, endDate);
   }
 
   _safeFetchServiceOrders(startDate, endDate, options = {}) {
@@ -1249,7 +1330,11 @@ class ReportService {
     const reversedCodeSet = new Set((existingReversals || []).map((row) => row.txn_code));
 
     const supportSummary = this._buildSupportSummary(rawSupportList, metrics);
-    const complaintRefundAmount = supportSummary.complaintRefundAmount;
+    const complaintRefundCount = supportSummary.complaintRefundCount || 0;
+    const complaintRefundAmount = supportSummary.complaintRefundAmount || 0;
+    const netRefundAmount = Math.max(0, metrics.grossRefundAmount - metrics.refundReversalAmount);
+    const counterRefundCount = Math.max(0, (metrics.refundCount || 0) - complaintRefundCount);
+    const counterRefundAmount = Math.max(0, netRefundAmount - complaintRefundAmount);
 
     return {
       supportSummary,
@@ -1271,10 +1356,13 @@ class ReportService {
           walletRefundAmount: metrics.walletRefundAmount,
           cashRefundTotal: metrics.cashRefundAmount,
           walletRefundTotal: metrics.walletRefundAmount,
+          complaintRefundCount,
           complaintRefundAmount,
+          counterRefundCount,
+          counterRefundAmount,
           reversalAmount: metrics.refundReversalAmount,
           reversalCount: metrics.reversalCount,
-          netRefundAmount: Math.max(0, metrics.grossRefundAmount - metrics.refundReversalAmount)
+          netRefundAmount
         },
         transactions: this._formatPaginatedResult(refundPaginated, refundPage, limit, (tx) =>
           this._formatTransactionRow(tx, reversedCodeSet)
@@ -1315,7 +1403,7 @@ class ReportService {
     });
   }
 
-      _buildRevenueTabSection({
+  _buildRevenueTabSection({
     categoryBreakdown,
     revenuePaginated,
     serviceOrdersPaginated,
@@ -1323,6 +1411,7 @@ class ReportService {
     ordersPage,
     limit,
     soldItems,
+    soldCombos = [],
     lowStockItems = []
   }) {
     const transactions = revenuePaginated
@@ -1338,6 +1427,7 @@ class ReportService {
       transactions,
       serviceOrders,
       soldItems,
+      soldCombos,
       lowStockItems
     };
   }
@@ -1349,6 +1439,7 @@ class ReportService {
     const flags = this._resolveTabFlags(query.tab);
     const basePage = this._parsePositiveInt(query.page, 1);
     const ordersPage = this._parsePositiveInt(query.ordersPage, basePage);
+    const ordersPaymentStatus = this._normalizeUpperFilter(query.ordersPaymentStatus) || 'ALL';
     const limit = this._parsePositiveInt(query.limit, 20, 100);
     const needItems = flags.needOverview || flags.needRevenue;
 
@@ -1362,6 +1453,7 @@ class ReportService {
       prevRawTxns,
       rentalSessions,
       rawOrderItems,
+      rawComboOrders,
       lowStockRaw,
       topMemberRows,
       revenuePaginated,
@@ -1384,6 +1476,11 @@ class ReportService {
         () => this.repository.getSoldOrderItemsRaw(rangeInfo.startDate, rangeInfo.endDate),
         []
       ),
+      this._fetchOptional(
+        flags.needRevenue,
+        () => this._safeFetchSoldCombos(rangeInfo.startDate, rangeInfo.endDate),
+        []
+      ),
       this._fetchOptional(flags.needRevenue, () => this._safeFetchLowStockItems(10), []),
       this._fetchOptional(
         flags.needOverview,
@@ -1397,7 +1494,12 @@ class ReportService {
       ),
       this._fetchOptional(
         flags.needRevenue,
-        () => this._safeFetchServiceOrders(rangeInfo.startDate, rangeInfo.endDate, { page: ordersPage, limit }),
+        () =>
+          this._safeFetchServiceOrders(rangeInfo.startDate, rangeInfo.endDate, {
+            page: ordersPage,
+            limit,
+            paymentStatus: ordersPaymentStatus
+          }),
         null
       ),
       this._fetchOptional(
@@ -1413,6 +1515,7 @@ class ReportService {
     ]);
 
     const soldItems = needItems ? this._aggregateSoldItems(rawOrderItems) : [];
+    const soldCombos = flags.needRevenue ? this._aggregateSoldCombos(rawComboOrders) : [];
     const lowStockItems = flags.needRevenue ? this._formatLowStockItems(lowStockRaw) : [];
     const overview = flags.needOverview
       ? this._buildOverviewPayload(rangeInfo, overviewAgg, topMemberRows, soldItems, {
@@ -1430,6 +1533,7 @@ class ReportService {
           ordersPage,
           limit,
           soldItems,
+          soldCombos,
           lowStockItems
         })
       : null;

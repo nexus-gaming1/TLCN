@@ -36,6 +36,11 @@ function createMockModels() {
     ComboPackage: { name: 'ComboPackage' },
     ServiceOrder: {
       name: 'ServiceOrder',
+      findAll: async (opts) => {
+        calls.soFindAll = calls.soFindAll || [];
+        calls.soFindAll.push(opts);
+        return [{ order_id: 46, combo_id: 3, total_amount: '40000' }];
+      },
       findAndCountAll: async (opts) => {
         calls.soFindAndCountAll.push(opts);
         return { count: 1, rows: [{ order_id: 45 }] };
@@ -251,6 +256,16 @@ describe('ReportRepository - Phân trang Tab Doanh thu & Sổ quỹ Ví Real/Bon
     assert.strictEqual(opts.include[0].as, 'orderItems');
     assert.strictEqual(opts.include[1].as, 'member');
     assert.strictEqual(opts.include[3].as, 'comboPackage');
+
+    // Lọc riêng PAID và UNPAID + truy vấn getSoldCombosRaw
+    await repo.getServiceOrdersPaginated(START_DATE, END_DATE, { paymentStatus: 'PAID' });
+    await repo.getServiceOrdersPaginated(START_DATE, END_DATE, { paymentStatus: 'UNPAID' });
+    assert.deepStrictEqual(calls.soFindAndCountAll[1].where.payment_status[Op.in], [PaymentStatus.PAID, 'REFUNDED']);
+    assert.strictEqual(calls.soFindAndCountAll[2].where.payment_status, PaymentStatus.UNPAID);
+
+    const combos = await repo.getSoldCombosRaw(START_DATE, END_DATE);
+    assert.strictEqual(combos.length, 1);
+    assert.strictEqual(calls.soFindAll[0].where.combo_id[Op.ne], null);
   });
 });
 

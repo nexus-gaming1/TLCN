@@ -55,7 +55,7 @@ export default function PaymentMethodChart({ data = [] }) {
         <div>
           <h3 className="text-sm font-black text-slate-900 leading-tight">Phương Thức Thanh Toán</h3>
           <p className="text-xs text-slate-600 font-medium">
-            Tỷ lệ Tiền mặt và VietQR (Nạp tiền, Dịch vụ, Combo)
+            Tỷ lệ Tiền mặt và VietQR (Nạp tài khoản, Thanh toán dịch vụ, Mua gói Combo)
           </p>
         </div>
       </div>

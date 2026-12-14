@@ -10,9 +10,9 @@ import {
 } from 'recharts';
 
 const LEGEND_LABELS = Object.freeze({
-  topupRevenue: 'Nạp tài khoản',
-  serviceRevenue: 'Dịch vụ trực tiếp',
-  comboRevenue: 'Gói Combo trực tiếp'
+  topupRevenue: 'Nạp tài khoản hội viên',
+  serviceRevenue: 'Thanh toán dịch vụ',
+  comboRevenue: 'Mua gói Combo'
 });
 
 const formatCompactVND = (value) => {
@@ -47,7 +47,7 @@ const CustomTooltip = ({ active, payload, label, granularity }) => {
         <div className="flex items-center justify-between gap-3">
           <span className="flex items-center gap-1.5 text-sky-300 font-medium">
             <span className="w-2 h-2 rounded-full bg-sky-400" />
-            Nạp tài khoản:
+            Nạp tài khoản hội viên:
           </span>
           <span className="font-mono font-bold">{topup.toLocaleString('vi-VN')} ₫</span>
         </div>
@@ -55,7 +55,7 @@ const CustomTooltip = ({ active, payload, label, granularity }) => {
         <div className="flex items-center justify-between gap-3">
           <span className="flex items-center gap-1.5 text-amber-300 font-medium">
             <span className="w-2 h-2 rounded-full bg-amber-400" />
-            Dịch vụ trực tiếp:
+            Thanh toán dịch vụ:
           </span>
           <span className="font-mono font-bold">{service.toLocaleString('vi-VN')} ₫</span>
         </div>
@@ -63,7 +63,7 @@ const CustomTooltip = ({ active, payload, label, granularity }) => {
         <div className="flex items-center justify-between gap-3">
           <span className="flex items-center gap-1.5 text-emerald-300 font-medium">
             <span className="w-2 h-2 rounded-full bg-emerald-400" />
-            Gói Combo trực tiếp:
+            Mua gói Combo:
           </span>
           <span className="font-mono font-bold">{combo.toLocaleString('vi-VN')} ₫</span>
         </div>

@@ -17,6 +17,7 @@ function createMockRepo(overrides = {}) {
     getSoldOrderItemsRaw: async () => [],
     getTopVipMembers: async () => [],
     getRevenueTransactionsPaginated: async () => ({ count: 0, rows: [] }),
+    getSoldCombosRaw: async () => [],
     getServiceOrdersPaginated: async () => ({ count: 0, rows: [] }),
     getRealWalletTransactionsPaginated: async () => ({ count: 0, rows: [] }),
     getBonusWalletTransactionsPaginated: async () => ({ count: 0, rows: [] }),
@@ -1029,5 +1030,120 @@ describe('ReportService - Biểu đồ 6 khung giờ (hourly), so sánh kỳ l�
     assert.equal(res.operations.feedbacks.total, 1);
     assert.equal(res.operations.feedbacks.rows[0].rating, 5);
     assert.equal(res.operations.feedbacks.rows[0].memberName, 'Trần Quốc Bảo');
+  });
+
+  it('tổng hợp bảng doanh số theo gói Combo, đơn giá mặt hàng, lọc ordersPaymentStatus và tách nguồn hoàn tiền', async () => {
+    let capturedOrderOpts = null;
+    const repo = createMockRepo({
+      getCompletedTransactionsForOverview: async () => [
+        {
+          transaction_id: 201,
+          created_at: '2026-12-14T03:00:00.000Z',
+          type: TransactionType.EXPENSE,
+          category: TransactionCategory.REFUND,
+          payment_method: PaymentMethodEnum.CASH,
+          amount: '30000',
+          notes: '[Phiếu #8] Khách báo nước ấm [Món: 2x Sting | Nhập kho: 1x Sting | Hủy bỏ: 1x Sting]'
+        },
+        {
+          transaction_id: 202,
+          created_at: '2026-12-14T04:00:00.000Z',
+          type: TransactionType.EXPENSE,
+          category: TransactionCategory.REFUND,
+          payment_method: PaymentMethodEnum.WALLET,
+          amount: '20000',
+          notes: 'Đổi nhầm món tại quầy'
+        }
+      ],
+      getSoldOrderItemsRaw: async () => [
+        {
+          order_id: 50,
+          service_item_id: 10,
+          item_name: 'Sting Dâu',
+          quantity: 1,
+          price: '0',
+          is_combo_item: 1,
+          refunded_quantity: 0,
+          restocked_quantity: 0,
+          serviceItem: { track_inventory: 1, price: '15000', ServiceCategory: { name: 'Nước uống' } }
+        }
+      ],
+      getSoldCombosRaw: async () => [
+        {
+          order_id: 50,
+          combo_id: 3,
+          total_amount: '50000',
+          comboPackage: { combo_id: 3, name: 'Combo Đêm VIP', price: '50000' },
+          transactions: [
+            { type: TransactionType.INCOME, category: TransactionCategory.COMBO_PURCHASE, payment_method: PaymentMethodEnum.WALLET }
+          ]
+        },
+        {
+          order_id: 51,
+          combo_id: 3,
+          total_amount: '50000',
+          comboPackage: { combo_id: 3, name: 'Combo Đêm VIP', price: '50000' },
+          transactions: [
+            { type: TransactionType.INCOME, category: TransactionCategory.COMBO_PURCHASE, payment_method: PaymentMethodEnum.VIETQR }
+          ]
+        }
+      ],
+      getServiceOrdersPaginated: async (_s, _e, opts) => {
+        capturedOrderOpts = opts;
+        return { count: 0, rows: [] };
+      },
+      getRefundTransactionsPaginated: async () => ({
+        count: 2,
+        rows: [
+          {
+            transaction_id: 201,
+            created_at: '2026-12-14T03:00:00.000Z',
+            type: TransactionType.EXPENSE,
+            category: TransactionCategory.REFUND,
+            payment_method: PaymentMethodEnum.CASH,
+            amount: '30000',
+            order_id: 60,
+            notes: '[Phiếu #8] Khách báo nước ấm [Món: 2x Sting | Nhập kho: 1x Sting | Hủy bỏ: 1x Sting]'
+          },
+          {
+            transaction_id: 202,
+            created_at: '2026-12-14T04:00:00.000Z',
+            type: TransactionType.EXPENSE,
+            category: TransactionCategory.REFUND,
+            payment_method: PaymentMethodEnum.WALLET,
+            amount: '20000',
+            order_id: 61,
+            notes: 'Đổi nhầm món tại quầy'
+          }
+        ]
+      })
+    });
+
+    const service = new ReportService(repo);
+    const res = await service.getDetailedReport({
+      tab: 'all',
+      startDate: '2026-12-14',
+      endDate: '2026-12-14',
+      ordersPaymentStatus: 'UNPAID'
+    });
+
+    assert.equal(capturedOrderOpts.paymentStatus, 'UNPAID');
+    assert.equal(res.revenue.soldItems[0].unitPrice, 15000);
+    assert.equal(res.revenue.soldCombos.length, 1);
+    assert.equal(res.revenue.soldCombos[0].soldCount, 2);
+    assert.equal(res.revenue.soldCombos[0].walletRevenue, 50000);
+    assert.equal(res.revenue.soldCombos[0].directRevenue, 50000);
+    assert.equal(res.revenue.soldCombos[0].revenueSharePercent, 100);
+
+    assert.equal(res.operations.refunds.summary.complaintRefundCount, 1);
+    assert.equal(res.operations.refunds.summary.counterRefundCount, 1);
+    assert.equal(res.operations.refunds.summary.counterRefundAmount, 20000);
+    assert.equal(res.operations.refunds.transactions.rows[0].refundSource, 'COMPLAINT');
+    assert.equal(
+      res.operations.refunds.transactions.rows[0].inventoryHandling,
+      'Món: 2x Sting | Nhập kho: 1x Sting | Hủy bỏ: 1x Sting'
+    );
+    assert.equal(res.operations.refunds.transactions.rows[1].refundSource, 'COUNTER');
+    assert.equal(res.operations.refunds.transactions.rows[1].inventoryHandling, 'Không biến động kho');
   });
 });

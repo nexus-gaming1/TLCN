@@ -10,6 +10,7 @@ const OPTIONAL_QUERY_KEYS = [
   'preset',
   'page',
   'ordersPage',
+  'ordersPaymentStatus',
   'limit',
   'category',
   'paymentMethod',

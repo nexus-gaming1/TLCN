@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Wallet, Search, X, ChevronDown, ChevronUp, Loader2 } from 'lucide-react';
+import { Wallet, Gift, Search, X, ChevronDown, ChevronUp, Loader2 } from 'lucide-react';
 import {
   formatVnd,
   formatSignedVnd,
@@ -9,18 +9,18 @@ import {
   ReportPaginationBar
 } from './reportUiHelpers';
 
-const WALLET_VIEW_MODES = [
-  { id: 'ALL', label: 'Xem cả 2 sổ' },
-  { id: 'REAL', label: 'Số dư tài khoản' },
-  { id: 'BONUS', label: 'Tiền khuyến mãi' }
+const REAL_MOVEMENT_OPTIONS = [
+  { value: 'ALL', label: 'Tất cả loại biến động' },
+  { value: 'TOPUP', label: 'Nạp tiền vào tài khoản' },
+  { value: 'SPEND', label: 'Chi tiêu dịch vụ và Combo' },
+  { value: 'REFUND', label: 'Hoàn tiền về tài khoản' },
+  { value: 'ADJUSTMENT', label: 'Điều chỉnh giảm và thu hồi' }
 ];
 
-const MOVEMENT_TYPE_OPTIONS = [
-  { value: 'ALL', label: 'Tất cả loại biến động' },
-  { value: 'TOPUP', label: 'Nạp tiền / Tặng khuyến mãi' },
-  { value: 'SPEND', label: 'Chi tiêu dịch vụ & Combo' },
-  { value: 'REFUND', label: 'Hoàn tiền về tài khoản' },
-  { value: 'ADJUSTMENT', label: 'Điều chỉnh giảm & Thu hồi' }
+const BONUS_MOVEMENT_OPTIONS = [
+  { value: 'ALL', label: 'Tất cả biến động khuyến mãi' },
+  { value: 'TOPUP', label: 'Tặng tiền khuyến mãi' },
+  { value: 'ADJUSTMENT', label: 'Thu hồi khuyến mãi tặng nhầm' }
 ];
 
 const WALLET_CREDIT_CATEGORIES = new Set(['MEMBER_TOPUP', 'REFUND', 'BONUS_TOPUP']);
@@ -92,186 +92,235 @@ function WalletLedgerTable({ rows = [], emptyMessage }) {
   );
 }
 
-export default function ReportTier3WalletLookup({
-  wallets,
-  loading,
-  walletType,
+function LedgerFilterBar({
+  idPrefix,
   movementType,
+  options,
   searchKeyword,
-  onChangeWalletType,
   onChangeMovementType,
-  onChangeSearch,
+  onChangeSearch
+}) {
+  const selectId = `${idPrefix}-movement`;
+  const searchId = `${idPrefix}-search`;
+
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
+      <div className="flex items-center gap-1.5">
+        <label htmlFor={selectId} className="font-bold text-slate-700">
+          Loại biến động:
+        </label>
+        <select
+          id={selectId}
+          value={movementType}
+          onChange={(e) => onChangeMovementType(e.target.value)}
+          className="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-900 font-bold text-xs outline-none cursor-pointer"
+        >
+          {options.map((opt) => (
+            <option key={opt.value} value={opt.value}>
+              {opt.label}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div className="relative">
+        <label htmlFor={searchId} className="sr-only">
+          Tìm theo hội viên hoặc mã giao dịch
+        </label>
+        <Search className="w-4 h-4 text-slate-600 absolute left-2.5 top-1/2 -translate-y-1/2" />
+        <input
+          id={searchId}
+          type="text"
+          value={searchKeyword}
+          onChange={(e) => onChangeSearch(e.target.value)}
+          placeholder="Tìm hội viên, @user hoặc #mã đơn..."
+          className="pl-8 pr-7 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-900 placeholder:text-slate-500 w-60 focus:outline-none focus:ring-2 focus:ring-slate-900/20"
+        />
+        {searchKeyword && (
+          <button
+            type="button"
+            onClick={() => onChangeSearch('')}
+            aria-label="Xóa từ khóa tìm kiếm"
+            className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-600 hover:text-slate-900 cursor-pointer"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export default function ReportTier3WalletLookup({
+  realWallet,
+  bonusWallet,
+  loading,
+  realMovementType,
+  realSearchKeyword,
+  bonusMovementType,
+  bonusSearchKeyword,
+  onChangeRealMovementType,
+  onChangeRealSearch,
+  onChangeBonusMovementType,
+  onChangeBonusSearch,
   onRealPageChange,
   onBonusPageChange
 }) {
-  const [expanded, setExpanded] = useState(false);
+  const [showReal, setShowReal] = useState(false);
+  const [showBonus, setShowBonus] = useState(false);
 
-  const realSummary = wallets?.realWallet?.summary || {};
-  const realTxns = wallets?.realWallet?.transactions || { rows: [], total: 0, page: 1, totalPages: 1 };
-  const bonusTxns = wallets?.bonusWallet?.transactions || { rows: [], total: 0, page: 1, totalPages: 1 };
-  const totalWalletRows = (realTxns.total || 0) + (bonusTxns.total || 0);
-  const showReal = walletType !== 'BONUS';
-  const showBonus = walletType !== 'REAL';
+  const realSummary = realWallet?.summary || {};
+  const realTxns = realWallet?.transactions || { rows: [], total: 0, page: 1, totalPages: 1 };
+  const bonusSummary = bonusWallet?.summary || {};
+  const bonusTxns = bonusWallet?.transactions || { rows: [], total: 0, page: 1, totalPages: 1 };
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-      <div className="px-5 py-3.5 bg-slate-50 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <Wallet className="w-4 h-4 text-sky-800 shrink-0" />
-          <h3 className="text-sm font-black text-slate-900">
-            Biến Động Số Dư Hội Viên Và Tiền Khuyến Mãi ({totalWalletRows.toLocaleString('vi-VN')} giao dịch)
-          </h3>
+    <div className="space-y-4">
+      {/* Khối 2: Tra cứu biến động số dư tài khoản hội viên */}
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+        <div className="px-5 py-3.5 bg-slate-50 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <Wallet className="w-4 h-4 text-sky-800 shrink-0" />
+            <h3 className="text-sm font-black text-slate-900">
+              Tra Cứu Biến Động Số Dư Tài Khoản Hội Viên ({(realTxns.total || 0).toLocaleString('vi-VN')} giao dịch)
+            </h3>
+          </div>
+
+          <button
+            type="button"
+            aria-expanded={showReal}
+            aria-label={showReal ? 'Thu gọn biến động số dư tài khoản hội viên' : 'Mở tra cứu biến động số dư tài khoản hội viên'}
+            onClick={() => setShowReal((prev) => !prev)}
+            className="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+          >
+            <span>{showReal ? 'Thu gọn sổ tài khoản' : 'Xem biến động số dư tài khoản hội viên'}</span>
+            {showReal ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+          </button>
         </div>
 
-        <button
-          type="button"
-          aria-expanded={expanded}
-          aria-label={expanded ? 'Thu gọn biến động số dư hội viên' : 'Xem chi tiết biến động số dư hội viên và tiền khuyến mãi'}
-          onClick={() => setExpanded((prev) => !prev)}
-          className="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer transition-colors"
-        >
-          <span>
-            {expanded
-              ? 'Thu gọn danh sách biến động số dư'
-              : 'Xem chi tiết biến động số dư hội viên và tiền khuyến mãi'}
-          </span>
-          {expanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-        </button>
+        {showReal && (
+          <div className="p-5 border-t border-slate-200 space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 border border-slate-200 rounded-xl overflow-hidden text-xs">
+              <div className="p-3.5">
+                <span className="font-bold text-slate-700 block">Nạp vào tài khoản</span>
+                <strong className="font-mono text-sm text-sky-800">+{formatVnd(realSummary.totalTopup)} ₫</strong>
+              </div>
+              <div className="p-3.5">
+                <span className="font-bold text-slate-700 block">Hoàn tiền về tài khoản</span>
+                <strong className="font-mono text-sm text-emerald-800">+{formatVnd(realSummary.totalWalletRefund)} ₫</strong>
+              </div>
+              <div className="p-3.5">
+                <span className="font-bold text-slate-700 block">Chi tiêu dịch vụ và Combo</span>
+                <strong className="font-mono text-sm text-amber-800">-{formatVnd(realSummary.totalWalletSpent)} ₫</strong>
+              </div>
+              <div className="p-3.5 bg-slate-50">
+                <span className="font-bold text-slate-700 block">Chênh lệch nạp - chi</span>
+                <strong className="font-mono text-sm text-slate-900">{formatSignedVnd(realSummary.netWalletFlow)} ₫</strong>
+              </div>
+            </div>
+
+            <LedgerFilterBar
+              idPrefix="tier3-real"
+              movementType={realMovementType}
+              options={REAL_MOVEMENT_OPTIONS}
+              searchKeyword={realSearchKeyword}
+              onChangeMovementType={onChangeRealMovementType}
+              onChangeSearch={onChangeRealSearch}
+            />
+
+            {loading && !realWallet ? (
+              <div className="py-6 flex items-center justify-center gap-2 text-xs text-slate-600">
+                <Loader2 className="w-4 h-4 text-emerald-700 animate-spin" />
+                <span>Đang tải biến động số dư tài khoản...</span>
+              </div>
+            ) : (
+              <>
+                <WalletLedgerTable
+                  rows={realTxns.rows}
+                  emptyMessage="Không có biến động số dư tài khoản nào khớp bộ lọc."
+                />
+                <ReportPaginationBar
+                  page={realTxns.page}
+                  totalPages={realTxns.totalPages}
+                  total={realTxns.total}
+                  onPageChange={onRealPageChange}
+                />
+              </>
+            )}
+          </div>
+        )}
       </div>
 
-      {expanded && (
-        <div className="p-5 border-t border-slate-200 space-y-4">
-          {/* Dải tóm tắt nhanh số dư tài khoản */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 border border-slate-200 rounded-xl overflow-hidden text-xs">
-            <div className="p-3.5">
-              <span className="font-bold text-slate-700 block">Nạp vào tài khoản</span>
-              <strong className="font-mono text-sm text-sky-800">+{formatVnd(realSummary.totalTopup)} ₫</strong>
-            </div>
-            <div className="p-3.5">
-              <span className="font-bold text-slate-700 block">Hoàn tiền về tài khoản</span>
-              <strong className="font-mono text-sm text-emerald-800">+{formatVnd(realSummary.totalWalletRefund)} ₫</strong>
-            </div>
-            <div className="p-3.5">
-              <span className="font-bold text-slate-700 block">Chi tiêu dịch vụ &amp; Combo</span>
-              <strong className="font-mono text-sm text-amber-800">-{formatVnd(realSummary.totalWalletSpent)} ₫</strong>
-            </div>
-            <div className="p-3.5 bg-slate-50">
-              <span className="font-bold text-slate-700 block">Chênh lệch nạp - chi</span>
-              <strong className="font-mono text-sm text-slate-900">{formatSignedVnd(realSummary.netWalletFlow)} ₫</strong>
-            </div>
+      {/* Khối 3: Tra cứu biến động tiền khuyến mãi */}
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+        <div className="px-5 py-3.5 bg-slate-50 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <Gift className="w-4 h-4 text-teal-800 shrink-0" />
+            <h3 className="text-sm font-black text-slate-900">
+              Tra Cứu Biến Động Tiền Khuyến Mãi ({(bonusTxns.total || 0).toLocaleString('vi-VN')} giao dịch)
+            </h3>
           </div>
 
-          {/* Bộ lọc sổ, loại biến động & tìm kiếm */}
-          <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
-            <div className="flex flex-wrap items-center gap-1.5">
-              {WALLET_VIEW_MODES.map((mode) => (
-                <button
-                  key={mode.id}
-                  type="button"
-                  onClick={() => onChangeWalletType(mode.id)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
-                    walletType === mode.id
-                      ? 'bg-slate-900 text-white'
-                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                  }`}
-                >
-                  {mode.label}
-                </button>
-              ))}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2.5">
-              <div className="flex items-center gap-1.5">
-                <label htmlFor="tier3-wallet-movement" className="font-bold text-slate-700">
-                  Loại:
-                </label>
-                <select
-                  id="tier3-wallet-movement"
-                  value={movementType}
-                  onChange={(e) => onChangeMovementType(e.target.value)}
-                  className="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-900 font-bold text-xs outline-none cursor-pointer"
-                >
-                  {MOVEMENT_TYPE_OPTIONS.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="relative">
-                <label htmlFor="tier3-wallet-search" className="sr-only">
-                  Tìm theo hội viên hoặc mã đơn
-                </label>
-                <Search className="w-4 h-4 text-slate-600 absolute left-2.5 top-1/2 -translate-y-1/2" />
-                <input
-                  id="tier3-wallet-search"
-                  type="text"
-                  value={searchKeyword}
-                  onChange={(e) => onChangeSearch(e.target.value)}
-                  placeholder="Tìm hội viên, @user hoặc #mã đơn..."
-                  className="pl-8 pr-7 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-900 placeholder:text-slate-500 w-60 focus:outline-none focus:ring-2 focus:ring-slate-900/20"
-                />
-                {searchKeyword && (
-                  <button
-                    type="button"
-                    onClick={() => onChangeSearch('')}
-                    aria-label="Xóa từ khóa tìm kiếm biến động số dư"
-                    className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-600 hover:text-slate-900 cursor-pointer"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {loading && !wallets ? (
-            <div className="py-8 flex items-center justify-center gap-2 text-xs text-slate-600">
-              <Loader2 className="w-4 h-4 text-emerald-700 animate-spin" />
-              <span>Đang tải biến động số dư hội viên...</span>
-            </div>
-          ) : (
-            <div className="space-y-5">
-              {showReal && (
-                <div className="space-y-2">
-                  <p className="text-xs font-extrabold text-slate-800">
-                    Sổ Số Dư Tài Khoản Chính ({(realTxns.total || 0).toLocaleString('vi-VN')} giao dịch)
-                  </p>
-                  <WalletLedgerTable
-                    rows={realTxns.rows}
-                    emptyMessage="Không có biến động số dư tài khoản nào khớp bộ lọc."
-                  />
-                  <ReportPaginationBar
-                    page={realTxns.page}
-                    totalPages={realTxns.totalPages}
-                    total={realTxns.total}
-                    onPageChange={onRealPageChange}
-                  />
-                </div>
-              )}
-
-              {showBonus && (
-                <div className="space-y-2 pt-3 border-t border-slate-200">
-                  <p className="text-xs font-extrabold text-teal-900">
-                    Sổ Tiền Khuyến Mãi ({(bonusTxns.total || 0).toLocaleString('vi-VN')} giao dịch — Không tính vào doanh thu)
-                  </p>
-                  <WalletLedgerTable
-                    rows={bonusTxns.rows}
-                    emptyMessage="Không có giao dịch tiền khuyến mãi nào khớp bộ lọc."
-                  />
-                  <ReportPaginationBar
-                    page={bonusTxns.page}
-                    totalPages={bonusTxns.totalPages}
-                    total={bonusTxns.total}
-                    onPageChange={onBonusPageChange}
-                  />
-                </div>
-              )}
-            </div>
-          )}
+          <button
+            type="button"
+            aria-expanded={showBonus}
+            aria-label={showBonus ? 'Thu gọn biến động tiền khuyến mãi' : 'Mở tra cứu biến động tiền khuyến mãi'}
+            onClick={() => setShowBonus((prev) => !prev)}
+            className="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+          >
+            <span>{showBonus ? 'Thu gọn sổ khuyến mãi' : 'Xem biến động tiền khuyến mãi'}</span>
+            {showBonus ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+          </button>
         </div>
-      )}
+
+        {showBonus && (
+          <div className="p-5 border-t border-slate-200 space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 border border-slate-200 rounded-xl overflow-hidden text-xs">
+              <div className="p-3.5">
+                <span className="font-bold text-slate-700 block">Đã tặng khuyến mãi</span>
+                <strong className="font-mono text-sm text-teal-800">+{formatVnd(bonusSummary.totalBonusIssued)} ₫</strong>
+              </div>
+              <div className="p-3.5">
+                <span className="font-bold text-slate-700 block">Thu hồi khuyến mãi tặng nhầm</span>
+                <strong className="font-mono text-sm text-rose-700">-{formatVnd(bonusSummary.totalBonusRevoked)} ₫</strong>
+              </div>
+              <div className="p-3.5 bg-slate-50">
+                <span className="font-bold text-slate-700 block">Khuyến mãi thực tặng</span>
+                <strong className="font-mono text-sm text-slate-900">{formatSignedVnd(bonusSummary.netBonusChange)} ₫</strong>
+              </div>
+            </div>
+
+            <LedgerFilterBar
+              idPrefix="tier3-bonus"
+              movementType={bonusMovementType}
+              options={BONUS_MOVEMENT_OPTIONS}
+              searchKeyword={bonusSearchKeyword}
+              onChangeMovementType={onChangeBonusMovementType}
+              onChangeSearch={onChangeBonusSearch}
+            />
+
+            {loading && !bonusWallet ? (
+              <div className="py-6 flex items-center justify-center gap-2 text-xs text-slate-600">
+                <Loader2 className="w-4 h-4 text-emerald-700 animate-spin" />
+                <span>Đang tải biến động tiền khuyến mãi...</span>
+              </div>
+            ) : (
+              <>
+                <WalletLedgerTable
+                  rows={bonusTxns.rows}
+                  emptyMessage="Không có giao dịch tiền khuyến mãi nào khớp bộ lọc."
+                />
+                <ReportPaginationBar
+                  page={bonusTxns.page}
+                  totalPages={bonusTxns.totalPages}
+                  total={bonusTxns.total}
+                  onPageChange={onBonusPageChange}
+                />
+              </>
+            )}
+          </div>
+        )}
+      </div>
     </div>
   );
 }
