@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Gamepad2,
@@ -8,13 +8,16 @@ import {
   Monitor,
   Cloud,
   AlertCircle,
-  CheckCircle2,
   Loader2,
   Tag,
-  ArrowRight
+  ArrowRight,
+  X,
+  MapPin
 } from 'lucide-react';
 import CustomerLayout from '../../widgets/layouts/customer/CustomerLayout';
 import gameService from '../../shared/api/game.service';
+import MachineService from '../../shared/api/machine.service';
+import { findPricingPlan, formatCurrency } from '../../shared/utils/pricing';
 import FloatingToast from '../../shared/ui/FloatingToast';
 import SupportedComputersBadgeList from '../../features/games/ui/SupportedComputersBadgeList';
 import { socket, connectSocket } from '../../shared/socket/socket';
@@ -35,20 +38,29 @@ export default function CustomerGamesPage({ user, onLogout }) {
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
+  const [showOnlyAssignedGames, setShowOnlyAssignedGames] = useState(false);
+  const prevHasSessionRef = useRef(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [launchingGameId, setLaunchingGameId] = useState(null);
+  const [machinePickerState, setMachinePickerState] = useState(null);
   const [toast, setToast] = useState(null);
 
-  const loadCatalog = useCallback(async () => {
+  const loadCatalog = useCallback(async (scopeOverride) => {
     setLoading(true);
     setError('');
     try {
-      const data = await gameService.getCustomerGames();
+      const params = scopeOverride ? { scope: scopeOverride } : {};
+      const data = await gameService.getCustomerGames(params);
       setGames(Array.isArray(data?.games) ? data.games : []);
       setCategories(Array.isArray(data?.categories) ? data.categories : []);
       if (data?.sessionContext) {
         setSessionContext(data.sessionContext);
+        const hasActive = Boolean(data.sessionContext.hasActiveSession);
+        if (prevHasSessionRef.current !== hasActive) {
+          prevHasSessionRef.current = hasActive;
+          setShowOnlyAssignedGames(hasActive);
+        }
       }
     } catch (err) {
       setError(err?.message || 'Không thể tải danh sách trò chơi từ máy chủ.');
@@ -60,6 +72,13 @@ export default function CustomerGamesPage({ user, onLogout }) {
   useEffect(() => {
     loadCatalog();
   }, [loadCatalog]);
+
+  const handleToggleScope = (checked) => {
+    setShowOnlyAssignedGames(checked);
+    if (sessionContext.hasActiveSession) {
+      loadCatalog(checked ? 'assigned' : 'all');
+    }
+  };
 
   useEffect(() => {
     if (!toast) return undefined;
@@ -88,7 +107,7 @@ export default function CustomerGamesPage({ user, onLogout }) {
     };
   }, [memberId, loadCatalog]);
 
-  // Lọc theo từ khóa và thể loại (hỗ trợ cả phiên thường và phiên Remote, không trùng lặp)
+  // Lọc theo từ khóa, thể loại và phạm vi hiển thị (không trùng lặp)
   const filteredGames = useMemo(() => {
     const keyword = searchQuery.trim().toLowerCase();
     const seen = new Set();
@@ -96,6 +115,10 @@ export default function CustomerGamesPage({ user, onLogout }) {
     return games.filter((g) => {
       if (seen.has(g.game_id)) return false;
       seen.add(g.game_id);
+
+      if (showOnlyAssignedGames && sessionContext.hasActiveSession && g.is_assigned_to_computer === false) {
+        return false;
+      }
 
       if (selectedCategory !== 'all' && String(g.category_id) !== String(selectedCategory)) {
         return false;
@@ -111,19 +134,65 @@ export default function CustomerGamesPage({ user, onLogout }) {
 
       return true;
     });
-  }, [games, searchQuery, selectedCategory]);
+  }, [games, searchQuery, selectedCategory, showOnlyAssignedGames, sessionContext.hasActiveSession]);
 
   const handleLaunchGame = async (game) => {
     // Chống nhấn liên tục
     if (launchingGameId !== null) return;
 
-    // Trường hợp 1: Chưa thuê máy -> không gọi API mở game
+    // Trường hợp 1: Chưa thuê máy -> mở Modal chọn máy ONLINE + Remote + có liên kết game
     if (!sessionContext?.hasActiveSession) {
-      setToast({
-        type: 'warning',
-        title: 'Chưa có phiên thuê máy',
-        message: 'Bạn cần thuê máy trước khi sử dụng chức năng mở game.'
-      });
+      setLaunchingGameId(game.game_id);
+      try {
+        const supportedIds = new Set(
+          (game.supported_computers || []).map((c) => Number(c.computer_id))
+        );
+
+        if (supportedIds.size === 0) {
+          setToast({
+            type: 'warning',
+            title: 'Chưa có máy phù hợp',
+            message: `Hiện chưa có máy trạm nào được cài đặt "${game.name}".`
+          });
+          return;
+        }
+
+        const remoteMachines = await MachineService.getRemoteMachines();
+        const now = new Date();
+        const compatibleMachines = (Array.isArray(remoteMachines) ? remoteMachines : [])
+          .filter((m) => {
+            const isOnline = String(m?.status || '').toUpperCase() === 'ONLINE';
+            const isRemoteEnabled = m?.is_remote_enabled === true;
+            const isLinked = supportedIds.has(Number(m?.computer_id));
+            return isOnline && isRemoteEnabled && isLinked;
+          })
+          .map((m) => {
+            const plan = findPricingPlan(m, now, 'REMOTE');
+            return {
+              ...m,
+              pricePerHour: plan?.price_per_hour != null ? Number(plan.price_per_hour) : null
+            };
+          });
+
+        if (compatibleMachines.length === 0) {
+          setToast({
+            type: 'warning',
+            title: 'Không có máy sẵn sàng',
+            message: `Hiện không có máy ONLINE hỗ trợ Remote nào đang chạy được "${game.name}".`
+          });
+          return;
+        }
+
+        setMachinePickerState({ game, machines: compatibleMachines });
+      } catch (err) {
+        setToast({
+          type: 'error',
+          title: 'Không thể tải danh sách máy',
+          message: err?.message || 'Vui lòng thử lại sau.'
+        });
+      } finally {
+        setLaunchingGameId(null);
+      }
       return;
     }
 
@@ -165,7 +234,7 @@ export default function CustomerGamesPage({ user, onLogout }) {
 
           <button
             type="button"
-            onClick={loadCatalog}
+            onClick={() => loadCatalog(sessionContext.hasActiveSession ? (showOnlyAssignedGames ? 'assigned' : 'all') : undefined)}
             disabled={loading}
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer disabled:opacity-50 self-start sm:self-center"
           >
@@ -257,6 +326,28 @@ export default function CustomerGamesPage({ user, onLogout }) {
               ))}
             </select>
           </div>
+
+          <label
+            className={`inline-flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl border text-xs font-bold select-none transition-colors ${
+              sessionContext.hasActiveSession
+                ? 'bg-white border-slate-200 text-slate-700 cursor-pointer hover:bg-slate-50'
+                : 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed'
+            }`}
+            title={
+              sessionContext.hasActiveSession
+                ? 'Bật để chỉ xem game được cài trên máy bạn đang thuê'
+                : 'Chỉ khả dụng khi bạn đang có phiên thuê máy'
+            }
+          >
+            <input
+              type="checkbox"
+              checked={showOnlyAssignedGames}
+              disabled={!sessionContext.hasActiveSession}
+              onChange={(e) => handleToggleScope(e.target.checked)}
+              className="w-4 h-4 accent-cyan-600 rounded cursor-pointer disabled:cursor-not-allowed"
+            />
+            <span>Chỉ hiển thị game trên máy đang thuê</span>
+          </label>
         </div>
 
         {/* Error */}
@@ -358,6 +449,85 @@ export default function CustomerGamesPage({ user, onLogout }) {
           </div>
         )}
       </div>
+
+      {/* Modal chọn máy có thể chạy game khi chưa thuê máy */}
+      {machinePickerState && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4"
+          onClick={() => setMachinePickerState(null)}
+        >
+          <div
+            className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-lg overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
+              <div>
+                <h3 className="text-base font-black text-slate-900">
+                  Chọn máy chơi {machinePickerState.game?.name}
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Chỉ hiển thị các máy ONLINE, hỗ trợ Remote và đã cài đặt trò chơi này.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMachinePickerState(null)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
+                aria-label="Đóng"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-5 max-h-[65vh] overflow-y-auto space-y-3">
+              {machinePickerState.machines.map((m) => (
+                <div
+                  key={m.computer_id}
+                  className="p-3.5 rounded-xl border border-slate-200 hover:border-sky-300 bg-slate-50/60 flex items-center justify-between gap-3 transition-colors"
+                >
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="font-mono text-sm font-black text-slate-900">
+                        {m.computer_name || `PC-${m.computer_id}`}
+                      </span>
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-700">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                        ONLINE
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-3 text-xs text-slate-600 flex-wrap">
+                      <span className="inline-flex items-center gap-1">
+                        <MapPin className="w-3.5 h-3.5 text-slate-400" />
+                        {m.ComputerZone?.zone_name || 'Khu vực thường'}
+                      </span>
+                      <span className="font-bold text-sky-700">
+                        {m.pricePerHour != null
+                          ? `${formatCurrency(m.pricePerHour)}/giờ`
+                          : 'Chưa có bảng giá'}
+                      </span>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const targetId = m.computer_id;
+                      setMachinePickerState(null);
+                      navigate('/customer/remote-rental', {
+                        state: { preselectComputerId: targetId }
+                      });
+                    }}
+                    className="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-extrabold whitespace-nowrap cursor-pointer transition-colors shrink-0"
+                  >
+                    Thuê ngay
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
     </CustomerLayout>
   );
 }
