@@ -4,174 +4,105 @@ const {
   TransactionType,
   TransactionCategory,
   TransactionStatusEnum,
-  PaymentStatus,
   PaymentMethodEnum,
   OrderStatus
 } = require('../constants/enums');
+const {
+  PAID_ORDER_PAYMENT_STATUSES,
+  REVENUE_CATEGORIES,
+  SPENDING_TXN_CATEGORIES,
+  buildMemberInclude,
+  buildRequiredMemberInclude,
+  buildStaffInclude,
+  buildOrderInclude,
+  buildRealWalletMovementCondition,
+  buildBonusWalletMovementCondition,
+  buildWalletSearchCondition,
+  buildSoldCombosInclude,
+  buildServiceOrdersInclude,
+  buildSupportInclude,
+  buildSessionRangeWhere
+} = require('./reportQueryBuilder');
 
-const PAID_ORDER_PAYMENT_STATUSES = [PaymentStatus.PAID, 'REFUNDED'];
+function getOrCreateMemberSpend(memberMap, row) {
+  const memberId = Number(row.memberId);
+  if (!memberId) return null;
+  if (!memberMap.has(memberId)) {
+    memberMap.set(memberId, {
+      memberId,
+      name: row.name || 'Hội viên',
+      username: row.username || '',
+      serviceSpend: 0,
+      comboSpend: 0,
+      refundDeducted: 0,
+      sessionSpend: 0
+    });
+  }
+  return memberMap.get(memberId);
+}
 
-const REVENUE_CATEGORIES = [
-  TransactionCategory.MEMBER_TOPUP,
-  TransactionCategory.SERVICE_SALE,
-  TransactionCategory.COMBO_PURCHASE,
-  TransactionCategory.MEMBER_WITHDRAW,
-  TransactionCategory.REFUND,
-  TransactionCategory.REFUND_REVERSAL
-];
+function accumulateOrderSpendRow(memberMap, row) {
+  const amount = Number.parseFloat(row.totalAmount || 0);
+  if (Number.isNaN(amount) || amount <= 0) return;
 
-const BONUS_CATEGORIES = [
-  TransactionCategory.BONUS_TOPUP,
-  TransactionCategory.BONUS_WITHDRAW
-];
+  const entry = getOrCreateMemberSpend(memberMap, row);
+  if (!entry) return;
 
-const WALLET_ACTIVITY_CATEGORIES = [
-  TransactionCategory.SERVICE_SALE,
-  TransactionCategory.COMBO_PURCHASE,
-  TransactionCategory.REFUND,
-  TransactionCategory.REFUND_REVERSAL
-];
+  if (row.type === TransactionType.INCOME && row.category === TransactionCategory.SERVICE_SALE) {
+    entry.serviceSpend += amount;
+  } else if (row.type === TransactionType.INCOME && row.category === TransactionCategory.COMBO_PURCHASE) {
+    entry.comboSpend += amount;
+  } else if (row.type === TransactionType.EXPENSE && row.category === TransactionCategory.REFUND) {
+    entry.refundDeducted += amount;
+  } else if (row.type === TransactionType.INCOME && row.category === TransactionCategory.REFUND_REVERSAL) {
+    entry.refundDeducted -= amount;
+  }
+}
+
+function accumulateSessionSpendRow(memberMap, row) {
+  const sessionSpend = Number.parseFloat(row.sessionSpend || 0);
+  if (Number.isNaN(sessionSpend) || sessionSpend <= 0) return;
+
+  const entry = getOrCreateMemberSpend(memberMap, row);
+  if (!entry) return;
+  entry.sessionSpend += sessionSpend;
+}
+
+function mergeSpendingMemberRows(orderRows, sessionRows, safeLimit) {
+  const memberMap = new Map();
+  for (const row of orderRows || []) {
+    accumulateOrderSpendRow(memberMap, row);
+  }
+  for (const row of sessionRows || []) {
+    accumulateSessionSpendRow(memberMap, row);
+  }
+
+  return Array.from(memberMap.values())
+    .map((item) => {
+      const netRefundDeducted = Math.max(0, item.refundDeducted);
+      const orderSpend = Math.max(0, item.serviceSpend + item.comboSpend - netRefundDeducted);
+      const totalSpend = Math.round((orderSpend + item.sessionSpend) * 100) / 100;
+      return {
+        memberId: item.memberId,
+        name: item.name,
+        username: item.username,
+        serviceSpend: item.serviceSpend,
+        comboSpend: item.comboSpend,
+        sessionSpend: Math.round(item.sessionSpend * 100) / 100,
+        netRefundDeducted,
+        totalSpend
+      };
+    })
+    .filter((item) => item.totalSpend > 0)
+    .sort((a, b) => b.totalSpend - a.totalSpend || b.sessionSpend - a.sessionSpend)
+    .slice(0, safeLimit);
+}
 
 class ReportRepository {
   constructor(models = db) {
     this.models = models;
     this.sequelize = models.sequelize;
   }
-
-  _buildMemberInclude() {
-    return {
-      model: this.models.Member,
-      as: 'memberInfo',
-      required: false,
-      include: [
-        {
-          model: this.models.User,
-          as: 'userInfo',
-          attributes: ['user_id', 'username', 'full_name'],
-          required: false
-        }
-      ]
-    };
-  }
-
-  _buildStaffInclude() {
-    return {
-      model: this.models.User,
-      as: 'processedBy',
-      attributes: ['user_id', 'username', 'full_name'],
-      required: false
-    };
-  }
-
-  _buildOrderInclude() {
-    return {
-      model: this.models.ServiceOrder,
-      as: 'serviceOrder',
-      attributes: ['order_id', 'status', 'payment_status', 'total_amount'],
-      required: false
-    };
-  }
-
-    _buildBonusKeywordConditions() {
-    return [
-      { description: { [Op.like]: '%bonus%' } },
-      { description: { [Op.like]: '%miễn phí%' } },
-      { description: { [Op.like]: '%khuyến mãi%' } },
-      { notes: { [Op.like]: '%bonus%' } },
-      { notes: { [Op.like]: '%miễn phí%' } },
-      { notes: { [Op.like]: '%khuyến mãi%' } }
-    ];
-  }
-
-  // Xây điều kiện lọc biến động số dư chính theo movementType (ALL/TOPUP/SPEND/REFUND/ADJUSTMENT)
-  _buildRealWalletMovementCondition(movementType) {
-    if (movementType === 'TOPUP') {
-      return { category: TransactionCategory.MEMBER_TOPUP };
-    }
-    if (movementType === 'SPEND') {
-      return {
-        category: { [Op.in]: [TransactionCategory.SERVICE_SALE, TransactionCategory.COMBO_PURCHASE] },
-        payment_method: PaymentMethodEnum.WALLET
-      };
-    }
-    if (movementType === 'REFUND') {
-      return {
-        category: TransactionCategory.REFUND,
-        payment_method: PaymentMethodEnum.WALLET
-      };
-    }
-    if (movementType === 'ADJUSTMENT') {
-      return {
-        [Op.or]: [
-          { category: TransactionCategory.MEMBER_WITHDRAW },
-          { category: TransactionCategory.REFUND_REVERSAL, payment_method: PaymentMethodEnum.WALLET }
-        ]
-      };
-    }
-    return {
-      [Op.or]: [
-        {
-          category: {
-            [Op.in]: [TransactionCategory.MEMBER_TOPUP, TransactionCategory.MEMBER_WITHDRAW]
-          }
-        },
-        {
-          category: { [Op.in]: WALLET_ACTIVITY_CATEGORIES },
-          payment_method: PaymentMethodEnum.WALLET
-        }
-      ]
-    };
-  }
-
-  // Xây điều kiện lọc biến động tiền khuyến mãi theo movementType (ALL/TOPUP/ADJUSTMENT)
-  _buildBonusWalletMovementCondition(movementType) {
-    const keywordOr = this._buildBonusKeywordConditions();
-    if (movementType === 'TOPUP') {
-      return {
-        [Op.or]: [
-          { category: TransactionCategory.BONUS_TOPUP },
-          { category: TransactionCategory.OTHER, type: TransactionType.INCOME, [Op.or]: keywordOr }
-        ]
-      };
-    }
-    if (movementType === 'ADJUSTMENT') {
-      return {
-        [Op.or]: [
-          { category: TransactionCategory.BONUS_WITHDRAW },
-          { category: TransactionCategory.OTHER, type: TransactionType.EXPENSE, [Op.or]: keywordOr }
-        ]
-      };
-    }
-    return {
-      [Op.or]: [
-        { category: { [Op.in]: BONUS_CATEGORIES } },
-        { category: TransactionCategory.OTHER, [Op.or]: keywordOr }
-      ]
-    };
-  }
-
-  // Tìm kiếm theo tên/username hội viên, mã giao dịch, mã đơn hàng hoặc nội dung ghi chú
-  _buildWalletSearchCondition(search) {
-    const clean = String(search || '').trim();
-    if (!clean) return null;
-
-    const q = `%${clean}%`;
-    const conditions = [
-      { '$memberInfo.userInfo.full_name$': { [Op.like]: q } },
-      { '$memberInfo.userInfo.username$': { [Op.like]: q } },
-      { txn_code: { [Op.like]: q } },
-      { description: { [Op.like]: q } },
-      { notes: { [Op.like]: q } }
-    ];
-
-    const rawNum = clean.startsWith('#') ? clean.slice(1) : clean;
-    const numericId = Number.parseInt(rawNum, 10);
-    if (!Number.isNaN(numericId) && numericId > 0 && String(numericId) === rawNum) {
-      conditions.push({ order_id: numericId }, { transaction_id: numericId });
-    }
-    return { [Op.or]: conditions };
-  }
-
 
   // Truy vấn gọn toàn bộ giao dịch COMPLETED trong kỳ để tầng Service gom ngày chuẩn giờ VN
   async getCompletedTransactionsForOverview(startDate, endDate) {
@@ -240,7 +171,7 @@ class ReportRepository {
     });
   }
 
-  // Truy vấn Top hội viên nạp tiền nhiều nhất trong kỳ
+  // Truy vấn Top hội viên nạp Ví hội viên nhiều nhất trong kỳ
   async getTopVipMembers(startDate, endDate, limit = 50) {
     const safeLimit = Math.max(1, Number.parseInt(limit, 10) || 50);
     return this.models.FinancialTransaction.findAll({
@@ -250,26 +181,12 @@ class ReportRepository {
         [this.sequelize.col('memberInfo.userInfo.username'), 'username'],
         [this.sequelize.fn('SUM', this.sequelize.col('amount')), 'totalTopup']
       ],
-      include: [
-        {
-          model: this.models.Member,
-          as: 'memberInfo',
-          attributes: [],
-          required: true,
-          include: [
-            {
-              model: this.models.User,
-              as: 'userInfo',
-              attributes: [],
-              required: true
-            }
-          ]
-        }
-      ],
+      include: [buildRequiredMemberInclude(this.models, 'memberInfo')],
       where: {
         type: TransactionType.INCOME,
         category: TransactionCategory.MEMBER_TOPUP,
         status: TransactionStatusEnum.COMPLETED,
+        used_by: { [Op.ne]: null },
         created_at: { [Op.gte]: startDate, [Op.lte]: endDate }
       },
       group: [
@@ -285,7 +202,65 @@ class ReportRepository {
     });
   }
 
-  // Tab 2A: Danh sách chi tiết giao dịch doanh thu có phân trang & bộ lọc
+  // Truy vấn Top hội viên chi tiêu thực tế (Hàng hóa & Dịch vụ + Combo - Hoàn ròng + Giờ chơi PAY_AS_YOU_GO)
+  async getTopSpendingMembers(startDate, endDate, limit = 50) {
+    const safeLimit = Math.max(1, Number.parseInt(limit, 10) || 50);
+    const [orderSpendingRows, sessionSpendingRows] = await Promise.all([
+      this.models.FinancialTransaction.findAll({
+        attributes: [
+          ['used_by', 'memberId'],
+          [this.sequelize.col('memberInfo.userInfo.full_name'), 'name'],
+          [this.sequelize.col('memberInfo.userInfo.username'), 'username'],
+          'type',
+          'category',
+          [this.sequelize.fn('SUM', this.sequelize.col('amount')), 'totalAmount']
+        ],
+        include: [buildRequiredMemberInclude(this.models, 'memberInfo')],
+        where: {
+          status: TransactionStatusEnum.COMPLETED,
+          used_by: { [Op.ne]: null },
+          category: { [Op.in]: SPENDING_TXN_CATEGORIES },
+          created_at: { [Op.gte]: startDate, [Op.lte]: endDate }
+        },
+        group: [
+          'FinancialTransaction.used_by',
+          'memberInfo.userInfo.user_id',
+          'memberInfo.userInfo.full_name',
+          'memberInfo.userInfo.username',
+          'FinancialTransaction.type',
+          'FinancialTransaction.category'
+        ],
+        raw: true,
+        subQuery: false
+      }),
+      this.models.RentalSession.findAll({
+        attributes: [
+          ['member_id', 'memberId'],
+          [this.sequelize.col('member.userInfo.full_name'), 'name'],
+          [this.sequelize.col('member.userInfo.username'), 'username'],
+          [this.sequelize.fn('SUM', this.sequelize.col('RentalSession.total_amount')), 'sessionSpend']
+        ],
+        include: [buildRequiredMemberInclude(this.models, 'member')],
+        where: {
+          member_id: { [Op.ne]: null },
+          total_amount: { [Op.gt]: 0 },
+          ...buildSessionRangeWhere(startDate, endDate)
+        },
+        group: [
+          'RentalSession.member_id',
+          'member.userInfo.user_id',
+          'member.userInfo.full_name',
+          'member.userInfo.username'
+        ],
+        raw: true,
+        subQuery: false
+      })
+    ]);
+
+    return mergeSpendingMemberRows(orderSpendingRows, sessionSpendingRows, safeLimit);
+  }
+
+  // Danh sách chi tiết giao dịch doanh thu có phân trang & bộ lọc
   async getRevenueTransactionsPaginated(startDate, endDate, options = {}) {
     const { page = 1, limit = 20, category = null, paymentMethod = null } = options;
     const where = {
@@ -304,9 +279,9 @@ class ReportRepository {
     return this.models.FinancialTransaction.findAndCountAll({
       where,
       include: [
-        this._buildMemberInclude(),
-        this._buildStaffInclude(),
-        this._buildOrderInclude()
+        buildMemberInclude(this.models),
+        buildStaffInclude(this.models),
+        buildOrderInclude(this.models)
       ],
       order: [
         ['created_at', 'DESC'],
@@ -328,41 +303,12 @@ class ReportRepository {
         status: { [Op.ne]: OrderStatus.CANCELLED },
         created_at: { [Op.gte]: startDate, [Op.lte]: endDate }
       },
-      include: [
-        {
-          model: this.models.ComboPackage,
-          as: 'comboPackage',
-          attributes: ['combo_id', 'name', 'price', 'duration_minutes'],
-          required: false,
-          include: [
-            {
-              model: this.models.ComboItem,
-              as: 'comboItems',
-              attributes: ['service_item_id', 'quantity'],
-              required: false,
-              include: [
-                {
-                  model: this.models.ServiceItem,
-                  as: 'serviceItem',
-                  attributes: ['service_item_id', 'name'],
-                  required: false
-                }
-              ]
-            }
-          ]
-        },
-        {
-          model: this.models.FinancialTransaction,
-          as: 'transactions',
-          attributes: ['transaction_id', 'type', 'category', 'payment_method', 'amount'],
-          required: false
-        }
-      ],
+      include: buildSoldCombosInclude(this.models),
       order: [['created_at', 'DESC']]
     });
   }
 
-  // Chi tiết đơn dịch vụ lẻ / đơn gói Combo đã hoàn tất thanh toán (hỗ trợ orderKind: ALL | SERVICE | COMBO)
+  // Chi tiết đơn hàng hóa lẻ / đơn gói Combo đã hoàn tất thanh toán (hỗ trợ orderKind: ALL | SERVICE | COMBO)
   async getServiceOrdersPaginated(startDate, endDate, options = {}) {
     const { page = 1, limit = 20, orderKind = 'ALL' } = options;
     const where = {
@@ -378,68 +324,7 @@ class ReportRepository {
 
     return this.models.ServiceOrder.findAndCountAll({
       where,
-      include: [
-        {
-          model: this.models.ServiceOrderItem,
-          as: 'orderItems',
-          attributes: ['order_id', 'service_item_id', 'item_name', 'quantity', 'price', 'is_combo_item'],
-          required: false,
-          include: [
-            {
-              model: this.models.ServiceItem,
-              as: 'serviceItem',
-              attributes: ['service_item_id', 'name', 'track_inventory'],
-              required: false
-            }
-          ]
-        },
-        {
-          model: this.models.Member,
-          as: 'member',
-          required: false,
-          include: [
-            {
-              model: this.models.User,
-              as: 'userInfo',
-              attributes: ['user_id', 'username', 'full_name'],
-              required: false
-            },
-            {
-              model: this.models.RentalSession,
-              as: 'rentalSessions',
-              attributes: ['rental_session_id', 'status'],
-              where: { status: 'ACTIVE' },
-              required: false,
-              include: [
-                {
-                  model: this.models.Computer,
-                  as: 'computer',
-                  attributes: ['computer_id', 'computer_name'],
-                  required: false
-                }
-              ]
-            }
-          ]
-        },
-        {
-          model: this.models.User,
-          as: 'processedBy',
-          attributes: ['user_id', 'username', 'full_name'],
-          required: false
-        },
-        {
-          model: this.models.ComboPackage,
-          as: 'comboPackage',
-          attributes: ['combo_id', 'name', 'price'],
-          required: false
-        },
-        {
-          model: this.models.FinancialTransaction,
-          as: 'transactions',
-          attributes: ['transaction_id', 'type', 'category', 'payment_method', 'amount', 'status'],
-          required: false
-        }
-      ],
+      include: buildServiceOrdersInclude(this.models),
       order: [
         ['created_at', 'DESC'],
         ['order_id', 'DESC']
@@ -450,23 +335,23 @@ class ReportRepository {
     });
   }
 
-  // Tab 3A: Biến động số dư tài khoản chính có phân trang + lọc movementType & search
+  // Biến động Ví hội viên có phân trang + lọc movementType & search
   async getRealWalletTransactionsPaginated(startDate, endDate, options = {}) {
     const { page = 1, limit = 20, movementType = 'ALL', search = '' } = options;
     const andClauses = [
       { status: TransactionStatusEnum.COMPLETED },
       { created_at: { [Op.gte]: startDate, [Op.lte]: endDate } },
-      this._buildRealWalletMovementCondition(movementType)
+      buildRealWalletMovementCondition(movementType)
     ];
-    const searchCond = this._buildWalletSearchCondition(search);
+    const searchCond = buildWalletSearchCondition(search);
     if (searchCond) andClauses.push(searchCond);
 
     const queryOptions = {
       where: { [Op.and]: andClauses },
       include: [
-        this._buildMemberInclude(),
-        this._buildStaffInclude(),
-        this._buildOrderInclude()
+        buildMemberInclude(this.models),
+        buildStaffInclude(this.models),
+        buildOrderInclude(this.models)
       ],
       order: [
         ['created_at', 'DESC'],
@@ -480,7 +365,7 @@ class ReportRepository {
     return this.models.FinancialTransaction.findAndCountAll(queryOptions);
   }
 
-  // Tab 3B: Biến động tiền khuyến mãi có phân trang + lọc movementType & search
+  // Biến động tiền khuyến mãi có phân trang + lọc movementType & search
   async getBonusWalletTransactionsPaginated(startDate, endDate, options = {}) {
     const { page = 1, limit = 20, movementType = 'ALL', search = '' } = options;
     if (movementType === 'SPEND' || movementType === 'REFUND') {
@@ -489,14 +374,14 @@ class ReportRepository {
     const andClauses = [
       { status: TransactionStatusEnum.COMPLETED },
       { created_at: { [Op.gte]: startDate, [Op.lte]: endDate } },
-      this._buildBonusWalletMovementCondition(movementType)
+      buildBonusWalletMovementCondition(movementType)
     ];
-    const searchCond = this._buildWalletSearchCondition(search);
+    const searchCond = buildWalletSearchCondition(search);
     if (searchCond) andClauses.push(searchCond);
 
     const queryOptions = {
       where: { [Op.and]: andClauses },
-      include: [this._buildMemberInclude(), this._buildStaffInclude()],
+      include: [buildMemberInclude(this.models), buildStaffInclude(this.models)],
       order: [
         ['created_at', 'DESC'],
         ['transaction_id', 'DESC']
@@ -509,7 +394,7 @@ class ReportRepository {
     return this.models.FinancialTransaction.findAndCountAll(queryOptions);
   }
 
-  // Tab 4A (Tổng hợp): Lấy gọn phiếu hỗ trợ trong kỳ để tính CSAT & đếm theo loại/trạng thái
+  // Lấy gọn phiếu hỗ trợ trong kỳ để tính CSAT & đếm theo loại/trạng thái
   async getSupportRequestsSummaryRaw(startDate, endDate) {
     return this.models.SupportRequest.findAll({
       attributes: ['request_id', 'type', 'status', 'rating'],
@@ -520,7 +405,7 @@ class ReportRepository {
     });
   }
 
-  // Tab 4A (Danh sách): Lấy danh sách phiếu hỗ trợ / khiếu nại / đánh giá trong kỳ có phân trang
+  // Danh sách phiếu hỗ trợ / khiếu nại / đánh giá trong kỳ có phân trang
   async getSupportRequestsPaginated(startDate, endDate, options = {}) {
     const { page = 1, limit = 20, supportType = null, supportStatus = null } = options;
     const where = {
@@ -538,39 +423,7 @@ class ReportRepository {
 
     return this.models.SupportRequest.findAndCountAll({
       where,
-      include: [
-        {
-          model: this.models.Member,
-          as: 'member',
-          required: false,
-          include: [
-            {
-              model: this.models.User,
-              as: 'userInfo',
-              attributes: ['user_id', 'username', 'full_name'],
-              required: false
-            }
-          ]
-        },
-        {
-          model: this.models.Computer,
-          as: 'computer',
-          attributes: ['computer_id', 'computer_name'],
-          required: false
-        },
-        {
-          model: this.models.ServiceOrder,
-          as: 'order',
-          attributes: ['order_id', 'status', 'total_amount', 'payment_status'],
-          required: false
-        },
-        {
-          model: this.models.User,
-          as: 'resolver',
-          attributes: ['user_id', 'username', 'full_name'],
-          required: false
-        }
-      ],
+      include: buildSupportInclude(this.models),
       order: [['created_at', 'DESC']],
       limit,
       offset: (page - 1) * limit,
@@ -578,7 +431,7 @@ class ReportRepository {
     });
   }
 
-  // Tab 4B: Lịch sử Hoàn tiền & Hủy hoàn tiền trong kỳ có phân trang
+  // Lịch sử Hoàn tiền & Hủy hoàn tiền trong kỳ có phân trang
   async getRefundTransactionsPaginated(startDate, endDate, options = {}) {
     const { page = 1, limit = 20 } = options;
     return this.models.FinancialTransaction.findAndCountAll({
@@ -590,9 +443,9 @@ class ReportRepository {
         created_at: { [Op.gte]: startDate, [Op.lte]: endDate }
       },
       include: [
-        this._buildMemberInclude(),
-        this._buildStaffInclude(),
-        this._buildOrderInclude()
+        buildMemberInclude(this.models),
+        buildStaffInclude(this.models),
+        buildOrderInclude(this.models)
       ],
       order: [
         ['created_at', 'DESC'],
@@ -634,14 +487,7 @@ class ReportRepository {
         'ended_at',
         'total_amount'
       ],
-      where: {
-        started_at: { [Op.lte]: endDate },
-        [Op.or]: [
-          { ended_at: { [Op.gte]: startDate } },
-          { ended_at: null, status: 'ACTIVE' },
-          { ended_at: null, last_billed_at: { [Op.gte]: startDate } }
-        ]
-      },
+      where: buildSessionRangeWhere(startDate, endDate),
       include: [
         {
           model: this.models.RemotePairing,

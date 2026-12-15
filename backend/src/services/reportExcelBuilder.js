@@ -1,153 +1,23 @@
 const ExcelJS = require('exceljs');
-
-const ALLOWED_SECTIONS = Object.freeze([
-  'overview',
-  'revenue',
-  'items',
-  'wallets',
-  'operations'
-]);
-
-const CURRENCY_FMT = '#,##0 "₫"';
-
-const THIN_CELL_BORDER = Object.freeze({
-  top: { style: 'thin', color: { argb: 'FFE2E8F0' } },
-  left: { style: 'thin', color: { argb: 'FFE2E8F0' } },
-  bottom: { style: 'thin', color: { argb: 'FFE2E8F0' } },
-  right: { style: 'thin', color: { argb: 'FFE2E8F0' } }
-});
-
-const CATEGORY_LABELS = Object.freeze({
-  MEMBER_TOPUP: 'Nạp Ví hội viên',
-  SERVICE_SALE: 'Bán dịch vụ',
-  COMBO_PURCHASE: 'Mua gói Combo',
-  MEMBER_WITHDRAW: 'Trừ Ví hội viên',
-  REFUND: 'Hoàn tiền sự cố',
-  REFUND_REVERSAL: 'Thu hồi hủy hoàn',
-  BONUS_TOPUP: 'Tặng tiền khuyến mãi',
-  BONUS_WITHDRAW: 'Thu hồi tiền khuyến mãi',
-  OTHER: 'Khác (dữ liệu cũ)'
-});
-
-const TRANSACTION_TYPE_LABELS = Object.freeze({
-  INCOME: 'Thu',
-  EXPENSE: 'Chi'
-});
-
-const PAYMENT_METHOD_LABELS = Object.freeze({
-  CASH: 'Tiền mặt tại quầy',
-  VIETQR: 'Chuyển khoản VietQR',
-  WALLET: 'Ví hội viên'
-});
-
-const SUPPORT_TYPE_LABELS = Object.freeze({
-  MACHINE_SUPPORT: 'Hỗ trợ máy trạm',
-  ORDER_DISPUTE: 'Khiếu nại đơn dịch vụ',
-  FEEDBACK: 'Đánh giá dịch vụ'
-});
-
-const SUPPORT_STATUS_LABELS = Object.freeze({
-  PENDING: 'Chờ tiếp nhận',
-  IN_PROGRESS: 'Đang xử lý',
-  RESOLVED: 'Đã hoàn thành',
-  REJECTED: 'Đã từ chối'
-});
-
-function translateLabel(labelMap, value, fallback = '—') {
-  if (!value) return fallback;
-  return labelMap[value] || value;
-}
-
-function formatChangeLabel(pct) {
-  if (pct === null || pct === undefined) return 'Mới phát sinh / —';
-  const prefix = pct > 0 ? '+' : '';
-  return `${prefix}${pct}%`;
-}
-
-function parseExcelSections(sectionsParam) {
-  if (!sectionsParam || !String(sectionsParam).trim()) {
-    return [...ALLOWED_SECTIONS];
-  }
-  const tokens = String(sectionsParam)
-    .split(',')
-    .map((item) => item.trim().toLowerCase())
-    .filter((item) => ALLOWED_SECTIONS.includes(item));
-
-  const unique = [...new Set(tokens)];
-  return unique.length > 0 ? unique : [...ALLOWED_SECTIONS];
-}
-
-function formatDateTimeLabelVN(rawValue) {
-  if (!rawValue) return '';
-  const d = rawValue instanceof Date ? rawValue : new Date(rawValue);
-  if (Number.isNaN(d.getTime())) return '';
-  return d.toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hourCycle: 'h23' });
-}
-
-function applyBanner(sheet, title, periodText, mergeRange1, mergeRange2) {
-  sheet.mergeCells(mergeRange1);
-  const titleCell = sheet.getCell(mergeRange1.split(':')[0]);
-  titleCell.value = 'HỆ THỐNG QUẢN LÝ PHÒNG MÁY NEXUS CLOUD CYBER OS';
-  titleCell.font = { name: 'Arial', size: 13, bold: true, color: { argb: 'FFFFFFFF' } };
-  titleCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F172A' } };
-  titleCell.alignment = { vertical: 'middle', horizontal: 'center' };
-  sheet.getRow(1).height = 30;
-
-  sheet.mergeCells(mergeRange2);
-  const subCell = sheet.getCell(mergeRange2.split(':')[0]);
-  subCell.value = title;
-  subCell.font = { name: 'Arial', size: 11, bold: true, color: { argb: 'FF059669' } };
-  subCell.alignment = { vertical: 'middle', horizontal: 'center' };
-  sheet.getRow(2).height = 22;
-
-  sheet.getCell('A3').value = `Kỳ báo cáo: ${periodText}`;
-  sheet.getCell('A3').font = { bold: true, size: 10, color: { argb: 'FF334155' } };
-  sheet.getCell('A4').value = `Thời gian xuất: ${formatDateTimeLabelVN(new Date())}`;
-  sheet.getCell('A4').font = { italic: true, size: 10, color: { argb: 'FF64748B' } };
-}
-
-function styleHeaderRow(row, fillArgb) {
-  row.height = 24;
-  row.eachCell((cell) => {
-    cell.font = { bold: true, color: { argb: 'FFFFFFFF' } };
-    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: fillArgb } };
-    cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
-    cell.border = {
-      top: { style: 'thin' },
-      left: { style: 'thin' },
-      bottom: { style: 'medium' },
-      right: { style: 'thin' }
-    };
-  });
-}
-
-function styleDataRow(row, currencyCols = [], centerCols = []) {
-  row.height = 20;
-  row.eachCell((cell, colNumber) => {
-    cell.border = THIN_CELL_BORDER;
-    if (currencyCols.includes(colNumber)) {
-      cell.numFmt = CURRENCY_FMT;
-      cell.alignment = { vertical: 'middle', horizontal: 'right' };
-    } else if (centerCols.includes(colNumber)) {
-      cell.alignment = { vertical: 'middle', horizontal: 'center' };
-    } else {
-      cell.alignment = { vertical: 'middle', horizontal: 'left' };
-    }
-  });
-}
-
-function writeKpiRows(sheet, startRow, items) {
-  items.forEach((item, index) => {
-    const row = sheet.getRow(startRow + index);
-    row.getCell(2).value = item.label;
-    row.getCell(2).font = { bold: true };
-    row.getCell(3).value = item.value;
-    if (item.isCurrency !== false) {
-      row.getCell(3).numFmt = CURRENCY_FMT;
-    }
-    row.getCell(3).font = { bold: true, color: { argb: item.color || 'FF0F172A' } };
-  });
-}
+const {
+  ALLOWED_SECTIONS,
+  CATEGORY_LABELS,
+  TRANSACTION_TYPE_LABELS,
+  PAYMENT_METHOD_LABELS,
+  SUPPORT_TYPE_LABELS,
+  SUPPORT_STATUS_LABELS,
+  translateLabel,
+  formatChangeLabel,
+  parseExcelSections,
+  formatDateTimeLabelVN,
+  applyBanner,
+  styleHeaderRow,
+  styleDataRow,
+  writeKpiRows,
+  formatSupportDetailText,
+  formatRefundStatusLabel,
+  formatRefundOriginRef
+} = require('./reports/reportExcelStyles');
 
 function writeOverviewKpiTable(sheet, summary, comparison) {
   const prevPrefix = comparison?.comparisonLabel || 'Kỳ Trước';
@@ -171,7 +41,7 @@ function writeOverviewKpiTable(sheet, summary, comparison) {
     { label: 'Tiền mặt tại quầy ròng', curr: summary.netCashInDrawer || 0, prev: prev.netCashInDrawer ?? 0, pct: pct.netCashInDrawer },
     { label: 'Chuyển khoản VietQR ròng', curr: summary.netVietqrFlow || 0, prev: prev.netVietqrFlow ?? 0, pct: pct.netVietqrFlow },
     { label: 'Thực thu ròng toàn kỳ', curr: summary.netCashFlow || 0, prev: prev.netCashFlow ?? 0, pct: pct.netCashFlow },
-    { label: 'Doanh thu dịch vụ thực tế', curr: summary.netServiceRevenue || 0, prev: prev.netServiceRevenue ?? 0, pct: pct.netServiceRevenue },
+    { label: 'Doanh thu hàng hóa và dịch vụ thực tế', curr: summary.netServiceRevenue || 0, prev: prev.netServiceRevenue ?? 0, pct: pct.netServiceRevenue },
     { label: 'Tổng doanh số gói Combo', curr: summary.totalComboSales || 0, prev: prev.totalComboSales ?? 0, pct: pct.totalComboSales },
     { label: 'Khuyến mãi thực tặng trong kỳ', curr: summary.netBonusChange || 0, prev: prev.netBonusChange ?? 0, pct: pct.netBonusChange }
   ];
@@ -229,9 +99,9 @@ function writeDailyRevenueTable(sheet, startRow, chartData, chartGranularity = '
     'STT',
     isHourly ? 'Khung Giờ' : 'Ngày',
     'Nạp Ví Hội Viên (VNĐ)',
-    'Thanh Toán Dịch Vụ (VNĐ)',
+    'Thanh Toán Hàng Hóa & Dịch Vụ (VNĐ)',
     'Mua Gói Combo (VNĐ)',
-    'Dịch Vụ Qua Ví Hội Viên (Tham chiếu)',
+    'Hàng Hóa & Dịch Vụ Qua Ví Hội Viên (Tham chiếu)',
     isHourly ? 'Tổng Tiền Thu Khung Giờ (VNĐ)' : 'Tổng Tiền Thu Trong Ngày (VNĐ)'
   ];
   styleHeaderRow(headerRow, 'FF059669');
@@ -278,9 +148,9 @@ function buildOverviewSheet(workbook, overview, periodText) {
     { key: 'a', width: 8 },
     { key: 'b', width: 42 },
     { key: 'c', width: 22 },
-    { key: 'd', width: 22 },
+    { key: 'd', width: 24 },
     { key: 'e', width: 22 },
-    { key: 'f', width: 28 },
+    { key: 'f', width: 30 },
     { key: 'g', width: 28 }
   ];
 
@@ -291,7 +161,7 @@ function buildOverviewSheet(workbook, overview, periodText) {
 }
 
 function buildRevenueSheet(workbook, overview, revenueTab, periodText) {
-  const sheet = workbook.addWorksheet('2. Đơn Dịch Vụ & Combo', { views: [{ showGridLines: true }] });
+  const sheet = workbook.addWorksheet('2. Đơn Hàng Hóa & Combo', { views: [{ showGridLines: true }] });
   sheet.columns = [
     { key: 'a', width: 8 },
     { key: 'b', width: 14 },
@@ -303,9 +173,9 @@ function buildRevenueSheet(workbook, overview, revenueTab, periodText) {
     { key: 'h', width: 22 }
   ];
 
-  applyBanner(sheet, 'CHI TIẾT ĐƠN DỊCH VỤ, COMBO VÀ PHƯƠNG THỨC THANH TOÁN', periodText, 'A1:H1', 'A2:H2');
+  applyBanner(sheet, 'CHI TIẾT ĐƠN HÀNG HÓA, DỊCH VỤ, COMBO VÀ PHƯƠNG THỨC THANH TOÁN', periodText, 'A1:H1', 'A2:H2');
 
-  sheet.getCell('A6').value = '1. TỶ LỆ TIỀN MẶT VÀ VIETQR (NẠP TIỀN, DỊCH VỤ, COMBO)';
+  sheet.getCell('A6').value = '1. TỶ LỆ TIỀN MẶT VÀ VIETQR (NẠP VÍ, HÀNG HÓA, COMBO)';
   sheet.getCell('A6').font = { bold: true, color: { argb: 'FF0284C7' } };
   const pmHeader = sheet.getRow(7);
   pmHeader.values = ['STT', 'Phương Thức Thanh Toán', 'Tỷ Trọng', 'Tổng Tiền (VNĐ)'];
@@ -324,7 +194,7 @@ function buildRevenueSheet(workbook, overview, revenueTab, periodText) {
   });
 
   const orderTitleRow = 10 + methods.length;
-  sheet.getCell(`A${orderTitleRow}`).value = '2. CHI TIẾT ĐƠN DỊCH VỤ VÀ COMBO TRONG KỲ';
+  sheet.getCell(`A${orderTitleRow}`).value = '2. CHI TIẾT ĐƠN HÀNG HÓA, DỊCH VỤ VÀ COMBO TRONG KỲ';
   sheet.getCell(`A${orderTitleRow}`).font = { bold: true, color: { argb: 'FF059669' } };
   const orderHeader = sheet.getRow(orderTitleRow + 1);
   orderHeader.values = [
@@ -417,7 +287,7 @@ function buildSoldItemsSheet(workbook, soldItems, lowStockItems, periodText) {
   ];
   styleHeaderRow(headerRow, 'FFD97706');
 
-    const startDataRow = 8;
+  const startDataRow = 8;
   const rows = soldItems || [];
   rows.forEach((item, idx) => {
     const row = sheet.getRow(startDataRow + idx);
@@ -513,7 +383,7 @@ function buildWalletLedgerSheet(workbook, walletsTab, periodText) {
   sheet.columns = [
     { key: 'a', width: 8 },
     { key: 'b', width: 22 },
-    { key: 'c', width: 24 },
+    { key: 'c', width: 26 },
     { key: 'd', width: 12 },
     { key: 'e', width: 22 },
     { key: 'f', width: 20 },
@@ -542,29 +412,6 @@ function buildWalletLedgerSheet(workbook, walletsTab, periodText) {
     'FF0F766E',
     bonusRows
   );
-}
-
-function formatSupportDetailText(req) {
-  const body = req.description || req.title || '—';
-  const ratedBody = req.rating ? `${req.rating}★ - ${body}` : body;
-  if (req.resolutionNote) {
-    return `${ratedBody} | Xử lý: ${req.resolutionNote}`;
-  }
-  return ratedBody;
-}
-
-function formatRefundStatusLabel(tx) {
-  if (tx.category !== 'REFUND') {
-    return 'Giao dịch thu hồi hủy hoàn';
-  }
-  return tx.isReversed ? 'Đã bị hủy hoàn' : 'Đã hoàn tiền';
-}
-
-function formatRefundOriginRef(tx) {
-  const parts = [];
-  if (tx.ticketId) parts.push(`Phiếu #${tx.ticketId}`);
-  if (tx.orderId) parts.push(`Đơn #${tx.orderId}`);
-  return parts.join(' • ') || '—';
 }
 
 function buildOperationsSheet(workbook, operationsTab, periodText) {
@@ -632,7 +479,7 @@ function buildOperationsSheet(workbook, operationsTab, periodText) {
     'Phiếu / Đơn Gốc',
     'Hình Thức',
     'Số Tiền (VNĐ)',
-    'Trạng Thái',
+    'Tình Trạng Giao Dịch',
     'Nhân Viên Duyệt',
     'Lý Do Hoàn Tiền'
   ];
