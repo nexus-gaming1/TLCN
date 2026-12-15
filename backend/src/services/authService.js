@@ -210,6 +210,8 @@ class AuthService {
     const userData = {
       user_id: user.user_id,
       username: user.username,
+      email: user.email || null,
+      avatar_url: user.avatar_url || null,
       full_name: user.full_name,
       role: user.role,
       status: user.status,

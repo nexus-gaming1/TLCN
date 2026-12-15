@@ -45,10 +45,40 @@ class ProfileService {
     if (!memberId) throw new Error('Thiếu mã thành viên khi cập nhật ảnh đại diện');
     try {
       const response = await apiClient.post(`/profile/${memberId}/avatar`, { avatar_url: avatarUrl });
-      return response.data;
+      return response;
     } catch (error) {
       console.error('Lỗi khi cập nhật ảnh đại diện:', error);
       const apiError = error.response?.data?.message || error.message || 'Lỗi khi cập nhật ảnh đại diện';
+      throw new Error(apiError);
+    }
+  }
+
+  /**
+   * Reset avatar to default
+   */
+  async resetAvatar(memberId) {
+    if (!memberId) throw new Error('Thiếu mã thành viên khi khôi phục ảnh đại diện');
+    try {
+      const response = await apiClient.delete(`/profile/${memberId}/avatar`);
+      return response;
+    } catch (error) {
+      console.error('Lỗi khi khôi phục ảnh đại diện:', error);
+      const apiError = error.response?.data?.message || error.message || 'Lỗi khi khôi phục ảnh đại diện';
+      throw new Error(apiError);
+    }
+  }
+
+  /**
+   * Change customer account password
+   */
+  async changePassword(memberId, passwordPayload) {
+    if (!memberId) throw new Error('Thiếu mã thành viên khi đổi mật khẩu');
+    try {
+      const response = await apiClient.put(`/profile/${memberId}/password`, passwordPayload);
+      return response;
+    } catch (error) {
+      console.error('Lỗi khi đổi mật khẩu:', error);
+      const apiError = error.response?.data?.message || error.message || 'Lỗi khi đổi mật khẩu';
       throw new Error(apiError);
     }
   }

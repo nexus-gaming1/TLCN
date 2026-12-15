@@ -1,5 +1,5 @@
 import React from 'react';
-import { Award, Zap, ShieldCheck, Gift } from 'lucide-react';
+import { Award, Gift } from 'lucide-react';
 
 /**
  * RankRewardsWidget Component
@@ -90,23 +90,7 @@ export default function RankRewardsWidget({ profile }) {
                 : 'Ưu đãi giờ chơi & tích điểm hội viên'}
             </span>
           </div>
-          <span className="font-mono text-[10px] font-bold text-green-700 bg-green-50 px-2 py-0.5 rounded-full">Active</span>
-        </div>
-
-        <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-200/60 text-xs">
-          <div className="flex items-center gap-2 text-slate-700 font-medium">
-            <Zap className="w-4 h-4 text-cyan-500 shrink-0" />
-            <span>Tốc độ mạng ưu tiên trạm Cloud</span>
-          </div>
-          <span className="font-mono text-[10px] font-bold text-green-700 bg-green-50 px-2 py-0.5 rounded-full">Active</span>
-        </div>
-
-        <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-200/60 text-xs">
-          <div className="flex items-center gap-2 text-slate-700 font-medium">
-            <ShieldCheck className="w-4 h-4 text-indigo-500 shrink-0" />
-            <span>Bảo vệ phiên chơi &amp; bảo mật tài khoản</span>
-          </div>
-          <span className="font-mono text-[10px] font-bold text-green-700 bg-green-50 px-2 py-0.5 rounded-full">Active</span>
+          <span className="font-mono text-[10px] font-bold text-green-700 bg-green-50 px-2 py-0.5 rounded-full whitespace-nowrap shrink-0">Đang kích hoạt</span>
         </div>
       </div>
     </div>

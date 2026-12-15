@@ -631,11 +631,11 @@ test('[TC-08] [Service] MemberService.createMember - Nghiệp vụ tạo hội v
     assert.strictEqual(resultDiamond.id, 888);
     assert.strictEqual(resultDiamond.rank_name, 'Kim Cương');
     assert.strictEqual(resultDiamond.real_balance, 1000000);
-    assert.strictEqual(resultDiamond.bonus_balance, 150000);
+    assert.strictEqual(resultDiamond.bonus_balance, 0);
     assert.strictEqual(resultDiamond.points, 1000);
     assert.strictEqual(resultDiamond.phone, '0912345678');
 
-    // Case Gold (10% bonus)
+    // Case Gold
     const resultGold = await memberService.createMember({
       username: 'gamer_gold',
       fullName: 'Vàng Hội Viên',
@@ -643,9 +643,9 @@ test('[TC-08] [Service] MemberService.createMember - Nghiệp vụ tạo hội v
       deposit: 500000
     });
     assert.strictEqual(resultGold.rank_name, 'Vàng');
-    assert.strictEqual(resultGold.bonus_balance, 50000);
+    assert.strictEqual(resultGold.bonus_balance, 0);
 
-    // Case Silver (5% bonus)
+    // Case Silver
     const resultSilver = await memberService.createMember({
       username: 'gamer_silver',
       fullName: 'Bạc Hội Viên',
@@ -653,7 +653,7 @@ test('[TC-08] [Service] MemberService.createMember - Nghiệp vụ tạo hội v
       deposit: 200000
     });
     assert.strictEqual(resultSilver.rank_name, 'Bạc');
-    assert.strictEqual(resultSilver.bonus_balance, 10000);
+    assert.strictEqual(resultSilver.bonus_balance, 0);
 
     // Case Normal default (0% bonus, không có phone)
     const resultNormal = await memberService.createMember({
@@ -666,13 +666,12 @@ test('[TC-08] [Service] MemberService.createMember - Nghiệp vụ tạo hội v
     assert.strictEqual(resultNormal.bonus_balance, 0);
     assert.strictEqual(resultNormal.phone, 'Chưa cập nhật');
 
-        // Kiểm chứng ghi sổ cái cho tiền nạp khởi tạo (4 case có deposit > 0) & bonus khởi tạo (3 case có bonus > 0)
+    // Kiểm chứng ghi sổ cái cho tiền nạp khởi tạo (4 case có deposit > 0) và không tự động tạo BONUS_TOPUP
     const topupTxns = createdTxns.filter((t) => t.category === 'MEMBER_TOPUP');
     const bonusTxns = createdTxns.filter((t) => t.category === 'BONUS_TOPUP');
     assert.strictEqual(topupTxns.length, 4);
-    assert.strictEqual(bonusTxns.length, 3);
+    assert.strictEqual(bonusTxns.length, 0);
     assert.strictEqual(topupTxns[0].amount, 1000000);
-    assert.strictEqual(bonusTxns[0].amount, 150000);
   } finally {
     db.User.findOne = origFindOne;
     db.User.create = origUserCreate;
