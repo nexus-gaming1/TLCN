@@ -1,13 +1,16 @@
 const test = require('node:test');
 const assert = require('node:assert');
+const bcrypt = require('bcryptjs');
 const ProfileService = require('../../../src/services/profileService');
 const ProfileDto = require('../../../src/dtos/profileDto');
+const profileController = require('../../../src/controllers/profileController');
 
 /**
  * Mock MemberRepository implementing IMemberRepository contract for unit testing
  */
 class MockMemberRepository {
   constructor() {
+    const initialHash = bcrypt.hashSync('oldPass123', 4);
     this.members = [
       {
         member_id: 3,
@@ -19,8 +22,11 @@ class MockMemberRepository {
         userInfo: {
           user_id: 3,
           username: 'kaelen_nexus',
-          avatar_url: 'https://example.com/avatar.jpg',
+          email: 'kaelen@nexus.vn',
+          google_id: null,
+          avatar_url: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
           full_name: 'Nguyễn Hoàng Nam',
+          password_hash: initialHash,
           role: 'MEMBER',
           status: 'ACTIVE'
         },
@@ -33,12 +39,52 @@ class MockMemberRepository {
           Object.assign(this, fields);
           return this;
         }
+      },
+      {
+        member_id: 4,
+        phone: '+84 900 111 222',
+        real_balance: 0,
+        bonus_balance: 0,
+        point: 0,
+        rank_id: 1,
+        userInfo: {
+          user_id: 4,
+          username: 'other_member',
+          email: 'other@nexus.vn',
+          google_id: 'google-123',
+          avatar_url: null,
+          full_name: 'Trần Văn B',
+          password_hash: initialHash,
+          role: 'MEMBER',
+          status: 'ACTIVE'
+        },
+        MembershipRank: {
+          rank_id: 1,
+          name: 'Đồng',
+          discount_percent: 0
+        },
+        updateProfile: async function(fields) {
+          Object.assign(this, fields);
+          return this;
+        }
       }
     ];
   }
 
   async findById(id) {
     return this.members.find((m) => m.member_id === Number(id)) || null;
+  }
+
+  async findUserById(userId) {
+    const found = this.members.find((m) => m.userInfo.user_id === Number(userId));
+    return found ? found.userInfo : null;
+  }
+
+  async findUserByEmail(email) {
+    const found = this.members.find(
+      (m) => (m.userInfo.email || '').toLowerCase() === String(email).toLowerCase()
+    );
+    return found ? found.userInfo : null;
   }
 
   async saveUser(userInstance) {
@@ -59,23 +105,80 @@ class MockMemberRepository {
   }
 }
 
-test('Customer Profile - Fetch Profile DTO', async () => {
+function createMockRes() {
+  return {
+    statusCode: 200,
+    body: null,
+    status(code) {
+      this.statusCode = code;
+      return this;
+    },
+    json(payload) {
+      this.body = payload;
+      return this;
+    }
+  };
+}
+
+test('Customer Profile - Fetch Profile DTO includes email and google link status', async () => {
   const mockRepo = new MockMemberRepository();
   const profileService = new ProfileService(mockRepo);
 
   const profile = await profileService.getProfile(3);
   assert.strictEqual(profile.phone, '+84 912 849 201');
+  assert.strictEqual(profile.email, 'kaelen@nexus.vn');
+  assert.strictEqual(profile.has_google_linked, false);
   assert.strictEqual(profile.rank.name, 'VIP Gold');
+
+  const other = await profileService.getProfile(4);
+  assert.strictEqual(other.has_google_linked, true);
+  assert.strictEqual(other.avatar_url, null);
 });
 
-test('Customer Profile - Update Profile Info', async () => {
+test('Customer Profile - Update Profile Info validates name, email, phone, and email uniqueness', async () => {
   const mockRepo = new MockMemberRepository();
   const profileService = new ProfileService(mockRepo);
 
   const updated = await profileService.updateProfileInfo(3, {
-    phone: '+84 999 888 777'
+    full_name: '  Nguyễn Hoàng Nam Updated ',
+    email: 'NEW@NEXUS.VN',
+    phone: '0999888777'
   });
-  assert.strictEqual(updated.phone, '+84 999 888 777');
+  assert.strictEqual(updated.full_name, 'Nguyễn Hoàng Nam Updated');
+  assert.strictEqual(updated.email, 'new@nexus.vn');
+  assert.strictEqual(updated.phone, '0999888777');
+
+  await assert.rejects(
+    () => profileService.updateProfileInfo(3, { phone: '0123456789' }),
+    { message: /10 chữ số/ }
+  );
+
+  await assert.rejects(
+    () => profileService.updateProfileInfo(3, { full_name: 'A' }),
+    { message: /2 đến 100 ký tự/ }
+  );
+
+  await assert.rejects(
+    () => profileService.updateProfileInfo(3, { email: 'not-an-email' }),
+    { message: /email không đúng định dạng/ }
+  );
+
+  await assert.rejects(
+    () => profileService.updateProfileInfo(3, { email: 'other@nexus.vn' }),
+    { message: /đã được sử dụng/ }
+  );
+
+  // Google-linked account (member_id: 4) cannot change email, but can update full_name/phone
+  await assert.rejects(
+    () => profileService.updateProfileInfo(4, { email: 'changed@gmail.com' }),
+    (err) => err.statusCode === 403
+  );
+  const googleUpdated = await profileService.updateProfileInfo(4, {
+    full_name: 'Trần Văn B Google',
+    email: 'other@nexus.vn'
+  });
+  assert.strictEqual(googleUpdated.full_name, 'Trần Văn B Google');
+  assert.strictEqual(googleUpdated.email, 'other@nexus.vn');
 });
 
 test('Customer Profile - ProfileDto.generateUid Edge Cases', () => {
@@ -83,7 +186,7 @@ test('Customer Profile - ProfileDto.generateUid Edge Cases', () => {
   assert.strictEqual(ProfileDto.generateUid(null), 'NX-0000');
 });
 
-test('Customer Profile - Avatar validation rejects unsafe formats and oversized base64', async () => {
+test('Customer Profile - Avatar validation and resetAvatar', async () => {
   const mockRepo = new MockMemberRepository();
   const profileService = new ProfileService(mockRepo);
 
@@ -106,27 +209,197 @@ test('Customer Profile - Avatar validation rejects unsafe formats and oversized 
   const validPng = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
   const updated = await profileService.updateAvatar(3, validPng);
   assert.strictEqual(updated.avatar_url, validPng);
+
+  const reset = await profileService.resetAvatar(3);
+  assert.strictEqual(reset.avatar_url, null);
 });
 
-test('Customer Profile - Controller rejects unauthenticated and cross-user IDOR access', () => {
-  const profileController = require('../../../src/controllers/profileController');
+test('Customer Profile - Change Password validates current, new, and confirm passwords', async () => {
+  const mockRepo = new MockMemberRepository();
+  const profileService = new ProfileService(mockRepo);
 
-  assert.throws(
-    () => profileController.resolveMemberIdAndAuthorize({ params: { id: '3' } }),
-    (err) => err.statusCode === 401
+  await assert.rejects(
+    () => profileService.changePassword(3, { current_password: 'wrong', new_password: 'newPass123', confirm_password: 'newPass123' }),
+    { message: /Mật khẩu hiện tại không chính xác/ }
   );
 
-  assert.throws(
-    () => profileController.resolveMemberIdAndAuthorize({
-      user: { member_id: 3, role: 'MEMBER' },
-      params: { id: '4' }
-    }),
-    (err) => err.statusCode === 403
+  await assert.rejects(
+    () => profileService.changePassword(3, { current_password: 'oldPass123', new_password: '123', confirm_password: '123' }),
+    { message: /6 đến 100 ký tự/ }
   );
 
-  const selfId = profileController.resolveMemberIdAndAuthorize({
-    user: { member_id: 3, role: 'MEMBER' },
-    params: { id: '3' }
+  await assert.rejects(
+    () => profileService.changePassword(3, { current_password: 'oldPass123', new_password: 'newPass123', confirm_password: 'mismatch' }),
+    { message: /không khớp/ }
+  );
+
+  const res = await profileService.changePassword(3, {
+    current_password: 'oldPass123',
+    new_password: 'newPass123',
+    confirm_password: 'newPass123'
   });
-  assert.strictEqual(selfId, 3);
+  assert.strictEqual(res.updated, true);
+
+  const user = await mockRepo.findUserById(3);
+  assert.strictEqual(bcrypt.compareSync('newPass123', user.password_hash), true);
+});
+
+test('Customer Profile - Controller enforces 401/403 IDOR and delegates CRUD actions', async () => {
+  const originalService = profileController.profileService;
+  const mockRepo = new MockMemberRepository();
+  profileController.profileService = new ProfileService(mockRepo);
+
+  try {
+    assert.throws(
+      () => profileController.resolveMemberIdAndAuthorize({ params: { id: '3' } }),
+      (err) => err.statusCode === 401
+    );
+
+    assert.throws(
+      () => profileController.resolveMemberIdAndAuthorize({
+        user: { member_id: 3, role: 'MEMBER' },
+        params: { id: '4' }
+      }),
+      (err) => err.statusCode === 403
+    );
+
+    const getRes = createMockRes();
+    await profileController.getProfile({ user: { member_id: 3, role: 'MEMBER' }, params: { id: 'me' } }, getRes);
+    assert.strictEqual(getRes.statusCode, 200);
+    assert.strictEqual(getRes.body.data.member_id, 3);
+
+    const putRes = createMockRes();
+    await profileController.updateProfile({
+      user: { member_id: 3, role: 'MEMBER' },
+      params: { id: '3' },
+      body: { full_name: 'Controller Updated' }
+    }, putRes);
+    assert.strictEqual(putRes.statusCode, 200);
+    assert.strictEqual(putRes.body.data.full_name, 'Controller Updated');
+
+    const delAvatarRes = createMockRes();
+    await profileController.resetAvatar({
+      user: { member_id: 3, role: 'MEMBER' },
+      params: { id: '3' }
+    }, delAvatarRes);
+    assert.strictEqual(delAvatarRes.statusCode, 200);
+    assert.strictEqual(delAvatarRes.body.data.avatar_url, null);
+
+    const passRes = createMockRes();
+    await profileController.changePassword({
+      user: { member_id: 3, role: 'MEMBER' },
+      params: { id: '3' },
+      body: { current_password: 'oldPass123', new_password: 'newPass456', confirm_password: 'newPass456' }
+    }, passRes);
+    assert.strictEqual(passRes.statusCode, 200);
+  } finally {
+    profileController.profileService = originalService;
+  }
+});
+
+test('Customer Profile - Extended edge cases for high coverage (DTO, Service, Controller)', async () => {
+  const mockRepo = new MockMemberRepository();
+  const profileService = new ProfileService(mockRepo);
+
+  // DTO edge cases
+  assert.strictEqual(ProfileDto.toResponse(null), null);
+  assert.strictEqual(ProfileDto.validateAvatarUrl('').isValid, false);
+  assert.strictEqual(ProfileDto.validateAvatarUrl(123).isValid, false);
+  assert.strictEqual(ProfileDto.validateAvatarUrl(`https://example.com/${'a'.repeat(2050)}`).isValid, false);
+  assert.strictEqual(ProfileDto.validateAvatarUrl('not a valid url').isValid, false);
+  assert.strictEqual(ProfileDto.validateAvatarUrl('https://cdn.example.com/pic.png').isValid, true);
+  assert.strictEqual(ProfileDto.validateUpdate({ avatar_url: 'javascript:alert(1)' }).isValid, false);
+  assert.strictEqual(ProfileDto.validatePasswordChange({}).isValid, false);
+  assert.strictEqual(
+    ProfileDto.validatePasswordChange({ current_password: 'same123', new_password: 'same123' }).isValid,
+    false
+  );
+
+  // Service edge cases: missing member / missing userInfo / avatar_url in updateProfileInfo
+  await assert.rejects(() => profileService.getProfile(999), { message: /Không tìm thấy/ });
+  await assert.rejects(() => profileService.updateProfileInfo(999, { full_name: 'Test User' }), { message: /không tồn tại/ });
+  await assert.rejects(() => profileService.updateAvatar(999, 'https://cdn.example.com/a.png'), { message: /không tồn tại/ });
+  await assert.rejects(() => profileService.resetAvatar(999), { message: /không tồn tại/ });
+  await assert.rejects(
+    () => profileService.changePassword(999, { current_password: 'oldPass123', new_password: 'newPass123' }),
+    (err) => err.statusCode === 404
+  );
+
+  const memberWithoutPassword = await mockRepo.findUserById(4);
+  memberWithoutPassword.password_hash = null;
+  await assert.rejects(
+    () => profileService.changePassword(4, { current_password: 'oldPass123', new_password: 'newPass123' }),
+    (err) => err.statusCode === 404
+  );
+
+  const updatedViaProfile = await profileService.updateProfileInfo(3, {
+    avatar_url: 'https://cdn.example.com/new-avatar.png'
+  });
+  assert.strictEqual(updatedViaProfile.avatar_url, 'https://cdn.example.com/new-avatar.png');
+
+  // Controller edge cases: invalid ID, staff cross-access, updateAvatar, 404 & error handling
+  const originalService = profileController.profileService;
+  profileController.profileService = profileService;
+  try {
+    assert.throws(
+      () => profileController.resolveMemberIdAndAuthorize({ user: { member_id: 3, role: 'MEMBER' }, params: { id: '-5' } }),
+      (err) => err.statusCode === 400
+    );
+
+    const adminAccessId = profileController.resolveMemberIdAndAuthorize({
+      user: { user_id: 1, role: 'ADMIN' },
+      params: { id: '3' }
+    });
+    assert.strictEqual(adminAccessId, 3);
+
+    const avatarMissingRes = createMockRes();
+    await profileController.updateAvatar({
+      user: { member_id: 3, role: 'MEMBER' },
+      params: { id: '3' },
+      body: {}
+    }, avatarMissingRes);
+    assert.strictEqual(avatarMissingRes.statusCode, 400);
+
+    const avatarSuccessRes = createMockRes();
+    await profileController.updateAvatar({
+      user: { member_id: 3, role: 'MEMBER' },
+      params: { id: '3' },
+      body: { avatar_url: 'https://cdn.example.com/avatar2.png' }
+    }, avatarSuccessRes);
+    assert.strictEqual(avatarSuccessRes.statusCode, 200);
+
+    const avatarErrRes = createMockRes();
+    await profileController.updateAvatar({
+      user: { member_id: 3, role: 'MEMBER' },
+      params: { id: '3' },
+      body: { avatar_url: 'javascript:alert(1)' }
+    }, avatarErrRes);
+    assert.strictEqual(avatarErrRes.statusCode, 400);
+
+    const getErrRes = createMockRes();
+    await profileController.getProfile({ user: { user_id: 1, role: 'ADMIN' }, params: { id: '999' } }, getErrRes);
+    assert.strictEqual(getErrRes.statusCode, 400);
+
+    const putErrRes = createMockRes();
+    await profileController.updateProfile({
+      user: { member_id: 3, role: 'MEMBER' },
+      params: { id: '3' },
+      body: { email: 'bad-email' }
+    }, putErrRes);
+    assert.strictEqual(putErrRes.statusCode, 400);
+
+    const delAvatarErrRes = createMockRes();
+    await profileController.resetAvatar({ user: { user_id: 1, role: 'ADMIN' }, params: { id: '999' } }, delAvatarErrRes);
+    assert.strictEqual(delAvatarErrRes.statusCode, 400);
+
+    const passErrRes = createMockRes();
+    await profileController.changePassword({
+      user: { member_id: 3, role: 'MEMBER' },
+      params: { id: '3' },
+      body: { current_password: 'wrong', new_password: 'newPass123' }
+    }, passErrRes);
+    assert.strictEqual(passErrRes.statusCode, 400);
+  } finally {
+    profileController.profileService = originalService;
+  }
 });

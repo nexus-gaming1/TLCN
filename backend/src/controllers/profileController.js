@@ -120,6 +120,48 @@ class ProfileController {
       });
     }
   }
+
+  /**
+   * DELETE /api/profile/:id/avatar
+   */
+  async resetAvatar(req, res, _next) {
+    try {
+      const memberId = this.resolveMemberIdAndAuthorize(req);
+      const updatedProfile = await this.profileService.resetAvatar(memberId);
+      return res.status(200).json({
+        status: 'success',
+        data: updatedProfile,
+        message: 'Đã khôi phục ảnh đại diện mặc định'
+      });
+    } catch (error) {
+      const statusCode = error.statusCode || 400;
+      return res.status(statusCode).json({
+        status: 'error',
+        message: error.message
+      });
+    }
+  }
+
+  /**
+   * PUT /api/profile/password or /api/profile/:id/password
+   */
+  async changePassword(req, res, _next) {
+    try {
+      const memberId = this.resolveMemberIdAndAuthorize(req);
+      await this.profileService.changePassword(memberId, req.body);
+      return res.status(200).json({
+        status: 'success',
+        data: null,
+        message: 'Đổi mật khẩu thành công'
+      });
+    } catch (error) {
+      const statusCode = error.statusCode || 400;
+      return res.status(statusCode).json({
+        status: 'error',
+        message: error.message
+      });
+    }
+  }
 }
 
 module.exports = new ProfileController();

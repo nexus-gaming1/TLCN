@@ -11,7 +11,22 @@ function money(value) {
   return Math.round((Number(value) + Number.EPSILON) * 100) / 100;
 }
 
+/**
+ * Only base zone pricing plans (Standard / VIP / Esports / Cloud) have no time-window
+ * or date-specific promotion restrictions; special promos (e.g. Night / Golden Hour) do not stack.
+ */
+function isBaseZonePricingPlan(plan) {
+  if (!plan) return false;
+  return !plan.start_time && !plan.end_time && !plan.apply_date;
+}
+
 class BillingService {
+  getEffectiveHourlyRate(plan, discountPercent = 0) {
+    const baseHourly = Number(plan?.price_per_hour || 0);
+    if (!isBaseZonePricingPlan(plan)) return baseHourly;
+    const pct = Math.min(100, Math.max(0, Number(discountPercent || 0)));
+    return money(baseHourly * (1 - pct / 100));
+  }
   async findPricingPlan(computer, at = new Date(), sessionType = null) {
     let zone = computer.ComputerZone;
     let plans = [];
@@ -83,7 +98,11 @@ class BillingService {
 
       const user = await db.User.findOne({
         where: { username },
-        include: [{ model: db.Member, as: 'memberProfile' }],
+        include: [{
+          model: db.Member,
+          as: 'memberProfile',
+          include: [{ model: db.MembershipRank }]
+        }],
         transaction,
         lock: transaction.LOCK.UPDATE
       });
@@ -123,7 +142,8 @@ class BillingService {
         if (shouldManageTransaction) await transaction.rollback();
         return { allowed: false, code: 'PRICING_PLAN_NOT_FOUND', message: 'Không tìm thấy bảng giá áp dụng.' };
       }
-      const minutePrice = money(Number(plan.price_per_hour) / 60);
+      const effectiveHourly = this.getEffectiveHourlyRate(plan, member.MembershipRank?.discount_percent);
+      const minutePrice = money(effectiveHourly / 60);
       const balance = Number(member.bonus_balance || 0) + Number(member.real_balance || 0);
       if (shouldManageTransaction) await transaction.commit();
       if (balance < minutePrice) {
@@ -180,6 +200,7 @@ class BillingService {
       }
 
       const member = await db.Member.findByPk(session.member_id, {
+        include: [{ model: db.MembershipRank }],
         transaction,
         lock: transaction.LOCK.UPDATE
       });
@@ -198,7 +219,8 @@ class BillingService {
 
         const plan = await this.findPricingPlan(computer, new Date(cursor.getTime() + 60000));
         if (!plan) throw new Error(`Không tìm thấy bảng giá cho máy ${computer.computer_id}`);
-        const minutePrice = money(Number(plan.price_per_hour) / 60);
+        const effectiveHourly = this.getEffectiveHourlyRate(plan, member.MembershipRank?.discount_percent);
+        const minutePrice = money(effectiveHourly / 60);
         const bonus = Number(member.bonus_balance || 0);
         const real = Number(member.real_balance || 0);
         if (bonus + real < minutePrice) {

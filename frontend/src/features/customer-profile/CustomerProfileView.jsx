@@ -4,12 +4,13 @@ import { useNavigate } from 'react-router-dom';
 import { useCustomerProfile } from './hooks/useCustomerProfile';
 import ProfileIdentityHeader from './components/ProfileIdentityHeader';
 import ProfileAccountForm from './components/ProfileAccountForm';
+import ChangePasswordCard from './components/ChangePasswordCard';
 import WalletBalanceWidget from './components/WalletBalanceWidget';
 import RankRewardsWidget from './components/RankRewardsWidget';
 
 /**
  * CustomerProfileView Component
- * Renders 3-column Light Mode Customer Profile Dashboard matching exact UI design specs.
+ * Renders 3-column Light Mode Customer Profile Dashboard.
  */
 export default function CustomerProfileView({ user, memberId }) {
   const navigate = useNavigate();
@@ -20,17 +21,19 @@ export default function CustomerProfileView({ user, memberId }) {
   const {
     profile,
     formData,
-    cloudPreferences,
+    fieldErrors,
     loading,
     saving,
+    changingPassword,
     message,
     error,
     isDirty,
     handleAccountFormChange,
-    handleCloudPrefChange,
+    handleResetForm,
     handleAvatarChange,
     showAvatarError,
-    handleSaveProfile
+    handleSaveProfile,
+    handleChangePassword
   } = useCustomerProfile(effectiveMemberId);
 
   // 1. Missing Authentication / Member ID Error State
@@ -121,7 +124,6 @@ export default function CustomerProfileView({ user, memberId }) {
         </div>
       )}
 
-
       {/* Primary 3-Column Responsive Grid (8 cols Main + 4 cols Right Sidebar) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* CENTER MAIN COLUMN (8 Cols) */}
@@ -129,6 +131,7 @@ export default function CustomerProfileView({ user, memberId }) {
           {/* Personal Identity Banner */}
           <ProfileIdentityHeader
             profile={profile}
+            saving={saving}
             onAvatarChange={handleAvatarChange}
             onAvatarError={showAvatarError}
           />
@@ -137,25 +140,29 @@ export default function CustomerProfileView({ user, memberId }) {
           <form onSubmit={handleSaveProfile} className="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-6 flex flex-col gap-6">
             <ProfileAccountForm
               formData={formData}
-              availableZones={profile?.available_zones || []}
+              errors={fieldErrors}
+              isGoogleLinked={Boolean(profile?.has_google_linked)}
               onChange={handleAccountFormChange}
             />
 
             {/* Bottom Form Actions */}
-            <div className={`flex items-center justify-end gap-3 pt-4 border-t border-slate-100 transition-all duration-300 ${isDirty ? 'opacity-100 h-auto' : 'opacity-0 h-0 overflow-hidden pt-0 border-transparent'}`}>
-              <button
-                type="button"
-                onClick={() => window.location.reload()}
-                className="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs border border-slate-200 transition-colors cursor-pointer flex items-center justify-center gap-1.5"
-              >
-                <X className="w-4 h-4 text-slate-500" />
-                <span>Hủy</span>
-              </button>
+            <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
+              {isDirty && (
+                <button
+                  type="button"
+                  onClick={handleResetForm}
+                  disabled={saving}
+                  className="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs border border-slate-200 transition-colors cursor-pointer flex items-center justify-center gap-1.5 disabled:opacity-60"
+                >
+                  <X className="w-4 h-4 text-slate-500" />
+                  <span>Hủy</span>
+                </button>
+              )}
 
               <button
                 type="submit"
-                disabled={saving}
-                className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-cyan-600 via-sky-600 to-blue-600 hover:brightness-110 text-white font-extrabold text-xs shadow-md shadow-cyan-500/20 transition-all cursor-pointer flex items-center justify-center gap-2 active:scale-95 disabled:opacity-70"
+                disabled={saving || !isDirty}
+                className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-cyan-600 via-sky-600 to-blue-600 hover:brightness-110 text-white font-extrabold text-xs shadow-md shadow-cyan-500/20 transition-all cursor-pointer flex items-center justify-center gap-2 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {saving ? (
                   <>
@@ -165,17 +172,24 @@ export default function CustomerProfileView({ user, memberId }) {
                 ) : (
                   <>
                     <Save className="w-4 h-4" />
-                    <span>Lưu Thay Đổi</span>
+                    <span>Lưu thay đổi</span>
                   </>
                 )}
               </button>
             </div>
           </form>
+
+          {/* Security & Change Password Card */}
+          <ChangePasswordCard
+            profile={profile}
+            changingPassword={changingPassword}
+            onChangePassword={handleChangePassword}
+          />
         </div>
 
         {/* RIGHT SIDEBAR COLUMN (4 Cols) */}
         <div className="lg:col-span-4 flex flex-col gap-6">
-          <WalletBalanceWidget balances={profile?.balances} memberId={effectiveMemberId}/>
+          <WalletBalanceWidget balances={profile?.balances} memberId={effectiveMemberId} />
           <RankRewardsWidget profile={profile} />
         </div>
       </div>

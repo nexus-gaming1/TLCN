@@ -1,9 +1,9 @@
 const {
-  DEFAULT_AVATAR_URL,
   DEFAULT_RANK_NAME,
   SYSTEM_UID_PREFIX
 } = require('../constants/profileDefaults');
 
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MAX_AVATAR_URL_LENGTH = 2048;
 const MAX_AVATAR_DATA_URL_LENGTH = 65000; // Fits safely within MySQL TEXT (65,535 bytes)
 const DATA_URL_IMAGE_REGEX = /^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/;
@@ -43,7 +43,9 @@ class ProfileDto {
       member_id: member.member_id,
       uid: dynamicUid,
       username: user.username || '',
-      avatar_url: user.avatar_url || DEFAULT_AVATAR_URL,
+      email: user.email || '',
+      has_google_linked: Boolean(user.google_id),
+      avatar_url: user.avatar_url || null,
       full_name: user.full_name || '',
       phone: member.phone || '',
       status: user.status || 'ACTIVE',
@@ -116,19 +118,62 @@ class ProfileDto {
   static validateUpdate(data = {}) {
     const errors = [];
 
-    // 1. Phone validation
-    if (data.phone !== undefined && data.phone !== null && data.phone !== '') {
-      if (!/^\+?[0-9\s-]{9,15}$/.test(data.phone)) {
-        errors.push('Số điện thoại không đúng định dạng (9-15 chữ số)');
+    // 1. Full name validation
+    if (data.full_name !== undefined) {
+      const trimmedName = typeof data.full_name === 'string' ? data.full_name.trim() : '';
+      if (trimmedName.length < 2 || trimmedName.length > 100) {
+        errors.push('Họ và tên phải có từ 2 đến 100 ký tự');
       }
     }
 
-    // 2. Avatar validation if included in update payload
+    // 2. Email validation
+    if (data.email !== undefined && data.email !== null && data.email !== '') {
+      const trimmedEmail = typeof data.email === 'string' ? data.email.trim() : '';
+      if (trimmedEmail.length > 255 || !EMAIL_REGEX.test(trimmedEmail)) {
+        errors.push('Địa chỉ email không đúng định dạng');
+      }
+    }
+
+    // 3. Phone validation (VN mobile format: 10 digits starting with 03, 05, 07, 08, 09)
+    if (data.phone !== undefined && data.phone !== null && data.phone !== '') {
+      if (!/^(0[35789])[0-9]{8}$/.test(data.phone)) {
+        errors.push('Số điện thoại phải gồm 10 chữ số (đầu số 03, 05, 07, 08, 09)');
+      }
+    }
+
+    // 4. Avatar validation if included in update payload
     if (data.avatar_url !== undefined && data.avatar_url !== null && data.avatar_url !== '') {
       const avatarCheck = ProfileDto.validateAvatarUrl(data.avatar_url);
       if (!avatarCheck.isValid) {
         errors.push(avatarCheck.error);
       }
+    }
+
+    return {
+      isValid: errors.length === 0,
+      errors
+    };
+  }
+
+  /**
+   * Validate password change payload
+   */
+  static validatePasswordChange(data = {}) {
+    const errors = [];
+    const { current_password, new_password, confirm_password } = data;
+
+    if (!current_password || typeof current_password !== 'string') {
+      errors.push('Vui lòng nhập mật khẩu hiện tại');
+    }
+
+    if (!new_password || typeof new_password !== 'string' || new_password.length < 6 || new_password.length > 100) {
+      errors.push('Mật khẩu mới phải có từ 6 đến 100 ký tự');
+    } else if (current_password && new_password === current_password) {
+      errors.push('Mật khẩu mới phải khác mật khẩu hiện tại');
+    }
+
+    if (confirm_password !== undefined && confirm_password !== new_password) {
+      errors.push('Mật khẩu xác nhận không khớp');
     }
 
     return {

@@ -5,6 +5,8 @@ const db = require('../models');
 const USER_PROFILE_ATTRIBUTES = [
   'user_id',
   'username',
+  'email',
+  'google_id',
   'avatar_url',
   'full_name',
   'role',
@@ -54,6 +56,15 @@ class MemberRepository {
    */
   findUserById(userId) {
     return this.models.User.findByPk(userId);
+  }
+
+  /**
+   * Tìm tài khoản User theo email
+   */
+  findUserByEmail(email) {
+    return this.models.User.findOne({
+      where: { email, is_deleted: false }
+    });
   }
 
   /**

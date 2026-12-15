@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import authService from '../api/auth.service';
+import { apiClient } from '../api/client';
 import useIdleTimer from '../hooks/useIdleTimer';
 import ReAuthModal from '../ui/ReAuthModal';
 
@@ -77,6 +78,15 @@ export const AuthProvider = ({ children }) => {
     setIsSessionLocked(false);
   };
 
+  const updateCurrentUser = useCallback((updates) => {
+    setCurrentUser((prev) => {
+      if (!prev) return prev;
+      const next = typeof updates === 'function' ? updates(prev) : { ...prev, ...updates };
+      apiClient.setCurrentUser(next);
+      return next;
+    });
+  }, []);
+
   /**
    * Xác thực lại mật khẩu (Step-up Auth)
    */
@@ -125,6 +135,7 @@ export const AuthProvider = ({ children }) => {
         loading,
         login,
         logout,
+        updateCurrentUser,
         isAuthenticated: !!currentUser,
         isSessionLocked,
         verifyPassword,

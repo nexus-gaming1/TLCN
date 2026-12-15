@@ -1,20 +1,63 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import profileService from '../../../shared/api/profile.service';
 import { socket, connectSocket } from '../../../shared/socket/socket';
+import { useAuth } from '../../../shared/context/AuthContext';
+import { validateAccountFields } from '../utils/profileValidation';
+
+const TOAST_DURATION_MS = 4000;
 
 /**
  * Custom Hook for Customer Profile
- * Separates data fetching, form handling, and API sync from UI rendering.
+ * Separates data fetching, form handling, validation, and API sync from UI rendering.
  */
 export function useCustomerProfile(memberId) {
+  const { updateCurrentUser } = useAuth();
   const [profile, setProfile] = useState(null);
-  const [formData, setFormData] = useState({});
+  const [formData, setFormData] = useState({ full_name: '', phone: '', email: '' });
+  const [fieldErrors, setFieldErrors] = useState({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [changingPassword, setChangingPassword] = useState(false);
   const [message, setMessage] = useState(null);
   const [error, setError] = useState(null);
   const latestBalanceUpdateRef = useRef(null);
   const profileRequestRef = useRef(0);
+  const toastTimerRef = useRef(null);
+
+  const showToast = useCallback((type, text) => {
+    if (toastTimerRef.current) {
+      clearTimeout(toastTimerRef.current);
+    }
+    if (type === 'error') {
+      setMessage(null);
+      setError(text);
+    } else {
+      setError(null);
+      setMessage(text);
+    }
+    toastTimerRef.current = setTimeout(() => {
+      setMessage(null);
+      setError(null);
+      toastTimerRef.current = null;
+    }, TOAST_DURATION_MS);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) {
+        clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
+
+  const syncAuthUser = useCallback((updatedProfile) => {
+    if (!updatedProfile) return;
+    updateCurrentUser({
+      full_name: updatedProfile.full_name,
+      avatar_url: updatedProfile.avatar_url,
+      email: updatedProfile.email
+    });
+  }, [updateCurrentUser]);
 
   const fetchProfile = useCallback(async () => {
     if (!memberId && memberId !== 0) return;
@@ -37,10 +80,13 @@ export function useCustomerProfile(memberId) {
         }
         : data;
       setProfile(profileData);
+      syncAuthUser(profileData);
       setFormData({
-        full_name: profileData.full_name,
-        phone: profileData.phone || ''
+        full_name: profileData.full_name || '',
+        phone: profileData.phone || '',
+        email: profileData.email || ''
       });
+      setFieldErrors({});
     } catch (err) {
       if (requestId !== profileRequestRef.current) return;
       console.error('Lỗi khi tải thông tin hồ sơ:', err);
@@ -96,27 +142,53 @@ export function useCustomerProfile(memberId) {
 
   const handleAccountFormChange = (field, value) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
+    setFieldErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+  };
+
+  const handleResetForm = () => {
+    if (!profile) return;
+    setFormData({
+      full_name: profile.full_name || '',
+      phone: profile.phone || '',
+      email: profile.email || ''
+    });
+    setFieldErrors({});
   };
 
   const showAvatarError = (msg) => {
-    setError(msg);
-    setTimeout(() => setError(null), 3000);
+    showToast('error', msg);
   };
 
   const handleAvatarChange = async (newAvatarUrl) => {
     try {
       setSaving(true);
       const updated = await profileService.updateAvatar(memberId, newAvatarUrl);
-      if (updated && updated.data) {
-        setProfile(updated.data);
-      } else {
-        setProfile((prev) => ({ ...prev, avatar_url: newAvatarUrl }));
-      }
-      setMessage('Đã cập nhật ảnh đại diện thành công!');
-      setTimeout(() => setMessage(null), 2000);
+      const nextProfile = updated?.data || { ...profile, avatar_url: newAvatarUrl };
+      setProfile(nextProfile);
+      syncAuthUser(nextProfile);
+      showToast('success', 'Đã cập nhật ảnh đại diện thành công!');
     } catch (err) {
-      setError(err.message || 'Lỗi khi cập nhật ảnh đại diện.');
-      setTimeout(() => setError(null), 2000);
+      showToast('error', err.message || 'Lỗi khi cập nhật ảnh đại diện.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleResetAvatar = async () => {
+    try {
+      setSaving(true);
+      const updated = await profileService.resetAvatar(memberId);
+      const nextProfile = updated?.data || { ...profile, avatar_url: null };
+      setProfile(nextProfile);
+      syncAuthUser(nextProfile);
+      showToast('success', 'Đã khôi phục ảnh đại diện mặc định!');
+    } catch (err) {
+      showToast('error', err.message || 'Lỗi khi khôi phục ảnh đại diện.');
     } finally {
       setSaving(false);
     }
@@ -124,42 +196,80 @@ export function useCustomerProfile(memberId) {
 
   const handleSaveProfile = async (e) => {
     if (e) e.preventDefault();
+    const errors = validateAccountFields(formData);
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors(errors);
+      showToast('error', Object.values(errors)[0]);
+      return;
+    }
+
     try {
       setSaving(true);
-      setMessage(null);
-      setError(null);
-
-      // Save basic profile
-      await profileService.updateProfile(memberId, formData);
-
-      setMessage('Lưu thay đổi hồ sơ cá nhân thành công!');
-      setTimeout(() => setMessage(null), 2000);
-      await fetchProfile();
+      const payload = {
+        full_name: formData.full_name.trim(),
+        phone: formData.phone.trim(),
+        ...(profile?.has_google_linked ? {} : { email: formData.email.trim() })
+      };
+      const updated = await profileService.updateProfile(memberId, payload);
+      const nextProfile = updated?.data || updated;
+      if (nextProfile && (nextProfile.member_id || nextProfile.uid)) {
+        setProfile(nextProfile);
+        setFormData({
+          full_name: nextProfile.full_name || '',
+          phone: nextProfile.phone || '',
+          email: nextProfile.email || ''
+        });
+        syncAuthUser(nextProfile);
+      } else {
+        await fetchProfile();
+        syncAuthUser({ ...profile, ...payload });
+      }
+      setFieldErrors({});
+      showToast('success', 'Lưu thay đổi hồ sơ cá nhân thành công!');
     } catch (err) {
       console.error('Lỗi khi lưu thông tin:', err);
-      setError(err.message || 'Lỗi hệ thống khi lưu thay đổi.');
-      setTimeout(() => setError(null), 2000);
+      showToast('error', err.message || 'Lỗi hệ thống khi lưu thay đổi.');
     } finally {
       setSaving(false);
     }
   };
 
+  const handleChangePassword = async (passwordPayload) => {
+    try {
+      setChangingPassword(true);
+      await profileService.changePassword(memberId, passwordPayload);
+      showToast('success', 'Đổi mật khẩu tài khoản thành công!');
+      return true;
+    } catch (err) {
+      showToast('error', err.message || 'Không thể đổi mật khẩu.');
+      return false;
+    } finally {
+      setChangingPassword(false);
+    }
+  };
+
   const isDirty = profile ? (
-    formData.full_name !== profile.full_name ||
-    formData.phone !== (profile.phone || '')
+    formData.full_name !== (profile.full_name || '') ||
+    formData.phone !== (profile.phone || '') ||
+    formData.email !== (profile.email || '')
   ) : false;
 
   return {
     profile,
     formData,
+    fieldErrors,
     loading,
     saving,
+    changingPassword,
     message,
     error,
     isDirty,
     handleAccountFormChange,
+    handleResetForm,
     handleAvatarChange,
+    handleResetAvatar,
     showAvatarError,
-    handleSaveProfile
+    handleSaveProfile,
+    handleChangePassword
   };
 }

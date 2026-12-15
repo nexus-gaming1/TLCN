@@ -698,3 +698,51 @@ test('billActiveSessions processes each active session and returns the count', a
   assert.equal(await billingService.billActiveSessions(), 2);
   assert.deepEqual(billed, [1, 2]);
 });
+
+test('getEffectiveHourlyRate applies rank discount only to base zone plans and never stacks on promos', () => {
+  const basePlan = { price_per_hour: 10000, start_time: null, end_time: null, apply_date: null };
+  const goldenHourPlan = { price_per_hour: 6000, start_time: '13:00:00', end_time: '17:00:00', apply_date: null };
+  const nightPlan = { price_per_hour: 4000, start_time: '23:00:00', end_time: '06:00:00', apply_date: null };
+  const weekendPlan = { price_per_hour: 8000, start_time: null, end_time: null, apply_date: '2026-10-18' };
+
+  assert.equal(billingService.getEffectiveHourlyRate(basePlan, 0), 10000);
+  assert.equal(billingService.getEffectiveHourlyRate(basePlan, 3), 9700);
+  assert.equal(billingService.getEffectiveHourlyRate(basePlan, 5), 9500);
+  assert.equal(billingService.getEffectiveHourlyRate(basePlan, 10), 9000);
+
+  // Special promo plans must NOT stack with rank discount
+  assert.equal(billingService.getEffectiveHourlyRate(goldenHourPlan, 10), 6000);
+  assert.equal(billingService.getEffectiveHourlyRate(nightPlan, 10), 4000);
+  assert.equal(billingService.getEffectiveHourlyRate(weekendPlan, 10), 8000);
+});
+
+test('transactionService._syncMemberRankByPoints upgrades rank when crossing thresholds', async () => {
+  const transactionService = require('../../src/services/transactionService');
+  const originalFindAllRanks = transactionService.memberRepo.findAllRanks;
+  transactionService.memberRepo.findAllRanks = async () => [
+    { rank_id: 1, name: 'Đồng', required_point: 0, discount_percent: 0 },
+    { rank_id: 2, name: 'Bạc', required_point: 500, discount_percent: 3 },
+    { rank_id: 3, name: 'Vàng', required_point: 1500, discount_percent: 5 },
+    { rank_id: 4, name: 'Kim Cương', required_point: 3000, discount_percent: 10 }
+  ];
+
+  try {
+    const member = { member_id: 10, point: 499, rank_id: 1 };
+    await transactionService._syncMemberRankByPoints(member);
+    assert.equal(member.rank_id, 1);
+
+    member.point = 500;
+    await transactionService._syncMemberRankByPoints(member);
+    assert.equal(member.rank_id, 2);
+
+    member.point = 1600;
+    await transactionService._syncMemberRankByPoints(member);
+    assert.equal(member.rank_id, 3);
+
+    member.point = 3200;
+    await transactionService._syncMemberRankByPoints(member);
+    assert.equal(member.rank_id, 4);
+  } finally {
+    transactionService.memberRepo.findAllRanks = originalFindAllRanks;
+  }
+});
