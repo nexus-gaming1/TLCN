@@ -11,7 +11,7 @@ import {
 
 const LEGEND_LABELS = Object.freeze({
   topupRevenue: 'Nạp Ví hội viên',
-  serviceRevenue: 'Thanh toán dịch vụ',
+  serviceRevenue: 'Thanh toán hàng hóa & dịch vụ',
   comboRevenue: 'Mua gói Combo'
 });
 
@@ -38,7 +38,7 @@ const CustomTooltip = ({ active, payload, label, granularity }) => {
   const totalLabel = isHourly ? 'Tổng thực thu khung giờ:' : 'Tổng thực thu ngày:';
 
   return (
-    <div className="bg-slate-900 text-white p-3 rounded-xl shadow-xl border border-slate-700 text-xs min-w-[230px]">
+    <div className="bg-slate-900 text-white p-3 rounded-xl shadow-xl border border-slate-700 text-xs min-w-[240px]">
       <p className="font-mono text-slate-200 font-bold mb-2 pb-1.5 border-b border-slate-700">
         {headingText}
       </p>
@@ -55,7 +55,7 @@ const CustomTooltip = ({ active, payload, label, granularity }) => {
         <div className="flex items-center justify-between gap-3">
           <span className="flex items-center gap-1.5 text-amber-300 font-medium">
             <span className="w-2 h-2 rounded-full bg-amber-400" />
-            Thanh toán dịch vụ:
+            Hàng hóa &amp; dịch vụ:
           </span>
           <span className="font-mono font-bold">{service.toLocaleString('vi-VN')} ₫</span>
         </div>
@@ -80,7 +80,7 @@ const CustomTooltip = ({ active, payload, label, granularity }) => {
 export default function RevenueChart({ data = [], granularity = 'daily' }) {
   if (!data || data.length === 0) {
     return (
-      <div className="w-full h-80 flex items-center justify-center text-slate-600 text-xs font-medium">
+      <div className="w-full h-72 flex items-center justify-center text-slate-600 text-xs font-medium">
         Chưa có dữ liệu doanh thu trong khoảng thời gian này.
       </div>
     );
@@ -90,7 +90,7 @@ export default function RevenueChart({ data = [], granularity = 'daily' }) {
   const dotConfig = isHourly ? { r: 3.5, strokeWidth: 2 } : false;
 
   return (
-    <div className="w-full h-[340px] pt-4">
+    <div className="w-full h-[310px] pt-4">
       <ResponsiveContainer width="100%" height="100%">
         <AreaChart data={data} margin={{ top: 10, right: 20, left: 0, bottom: 0 }}>
           <defs>
@@ -109,28 +109,24 @@ export default function RevenueChart({ data = [], granularity = 'daily' }) {
           </defs>
 
           <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
-
           <XAxis
             dataKey="displayDate"
             tickLine={false}
             axisLine={{ stroke: '#cbd5e1' }}
             tick={{ fill: '#334155', fontSize: 12, fontWeight: 600 }}
           />
-
           <YAxis
             tickFormatter={formatCompactVND}
             tickLine={false}
             axisLine={false}
             tick={{ fill: '#334155', fontSize: 12, fontFamily: 'monospace' }}
           />
-
           <Tooltip content={<CustomTooltip granularity={granularity} />} />
-
           <Legend
             verticalAlign="top"
             align="right"
             iconType="circle"
-            wrapperStyle={{ paddingBottom: '16px', fontSize: '12px', fontWeight: 700 }}
+            wrapperStyle={{ paddingBottom: '14px', fontSize: '12px', fontWeight: 700 }}
             formatter={(value) => (
               <span className="text-slate-700 ml-1">{LEGEND_LABELS[value] || value}</span>
             )}

@@ -4,26 +4,43 @@ import {
   formatVnd,
   formatSignedVnd,
   formatDateTimeVN,
-  getCategoryMeta,
-  PAYMENT_METHOD_LABELS,
-  ReportPaginationBar
+  PAYMENT_METHOD_LABELS
 } from './reportUiHelpers';
+import ReportPaginationBar from './ReportPaginationBar';
+
+const WALLET_MOVEMENT_META = Object.freeze({
+  MEMBER_TOPUP: { label: 'Nạp tiền vào ví', badgeClass: 'bg-sky-50 text-sky-800 border-sky-200' },
+  SERVICE_SALE: { label: 'Mua hàng hóa & dịch vụ', badgeClass: 'bg-amber-50 text-amber-800 border-amber-200' },
+  COMBO_PURCHASE: { label: 'Mua gói Combo', badgeClass: 'bg-indigo-50 text-indigo-800 border-indigo-200' },
+  MEMBER_WITHDRAW: { label: 'Trừ ví do nạp nhầm', badgeClass: 'bg-orange-50 text-orange-800 border-orange-200' },
+  REFUND: { label: 'Hoàn tiền về ví', badgeClass: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
+  REFUND_REVERSAL: { label: 'Thu hồi hủy hoàn', badgeClass: 'bg-rose-50 text-rose-800 border-rose-200' },
+  BONUS_TOPUP: { label: 'Nhận tiền khuyến mãi', badgeClass: 'bg-teal-50 text-teal-800 border-teal-200' },
+  BONUS_WITHDRAW: { label: 'Thu hồi khuyến mãi', badgeClass: 'bg-rose-50 text-rose-800 border-rose-200' }
+});
 
 const REAL_MOVEMENT_OPTIONS = [
   { value: 'ALL', label: 'Tất cả loại biến động' },
-  { value: 'TOPUP', label: 'Nạp Ví hội viên' },
-  { value: 'SPEND', label: 'Chi tiêu dịch vụ và Combo' },
-  { value: 'REFUND', label: 'Hoàn tiền về Ví hội viên' },
+  { value: 'TOPUP', label: 'Nạp tiền vào ví' },
+  { value: 'SPEND', label: 'Mua hàng hóa, dịch vụ và Combo' },
+  { value: 'REFUND', label: 'Hoàn tiền về ví' },
   { value: 'ADJUSTMENT', label: 'Trừ ví nạp nhầm và thu hồi' }
 ];
 
 const BONUS_MOVEMENT_OPTIONS = [
   { value: 'ALL', label: 'Tất cả biến động khuyến mãi' },
-  { value: 'TOPUP', label: 'Tặng tiền khuyến mãi' },
-  { value: 'ADJUSTMENT', label: 'Thu hồi khuyến mãi tặng nhầm' }
+  { value: 'TOPUP', label: 'Nhận tiền khuyến mãi' },
+  { value: 'ADJUSTMENT', label: 'Thu hồi khuyến mãi' }
 ];
 
 const WALLET_CREDIT_CATEGORIES = new Set(['MEMBER_TOPUP', 'REFUND', 'BONUS_TOPUP']);
+
+function getWalletMovementMeta(category) {
+  return WALLET_MOVEMENT_META[category] || {
+    label: category || 'Khác',
+    badgeClass: 'bg-slate-100 text-slate-700 border-slate-200'
+  };
+}
 
 function isWalletCredit(tx) {
   if (WALLET_CREDIT_CATEGORIES.has(tx.category)) return true;
@@ -51,7 +68,7 @@ function WalletLedgerTable({ rows = [], emptyMessage }) {
         </thead>
         <tbody className="divide-y divide-slate-100">
           {rows.map((tx) => {
-            const meta = getCategoryMeta(tx.category);
+            const meta = getWalletMovementMeta(tx.category);
             const isCredit = isWalletCredit(tx);
             const amountColor = isCredit ? 'text-emerald-800' : 'text-rose-700';
             const signPrefix = isCredit ? '+' : '-';
@@ -176,24 +193,28 @@ export default function ReportTier3WalletLookup({
 
   return (
     <div className="space-y-4">
-      {/* Khối 3: Tra cứu biến động Ví hội viên */}
       <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
         <div className="px-5 py-3.5 bg-slate-50 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <Wallet className="w-4 h-4 text-sky-800 shrink-0" />
-            <h3 className="text-sm font-black text-slate-900">
-              Tra Cứu Biến Động Ví Hội Viên ({(realTxns.total || 0).toLocaleString('vi-VN')} giao dịch)
-            </h3>
+          <div className="flex items-start gap-2 min-w-0">
+            <Wallet className="w-4 h-4 text-sky-800 shrink-0 mt-0.5" />
+            <div className="min-w-0">
+              <h3 className="text-sm font-black text-slate-900">
+                Tra Cứu Lịch Sử Nạp Và Chi Tiêu Ví Hội Viên ({(realTxns.total || 0).toLocaleString('vi-VN')} giao dịch)
+              </h3>
+              <p className="text-xs text-slate-600 font-medium mt-0.5">
+                Gồm giao dịch nạp hoặc trừ ví qua Tiền mặt, VietQR và giao dịch chi tiêu hoặc hoàn tiền bằng Ví hội viên.
+              </p>
+            </div>
           </div>
 
           <button
             type="button"
             aria-expanded={showReal}
-            aria-label={showReal ? 'Thu gọn biến động Ví hội viên' : 'Mở tra cứu biến động Ví hội viên'}
+            aria-label={showReal ? 'Thu gọn lịch sử Ví hội viên' : 'Xem lịch sử nạp và chi tiêu Ví hội viên'}
             onClick={() => setShowReal((prev) => !prev)}
-            className="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+            className="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer transition-colors shrink-0"
           >
-            <span>{showReal ? 'Thu gọn biến động Ví hội viên' : 'Xem biến động Ví hội viên'}</span>
+            <span>{showReal ? 'Thu gọn lịch sử Ví hội viên' : 'Xem lịch sử nạp và chi tiêu Ví hội viên'}</span>
             {showReal ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
           </button>
         </div>
@@ -202,15 +223,15 @@ export default function ReportTier3WalletLookup({
           <div className="p-5 border-t border-slate-200 space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 border border-slate-200 rounded-xl overflow-hidden text-xs">
               <div className="p-3.5">
-                <span className="font-bold text-slate-700 block">Nạp vào Ví hội viên</span>
+                <span className="font-bold text-slate-700 block">Nạp tiền vào ví</span>
                 <strong className="font-mono text-sm text-sky-800">+{formatVnd(realSummary.totalTopup)} ₫</strong>
               </div>
               <div className="p-3.5">
-                <span className="font-bold text-slate-700 block">Hoàn tiền về Ví hội viên</span>
+                <span className="font-bold text-slate-700 block">Hoàn tiền về ví</span>
                 <strong className="font-mono text-sm text-emerald-800">+{formatVnd(realSummary.totalWalletRefund)} ₫</strong>
               </div>
               <div className="p-3.5">
-                <span className="font-bold text-slate-700 block">Chi tiêu dịch vụ và Combo</span>
+                <span className="font-bold text-slate-700 block">Chi tiêu hàng hóa, dịch vụ và Combo</span>
                 <strong className="font-mono text-sm text-amber-800">-{formatVnd(realSummary.totalWalletSpent)} ₫</strong>
               </div>
               <div className="p-3.5 bg-slate-50">
@@ -231,13 +252,13 @@ export default function ReportTier3WalletLookup({
             {loading && !realWallet ? (
               <div className="py-6 flex items-center justify-center gap-2 text-xs text-slate-600">
                 <Loader2 className="w-4 h-4 text-emerald-700 animate-spin" />
-                <span>Đang tải biến động Ví hội viên...</span>
+                <span>Đang tải lịch sử Ví hội viên...</span>
               </div>
             ) : (
               <>
                 <WalletLedgerTable
                   rows={realTxns.rows}
-                  emptyMessage="Không có biến động Ví hội viên nào khớp bộ lọc."
+                  emptyMessage="Không có giao dịch Ví hội viên nào khớp bộ lọc."
                 />
                 <ReportPaginationBar
                   page={realTxns.page}
@@ -251,7 +272,6 @@ export default function ReportTier3WalletLookup({
         )}
       </div>
 
-      {/* Khối 3: Tra cứu biến động tiền khuyến mãi */}
       <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
         <div className="px-5 py-3.5 bg-slate-50 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">

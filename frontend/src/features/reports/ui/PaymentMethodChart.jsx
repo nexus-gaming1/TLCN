@@ -36,31 +36,31 @@ export default function PaymentMethodChart({ data = [] }) {
 
   if (validData.length === 0 || totalAmount === 0) {
     return (
-      <div className="bg-white p-6 rounded-2xl shadow-xs border border-slate-200 flex flex-col items-center justify-center min-h-[280px] h-full text-center">
+      <div className="bg-white p-5 rounded-2xl shadow-xs border border-slate-200 flex flex-col items-center justify-center min-h-[260px] h-full text-center">
         <div className="w-10 h-10 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-600 mb-2">
           <CreditCard className="w-5 h-5" />
         </div>
-        <p className="text-xs font-bold text-slate-800">Chưa có dữ liệu thanh toán</p>
+        <h3 className="text-sm font-black text-slate-900">Tỷ Trọng Kênh Thu Tiền Thật</h3>
         <p className="text-xs text-slate-600 mt-1">Chưa phát sinh thu Tiền mặt hoặc VietQR trong kỳ này.</p>
       </div>
     );
   }
 
   return (
-    <div className="bg-white p-6 rounded-2xl shadow-xs border border-slate-200 flex flex-col h-full">
+    <div className="bg-white p-5 rounded-2xl shadow-xs border border-slate-200 flex flex-col h-full">
       <div className="flex items-center gap-2.5 border-b border-slate-100 pb-3 mb-2">
         <div className="w-8 h-8 rounded-xl bg-sky-50 border border-sky-200 flex items-center justify-center text-sky-700 shrink-0">
           <CreditCard className="w-4 h-4" />
         </div>
-        <div>
+        <div className="min-w-0">
           <h3 className="text-sm font-black text-slate-900 leading-tight">Tỷ Trọng Kênh Thu Tiền Thật</h3>
           <p className="text-xs text-slate-600 font-medium">
-            Chỉ tính dòng tiền mới thu vào quán (Tiền mặt và VietQR), không gồm chi tiêu từ Ví hội viên.
+            Dòng tiền mới thu vào quán (Tiền mặt và VietQR), không gồm chi tiêu từ Ví hội viên.
           </p>
         </div>
       </div>
 
-      <div className="w-full h-[190px]">
+      <div className="w-full h-[155px]">
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
             <Pie
@@ -69,8 +69,8 @@ export default function PaymentMethodChart({ data = [] }) {
               nameKey="method"
               cx="50%"
               cy="50%"
-              innerRadius={50}
-              outerRadius={78}
+              innerRadius={42}
+              outerRadius={66}
               paddingAngle={4}
               stroke="none"
             >
@@ -83,7 +83,7 @@ export default function PaymentMethodChart({ data = [] }) {
         </ResponsiveContainer>
       </div>
 
-      <div className="mt-3 pt-3 border-t border-slate-100 space-y-2">
+      <div className="mt-auto pt-3 border-t border-slate-100 space-y-2">
         {validData.map((entry) => {
           const amount = Number(entry.total || 0);
           const pct = totalAmount > 0 ? ((amount / totalAmount) * 100).toFixed(1) : '0.0';

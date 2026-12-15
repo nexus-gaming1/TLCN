@@ -1,6 +1,7 @@
 import { Monitor, Utensils, Package, Loader2 } from 'lucide-react';
 import RevenueChart from './RevenueChart';
 import PaymentMethodChart from './PaymentMethodChart';
+import GoodsComboPaymentChart from './GoodsComboPaymentChart';
 import { formatVnd, formatShortDateVN } from './reportUiHelpers';
 
 function BusinessRevenueStrip({ summary, sessionBreakdown }) {
@@ -18,13 +19,15 @@ function BusinessRevenueStrip({ summary, sessionBreakdown }) {
       <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-slate-200">
         <div className="p-4 flex items-start justify-between gap-3">
           <div className="space-y-1">
-            <span className="text-xs font-bold text-slate-700 block">Doanh Thu Dịch Vụ Thực Tế</span>
+            <span className="text-xs font-bold text-slate-700 block">
+              Doanh Thu Hàng Hóa Và Dịch Vụ Thực Tế
+            </span>
             <p className="text-lg font-black font-mono text-emerald-800">
               {formatVnd(summary.netServiceRevenue)} ₫
             </p>
             <ul className="space-y-0.5 text-xs text-slate-600 list-disc pl-4 pt-1">
-              <li>Tổng giá trị dịch vụ bán ra: {formatVnd(summary.totalServiceSales)} ₫</li>
-              <li>Trừ hoàn tiền dịch vụ thực tế: -{formatVnd(summary.netRefundAmount)} ₫</li>
+              <li>Tổng giá trị hàng hóa &amp; dịch vụ bán ra: {formatVnd(summary.totalServiceSales)} ₫</li>
+              <li>Trừ hoàn tiền sự cố thực tế: -{formatVnd(summary.netRefundAmount)} ₫</li>
             </ul>
           </div>
           <div className="w-9 h-9 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 flex items-center justify-center shrink-0">
@@ -139,6 +142,7 @@ export default function ReportTier2Trends({ overview, loading }) {
   const chartData = overview?.chartData || [];
   const chartGranularity = overview?.chartGranularity || 'daily';
   const paymentMethods = overview?.analytics?.paymentMethods || [];
+  const goodsComboPaymentMethods = overview?.analytics?.goodsComboPaymentMethods || [];
   const sessionBreakdown = overview?.sessionBreakdown || {};
 
   const startShort = formatShortDateVN(summary.startDate);
@@ -148,12 +152,13 @@ export default function ReportTier2Trends({ overview, loading }) {
     chartGranularity === 'hourly'
       ? `Xu Hướng Dòng Tiền Thực Thu Theo Khung Giờ (${rangeLabel})`
       : `Xu Hướng Dòng Tiền Thực Thu Theo Ngày (${rangeLabel})`;
+  const isInitialLoading = loading && !overview;
 
   return (
     <section id="tier-2" className="scroll-mt-32 space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-sm font-black text-slate-900">
-          Tầng 2 — Xu Hướng Và So Sánh Hoạt Động
+          Tầng 2 — Xu Hướng Và Cơ Cấu Hoạt Động
         </h2>
         <span className="text-xs font-medium text-slate-600">
           {chartGranularity === 'hourly'
@@ -162,41 +167,46 @@ export default function ReportTier2Trends({ overview, loading }) {
         </span>
       </div>
 
-      {/* Tổng hợp doanh thu theo mảng kinh doanh */}
       <BusinessRevenueStrip summary={summary} sessionBreakdown={sessionBreakdown} />
 
-      {/* Biểu đồ Xu Hướng (~65%) + Tỷ Trọng Kênh Thu Tiền Thật (~35%) */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-stretch">
-        <div className="xl:col-span-8 bg-white p-5 rounded-2xl shadow-xs border border-slate-200 flex flex-col">
-          <div className="border-b border-slate-200 pb-3 flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-sm font-black text-slate-900">{chartHeading}</h3>
-            <span className="px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-xs font-bold text-slate-700">
-              {chartGranularity === 'hourly' ? '6 khung giờ' : `${chartData.length} ngày`}
-            </span>
+      {/* Biểu đồ xu hướng trải rộng toàn chiều ngang */}
+      <div className="bg-white p-5 rounded-2xl shadow-xs border border-slate-200 flex flex-col">
+        <div className="border-b border-slate-200 pb-3 flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-sm font-black text-slate-900">{chartHeading}</h3>
+          <span className="px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-xs font-bold text-slate-700">
+            {chartGranularity === 'hourly' ? '6 khung giờ' : `${chartData.length} ngày`}
+          </span>
+        </div>
+
+        {isInitialLoading ? (
+          <div className="w-full h-72 flex flex-col items-center justify-center gap-2 text-slate-600">
+            <Loader2 className="w-7 h-7 text-emerald-700 animate-spin" />
+            <span className="font-mono text-xs">Đang tổng hợp biểu đồ xu hướng...</span>
           </div>
-
-          {loading && !overview ? (
-            <div className="w-full h-80 flex flex-col items-center justify-center gap-2 text-slate-600">
-              <Loader2 className="w-7 h-7 text-emerald-700 animate-spin" />
-              <span className="font-mono text-xs">Đang tổng hợp biểu đồ xu hướng...</span>
-            </div>
-          ) : (
-            <RevenueChart data={chartData} granularity={chartGranularity} />
-          )}
-        </div>
-
-        <div className="xl:col-span-4 flex flex-col">
-          {loading && !overview ? (
-            <div className="bg-white p-6 rounded-2xl shadow-xs border border-slate-200 flex items-center justify-center flex-1 min-h-[280px]">
-              <Loader2 className="w-6 h-6 text-emerald-700 animate-spin" />
-            </div>
-          ) : (
-            <PaymentMethodChart data={paymentMethods} />
-          )}
-        </div>
+        ) : (
+          <RevenueChart data={chartData} granularity={chartGranularity} />
+        )}
       </div>
 
-      {/* So Sánh Hoạt Động Phòng Máy trải rộng 50/50 toàn chiều ngang */}
+      {/* 2 biểu đồ Donut đối xứng 50/50 */}
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-5 items-stretch">
+        {isInitialLoading ? (
+          <>
+            <div className="bg-white p-6 rounded-2xl shadow-xs border border-slate-200 flex items-center justify-center min-h-[260px]">
+              <Loader2 className="w-6 h-6 text-emerald-700 animate-spin" />
+            </div>
+            <div className="bg-white p-6 rounded-2xl shadow-xs border border-slate-200 flex items-center justify-center min-h-[260px]">
+              <Loader2 className="w-6 h-6 text-indigo-700 animate-spin" />
+            </div>
+          </>
+        ) : (
+          <>
+            <PaymentMethodChart data={paymentMethods} />
+            <GoodsComboPaymentChart data={goodsComboPaymentMethods} />
+          </>
+        )}
+      </div>
+
       <SessionComparisonBlock sessionBreakdown={sessionBreakdown} />
     </section>
   );
