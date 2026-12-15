@@ -1,8 +1,6 @@
-import { ChevronLeft, ChevronRight } from 'lucide-react';
-
 export const CATEGORY_META = Object.freeze({
   MEMBER_TOPUP: { label: 'Nạp Ví hội viên', badgeClass: 'bg-sky-50 text-sky-800 border-sky-200' },
-  SERVICE_SALE: { label: 'Bán dịch vụ', badgeClass: 'bg-amber-50 text-amber-800 border-amber-200' },
+  SERVICE_SALE: { label: 'Bán hàng hóa và dịch vụ', badgeClass: 'bg-amber-50 text-amber-800 border-amber-200' },
   COMBO_PURCHASE: { label: 'Mua gói Combo', badgeClass: 'bg-indigo-50 text-indigo-800 border-indigo-200' },
   MEMBER_WITHDRAW: { label: 'Trừ ví do nạp nhầm', badgeClass: 'bg-orange-50 text-orange-800 border-orange-200' },
   REFUND: { label: 'Hoàn tiền sự cố', badgeClass: 'bg-rose-50 text-rose-800 border-rose-200' },
@@ -11,6 +9,7 @@ export const CATEGORY_META = Object.freeze({
   BONUS_WITHDRAW: { label: 'Thu hồi khuyến mãi', badgeClass: 'bg-rose-50 text-rose-800 border-rose-200' }
 });
 
+// Giữ đúng 3 phương thức thanh toán chuẩn; trạng thái UNPAID hiển thị tách bạch ở nhãn phụ
 export const PAYMENT_METHOD_LABELS = Object.freeze({
   CASH: 'Tiền mặt',
   VIETQR: 'VietQR',
@@ -19,8 +18,8 @@ export const PAYMENT_METHOD_LABELS = Object.freeze({
 
 export const SUPPORT_TYPE_LABELS = Object.freeze({
   MACHINE_SUPPORT: 'Hỗ trợ máy trạm',
-  ORDER_DISPUTE: 'Khiếu nại đơn dịch vụ',
-  FEEDBACK: 'Đánh giá dịch vụ'
+  ORDER_DISPUTE: 'Khiếu nại đơn hàng',
+  FEEDBACK: 'Đánh giá chất lượng'
 });
 
 export const SUPPORT_STATUS_META = Object.freeze({
@@ -113,40 +112,4 @@ export function getComparisonBadge(currentValue, previousValue, changePercent, i
 
   const pctPrefix = changePercent > 0 ? '+' : '';
   return { text: `${deltaText} (${pctPrefix}${changePercent}%)`, className };
-}
-
-export function ReportPaginationBar({ page = 1, totalPages = 1, total = 0, onPageChange }) {
-  if (total <= 0) return null;
-  const safePage = Math.max(1, Number.parseInt(page, 10) || 1);
-  const safeTotalPages = Math.max(1, Number.parseInt(totalPages, 10) || 1);
-
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-2 pt-3 mt-3 border-t border-slate-200 text-xs">
-      <span className="text-slate-600 font-medium">
-        Tổng <strong className="text-slate-900">{total.toLocaleString('vi-VN')}</strong> bản ghi — Trang{' '}
-        <strong className="font-mono text-slate-900">{safePage}</strong> / {safeTotalPages}
-      </span>
-
-      <div className="flex items-center gap-1.5">
-        <button
-          type="button"
-          disabled={safePage <= 1}
-          onClick={() => onPageChange(safePage - 1)}
-          className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed text-slate-800 font-bold flex items-center gap-1 cursor-pointer transition-colors"
-        >
-          <ChevronLeft className="w-3.5 h-3.5" />
-          <span>Trước</span>
-        </button>
-        <button
-          type="button"
-          disabled={safePage >= safeTotalPages}
-          onClick={() => onPageChange(safePage + 1)}
-          className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed text-slate-800 font-bold flex items-center gap-1 cursor-pointer transition-colors"
-        >
-          <span>Sau</span>
-          <ChevronRight className="w-3.5 h-3.5" />
-        </button>
-      </div>
-    </div>
-  );
 }
