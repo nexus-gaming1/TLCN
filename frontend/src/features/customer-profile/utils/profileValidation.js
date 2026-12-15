@@ -1,5 +1,14 @@
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const PHONE_REGEX = /^(0[35789])[0-9]{8}$/;
+const PHONE_REGEX = /^0[35789]\d{8}$/;
+
+function isValidEmail(email) {
+  if (!email || email.length > 255 || /\s/.test(email)) return false;
+  const parts = email.split('@');
+  if (parts.length !== 2) return false;
+  const [local, domain] = parts;
+  if (!local || !domain) return false;
+  const domainParts = domain.split('.');
+  return domainParts.length >= 2 && domainParts.every((label) => label.length > 0);
+}
 
 export function validateAccountFields(data = {}) {
   const errors = {};
@@ -9,7 +18,7 @@ export function validateAccountFields(data = {}) {
   }
 
   const email = typeof data.email === 'string' ? data.email.trim() : '';
-  if (email && (email.length > 255 || !EMAIL_REGEX.test(email))) {
+  if (email && !isValidEmail(email)) {
     errors.email = 'Địa chỉ email không đúng định dạng.';
   }
 

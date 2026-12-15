@@ -3,10 +3,19 @@ const {
   SYSTEM_UID_PREFIX
 } = require('../constants/profileDefaults');
 
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MAX_AVATAR_URL_LENGTH = 2048;
 const MAX_AVATAR_DATA_URL_LENGTH = 65000; // Fits safely within MySQL TEXT (65,535 bytes)
 const DATA_URL_IMAGE_REGEX = /^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/;
+
+function isValidEmail(email) {
+  if (!email || email.length > 255 || /\s/.test(email)) return false;
+  const parts = email.split('@');
+  if (parts.length !== 2) return false;
+  const [local, domain] = parts;
+  if (!local || !domain) return false;
+  const domainParts = domain.split('.');
+  return domainParts.length >= 2 && domainParts.every((label) => label.length > 0);
+}
 
 /**
  * Profile Data Transfer Object & Response Formatter
@@ -129,14 +138,14 @@ class ProfileDto {
     // 2. Email validation
     if (data.email !== undefined && data.email !== null && data.email !== '') {
       const trimmedEmail = typeof data.email === 'string' ? data.email.trim() : '';
-      if (trimmedEmail.length > 255 || !EMAIL_REGEX.test(trimmedEmail)) {
+      if (!isValidEmail(trimmedEmail)) {
         errors.push('Địa chỉ email không đúng định dạng');
       }
     }
 
     // 3. Phone validation (VN mobile format: 10 digits starting with 03, 05, 07, 08, 09)
     if (data.phone !== undefined && data.phone !== null && data.phone !== '') {
-      if (!/^(0[35789])[0-9]{8}$/.test(data.phone)) {
+      if (!/^0[35789]\d{8}$/.test(data.phone)) {
         errors.push('Số điện thoại phải gồm 10 chữ số (đầu số 03, 05, 07, 08, 09)');
       }
     }

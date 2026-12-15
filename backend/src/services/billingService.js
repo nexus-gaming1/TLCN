@@ -28,7 +28,7 @@ class BillingService {
     return money(baseHourly * (1 - pct / 100));
   }
   async findPricingPlan(computer, at = new Date(), sessionType = null) {
-    let zone = computer.ComputerZone;
+    const zone = computer.ComputerZone;
     let plans = [];
 
     if (zone && typeof zone.getPricingPlans === 'function') {
