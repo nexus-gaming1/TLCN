@@ -1,6 +1,6 @@
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
-const { ReportController } = require('../src/controllers/reportController');
+const { ReportController } = require('../../../src/controllers/reportController');
 
 function createMockRes() {
   const headers = {};
