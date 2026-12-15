@@ -26,9 +26,9 @@ const seedData = async (db) => {
     // 1. Seed Membership Ranks
     await safeSeed(db.MembershipRank, [
       { rank_id: 1, name: 'Đồng', required_point: 0, rank_level: 1, discount_percent: 0.00 },
-      { rank_id: 2, name: 'Bạc', required_point: 500, rank_level: 2, discount_percent: 5.00 },
-      { rank_id: 3, name: 'Vàng', required_point: 1500, rank_level: 3, discount_percent: 10.00 },
-      { rank_id: 4, name: 'Kim Cương', required_point: 3000, rank_level: 4, discount_percent: 15.00 }
+      { rank_id: 2, name: 'Bạc', required_point: 500, rank_level: 2, discount_percent: 3.00 },
+      { rank_id: 3, name: 'Vàng', required_point: 1500, rank_level: 3, discount_percent: 5.00 },
+      { rank_id: 4, name: 'Kim Cương', required_point: 3000, rank_level: 4, discount_percent: 10.00 }
     ], ['name', 'required_point', 'rank_level', 'discount_percent']);
 
     // 1.5. Seed Users & Customer Members

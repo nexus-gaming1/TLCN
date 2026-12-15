@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { User, Shield, Receipt, Award, Gamepad2, Radio, Clock, UtensilsCrossed } from 'lucide-react';
+import { User, Receipt, Gamepad2, Radio, Clock, UtensilsCrossed } from 'lucide-react';
 
 /**
  * CustomerSidebar Widget
@@ -16,10 +16,7 @@ export default function CustomerSidebar({ activeTab, onTabChange }) {
     { id: 'orders', label: 'Gọi món F&B', icon: UtensilsCrossed, path: '/customer/orders' },
     { id: 'games', label: 'Kho Game', icon: Gamepad2, path: '/customer/games' },
     { id: 'combos', label: 'Gói Combo Time', icon: Clock, path: '/customer/combos' },
-    { id: 'security', label: 'Bảo mật', icon: Shield, path: '/customer/security' },
-    { id: 'transactions', label: 'Lịch sử giao dịch', icon: Receipt, path: '/customer/transactions' },
-    { id: 'remote-rental', label: 'Thuê máy từ xa', icon: Radio, path: '/customer/remote-rental' },
-    { id: 'rewards', label: 'Điểm thưởng', icon: Award, path: '/customer/rewards' }
+    { id: 'remote-rental', label: 'Thuê máy từ xa', icon: Radio, path: '/customer/remote-rental' }
   ];
 
   const handleNavClick = (item) => {
@@ -59,8 +56,8 @@ export default function CustomerSidebar({ activeTab, onTabChange }) {
                 type="button"
                 onClick={() => handleNavClick(item)}
                 className={`flex items-center gap-3.5 px-4 py-2.5 rounded-xl transition-all duration-200 text-left font-semibold text-sm cursor-pointer ${isActive
-                    ? 'bg-cyan-500/10 text-cyan-700 font-bold border-l-4 border-cyan-500 shadow-xs'
-                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 border-l-4 border-transparent'
+                  ? 'bg-cyan-500/10 text-cyan-700 font-bold border-l-4 border-cyan-500 shadow-xs'
+                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 border-l-4 border-transparent'
                   }`}
               >
                 <Icon className={`w-5 h-5 ${isActive ? 'text-cyan-600' : 'text-slate-400'}`} />

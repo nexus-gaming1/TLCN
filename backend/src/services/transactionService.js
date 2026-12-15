@@ -348,6 +348,21 @@ class TransactionService {
   }
 
   
+  async _syncMemberRankByPoints(member, transaction = null) {
+    if (!member || typeof this.memberRepo?.findAllRanks !== 'function') return;
+    const ranks = await this.memberRepo.findAllRanks(transaction ? { transaction } : undefined);
+    if (!Array.isArray(ranks) || ranks.length === 0) return;
+
+    const currentPoints = Number(member.point || 0);
+    const eligibleRanks = ranks
+      .filter((r) => currentPoints >= Number(r.required_point || 0))
+      .sort((a, b) => Number(b.required_point || 0) - Number(a.required_point || 0));
+
+    if (eligibleRanks.length > 0 && eligibleRanks[0].rank_id !== member.rank_id) {
+      member.rank_id = eligibleRanks[0].rank_id;
+    }
+  }
+
   // Giao dịch thu/chi tại quầy cho số dư tài khoản (Nạp tiền và Trừ tiền sửa sai) (CC = 6)
   async _executeCounterTransaction(data, isTopUp) {
     const validated = this._validateCounterInput(data, isTopUp);
@@ -361,6 +376,7 @@ class TransactionService {
         if (isTopUp) {
           member.real_balance = currentBalance + validated.parsedAmount;
           member.point = (member.point || 0) + Math.floor(validated.parsedAmount / this.config.BONUS_POINT_RATE);
+          await this._syncMemberRankByPoints(member, t);
         } else {
           if (currentBalance < validated.parsedAmount) {
             throw new BusinessLogicError('Số dư tài khoản không đủ để rút tiền');
@@ -557,6 +573,7 @@ class TransactionService {
         const pointsAdded = Math.floor(parsedAmount / this.config.BONUS_POINT_RATE);
         member.real_balance = parseFloat(member.real_balance || 0) + parsedAmount;
         member.point = (member.point || 0) + pointsAdded;
+        await this._syncMemberRankByPoints(member, t);
         await this.memberRepo.saveMember(member, t);
 
         const newTxn = await this.transactionRepo.create({
@@ -627,6 +644,7 @@ class TransactionService {
             member.real_balance = currentBal - refundAmt;
             const pointsEarned = Math.floor(refundAmt / this.config.BONUS_POINT_RATE);
             member.point = Math.max(0, (member.point || 0) - pointsEarned);
+            await this._syncMemberRankByPoints(member, t);
             await this.memberRepo.saveMember(member, t);
           }
         }
