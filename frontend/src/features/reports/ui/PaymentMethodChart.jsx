@@ -53,9 +53,9 @@ export default function PaymentMethodChart({ data = [] }) {
           <CreditCard className="w-4 h-4" />
         </div>
         <div>
-          <h3 className="text-sm font-black text-slate-900 leading-tight">Phương Thức Thanh Toán</h3>
+          <h3 className="text-sm font-black text-slate-900 leading-tight">Tỷ Trọng Kênh Thu Tiền Thật</h3>
           <p className="text-xs text-slate-600 font-medium">
-            Tỷ lệ Tiền mặt và VietQR (Nạp tài khoản, Thanh toán dịch vụ, Mua gói Combo)
+            Chỉ tính dòng tiền mới thu vào quán (Tiền mặt và VietQR), không gồm chi tiêu từ Ví hội viên.
           </p>
         </div>
       </div>

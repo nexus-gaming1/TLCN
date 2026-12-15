@@ -589,6 +589,29 @@ class ReportService {
     });
   }
 
+  _formatComboDuration(rawMinutes) {
+    const minutes = Number.parseInt(rawMinutes || 0, 10);
+    if (Number.isNaN(minutes) || minutes <= 0) return '';
+    if (minutes < 60) return `${minutes} phút chơi`;
+    const hours = minutes % 60 === 0 ? minutes / 60 : Number((minutes / 60).toFixed(1));
+    return `${hours} giờ chơi`;
+  }
+
+  _formatComboContents(comboPackage) {
+    if (!comboPackage) return '—';
+    const parts = [];
+    const durationText = this._formatComboDuration(comboPackage.duration_minutes);
+    if (durationText) parts.push(durationText);
+
+    const items = Array.isArray(comboPackage.comboItems) ? comboPackage.comboItems : [];
+    for (const item of items) {
+      const qty = Number.parseInt(item.quantity || 1, 10) || 1;
+      const itemName = item.serviceItem?.name || `Món #${item.service_item_id || ''}`;
+      parts.push(`${qty} ${itemName.trim()}`);
+    }
+    return parts.join(' + ') || '—';
+  }
+
   _aggregateSoldCombos(rawComboOrders = []) {
     const comboMap = new Map();
 
@@ -604,6 +627,7 @@ class ReportService {
         comboMap.set(key, {
           comboId,
           name,
+          packageContents: this._formatComboContents(order.comboPackage),
           unitPrice,
           soldCount: 0,
           walletCount: 0,
@@ -1407,39 +1431,49 @@ class ReportService {
     categoryBreakdown,
     revenuePaginated,
     serviceOrdersPaginated,
+    comboOrdersPaginated = null,
     page,
     ordersPage,
+    comboOrdersPage = 1,
     limit,
     soldItems,
     soldCombos = [],
     lowStockItems = []
   }) {
+    const emptyPaginated = { rows: [], total: 0, page: 1, limit, totalPages: 1 };
     const transactions = revenuePaginated
       ? this._formatPaginatedResult(revenuePaginated, page, limit, (tx) => this._formatTransactionRow(tx))
-      : { rows: [], total: 0, page: 1, limit, totalPages: 1 };
+      : emptyPaginated;
     const serviceOrders = serviceOrdersPaginated
       ? this._formatPaginatedResult(serviceOrdersPaginated, ordersPage, limit, (order) =>
           this._formatServiceOrderRow(order)
         )
-      : { rows: [], total: 0, page: 1, limit, totalPages: 1 };
+      : emptyPaginated;
+    const comboOrders = comboOrdersPaginated
+      ? this._formatPaginatedResult(comboOrdersPaginated, comboOrdersPage, limit, (order) =>
+          this._formatServiceOrderRow(order)
+        )
+      : emptyPaginated;
     return {
       breakdownByCategory: categoryBreakdown,
       transactions,
       serviceOrders,
+      comboOrders,
       soldItems,
       soldCombos,
       lowStockItems
     };
   }
 
-  // API GET /api/reports/details (4 Tab độc lập, so sánh kỳ trước, phiên LOCAL/REMOTE, đơn dịch vụ & tồn kho)
+  // API GET /api/reports/details (tải theo tầng, tách riêng đơn dịch vụ lẻ và đơn mua gói Combo)
   async getDetailedReport(query = {}) {
     const rangeInfo = this.resolveDateRange(query.days, query.startDate, query.endDate);
     const prevRangeInfo = this._computePreviousRange(rangeInfo, query.preset);
     const flags = this._resolveTabFlags(query.tab);
     const basePage = this._parsePositiveInt(query.page, 1);
     const ordersPage = this._parsePositiveInt(query.ordersPage, basePage);
-    const ordersPaymentStatus = this._normalizeUpperFilter(query.ordersPaymentStatus) || 'ALL';
+    const comboOrdersPage = this._parsePositiveInt(query.comboOrdersPage, 1);
+    const orderKind = this._normalizeUpperFilter(query.orderKind) || 'ALL';
     const limit = this._parsePositiveInt(query.limit, 20, 100);
     const needItems = flags.needOverview || flags.needRevenue;
 
@@ -1458,6 +1492,7 @@ class ReportService {
       topMemberRows,
       revenuePaginated,
       serviceOrdersPaginated,
+      comboOrdersPaginated,
       wallets,
       operations
     ] = await Promise.all([
@@ -1498,7 +1533,17 @@ class ReportService {
           this._safeFetchServiceOrders(rangeInfo.startDate, rangeInfo.endDate, {
             page: ordersPage,
             limit,
-            paymentStatus: ordersPaymentStatus
+            orderKind
+          }),
+        null
+      ),
+      this._fetchOptional(
+        flags.needRevenue,
+        () =>
+          this._safeFetchServiceOrders(rangeInfo.startDate, rangeInfo.endDate, {
+            page: comboOrdersPage,
+            limit,
+            orderKind: 'COMBO'
           }),
         null
       ),
@@ -1529,8 +1574,10 @@ class ReportService {
           categoryBreakdown: overviewAgg.categoryBreakdown,
           revenuePaginated,
           serviceOrdersPaginated,
+          comboOrdersPaginated,
           page: basePage,
           ordersPage,
+          comboOrdersPage,
           limit,
           soldItems,
           soldCombos,

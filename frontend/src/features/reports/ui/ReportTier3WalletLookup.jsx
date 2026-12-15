@@ -11,10 +11,10 @@ import {
 
 const REAL_MOVEMENT_OPTIONS = [
   { value: 'ALL', label: 'Tất cả loại biến động' },
-  { value: 'TOPUP', label: 'Nạp tiền vào tài khoản' },
+  { value: 'TOPUP', label: 'Nạp Ví hội viên' },
   { value: 'SPEND', label: 'Chi tiêu dịch vụ và Combo' },
-  { value: 'REFUND', label: 'Hoàn tiền về tài khoản' },
-  { value: 'ADJUSTMENT', label: 'Điều chỉnh giảm và thu hồi' }
+  { value: 'REFUND', label: 'Hoàn tiền về Ví hội viên' },
+  { value: 'ADJUSTMENT', label: 'Trừ ví nạp nhầm và thu hồi' }
 ];
 
 const BONUS_MOVEMENT_OPTIONS = [
@@ -176,24 +176,24 @@ export default function ReportTier3WalletLookup({
 
   return (
     <div className="space-y-4">
-      {/* Khối 2: Tra cứu biến động số dư tài khoản hội viên */}
+      {/* Khối 3: Tra cứu biến động Ví hội viên */}
       <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
         <div className="px-5 py-3.5 bg-slate-50 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <Wallet className="w-4 h-4 text-sky-800 shrink-0" />
             <h3 className="text-sm font-black text-slate-900">
-              Tra Cứu Biến Động Số Dư Tài Khoản Hội Viên ({(realTxns.total || 0).toLocaleString('vi-VN')} giao dịch)
+              Tra Cứu Biến Động Ví Hội Viên ({(realTxns.total || 0).toLocaleString('vi-VN')} giao dịch)
             </h3>
           </div>
 
           <button
             type="button"
             aria-expanded={showReal}
-            aria-label={showReal ? 'Thu gọn biến động số dư tài khoản hội viên' : 'Mở tra cứu biến động số dư tài khoản hội viên'}
+            aria-label={showReal ? 'Thu gọn biến động Ví hội viên' : 'Mở tra cứu biến động Ví hội viên'}
             onClick={() => setShowReal((prev) => !prev)}
             className="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer transition-colors"
           >
-            <span>{showReal ? 'Thu gọn sổ tài khoản' : 'Xem biến động số dư tài khoản hội viên'}</span>
+            <span>{showReal ? 'Thu gọn biến động Ví hội viên' : 'Xem biến động Ví hội viên'}</span>
             {showReal ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
           </button>
         </div>
@@ -202,11 +202,11 @@ export default function ReportTier3WalletLookup({
           <div className="p-5 border-t border-slate-200 space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 border border-slate-200 rounded-xl overflow-hidden text-xs">
               <div className="p-3.5">
-                <span className="font-bold text-slate-700 block">Nạp vào tài khoản</span>
+                <span className="font-bold text-slate-700 block">Nạp vào Ví hội viên</span>
                 <strong className="font-mono text-sm text-sky-800">+{formatVnd(realSummary.totalTopup)} ₫</strong>
               </div>
               <div className="p-3.5">
-                <span className="font-bold text-slate-700 block">Hoàn tiền về tài khoản</span>
+                <span className="font-bold text-slate-700 block">Hoàn tiền về Ví hội viên</span>
                 <strong className="font-mono text-sm text-emerald-800">+{formatVnd(realSummary.totalWalletRefund)} ₫</strong>
               </div>
               <div className="p-3.5">
@@ -231,13 +231,13 @@ export default function ReportTier3WalletLookup({
             {loading && !realWallet ? (
               <div className="py-6 flex items-center justify-center gap-2 text-xs text-slate-600">
                 <Loader2 className="w-4 h-4 text-emerald-700 animate-spin" />
-                <span>Đang tải biến động số dư tài khoản...</span>
+                <span>Đang tải biến động Ví hội viên...</span>
               </div>
             ) : (
               <>
                 <WalletLedgerTable
                   rows={realTxns.rows}
-                  emptyMessage="Không có biến động số dư tài khoản nào khớp bộ lọc."
+                  emptyMessage="Không có biến động Ví hội viên nào khớp bộ lọc."
                 />
                 <ReportPaginationBar
                   page={realTxns.page}

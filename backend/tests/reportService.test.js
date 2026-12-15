@@ -456,7 +456,11 @@ describe('ReportService - Tab 2 (Đơn dịch vụ & Kho), Tab 3 (Lọc số dư
         }
       ],
       getServiceOrdersPaginated: async (_s, _e, opts) => {
-        capturedCalls.ordersOpts = opts;
+        if (opts.orderKind === 'COMBO') {
+          capturedCalls.comboOrdersOpts = opts;
+        } else {
+          capturedCalls.ordersOpts = opts;
+        }
         return {
           count: 2,
           rows: [
@@ -815,13 +819,13 @@ describe('ReportService & reportExcelBuilder - Xuất Excel thuần Việt đồ
     assert.equal(sheet3.getRow(10).getCell(2).value, 'TỔNG CỘNG');
 
     const sheet4 = fullRes.workbook.worksheets[3];
-    assert.equal(sheet4.name, '4. Số Dư & Khuyến Mãi');
+    assert.equal(sheet4.name, '4. Ví Hội Viên & Khuyến Mãi');
 
     const sheet5 = fullRes.workbook.worksheets[4];
     assert.equal(sheet5.name, '5. Khiếu Nại & Hoàn Tiền');
     assert.equal(sheet5.getRow(17).getCell(3).value, 'Phiếu #12 • Đơn #45');
-    assert.equal(sheet5.getRow(17).getCell(6).value, 'Đã hủy hoàn');
-    assert.equal(sheet5.getRow(18).getCell(6).value, 'Giao dịch hủy hoàn');
+    assert.equal(sheet5.getRow(17).getCell(6).value, 'Đã bị hủy hoàn');
+    assert.equal(sheet5.getRow(18).getCell(6).value, 'Giao dịch thu hồi hủy hoàn');
 
     const partialRes = await service.exportRevenueExcel(7, '2026-12-01', '2026-12-02', 'overview,items');
     assert.equal(partialRes.workbook.worksheets.length, 2);
@@ -1032,8 +1036,8 @@ describe('ReportService - Biểu đồ 6 khung giờ (hourly), so sánh kỳ l�
     assert.equal(res.operations.feedbacks.rows[0].memberName, 'Trần Quốc Bảo');
   });
 
-  it('tổng hợp bảng doanh số theo gói Combo, đơn giá mặt hàng, lọc ordersPaymentStatus và tách nguồn hoàn tiền', async () => {
-    let capturedOrderOpts = null;
+  it('tổng hợp bảng doanh số theo gói Combo (kèm nội dung gói), tách orderKind SERVICE/COMBO và nguồn hoàn tiền', async () => {
+    const capturedOrderCalls = [];
     const repo = createMockRepo({
       getCompletedTransactionsForOverview: async () => [
         {
@@ -1073,23 +1077,38 @@ describe('ReportService - Biểu đồ 6 khung giờ (hourly), so sánh kỳ l�
           order_id: 50,
           combo_id: 3,
           total_amount: '50000',
-          comboPackage: { combo_id: 3, name: 'Combo Đêm VIP', price: '50000' },
+          comboPackage: {
+            combo_id: 3,
+            name: 'Combo Đêm VIP',
+            price: '50000',
+            duration_minutes: 180,
+            comboItems: [{ service_item_id: 10, quantity: 1, serviceItem: { name: 'Sting Dâu' } }]
+          },
           transactions: [
             { type: TransactionType.INCOME, category: TransactionCategory.COMBO_PURCHASE, payment_method: PaymentMethodEnum.WALLET }
           ]
         },
         {
           order_id: 51,
-          combo_id: 3,
-          total_amount: '50000',
-          comboPackage: { combo_id: 3, name: 'Combo Đêm VIP', price: '50000' },
+          combo_id: 4,
+          total_amount: '25000',
+          comboPackage: { combo_id: 4, name: 'Combo Nhanh', price: '25000', duration_minutes: 45, comboItems: [] },
           transactions: [
             { type: TransactionType.INCOME, category: TransactionCategory.COMBO_PURCHASE, payment_method: PaymentMethodEnum.VIETQR }
+          ]
+        },
+        {
+          order_id: 52,
+          combo_id: 5,
+          total_amount: '35000',
+          comboPackage: { combo_id: 5, name: 'Combo Sáng', price: '35000', duration_minutes: 90, comboItems: [] },
+          transactions: [
+            { type: TransactionType.INCOME, category: TransactionCategory.COMBO_PURCHASE, payment_method: PaymentMethodEnum.CASH }
           ]
         }
       ],
       getServiceOrdersPaginated: async (_s, _e, opts) => {
-        capturedOrderOpts = opts;
+        capturedOrderCalls.push(opts);
         return { count: 0, rows: [] };
       },
       getRefundTransactionsPaginated: async () => ({
@@ -1124,16 +1143,20 @@ describe('ReportService - Biểu đồ 6 khung giờ (hourly), so sánh kỳ l�
       tab: 'all',
       startDate: '2026-12-14',
       endDate: '2026-12-14',
-      ordersPaymentStatus: 'UNPAID'
+      orderKind: 'SERVICE',
+      ordersPage: '1',
+      comboOrdersPage: '2'
     });
 
-    assert.equal(capturedOrderOpts.paymentStatus, 'UNPAID');
+    assert.equal(capturedOrderCalls[0].orderKind, 'SERVICE');
+    assert.equal(capturedOrderCalls[1].orderKind, 'COMBO');
+    assert.equal(capturedOrderCalls[1].page, 2);
     assert.equal(res.revenue.soldItems[0].unitPrice, 15000);
-    assert.equal(res.revenue.soldCombos.length, 1);
-    assert.equal(res.revenue.soldCombos[0].soldCount, 2);
-    assert.equal(res.revenue.soldCombos[0].walletRevenue, 50000);
-    assert.equal(res.revenue.soldCombos[0].directRevenue, 50000);
-    assert.equal(res.revenue.soldCombos[0].revenueSharePercent, 100);
+    assert.equal(res.revenue.soldCombos.length, 3);
+    assert.equal(res.revenue.soldCombos[0].packageContents, '3 giờ chơi + 1 Sting Dâu');
+    assert.equal(res.revenue.soldCombos[1].packageContents, '1.5 giờ chơi');
+    assert.equal(res.revenue.soldCombos[2].packageContents, '45 phút chơi');
+    assert.equal(service._formatComboContents(null), '—');
 
     assert.equal(res.operations.refunds.summary.complaintRefundCount, 1);
     assert.equal(res.operations.refunds.summary.counterRefundCount, 1);

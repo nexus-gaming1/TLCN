@@ -34,6 +34,7 @@ function createMockModels() {
     Computer: { name: 'Computer' },
     RemotePairing: { name: 'RemotePairing' },
     ComboPackage: { name: 'ComboPackage' },
+    ComboItem: { name: 'ComboItem' },
     ServiceOrder: {
       name: 'ServiceOrder',
       findAll: async (opts) => {
@@ -257,15 +258,18 @@ describe('ReportRepository - Phân trang Tab Doanh thu & Sổ quỹ Ví Real/Bon
     assert.strictEqual(opts.include[1].as, 'member');
     assert.strictEqual(opts.include[3].as, 'comboPackage');
 
-    // Lọc riêng PAID và UNPAID + truy vấn getSoldCombosRaw
-    await repo.getServiceOrdersPaginated(START_DATE, END_DATE, { paymentStatus: 'PAID' });
-    await repo.getServiceOrdersPaginated(START_DATE, END_DATE, { paymentStatus: 'UNPAID' });
-    assert.deepStrictEqual(calls.soFindAndCountAll[1].where.payment_status[Op.in], [PaymentStatus.PAID, 'REFUNDED']);
-    assert.strictEqual(calls.soFindAndCountAll[2].where.payment_status, PaymentStatus.UNPAID);
+    // Luôn lọc chỉ đơn PAID/REFUNDED, hỗ trợ tách orderKind SERVICE vs COMBO + include comboItems
+    assert.deepStrictEqual(opts.where.payment_status[Op.in], [PaymentStatus.PAID, 'REFUNDED']);
+
+    await repo.getServiceOrdersPaginated(START_DATE, END_DATE, { orderKind: 'SERVICE' });
+    await repo.getServiceOrdersPaginated(START_DATE, END_DATE, { orderKind: 'COMBO' });
+    assert.strictEqual(calls.soFindAndCountAll[1].where.combo_id, null);
+    assert.strictEqual(calls.soFindAndCountAll[2].where.combo_id[Op.ne], null);
 
     const combos = await repo.getSoldCombosRaw(START_DATE, END_DATE);
     assert.strictEqual(combos.length, 1);
     assert.strictEqual(calls.soFindAll[0].where.combo_id[Op.ne], null);
+    assert.strictEqual(calls.soFindAll[0].include[0].include[0].as, 'comboItems');
   });
 });
 

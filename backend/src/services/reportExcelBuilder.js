@@ -18,12 +18,12 @@ const THIN_CELL_BORDER = Object.freeze({
 });
 
 const CATEGORY_LABELS = Object.freeze({
-  MEMBER_TOPUP: 'Nạp tài khoản',
+  MEMBER_TOPUP: 'Nạp Ví hội viên',
   SERVICE_SALE: 'Bán dịch vụ',
   COMBO_PURCHASE: 'Mua gói Combo',
-  MEMBER_WITHDRAW: 'Trừ tiền tài khoản',
+  MEMBER_WITHDRAW: 'Trừ Ví hội viên',
   REFUND: 'Hoàn tiền sự cố',
-  REFUND_REVERSAL: 'Hủy hoàn tiền',
+  REFUND_REVERSAL: 'Thu hồi hủy hoàn',
   BONUS_TOPUP: 'Tặng tiền khuyến mãi',
   BONUS_WITHDRAW: 'Thu hồi tiền khuyến mãi',
   OTHER: 'Khác (dữ liệu cũ)'
@@ -37,7 +37,7 @@ const TRANSACTION_TYPE_LABELS = Object.freeze({
 const PAYMENT_METHOD_LABELS = Object.freeze({
   CASH: 'Tiền mặt tại quầy',
   VIETQR: 'Chuyển khoản VietQR',
-  WALLET: 'Số dư tài khoản'
+  WALLET: 'Ví hội viên'
 });
 
 const SUPPORT_TYPE_LABELS = Object.freeze({
@@ -228,10 +228,10 @@ function writeDailyRevenueTable(sheet, startRow, chartData, chartGranularity = '
   headerRow.values = [
     'STT',
     isHourly ? 'Khung Giờ' : 'Ngày',
-    'Nạp Tài Khoản (VNĐ)',
-    'Dịch Vụ Trực Tiếp (VNĐ)',
-    'Gói Combo Trực Tiếp (VNĐ)',
-    'Dịch Vụ Qua Tài Khoản (Tham chiếu)',
+    'Nạp Ví Hội Viên (VNĐ)',
+    'Thanh Toán Dịch Vụ (VNĐ)',
+    'Mua Gói Combo (VNĐ)',
+    'Dịch Vụ Qua Ví Hội Viên (Tham chiếu)',
     isHourly ? 'Tổng Tiền Thu Khung Giờ (VNĐ)' : 'Tổng Tiền Thu Trong Ngày (VNĐ)'
   ];
   styleHeaderRow(headerRow, 'FF059669');
@@ -509,7 +509,7 @@ function writeWalletTable(sheet, startRow, title, fillArgb, rows) {
 }
 
 function buildWalletLedgerSheet(workbook, walletsTab, periodText) {
-  const sheet = workbook.addWorksheet('4. Số Dư & Khuyến Mãi', { views: [{ showGridLines: true }] });
+  const sheet = workbook.addWorksheet('4. Ví Hội Viên & Khuyến Mãi', { views: [{ showGridLines: true }] });
   sheet.columns = [
     { key: 'a', width: 8 },
     { key: 'b', width: 22 },
@@ -522,19 +522,19 @@ function buildWalletLedgerSheet(workbook, walletsTab, periodText) {
     { key: 'i', width: 38 }
   ];
 
-  applyBanner(sheet, 'BIẾN ĐỘNG SỐ DƯ HỘI VIÊN VÀ TIỀN KHUYẾN MÃI', periodText, 'A1:I1', 'A2:I2');
+  applyBanner(sheet, 'BIẾN ĐỘNG VÍ HỘI VIÊN VÀ TIỀN KHUYẾN MÃI', periodText, 'A1:I1', 'A2:I2');
 
   const realSummary = walletsTab?.realWallet?.summary || {};
   const bonusSummary = walletsTab?.bonusWallet?.summary || {};
   writeKpiRows(sheet, 6, [
-    { label: 'Chênh lệch nạp - chi trong kỳ (số dư tài khoản):', value: realSummary.netWalletFlow || 0, color: 'FF0284C7' },
+    { label: 'Chênh lệch nạp - chi trong kỳ (Ví hội viên):', value: realSummary.netWalletFlow || 0, color: 'FF0284C7' },
     { label: 'Tiền khuyến mãi đã tặng trong kỳ:', value: bonusSummary.totalBonusIssued || 0, color: 'FF0F766E' },
     { label: 'Tiền khuyến mãi đã thu hồi trong kỳ:', value: bonusSummary.totalBonusRevoked || 0, color: 'FFDC2626' }
   ]);
 
   const realRows = walletsTab?.realWallet?.transactions?.rows || [];
   const bonusRows = walletsTab?.bonusWallet?.transactions?.rows || [];
-  const nextRow = writeWalletTable(sheet, 10, '1. BIẾN ĐỘNG SỐ DƯ TÀI KHOẢN HỘI VIÊN', 'FF0284C7', realRows);
+  const nextRow = writeWalletTable(sheet, 10, '1. BIẾN ĐỘNG VÍ HỘI VIÊN', 'FF0284C7', realRows);
   writeWalletTable(
     sheet,
     nextRow + 1,
@@ -555,9 +555,9 @@ function formatSupportDetailText(req) {
 
 function formatRefundStatusLabel(tx) {
   if (tx.category !== 'REFUND') {
-    return 'Giao dịch hủy hoàn';
+    return 'Giao dịch thu hồi hủy hoàn';
   }
-  return tx.isReversed ? 'Đã hủy hoàn' : 'Đang hiệu lực';
+  return tx.isReversed ? 'Đã bị hủy hoàn' : 'Đã hoàn tiền';
 }
 
 function formatRefundOriginRef(tx) {
@@ -586,7 +586,7 @@ function buildOperationsSheet(workbook, operationsTab, periodText) {
   writeKpiRows(sheet, 6, [
     { label: 'Điểm hài lòng (CSAT) trong kỳ:', value: `${supSum.averageRating || '0.0'} / 5.0 (${supSum.totalReviews || 0} lượt)`, isCurrency: false, color: 'FFD97706' },
     { label: 'Số ca & tổng tiền hoàn từ khiếu nại:', value: `${supSum.complaintRefundCount || 0} ca — ${(supSum.complaintRefundAmount || 0).toLocaleString('vi-VN')} ₫`, isCurrency: false, color: 'FFDC2626' },
-    { label: 'Hoàn tiền mặt / Hoàn về số dư tài khoản:', value: `${(supSum.cashRefundTotal || 0).toLocaleString('vi-VN')} ₫ / ${(supSum.walletRefundTotal || 0).toLocaleString('vi-VN')} ₫`, isCurrency: false, color: 'FF0284C7' }
+    { label: 'Hoàn tiền mặt / Hoàn về Ví hội viên:', value: `${(supSum.cashRefundTotal || 0).toLocaleString('vi-VN')} ₫ / ${(supSum.walletRefundTotal || 0).toLocaleString('vi-VN')} ₫`, isCurrency: false, color: 'FF0284C7' }
   ]);
 
   const supStartRow = 10;

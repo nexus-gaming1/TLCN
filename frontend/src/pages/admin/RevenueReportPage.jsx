@@ -27,6 +27,7 @@ const TIER_NAV_ITEMS = [
 
 const INITIAL_PAGINATION = Object.freeze({
   ordersPage: 1,
+  comboOrdersPage: 1,
   realPage: 1,
   bonusPage: 1,
   supportPage: 1,
@@ -148,8 +149,7 @@ export default function RevenueReportPage({ user, onLogout }) {
   const tier3TriggerRef = useRef(null);
   const tier4TriggerRef = useRef(null);
 
-  const [filters, setFilters] = useState({
-    ordersPaymentStatus: 'ALL',
+ const [filters, setFilters] = useState({
     realMovementType: 'ALL',
     bonusMovementType: 'ALL',
     supportType: 'INCIDENTS',
@@ -321,8 +321,9 @@ export default function RevenueReportPage({ user, onLogout }) {
             startDate,
             endDate,
             limit: 20,
+            orderKind: 'SERVICE',
             ordersPage: paging.ordersPage,
-            ordersPaymentStatus: filters.ordersPaymentStatus
+            comboOrdersPage: paging.comboOrdersPage
           }),
           reportService.getDetailedReport(realParams),
           reportService.getDetailedReport(bonusParams)
@@ -351,9 +352,9 @@ export default function RevenueReportPage({ user, onLogout }) {
     startDate,
     endDate,
     paging.ordersPage,
+    paging.comboOrdersPage,
     paging.realPage,
     paging.bonusPage,
-    filters.ordersPaymentStatus,
     filters.realMovementType,
     filters.bonusMovementType,
     debouncedRealSearch,
@@ -461,11 +462,6 @@ export default function RevenueReportPage({ user, onLogout }) {
     setPaging((prev) => ({ ...prev, [pageKey]: nextPage }));
   };
 
-  const handleChangeOrdersPaymentStatus = (val) => {
-    setFilters((prev) => ({ ...prev, ordersPaymentStatus: val }));
-    setPaging((prev) => ({ ...prev, ordersPage: 1 }));
-  };
-
   const handleChangeRealMovementType = (val) => {
     setFilters((prev) => ({ ...prev, realMovementType: val }));
     setPaging((prev) => ({ ...prev, realPage: 1 }));
@@ -555,18 +551,18 @@ export default function RevenueReportPage({ user, onLogout }) {
             {/* Tầng 3: Dịch Vụ Và Kho (tự động tải cuốn chiếu khi cuộn tới) */}
             <div ref={tier3TriggerRef}>
               <ReportTier3ServicesInventory
+                overview={overviewData}
                 revenue={revenueData}
                 realWallet={realWalletData}
                 bonusWallet={bonusWalletData}
                 activated={tier3Activated}
                 loading={loadingTier3}
-                ordersPaymentStatus={filters.ordersPaymentStatus}
                 realMovementType={filters.realMovementType}
                 realSearchKeyword={realSearch}
                 bonusMovementType={filters.bonusMovementType}
                 bonusSearchKeyword={bonusSearch}
-                onChangeOrdersPaymentStatus={handleChangeOrdersPaymentStatus}
                 onOrdersPageChange={(nextPage) => handleUpdatePage('ordersPage', nextPage)}
+                onComboOrdersPageChange={(nextPage) => handleUpdatePage('comboOrdersPage', nextPage)}
                 onChangeRealMovementType={handleChangeRealMovementType}
                 onChangeRealSearch={handleChangeRealSearch}
                 onChangeBonusMovementType={handleChangeBonusMovementType}

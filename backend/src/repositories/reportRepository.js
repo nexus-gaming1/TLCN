@@ -318,7 +318,7 @@ class ReportRepository {
     });
   }
 
-  // Tổng hợp các đơn mua gói Combo đã thanh toán trong kỳ (phục vụ Bảng Doanh Số Theo Gói Combo)
+  // Tổng hợp các đơn mua gói Combo đã thanh toán trong kỳ (kèm thời lượng & món đi kèm của gói)
   async getSoldCombosRaw(startDate, endDate) {
     return this.models.ServiceOrder.findAll({
       attributes: ['order_id', 'combo_id', 'total_amount', 'created_at'],
@@ -332,8 +332,24 @@ class ReportRepository {
         {
           model: this.models.ComboPackage,
           as: 'comboPackage',
-          attributes: ['combo_id', 'name', 'price'],
-          required: false
+          attributes: ['combo_id', 'name', 'price', 'duration_minutes'],
+          required: false,
+          include: [
+            {
+              model: this.models.ComboItem,
+              as: 'comboItems',
+              attributes: ['service_item_id', 'quantity'],
+              required: false,
+              include: [
+                {
+                  model: this.models.ServiceItem,
+                  as: 'serviceItem',
+                  attributes: ['service_item_id', 'name'],
+                  required: false
+                }
+              ]
+            }
+          ]
         },
         {
           model: this.models.FinancialTransaction,
@@ -346,17 +362,18 @@ class ReportRepository {
     });
   }
 
-  // Chi tiết đơn dịch vụ & gói Combo trong kỳ kèm danh sách món đặt (hỗ trợ lọc PAID / UNPAID)
+  // Chi tiết đơn dịch vụ lẻ / đơn gói Combo đã hoàn tất thanh toán (hỗ trợ orderKind: ALL | SERVICE | COMBO)
   async getServiceOrdersPaginated(startDate, endDate, options = {}) {
-    const { page = 1, limit = 20, paymentStatus = 'ALL' } = options;
+    const { page = 1, limit = 20, orderKind = 'ALL' } = options;
     const where = {
+      payment_status: { [Op.in]: PAID_ORDER_PAYMENT_STATUSES },
       status: { [Op.ne]: OrderStatus.CANCELLED },
       created_at: { [Op.gte]: startDate, [Op.lte]: endDate }
     };
-    if (paymentStatus === 'PAID') {
-      where.payment_status = { [Op.in]: PAID_ORDER_PAYMENT_STATUSES };
-    } else if (paymentStatus === 'UNPAID') {
-      where.payment_status = PaymentStatus.UNPAID;
+    if (orderKind === 'SERVICE') {
+      where.combo_id = null;
+    } else if (orderKind === 'COMBO') {
+      where.combo_id = { [Op.ne]: null };
     }
 
     return this.models.ServiceOrder.findAndCountAll({

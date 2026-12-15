@@ -21,8 +21,8 @@ const EXCEL_SECTIONS = [
   },
   {
     id: 'wallets',
-    title: 'Sheet 4 — Số Dư Hội Viên Và Tiền Khuyến Mãi',
-    desc: 'Chi tiết biến động số dư tài khoản chính và tiền khuyến mãi (tách biệt khỏi doanh thu)'
+    title: 'Sheet 4 — Ví Hội Viên Và Tiền Khuyến Mãi',
+    desc: 'Chi tiết biến động Ví hội viên và tiền khuyến mãi (tách biệt khỏi doanh thu)'
   },
   {
     id: 'operations',
@@ -50,7 +50,7 @@ function getSectionMetricLabel(sectionId, previewData) {
   if (sectionId === 'wallets') {
     const realCount = previewData.wallets?.realWallet?.transactions?.total || 0;
     const bonusCount = previewData.wallets?.bonusWallet?.transactions?.total || 0;
-    return `Tài khoản: ${realCount} GD • Khuyến mãi: ${bonusCount} GD`;
+    return `Ví hội viên: ${realCount} GD • Khuyến mãi: ${bonusCount} GD`;
   }
   const supCount = previewData.operations?.support?.requests?.total || 0;
   const refCount = previewData.operations?.refunds?.transactions?.total || 0;

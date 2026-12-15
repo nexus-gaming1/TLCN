@@ -25,10 +25,100 @@ const INCIDENT_STATUS_OPTIONS = [
   { value: 'REJECTED', label: 'Đã từ chối' }
 ];
 
-function CsatQualityBlock({ summary, feedbacks, onFeedbackPageChange }) {
+function IncidentTicketsTable({ rows = [] }) {
+  if (rows.length === 0) {
+    return (
+      <p className="text-xs text-slate-600 text-center py-6">
+        Không có phiếu khiếu nại hay hỗ trợ nào khớp bộ lọc.
+      </p>
+    );
+  }
+
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full text-xs text-left">
+        <thead>
+          <tr className="bg-slate-50 text-slate-700 font-extrabold border-y border-slate-200">
+            <th className="py-2.5 px-3">Mã / Thời Gian</th>
+            <th className="py-2.5 px-3">Nhóm Yêu Cầu</th>
+            <th className="py-2.5 px-3">Trạng Thái</th>
+            <th className="py-2.5 px-3">Hội Viên</th>
+            <th className="py-2.5 px-3">Máy / Đơn</th>
+            <th className="py-2.5 px-3">Nội Dung Và Kết Quả Xử Lý</th>
+            <th className="py-2.5 px-3">Người Xử Lý</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-slate-100">
+          {rows.map((req) => {
+            const statusMeta = SUPPORT_STATUS_META[req.status] || {
+              label: req.status,
+              badgeClass: 'bg-slate-100 text-slate-700 border-slate-200'
+            };
+            const targetLabel = req.computerName || (req.orderId ? `Đơn #${req.orderId}` : '—');
+            return (
+              <tr key={`inc-${req.requestId}`} className="hover:bg-slate-50">
+                <td className="py-2.5 px-3 whitespace-nowrap">
+                  <div className="font-mono font-bold text-slate-900">Phiếu #{req.requestId}</div>
+                  <div className="font-mono text-xs text-slate-600">{formatDateTimeVN(req.createdAt)}</div>
+                </td>
+                <td className="py-2.5 px-3 font-bold text-slate-800">
+                  {SUPPORT_TYPE_LABELS[req.type] || req.type}
+                </td>
+                <td className="py-2.5 px-3">
+                  <span className={`px-2 py-0.5 rounded-md text-xs font-bold border ${statusMeta.badgeClass}`}>
+                    {statusMeta.label}
+                  </span>
+                </td>
+                <td className="py-2.5 px-3">
+                  <div className="font-bold text-slate-900">{req.memberName}</div>
+                  {req.username && <div className="font-mono text-xs text-slate-600">@{req.username}</div>}
+                </td>
+                <td className="py-2.5 px-3 font-mono text-slate-800 whitespace-nowrap">{targetLabel}</td>
+                <td className="py-2.5 px-3 max-w-[280px] space-y-1">
+                  <div className="font-medium text-slate-800 break-words">{req.description || req.title || '—'}</div>
+                  {req.resolutionNote && (
+                    <div className="text-xs text-emerald-800 font-semibold break-words">
+                      Xử lý: {req.resolutionNote}
+                    </div>
+                  )}
+                </td>
+                <td className="py-2.5 px-3 text-slate-800 whitespace-nowrap">{req.resolverName || '—'}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function QualityAndComplaintsBlock({
+  summary,
+  feedbacks,
+  supportPage,
+  supportType,
+  supportStatus,
+  onFeedbackPageChange,
+  onChangeSupportType,
+  onChangeSupportStatus,
+  onSupportPageChange
+}) {
+  const [showIncidents, setShowIncidents] = useState(false);
+
   const totalReviews = summary.totalReviews || 0;
   const dist = summary.ratingDistribution || {};
   const feedbackRows = feedbacks?.rows || [];
+  const totalComplaints = (summary.machineSupportCount || 0) + (summary.orderDisputeCount || 0);
+
+  const handleIncidentTypeChange = (val) => {
+    onChangeSupportType(val);
+    setShowIncidents(true);
+  };
+
+  const handleIncidentStatusChange = (val) => {
+    onChangeSupportStatus(val);
+    setShowIncidents(true);
+  };
 
   return (
     <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
@@ -36,17 +126,18 @@ function CsatQualityBlock({ summary, feedbacks, onFeedbackPageChange }) {
         <div className="flex items-center gap-2">
           <Star className="w-4 h-4 fill-amber-500 text-amber-600 shrink-0" />
           <h3 className="text-sm font-black text-slate-900">
-            1. Chất Lượng Phục Vụ Và Đánh Giá Khách Hàng (CSAT)
+            1. Chất Lượng Phục Vụ Và Khiếu Nại Khách Hàng
           </h3>
         </div>
         <span className="text-xs font-bold text-slate-700 font-mono">
-          {totalReviews.toLocaleString('vi-VN')} lượt đánh giá trong kỳ
+          {totalReviews.toLocaleString('vi-VN')} đánh giá • {totalComplaints.toLocaleString('vi-VN')} phiếu hỗ trợ &amp; khiếu nại
         </span>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-12 divide-y md:divide-y-0 md:divide-x divide-slate-200 border-b border-slate-200">
-        <div className="md:col-span-4 p-5 flex flex-col justify-center gap-2">
-          <span className="text-xs font-extrabold text-slate-700">Điểm Hài Lòng Trung Bình</span>
+      {/* CSAT 1-5 sao + Thống kê phân nhóm khiếu nại & hỗ trợ */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-slate-200 border-b border-slate-200">
+        <div className="lg:col-span-3 p-5 flex flex-col justify-center gap-2">
+          <span className="text-xs font-extrabold text-slate-700">Điểm Hài Lòng (CSAT)</span>
           <div className="flex items-baseline gap-2">
             <span className="text-3xl font-black font-mono text-amber-800">
               {summary.averageRating || '0.0'}
@@ -54,11 +145,11 @@ function CsatQualityBlock({ summary, feedbacks, onFeedbackPageChange }) {
             <span className="text-xs font-bold text-slate-700">/ 5.0 sao</span>
           </div>
           <p className="text-xs text-slate-600 font-medium">
-            Tổng hợp từ các lượt khách chấm sao đánh giá chất lượng phục vụ trong kỳ lọc.
+            Tổng hợp từ {totalReviews} lượt chấm sao của khách trong kỳ.
           </p>
         </div>
 
-        <div className="md:col-span-8 p-5 space-y-2">
+        <div className="lg:col-span-5 p-5 space-y-2">
           <span className="text-xs font-extrabold text-slate-800 block">Phân Bố Đánh Giá Từ 1 Đến 5 Sao</span>
           {STAR_LEVELS.map((star) => {
             const count = dist[star] || 0;
@@ -76,11 +167,32 @@ function CsatQualityBlock({ summary, feedbacks, onFeedbackPageChange }) {
             );
           })}
         </div>
+
+        <div className="lg:col-span-4 p-5 space-y-2">
+          <span className="text-xs font-extrabold text-slate-800 block">
+            Phân Nhóm Phiếu Khiếu Nại Và Hỗ Trợ
+          </span>
+          <ul className="space-y-1.5 text-xs text-slate-700 list-disc pl-4">
+            <li>
+              Hỗ trợ máy trạm: <strong className="font-mono text-slate-900">{summary.machineSupportCount || 0}</strong> phiếu
+            </li>
+            <li>
+              Khiếu nại đơn dịch vụ: <strong className="font-mono text-slate-900">{summary.orderDisputeCount || 0}</strong> phiếu
+            </li>
+            <li>
+              Đánh giá dịch vụ: <strong className="font-mono text-slate-900">{summary.feedbackCount || 0}</strong> lượt
+            </li>
+            <li>
+              Đã hoàn thành xử lý: <strong className="font-mono text-emerald-800">{summary.resolvedCount || 0}</strong> phiếu
+            </li>
+          </ul>
+        </div>
       </div>
 
+      {/* Danh sách nhận xét của khách hàng (FEEDBACK) */}
       <div className="p-5 space-y-3">
         <p className="text-xs font-extrabold text-slate-800">
-          Nhận Xét Của Khách Hàng ({(feedbacks?.total || 0).toLocaleString('vi-VN')} nhận xét)
+          Nhận Xét Đánh Giá Của Khách Hàng ({(feedbacks?.total || 0).toLocaleString('vi-VN')} nhận xét)
         </p>
 
         {feedbackRows.length === 0 ? (
@@ -121,6 +233,77 @@ function CsatQualityBlock({ summary, feedbacks, onFeedbackPageChange }) {
           onPageChange={onFeedbackPageChange}
         />
       </div>
+
+      {/* Tra cứu chi tiết Phiếu khiếu nại và hỗ trợ (nằm gọn trong Khối 1) */}
+      <div className="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2.5 text-xs">
+          <span className="inline-flex items-center gap-1.5 font-extrabold text-slate-800">
+            <LifeBuoy className="w-4 h-4 text-sky-800" />
+            <span>Phiếu khiếu nại và hỗ trợ ({(supportPage.total || 0).toLocaleString('vi-VN')})</span>
+          </span>
+
+          <div className="flex items-center gap-1.5">
+            <label htmlFor="tier4-incident-type" className="font-bold text-slate-700">
+              Nhóm:
+            </label>
+            <select
+              id="tier4-incident-type"
+              value={supportType}
+              onChange={(e) => handleIncidentTypeChange(e.target.value)}
+              className="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-900 font-bold text-xs outline-none cursor-pointer"
+            >
+              {INCIDENT_TYPE_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            <label htmlFor="tier4-incident-status" className="font-bold text-slate-700">
+              Trạng thái:
+            </label>
+            <select
+              id="tier4-incident-status"
+              value={supportStatus}
+              onChange={(e) => handleIncidentStatusChange(e.target.value)}
+              className="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-900 font-bold text-xs outline-none cursor-pointer"
+            >
+              {INCIDENT_STATUS_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          aria-expanded={showIncidents}
+          aria-label={showIncidents ? 'Thu gọn danh sách phiếu khiếu nại và hỗ trợ' : 'Mở xem danh sách phiếu khiếu nại và hỗ trợ'}
+          onClick={() => setShowIncidents((prev) => !prev)}
+          className="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+        >
+          <span>
+            {showIncidents ? 'Thu gọn phiếu khiếu nại và hỗ trợ' : 'Xem chi tiết phiếu khiếu nại và hỗ trợ'}
+          </span>
+          {showIncidents ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+        </button>
+      </div>
+
+      {showIncidents && (
+        <div className="p-5 border-t border-slate-200">
+          <IncidentTicketsTable rows={supportPage.rows} />
+          <ReportPaginationBar
+            page={supportPage.page}
+            totalPages={supportPage.totalPages}
+            total={supportPage.total}
+            onPageChange={onSupportPageChange}
+          />
+        </div>
+      )}
     </div>
   );
 }
@@ -129,20 +312,20 @@ function RefundStatusBadge({ tx }) {
   if (tx.category !== 'REFUND') {
     return (
       <span className="px-2 py-0.5 rounded-md text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
-        Giao dịch hủy hoàn
+        Giao dịch thu hồi hủy hoàn
       </span>
     );
   }
   if (tx.isReversed) {
     return (
       <span className="px-2 py-0.5 rounded-md text-xs font-bold bg-slate-200 text-slate-800 border border-slate-300">
-        Đã hủy hoàn
+        Đã bị hủy hoàn
       </span>
     );
   }
   return (
     <span className="px-2 py-0.5 rounded-md text-xs font-bold bg-rose-50 text-rose-800 border border-rose-200">
-      Đang hiệu lực
+      Đã hoàn tiền
     </span>
   );
 }
@@ -197,7 +380,7 @@ function RefundReconciliationTable({ rows = [] }) {
             <th className="py-2.5 px-3">Lý Do Hoàn Tiền</th>
             <th className="py-2.5 px-3">Cách Xử Lý Tiền Và Kho</th>
             <th className="py-2.5 px-3 text-right">Số Tiền Hoàn</th>
-            <th className="py-2.5 px-3">Trạng Thái Hủy Hoàn</th>
+            <th className="py-2.5 px-3">Tình Trạng Giao Dịch</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100">
@@ -243,73 +426,6 @@ function RefundReconciliationTable({ rows = [] }) {
   );
 }
 
-function IncidentTicketsTable({ rows = [] }) {
-  if (rows.length === 0) {
-    return (
-      <p className="text-xs text-slate-600 text-center py-6">
-        Không có phiếu sự cố hay khiếu nại nào khớp bộ lọc.
-      </p>
-    );
-  }
-
-  return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-xs text-left">
-        <thead>
-          <tr className="bg-slate-50 text-slate-700 font-extrabold border-y border-slate-200">
-            <th className="py-2.5 px-3">Mã / Thời Gian</th>
-            <th className="py-2.5 px-3">Nhóm Sự Cố</th>
-            <th className="py-2.5 px-3">Trạng Thái</th>
-            <th className="py-2.5 px-3">Hội Viên</th>
-            <th className="py-2.5 px-3">Máy / Đơn</th>
-            <th className="py-2.5 px-3">Nội Dung Và Kết Quả Xử Lý</th>
-            <th className="py-2.5 px-3">Người Xử Lý</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-slate-100">
-          {rows.map((req) => {
-            const statusMeta = SUPPORT_STATUS_META[req.status] || {
-              label: req.status,
-              badgeClass: 'bg-slate-100 text-slate-700 border-slate-200'
-            };
-            const targetLabel = req.computerName || (req.orderId ? `Đơn #${req.orderId}` : '—');
-            return (
-              <tr key={`inc-${req.requestId}`} className="hover:bg-slate-50">
-                <td className="py-2.5 px-3 whitespace-nowrap">
-                  <div className="font-mono font-bold text-slate-900">Phiếu #{req.requestId}</div>
-                  <div className="font-mono text-xs text-slate-600">{formatDateTimeVN(req.createdAt)}</div>
-                </td>
-                <td className="py-2.5 px-3 font-bold text-slate-800">
-                  {SUPPORT_TYPE_LABELS[req.type] || req.type}
-                </td>
-                <td className="py-2.5 px-3">
-                  <span className={`px-2 py-0.5 rounded-md text-xs font-bold border ${statusMeta.badgeClass}`}>
-                    {statusMeta.label}
-                  </span>
-                </td>
-                <td className="py-2.5 px-3">
-                  <div className="font-bold text-slate-900">{req.memberName}</div>
-                  {req.username && <div className="font-mono text-xs text-slate-600">@{req.username}</div>}
-                </td>
-                <td className="py-2.5 px-3 font-mono text-slate-800 whitespace-nowrap">{targetLabel}</td>
-                <td className="py-2.5 px-3 max-w-[280px] space-y-1">
-                  <div className="font-medium text-slate-800 break-words">{req.description || req.title || '—'}</div>
-                  {req.resolutionNote && (
-                    <div className="text-xs text-emerald-800 font-semibold break-words">
-                      Xử lý: {req.resolutionNote}
-                    </div>
-                  )}
-                </td>
-                <td className="py-2.5 px-3 text-slate-800 whitespace-nowrap">{req.resolverName || '—'}</td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
 export default function ReportTier4QualityRefunds({
   operations,
   activated,
@@ -322,8 +438,6 @@ export default function ReportTier4QualityRefunds({
   onFeedbackPageChange,
   onRefundPageChange
 }) {
-  const [showIncidents, setShowIncidents] = useState(false);
-
   if (!activated || (loading && !operations)) {
     return (
       <section
@@ -342,49 +456,45 @@ export default function ReportTier4QualityRefunds({
   const refundSummary = operations?.refunds?.summary || {};
   const refundPage = operations?.refunds?.transactions || { rows: [], total: 0, page: 1, totalPages: 1 };
 
-  const handleIncidentTypeChange = (val) => {
-    onChangeSupportType(val);
-    setShowIncidents(true);
-  };
-
-  const handleIncidentStatusChange = (val) => {
-    onChangeSupportStatus(val);
-    setShowIncidents(true);
-  };
-
   return (
     <section id="tier-4" className="scroll-mt-32 space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-sm font-black text-slate-900">
-          Tầng 4 — Chất Lượng Phục Vụ Và Đối Soát Sự Cố Hoàn Tiền
+          Tầng 4 — Chất Lượng Phục Vụ Và Đối Soát Giao Dịch Hoàn Tiền
         </h2>
         <span className="text-xs font-medium text-slate-600">
-          Tách bạch đánh giá hài lòng của khách với đối soát nguồn phát sinh hoàn tiền
+          Tách bạch chăm sóc khách hàng (CSAT &amp; Khiếu nại) với đối soát tài chính hoàn tiền
         </span>
       </div>
 
-      {/* Khối 1 độc lập: Chất Lượng Phục Vụ Và Đánh Giá Khách Hàng (CSAT) */}
-      <CsatQualityBlock
+      {/* Khối 1 độc lập: Chất Lượng Phục Vụ Và Khiếu Nại Khách Hàng */}
+      <QualityAndComplaintsBlock
         summary={supportSummary}
         feedbacks={feedbacks}
+        supportPage={supportPage}
+        supportType={supportType}
+        supportStatus={supportStatus}
         onFeedbackPageChange={onFeedbackPageChange}
+        onChangeSupportType={onChangeSupportType}
+        onChangeSupportStatus={onChangeSupportStatus}
+        onSupportPageChange={onSupportPageChange}
       />
 
-      {/* Khối 2 độc lập: Đối Soát Hoàn Tiền Và Xử Lý Sự Cố */}
+      {/* Khối 2 độc lập: Đối Soát Giao Dịch Hoàn Tiền Và Hủy Hoàn */}
       <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
         <div className="px-5 py-3.5 border-b border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <RotateCcw className="w-4 h-4 text-rose-700 shrink-0" />
             <h3 className="text-sm font-black text-slate-900">
-              2. Đối Soát Hoàn Tiền Và Xử Lý Sự Cố
+              2. Đối Soát Giao Dịch Hoàn Tiền Và Hủy Hoàn
             </h3>
           </div>
           <div className="flex flex-wrap items-center gap-3 text-xs font-mono">
             <span className="text-rose-700 font-bold">
-              Hoàn gộp: -{formatVnd(refundSummary.grossRefundAmount)} ₫ ({refundSummary.refundCount || 0})
+              Tổng tiền đã hoàn: -{formatVnd(refundSummary.grossRefundAmount)} ₫ ({refundSummary.refundCount || 0})
             </span>
             <span className="text-emerald-800 font-bold">
-              Hủy hoàn: +{formatVnd(refundSummary.reversalAmount)} ₫ ({refundSummary.reversalCount || 0})
+              Thu hồi hủy hoàn: +{formatVnd(refundSummary.reversalAmount)} ₫ ({refundSummary.reversalCount || 0})
             </span>
             <span className="text-slate-900 font-black">
               Hoàn thực tế: -{formatVnd(refundSummary.netRefundAmount)} ₫
@@ -392,7 +502,7 @@ export default function ReportTier4QualityRefunds({
           </div>
         </div>
 
-        {/* Thẻ tổng hợp tách rõ nguồn phát sinh & kênh hoàn tiền */}
+        {/* 4 thẻ đối soát tài chính hoàn tiền */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 border-b border-slate-200 text-xs">
           <div className="p-4 space-y-1">
             <span className="font-bold text-slate-700 block">Hoàn Từ Khiếu Nại Khách Hàng</span>
@@ -400,9 +510,7 @@ export default function ReportTier4QualityRefunds({
               {refundSummary.complaintRefundCount ?? supportSummary.complaintRefundCount ?? 0} ca •{' '}
               {formatVnd(refundSummary.complaintRefundAmount)} ₫
             </p>
-            <span className="text-slate-600 block">
-              Hỗ trợ máy trạm: {supportSummary.machineSupportCount || 0} • Khiếu nại đơn: {supportSummary.orderDisputeCount || 0}
-            </span>
+            <span className="text-slate-600 block">Gắn mã Phiếu khiếu nại từ khách</span>
           </div>
 
           <div className="p-4 space-y-1">
@@ -410,7 +518,7 @@ export default function ReportTier4QualityRefunds({
             <p className="font-mono text-base font-black text-sky-900">
               {refundSummary.counterRefundCount || 0} ca • {formatVnd(refundSummary.counterRefundAmount)} ₫
             </p>
-            <span className="text-slate-600 block">Nhân viên xử lý trực tiếp theo mã đơn</span>
+            <span className="text-slate-600 block">Nhân viên xử lý trực tiếp theo mã Đơn</span>
           </div>
 
           <div className="p-4 space-y-1">
@@ -422,7 +530,7 @@ export default function ReportTier4QualityRefunds({
           </div>
 
           <div className="p-4 space-y-1">
-            <span className="font-bold text-slate-700 block">Hoàn Về Số Dư Tài Khoản</span>
+            <span className="font-bold text-slate-700 block">Hoàn Về Ví Hội Viên</span>
             <p className="font-mono text-base font-black text-sky-800">
               {formatVnd(refundSummary.walletRefundTotal)} ₫
             </p>
@@ -430,10 +538,10 @@ export default function ReportTier4QualityRefunds({
           </div>
         </div>
 
-        {/* Bảng đối soát hoàn tiền mở sẵn */}
+        {/* Bảng đối soát chi tiết giao dịch hoàn tiền */}
         <div className="p-5 space-y-3">
           <p className="text-xs font-extrabold text-slate-800">
-            Bảng Đối Soát Giao Dịch Hoàn Tiền Và Hủy Hoàn ({(refundPage.total || 0).toLocaleString('vi-VN')} giao dịch)
+            Bảng Đối Soát Chi Tiết Giao Dịch Hoàn Tiền ({(refundPage.total || 0).toLocaleString('vi-VN')} giao dịch)
           </p>
           <RefundReconciliationTable rows={refundPage.rows} />
           <ReportPaginationBar
@@ -443,77 +551,6 @@ export default function ReportTier4QualityRefunds({
             onPageChange={onRefundPageChange}
           />
         </div>
-
-        {/* Tra cứu phụ phiếu sự cố & khiếu nại */}
-        <div className="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2.5 text-xs">
-            <span className="inline-flex items-center gap-1.5 font-extrabold text-slate-800">
-              <LifeBuoy className="w-4 h-4 text-sky-800" />
-              <span>Phiếu sự cố và khiếu nại ({(supportPage.total || 0).toLocaleString('vi-VN')})</span>
-            </span>
-
-            <div className="flex items-center gap-1.5">
-              <label htmlFor="tier4-incident-type" className="font-bold text-slate-700">
-                Nhóm:
-              </label>
-              <select
-                id="tier4-incident-type"
-                value={supportType}
-                onChange={(e) => handleIncidentTypeChange(e.target.value)}
-                className="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-900 font-bold text-xs outline-none cursor-pointer"
-              >
-                {INCIDENT_TYPE_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="flex items-center gap-1.5">
-              <label htmlFor="tier4-incident-status" className="font-bold text-slate-700">
-                Trạng thái:
-              </label>
-              <select
-                id="tier4-incident-status"
-                value={supportStatus}
-                onChange={(e) => handleIncidentStatusChange(e.target.value)}
-                className="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-900 font-bold text-xs outline-none cursor-pointer"
-              >
-                {INCIDENT_STATUS_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            aria-expanded={showIncidents}
-            aria-label={showIncidents ? 'Thu gọn danh sách phiếu sự cố' : 'Mở xem danh sách phiếu sự cố và khiếu nại'}
-            onClick={() => setShowIncidents((prev) => !prev)}
-            className="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer transition-colors"
-          >
-            <span>
-              {showIncidents ? 'Thu gọn danh sách phiếu sự cố' : 'Xem chi tiết phiếu sự cố và khiếu nại'}
-            </span>
-            {showIncidents ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-          </button>
-        </div>
-
-        {showIncidents && (
-          <div className="p-5 border-t border-slate-200">
-            <IncidentTicketsTable rows={supportPage.rows} />
-            <ReportPaginationBar
-              page={supportPage.page}
-              totalPages={supportPage.totalPages}
-              total={supportPage.total}
-              onPageChange={onSupportPageChange}
-            />
-          </div>
-        )}
       </div>
     </section>
   );

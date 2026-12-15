@@ -91,7 +91,7 @@ export default function ReportTier1Financials({ overview, loading }) {
           icon={<TrendingUp className="w-5 h-5" />}
           iconClass="bg-emerald-50 text-emerald-700 border-emerald-200"
           bullets={[
-            { id: 'in-topup', text: `Nạp tài khoản hội viên: ${formatVnd(summary.totalTopupRevenue)} ₫` },
+            { id: 'in-topup', text: `Nạp Ví hội viên: ${formatVnd(summary.totalTopupRevenue)} ₫` },
             { id: 'in-service', text: `Thanh toán dịch vụ: ${formatVnd(summary.directServiceRevenue)} ₫` },
             { id: 'in-combo', text: `Mua gói Combo: ${formatVnd(summary.directComboRevenue)} ₫` },
             { id: 'in-prev', text: `${cmpLabel}: ${formatVnd(prev.cashInflow)} ₫` }
@@ -106,10 +106,13 @@ export default function ReportTier1Financials({ overview, loading }) {
           icon={<ArrowDownCircle className="w-5 h-5" />}
           iconClass="bg-rose-50 text-rose-700 border-rose-200"
           bullets={[
-            { id: 'out-cash', text: `Hoàn tiền mặt: ${formatVnd(summary.cashRefundAmount)} ₫` },
-            { id: 'out-qr', text: `Hoàn chuyển khoản VietQR: ${formatVnd(summary.vietqrRefundAmount)} ₫` },
-            { id: 'out-wd', text: `Điều chỉnh giảm nạp nhầm: ${formatVnd(totalWithdraw)} ₫` },
-            { id: 'out-rev', text: `Trừ đi hủy hoàn tiền: -${formatVnd(totalReversalReal)} ₫` }
+            { id: 'out-cash', text: `Chi hoàn tiền mặt cho khách: ${formatVnd(summary.cashRefundAmount)} ₫` },
+            { id: 'out-qr', text: `Chi hoàn VietQR cho khách: ${formatVnd(summary.vietqrRefundAmount)} ₫` },
+            {
+              id: 'out-wd',
+              text: `Trừ ví do nạp nhầm (hoàn trả tiền mặt hoặc VietQR): ${formatVnd(totalWithdraw)} ₫`
+            },
+            { id: 'out-rev', text: `Thu hồi lại từ các giao dịch hủy hoàn: -${formatVnd(totalReversalReal)} ₫` }
           ]}
         />
 
@@ -138,10 +141,10 @@ export default function ReportTier1Financials({ overview, loading }) {
           icon={<Banknote className="w-5 h-5" />}
           iconClass="bg-amber-50 text-amber-800 border-amber-200"
           bullets={[
-            { id: 'dr-in', text: `Thu tiền mặt: +${formatVnd(summary.cashCollected)} ₫` },
-            { id: 'dr-ref', text: `Hoàn tiền mặt: -${formatVnd(summary.cashRefundAmount)} ₫` },
-            { id: 'dr-wd', text: `Điều chỉnh giảm tiền mặt: -${formatVnd(summary.cashWithdrawAmount)} ₫` },
-            { id: 'dr-rev', text: `Hủy hoàn tiền mặt: +${formatVnd(summary.cashReversalAmount)} ₫` }
+            { id: 'dr-in', text: `Thu tiền mặt trong kỳ: +${formatVnd(summary.cashCollected)} ₫` },
+            { id: 'dr-ref', text: `Chi hoàn tiền mặt cho khách: -${formatVnd(summary.cashRefundAmount)} ₫` },
+            { id: 'dr-wd', text: `Chi trả tiền mặt do nạp nhầm ví: -${formatVnd(summary.cashWithdrawAmount)} ₫` },
+            { id: 'dr-rev', text: `Thu hồi tiền mặt do hủy hoàn: +${formatVnd(summary.cashReversalAmount)} ₫` }
           ]}
         />
 
@@ -153,10 +156,10 @@ export default function ReportTier1Financials({ overview, loading }) {
           icon={<QrCode className="w-5 h-5" />}
           iconClass="bg-sky-50 text-sky-800 border-sky-200"
           bullets={[
-            { id: 'vq-in', text: `Thu qua VietQR: +${formatVnd(summary.vietqrCollected)} ₫` },
-            { id: 'vq-ref', text: `Hoàn qua VietQR: -${formatVnd(summary.vietqrRefundAmount)} ₫` },
-            { id: 'vq-wd', text: `Điều chỉnh giảm VietQR: -${formatVnd(summary.vietqrWithdrawAmount)} ₫` },
-            { id: 'vq-rev', text: `Hủy hoàn VietQR: +${formatVnd(summary.vietqrReversalAmount)} ₫` }
+            { id: 'vq-in', text: `Thu VietQR trong kỳ: +${formatVnd(summary.vietqrCollected)} ₫` },
+            { id: 'vq-ref', text: `Chi hoàn VietQR cho khách: -${formatVnd(summary.vietqrRefundAmount)} ₫` },
+            { id: 'vq-wd', text: `Chi trả VietQR do nạp nhầm ví: -${formatVnd(summary.vietqrWithdrawAmount)} ₫` },
+            { id: 'vq-rev', text: `Thu hồi VietQR do hủy hoàn: +${formatVnd(summary.vietqrReversalAmount)} ₫` }
           ]}
         />
 

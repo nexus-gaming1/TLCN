@@ -10,7 +10,7 @@ import {
 } from 'recharts';
 
 const LEGEND_LABELS = Object.freeze({
-  topupRevenue: 'Nạp tài khoản hội viên',
+  topupRevenue: 'Nạp Ví hội viên',
   serviceRevenue: 'Thanh toán dịch vụ',
   comboRevenue: 'Mua gói Combo'
 });
@@ -47,7 +47,7 @@ const CustomTooltip = ({ active, payload, label, granularity }) => {
         <div className="flex items-center justify-between gap-3">
           <span className="flex items-center gap-1.5 text-sky-300 font-medium">
             <span className="w-2 h-2 rounded-full bg-sky-400" />
-            Nạp tài khoản hội viên:
+            Nạp Ví hội viên:
           </span>
           <span className="font-mono font-bold">{topup.toLocaleString('vi-VN')} ₫</span>
         </div>
