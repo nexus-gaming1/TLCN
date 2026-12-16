@@ -108,10 +108,11 @@ function accumulateServiceSale(metrics, dayBucket, pmMap, goodsComboPmMap, metho
   }
 }
 
-//  gói Combo chỉ thanh toán bằng Ví hội viên (WALLET)
-function accumulateComboSale(metrics, goodsComboPmMap, amount) {
+// Gói Combo chỉ thanh toán bằng Ví hội viên (WALLET)
+function accumulateComboSale(metrics, dayBucket, goodsComboPmMap, amount) {
   recordGoodsComboMethod(goodsComboPmMap, PaymentMethodEnum.WALLET, amount);
   metrics.walletComboRevenue += amount;
+  if (dayBucket) dayBucket.walletComboRevenue += amount;
 }
 
 function accumulateSalesAndTopup(metrics, dayBucket, pmMap, goodsComboPmMap, row, amount) {
@@ -130,7 +131,7 @@ function accumulateSalesAndTopup(metrics, dayBucket, pmMap, goodsComboPmMap, row
   }
 
   if (row.category === TransactionCategory.COMBO_PURCHASE) {
-    accumulateComboSale(metrics, goodsComboPmMap, amount);
+    accumulateComboSale(metrics, dayBucket, goodsComboPmMap, amount);
   }
 }
 
@@ -260,7 +261,9 @@ function aggregateTransactions(rawTxns, startDate, parsedDays) {
 
   const chartData = Object.values(bucketMap).map((item) => ({
     ...item,
-    totalRevenue: item.topupRevenue + item.serviceRevenue
+    totalRevenue: item.topupRevenue + item.serviceRevenue,
+    totalWalletConsumption:
+      item.sessionWalletRevenue + item.walletServiceRevenue + item.walletComboRevenue
   }));
 
   const rawCategories = Array.from(categoryMap.values());
@@ -660,6 +663,55 @@ function formatHourlySessionBuckets(hourlyBuckets) {
   }));
 }
 
+function resolveSessionTimestampMs(session) {
+  const rawTs = session.ended_at || session.last_billed_at || session.started_at;
+  if (!rawTs) return null;
+  const ms = new Date(rawTs).getTime();
+  return Number.isNaN(ms) ? null : ms;
+}
+
+function accumulateSessionToBucket(bucketMap, session, startMs, endMs, isHourly) {
+  const amount = Number.parseFloat(session.total_amount || 0);
+  if (Number.isNaN(amount) || amount <= 0) return;
+
+  const tsMs = resolveSessionTimestampMs(session);
+  if (tsMs === null || tsMs < startMs || tsMs > endMs) return;
+
+  const bucket = resolveChartBucket(bucketMap, tsMs, isHourly);
+  if (bucket) {
+    bucket.sessionWalletRevenue = Math.round((bucket.sessionWalletRevenue + amount) * 100) / 100;
+  }
+}
+
+// Gộp tiền sử dụng máy (RentalSession.total_amount) vào chartData theo ngày hoặc 6 khung giờ VN
+function mergeSessionWalletRevenueIntoChart(
+  chartData = [],
+  sessions = [],
+  startDate,
+  endDate,
+  chartGranularity = 'daily'
+) {
+  const isHourly = chartGranularity === 'hourly';
+  const startMs = startDate.getTime();
+  const endMs = endDate.getTime();
+  const bucketMap = {};
+  const cloned = (chartData || []).map((item) => {
+    const copy = { ...item };
+    bucketMap[isHourly ? copy.bucketKey : copy.date] = copy;
+    return copy;
+  });
+
+  for (const session of sessions || []) {
+    accumulateSessionToBucket(bucketMap, session, startMs, endMs, isHourly);
+  }
+
+  return cloned.map((item) => ({
+    ...item,
+    totalWalletConsumption:
+      Math.round((item.sessionWalletRevenue + item.walletServiceRevenue + item.walletComboRevenue) * 100) / 100
+  }));
+}
+
 function aggregateSessionBreakdown(sessions = [], startDate, endDate, now = new Date()) {
   const startMs = startDate.getTime();
   const endMs = endDate.getTime();
@@ -775,6 +827,7 @@ module.exports = {
   aggregateSoldCombos,
   buildSummaryObject,
   buildPeriodComparison,
+  mergeSessionWalletRevenueIntoChart,
   aggregateSessionBreakdown,
   formatPaymentMethods,
   buildWalletSummaries,

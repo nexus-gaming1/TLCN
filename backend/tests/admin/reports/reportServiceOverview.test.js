@@ -247,6 +247,33 @@ describe('ReportService - Dòng tiền thực thu, cơ cấu kênh Hàng hóa & 
           netRefundDeducted: 16000,
           totalSpend: 154000
         }
+      ],
+      getRentalSessionsInRange: async () => [
+        {
+          rental_session_id: 90,
+          status: 'ENDED',
+          started_at: '2026-12-02T03:00:00.000Z',
+          ended_at: '2026-12-02T05:00:00.000Z',
+          total_amount: '30000',
+          remotePairings: []
+        },
+        // Phiên ngoài biên thời gian và phiên không có timestamp bị bỏ qua an toàn
+        {
+          rental_session_id: 91,
+          status: 'ENDED',
+          started_at: '2026-11-29T03:00:00.000Z',
+          ended_at: '2026-11-29T05:00:00.000Z',
+          total_amount: '15000',
+          remotePairings: []
+        },
+        {
+          rental_session_id: 92,
+          status: 'ENDED',
+          started_at: null,
+          ended_at: null,
+          total_amount: '10000',
+          remotePairings: []
+        }
       ]
     });
     const service = new ReportService(repo);
@@ -267,7 +294,13 @@ describe('ReportService - Dòng tiền thực thu, cơ cấu kênh Hàng hóa & 
     assert.equal(summary.bonusRevokedTotal, 12000);
 
     const day2 = chartData.find((d) => d.date === '2026-12-02');
+    assert.equal(day2.topupRevenue, 100000);
+    assert.equal(day2.serviceRevenue, 90000);
     assert.equal(day2.totalRevenue, 190000);
+    assert.equal(day2.sessionWalletRevenue, 30000);
+    assert.equal(day2.walletServiceRevenue, 30000);
+    assert.equal(day2.walletComboRevenue, 20000);
+    assert.equal(day2.totalWalletConsumption, 80000);
     assert.equal('comboRevenue' in day2, false);
 
     // Biểu đồ 1: Kênh thực thu tiền thật (CASH 150k, VIETQR 40k)
@@ -343,6 +376,22 @@ describe('ReportService - Dòng tiền thực thu, cơ cấu kênh Hàng hóa & 
         category: TransactionCategory.REFUND,
         payment_method: PaymentMethodEnum.WALLET,
         amount: '15000'
+      },
+      {
+        transaction_id: 8,
+        created_at: '2026-12-14T03:15:00.000Z',
+        type: TransactionType.INCOME,
+        category: TransactionCategory.SERVICE_SALE,
+        payment_method: PaymentMethodEnum.WALLET,
+        amount: '25000'
+      },
+      {
+        transaction_id: 9,
+        created_at: '2026-12-14T03:20:00.000Z',
+        type: TransactionType.INCOME,
+        category: TransactionCategory.COMBO_PURCHASE,
+        payment_method: PaymentMethodEnum.WALLET,
+        amount: '40000'
       }
     ];
     const prevTxns = [
@@ -437,7 +486,13 @@ describe('ReportService - Dòng tiền thực thu, cơ cấu kênh Hàng hóa & 
     assert.equal(res.overview.chartGranularity, 'hourly');
     assert.equal(res.overview.chartData.length, 6);
     assert.equal(res.overview.chartData[0].topupRevenue, 150000);
+    assert.equal(res.overview.chartData[0].sessionWalletRevenue, 50000);
     assert.equal(res.overview.chartData[2].serviceRevenue, 45000);
+    assert.equal(res.overview.chartData[2].sessionWalletRevenue, 30000);
+    assert.equal(res.overview.chartData[2].walletServiceRevenue, 25000);
+    assert.equal(res.overview.chartData[2].walletComboRevenue, 40000);
+    assert.equal(res.overview.chartData[2].totalWalletConsumption, 95000);
+    assert.equal(res.overview.chartData[4].sessionWalletRevenue, 30000);
     assert.equal(res.overview.chartData[5].serviceRevenue, 60000);
     assert.equal('comboRevenue' in res.overview.chartData[5], false);
     assert.equal(res.overview.summary.totalCashOutflow, 45000);

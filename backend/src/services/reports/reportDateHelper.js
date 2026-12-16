@@ -164,8 +164,11 @@ function buildEmptyHourlyMap(dateText) {
       displayDate: slot.label,
       topupRevenue: 0,
       serviceRevenue: 0,
+      totalRevenue: 0,
+      sessionWalletRevenue: 0,
       walletServiceRevenue: 0,
-      totalRevenue: 0
+      walletComboRevenue: 0,
+      totalWalletConsumption: 0
     };
   }
   return slotMap;
@@ -182,8 +185,11 @@ function buildEmptyDateMap(startDate, parsedDays) {
       displayDate: formatDisplayDateVN(d),
       topupRevenue: 0,
       serviceRevenue: 0,
+      totalRevenue: 0,
+      sessionWalletRevenue: 0,
       walletServiceRevenue: 0,
-      totalRevenue: 0
+      walletComboRevenue: 0,
+      totalWalletConsumption: 0
     };
   }
   return dateMap;

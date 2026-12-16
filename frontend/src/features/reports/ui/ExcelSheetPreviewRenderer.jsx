@@ -273,9 +273,12 @@ function buildChartTotalRow(allChart, shownLen) {
       '', label,
       formatCurrency(sumBy(allChart, (c) => c.topupRevenue)),
       formatCurrency(sumBy(allChart, (c) => c.serviceRevenue)),
+      formatCurrency(sumBy(allChart, (c) => c.totalRevenue)),
+      formatCurrency(sumBy(allChart, (c) => c.sessionWalletRevenue)),
       formatCurrency(sumBy(allChart, (c) => c.walletServiceRevenue)),
-      formatCurrency(sumBy(allChart, (c) => c.totalRevenue))
-    ], [3, 4, 5, 6], [1, 2])
+      formatCurrency(sumBy(allChart, (c) => c.walletComboRevenue)),
+      formatCurrency(sumBy(allChart, (c) => c.totalWalletConsumption))
+    ], [3, 4, 5, 6, 7, 8, 9], [1, 2])
   ];
 }
 
@@ -315,26 +318,35 @@ function OverviewSheetPreview({ overview, periodText, exportedAtText }) {
     })),
     makeTotalRow('ov-ses-total', 'sky', ['', 'TỔNG CỘNG', totalSessions, `${totalHours} giờ`, '100%', formatCurrency(totalSesRev)], [6], [1, 3, 4, 5]),
     { id: 'ov-gap-2', kind: 'blank' },
-    { id: 'ov-s3', kind: 'section', tone: 'emerald', text: isHourly ? '3. DOANH THU TIỀN THẬT THEO KHUNG GIỜ' : '3. DOANH THU TIỀN THẬT THEO NGÀY' },
+    {
+      id: 'ov-s3',
+      kind: 'section',
+      tone: 'emerald',
+      text: isHourly
+        ? '3. DOANH THU TIỀN THẬT VÀ TIÊU THỤ QUA VÍ THEO KHUNG GIỜ'
+        : '3. DOANH THU TIỀN THẬT VÀ TIÊU THỤ QUA VÍ THEO NGÀY'
+    },
     makeHeader('ov-h3', 'emerald', [
-      'STT', isHourly ? 'Khung Giờ' : 'Ngày', 'Nạp Ví Hội Viên (VNĐ)', 'Thanh Toán Hàng Hóa & Dịch Vụ (VNĐ)',
-      'Hàng Hóa & Dịch Vụ Qua Ví Hội Viên (Không cộng vào tổng thu tiền thật)',
-      isHourly ? 'Tổng Tiền Thu Khung Giờ (VNĐ)' : 'Tổng Tiền Thu Trong Ngày (VNĐ)'
+      'STT', isHourly ? 'Khung Giờ' : 'Ngày', 'Tiền Nạp Tài Khoản (VNĐ)', 'Tiền Trả Trực Tiếp Đơn Hàng (VNĐ)',
+      'Tổng Dòng Tiền Thực Thu (VNĐ)', 'Tiền Sử Dụng Máy Qua Ví (VNĐ)', 'Tiền Mua Hàng Qua Ví (VNĐ)',
+      'Tiền Mua Combo Qua Ví (VNĐ)', 'Tổng Tiêu Thụ Qua Ví (VNĐ)'
     ]),
     ...sampleChart.map((item, i) => ({
       id: `ov-ch-${item.date || item.displayDate}`,
       kind: 'data',
       cells: makeCells([
-        i + 1, isHourly ? item.displayDate : item.date, formatCurrency(item.topupRevenue),
-        formatCurrency(item.serviceRevenue), formatCurrency(item.walletServiceRevenue), formatCurrency(item.totalRevenue)
-      ], [3, 4, 5, 6], [1, 2])
+        i + 1, isHourly ? item.displayDate : item.date,
+        formatCurrency(item.topupRevenue), formatCurrency(item.serviceRevenue), formatCurrency(item.totalRevenue),
+        formatCurrency(item.sessionWalletRevenue), formatCurrency(item.walletServiceRevenue),
+        formatCurrency(item.walletComboRevenue), formatCurrency(item.totalWalletConsumption)
+      ], [3, 4, 5, 6, 7, 8, 9], [1, 2])
     })),
     ...buildChartTotalRow(allChart, sampleChart.length),
     ...(sampleChart.length === 0 ? makeEmptyRow('ov-empty', 'Chưa có dữ liệu doanh thu theo mốc thời gian trong kỳ.') : []),
     ...makeMoreRow('ov-more', sampleChart.length, allChart.length)
   ];
 
-  return <ExcelGridTable colCount={6} rows={rows} />;
+  return <ExcelGridTable colCount={9} rows={rows} />;
 }
 
 function RevenueSheetPreview({ overview, revenue, periodText, exportedAtText }) {

@@ -281,14 +281,18 @@ describe('reportExcelStyles & reportExcelBuilder - Xuất Excel 5 sheet chuẩn 
     assert.equal(sheet1.getRow(21).getCell(4).value, '2 giờ');
     assert.equal(sheet1.getRow(21).getCell(5).value, '100%');
     assert.deepEqual(sheet1.getRow(21).getCell(6).value, { formula: 'SUM(F19:F20)' });
-    assert.equal(
-      sheet1.getRow(24).getCell(5).value,
-      'Hàng Hóa & Dịch Vụ Qua Ví Hội Viên (Không cộng vào tổng thu tiền thật)'
-    );
-    assert.equal(sheet1.getRow(24).getCell(6).value, 'Tổng Tiền Thu Trong Ngày (VNĐ)');
-    assert.equal(sheet1.getRow(24).getCell(7).value, null);
+    assert.equal(sheet1.getRow(24).getCell(3).value, 'Tiền Nạp Tài Khoản (VNĐ)');
+    assert.equal(sheet1.getRow(24).getCell(4).value, 'Tiền Trả Trực Tiếp Đơn Hàng (VNĐ)');
+    assert.equal(sheet1.getRow(24).getCell(5).value, 'Tổng Dòng Tiền Thực Thu (VNĐ)');
+    assert.equal(sheet1.getRow(24).getCell(6).value, 'Tiền Sử Dụng Máy Qua Ví (VNĐ)');
+    assert.equal(sheet1.getRow(24).getCell(7).value, 'Tiền Mua Hàng Qua Ví (VNĐ)');
+    assert.equal(sheet1.getRow(24).getCell(8).value, 'Tiền Mua Combo Qua Ví (VNĐ)');
+    assert.equal(sheet1.getRow(24).getCell(9).value, 'Tổng Tiêu Thụ Qua Ví (VNĐ)');
+    assert.equal(sheet1.getRow(26).getCell(6).value, 24000);
+    assert.equal(sheet1.getRow(26).getCell(8).value, 40000);
+    assert.equal(sheet1.getRow(26).getCell(9).value, 64000);
     assert.deepEqual(sheet1.getRow(27).getCell(5).value, { formula: 'SUM(E25:E26)' });
-    assert.deepEqual(sheet1.getRow(27).getCell(6).value, { formula: 'SUM(F25:F26)' });
+    assert.deepEqual(sheet1.getRow(27).getCell(9).value, { formula: 'SUM(I25:I26)' });
 
     // Sheet 2: Cơ cấu thanh toán Hàng hóa & Combo (kèm TỔNG CỘNG) + Đơn hàng (kèm TỔNG CỘNG)
     const sheet2 = fullRes.workbook.worksheets[1];
@@ -342,7 +346,10 @@ describe('reportExcelStyles & reportExcelBuilder - Xuất Excel 5 sheet chuẩn 
     assert.equal(partialRes.workbook.worksheets.length, 2);
 
     const hourlyRes = await service.exportRevenueExcel(1, '2026-12-02', '2026-12-02', 'overview');
-    assert.equal(hourlyRes.workbook.worksheets[0].getRow(23).getCell(1).value, '3. DOANH THU TIỀN THẬT THEO KHUNG GIỜ');
+    assert.equal(
+      hourlyRes.workbook.worksheets[0].getRow(23).getCell(1).value,
+      '3. DOANH THU TIỀN THẬT VÀ TIÊU THỤ QUA VÍ THEO KHUNG GIỜ'
+    );
   });
 
   it('buildRevenueWorkbook xử lý an toàn khi toàn bộ bảng dữ liệu đều trống và thiếu comparison', () => {

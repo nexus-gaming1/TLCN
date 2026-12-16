@@ -20,6 +20,7 @@ const {
   aggregateSoldCombos,
   buildSummaryObject,
   buildPeriodComparison,
+  mergeSessionWalletRevenueIntoChart,
   aggregateSessionBreakdown,
   formatPaymentMethods,
   buildWalletSummaries,
@@ -160,12 +161,21 @@ class ReportService {
       rangeInfo.endDate
     );
 
+    const chartGranularity = overviewAgg.chartGranularity || 'daily';
+    const chartData = mergeSessionWalletRevenueIntoChart(
+      overviewAgg.chartData,
+      extras.rentalSessions || [],
+      rangeInfo.startDate,
+      rangeInfo.endDate,
+      chartGranularity
+    );
+
     return {
       summary,
       comparison,
       sessionBreakdown,
-      chartGranularity: overviewAgg.chartGranularity || 'daily',
-      chartData: overviewAgg.chartData,
+      chartGranularity,
+      chartData,
       analytics: {
         paymentMethods: formatPaymentMethods(overviewAgg.pmMap),
         goodsComboPaymentMethods: formatPaymentMethods(overviewAgg.goodsComboPmMap),

@@ -130,18 +130,21 @@ function buildDailyHeaderLabels(isHourly) {
   return [
     'STT',
     isHourly ? 'Khung Giờ' : 'Ngày',
-    'Nạp Ví Hội Viên (VNĐ)',
-    'Thanh Toán Hàng Hóa & Dịch Vụ (VNĐ)',
-    'Hàng Hóa & Dịch Vụ Qua Ví Hội Viên (Không cộng vào tổng thu tiền thật)',
-    isHourly ? 'Tổng Tiền Thu Khung Giờ (VNĐ)' : 'Tổng Tiền Thu Trong Ngày (VNĐ)'
+    'Tiền Nạp Tài Khoản (VNĐ)',
+    'Tiền Trả Trực Tiếp Đơn Hàng (VNĐ)',
+    'Tổng Dòng Tiền Thực Thu (VNĐ)',
+    'Tiền Sử Dụng Máy Qua Ví (VNĐ)',
+    'Tiền Mua Hàng Qua Ví (VNĐ)',
+    'Tiền Mua Combo Qua Ví (VNĐ)',
+    'Tổng Tiêu Thụ Qua Ví (VNĐ)'
   ];
 }
 
 function writeDailyRevenueTable(sheet, startRow, chartData, chartGranularity = 'daily') {
   const isHourly = chartGranularity === 'hourly';
   sheet.getCell(`A${startRow}`).value = isHourly
-    ? '3. DOANH THU TIỀN THẬT THEO KHUNG GIỜ'
-    : '3. DOANH THU TIỀN THẬT THEO NGÀY';
+    ? '3. DOANH THU TIỀN THẬT VÀ TIÊU THỤ QUA VÍ THEO KHUNG GIỜ'
+    : '3. DOANH THU TIỀN THẬT VÀ TIÊU THỤ QUA VÍ THEO NGÀY';
   sheet.getCell(`A${startRow}`).font = { bold: true, color: { argb: 'FF059669' } };
 
   const headerRowIdx = startRow + 1;
@@ -156,26 +159,33 @@ function writeDailyRevenueTable(sheet, startRow, chartData, chartGranularity = '
     row.values = [
       idx + 1,
       isHourly ? item.displayDate : item.date,
-      item.topupRevenue,
-      item.serviceRevenue,
+      numOrZero(item.topupRevenue),
+      numOrZero(item.serviceRevenue),
+      numOrZero(item.totalRevenue),
+      numOrZero(item.sessionWalletRevenue),
       numOrZero(item.walletServiceRevenue),
-      item.totalRevenue
+      numOrZero(item.walletComboRevenue),
+      numOrZero(item.totalWalletConsumption)
     ];
-    styleDataRow(row, [3, 4, 5, 6], [1, 2]);
+    styleDataRow(row, [3, 4, 5, 6, 7, 8, 9], [1, 2]);
   });
 
   if (rows.length > 0) {
     const totalRowIdx = startDataRow + rows.length;
+    const endDataRow = totalRowIdx - 1;
     const totalRow = sheet.getRow(totalRowIdx);
     totalRow.values = [
       '',
       'TỔNG CỘNG',
-      { formula: `SUM(C${startDataRow}:C${totalRowIdx - 1})` },
-      { formula: `SUM(D${startDataRow}:D${totalRowIdx - 1})` },
-      { formula: `SUM(E${startDataRow}:E${totalRowIdx - 1})` },
-      { formula: `SUM(F${startDataRow}:F${totalRowIdx - 1})` }
+      { formula: `SUM(C${startDataRow}:C${endDataRow})` },
+      { formula: `SUM(D${startDataRow}:D${endDataRow})` },
+      { formula: `SUM(E${startDataRow}:E${endDataRow})` },
+      { formula: `SUM(F${startDataRow}:F${endDataRow})` },
+      { formula: `SUM(G${startDataRow}:G${endDataRow})` },
+      { formula: `SUM(H${startDataRow}:H${endDataRow})` },
+      { formula: `SUM(I${startDataRow}:I${endDataRow})` }
     ];
-    styleTotalRow(totalRow, [3, 4, 5, 6], [1, 2], 'FF059669');
+    styleTotalRow(totalRow, [3, 4, 5, 6, 7, 8, 9], [1, 2], 'FF059669');
   }
 }
 
@@ -186,11 +196,14 @@ function buildOverviewSheet(workbook, overview, periodText) {
     { key: 'b', width: 42 },
     { key: 'c', width: 22 },
     { key: 'd', width: 24 },
-    { key: 'e', width: 38 },
-    { key: 'f', width: 28 }
+    { key: 'e', width: 24 },
+    { key: 'f', width: 24 },
+    { key: 'g', width: 24 },
+    { key: 'h', width: 24 },
+    { key: 'i', width: 24 }
   ];
 
-  applyBanner(sheet, 'BÁO CÁO TỔNG QUAN DOANH THU & ĐỐI SOÁT CHỐT CA', periodText, 'A1:F1', 'A2:F2');
+  applyBanner(sheet, 'BÁO CÁO TỔNG QUAN DOANH THU & ĐỐI SOÁT CHỐT CA', periodText, 'A1:I1', 'A2:I2');
   const nextAfterKpi = writeOverviewKpiTable(sheet, overview.summary || {}, overview.comparison);
   const nextAfterSession = writeSessionBreakdownTable(sheet, nextAfterKpi, overview.sessionBreakdown);
   writeDailyRevenueTable(sheet, nextAfterSession, overview.chartData, overview.chartGranularity);

@@ -1,4 +1,5 @@
 import { Monitor, Utensils, Package, Loader2 } from 'lucide-react';
+import WalletConsumptionChart from './WalletConsumptionChart';
 import RevenueChart from './RevenueChart';
 import PaymentMethodChart from './PaymentMethodChart';
 import GoodsComboPaymentChart from './GoodsComboPaymentChart';
@@ -149,10 +150,6 @@ export default function ReportTier2Trends({ overview, loading }) {
   const startShort = formatShortDateVN(summary.startDate);
   const endShort = formatShortDateVN(summary.endDate);
   const rangeLabel = startShort === endShort ? startShort : `${startShort} - ${endShort}`;
-  const chartHeading =
-    chartGranularity === 'hourly'
-      ? `Xu Hướng Dòng Tiền Thực Thu Theo Khung Giờ (${rangeLabel})`
-      : `Xu Hướng Dòng Tiền Thực Thu Theo Ngày (${rangeLabel})`;
   const isInitialLoading = loading && !overview;
 
   return (
@@ -164,30 +161,27 @@ export default function ReportTier2Trends({ overview, loading }) {
         <span className="text-xs font-medium text-slate-600">
           {chartGranularity === 'hourly'
             ? 'Tự động chia 6 khung giờ Việt Nam khi lọc 1 ngày'
-            : 'Hiển thị xu hướng tiền thật theo từng ngày trong kỳ'}
+            : 'Tách bạch doanh thu tiêu thụ qua Ví hội viên và dòng tiền thực thu theo ngày'}
         </span>
       </div>
 
-      <BusinessRevenueStrip summary={summary} sessionBreakdown={sessionBreakdown} />
-
-      {/* Biểu đồ xu hướng trải rộng toàn chiều ngang */}
-      <div className="bg-white p-5 rounded-2xl shadow-xs border border-slate-200 flex flex-col">
-        <div className="border-b border-slate-200 pb-3 flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-sm font-black text-slate-900">{chartHeading}</h3>
-          <span className="px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-xs font-bold text-slate-700">
-            {chartGranularity === 'hourly' ? '6 khung giờ' : `${chartData.length} ngày`}
-          </span>
-        </div>
-
-        {isInitialLoading ? (
-          <div className="w-full h-72 flex flex-col items-center justify-center gap-2 text-slate-600">
-            <Loader2 className="w-7 h-7 text-emerald-700 animate-spin" />
-            <span className="font-mono text-xs">Đang tổng hợp biểu đồ xu hướng...</span>
-          </div>
-        ) : (
-          <RevenueChart data={chartData} granularity={chartGranularity} />
-        )}
+      {/* 2 biểu đồ xu hướng tách bạch song song 50/50 ngay đầu Tầng 2 */}
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-5 items-stretch">
+        <WalletConsumptionChart
+          data={chartData}
+          granularity={chartGranularity}
+          rangeLabel={rangeLabel}
+          loading={isInitialLoading}
+        />
+        <RevenueChart
+          data={chartData}
+          granularity={chartGranularity}
+          rangeLabel={rangeLabel}
+          loading={isInitialLoading}
+        />
       </div>
+
+      <BusinessRevenueStrip summary={summary} sessionBreakdown={sessionBreakdown} />
 
       {/* 2 biểu đồ Donut đối xứng 50/50 */}
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-5 items-stretch">
