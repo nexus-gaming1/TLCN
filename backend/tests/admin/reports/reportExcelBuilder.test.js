@@ -1,7 +1,11 @@
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 const { ReportService } = require('../../../src/services/reportService');
-const { parseExcelSections, ALLOWED_SECTIONS } = require('../../../src/services/reportExcelBuilder');
+const {
+  parseExcelSections,
+  ALLOWED_SECTIONS,
+  buildRevenueWorkbook
+} = require('../../../src/services/reportExcelBuilder');
 const {
   translateLabel,
   formatChangeLabel,
@@ -59,7 +63,10 @@ describe('reportExcelStyles & reportExcelBuilder - Xuất Excel 5 sheet chuẩn 
     assert.equal(formatDateTimeLabelVN('invalid-date'), '');
     assert.ok(formatDateTimeLabelVN(new Date('2026-12-02T03:00:00.000Z')).length > 0);
 
-    assert.equal(formatSupportDetailText({ rating: 5, description: 'Rất tốt', resolutionNote: 'Đã cảm ơn' }), '5★ - Rất tốt | Xử lý: Đã cảm ơn');
+    assert.equal(
+      formatSupportDetailText({ rating: 5, description: 'Rất tốt', resolutionNote: 'Đã cảm ơn' }),
+      '5★ - Rất tốt | Xử lý: Đã cảm ơn'
+    );
     assert.equal(formatSupportDetailText({ title: 'Lỗi chuột' }), 'Lỗi chuột');
     assert.equal(formatRefundStatusLabel({ category: 'REFUND', isReversed: false }), 'Đã hoàn tiền');
     assert.equal(formatRefundStatusLabel({ category: 'REFUND', isReversed: true }), 'Đã bị hủy hoàn');
@@ -68,7 +75,7 @@ describe('reportExcelStyles & reportExcelBuilder - Xuất Excel 5 sheet chuẩn 
     assert.equal(formatRefundOriginRef({}), '—');
   });
 
-  it('xuất đủ 5 sheet (cả daily lẫn hourly), chuẩn nhãn Hàng hóa & Dịch vụ và Ví hội viên', async () => {
+  it('xuất đủ 5 sheet (cả daily lẫn hourly) kèm dòng TỔNG CỘNG, cơ cấu Hàng hóa & Combo và cột chuẩn', async () => {
     const sampleTopup = {
       transaction_id: 1,
       created_at: '2026-12-02T03:00:00.000Z',
@@ -82,6 +89,45 @@ describe('reportExcelStyles & reportExcelBuilder - Xuất Excel 5 sheet chuẩn 
       processedBy: { full_name: 'Thu Ngân Lan' },
       description: 'Nạp Ví hội viên tại quầy',
       notes: 'Tiền mặt đủ'
+    };
+    const sampleServiceSale = {
+      transaction_id: 4,
+      created_at: '2026-12-02T03:15:00.000Z',
+      type: TransactionType.INCOME,
+      category: TransactionCategory.SERVICE_SALE,
+      payment_method: PaymentMethodEnum.CASH,
+      amount: '65000',
+      used_by: 5,
+      processed_by: 2,
+      memberInfo: { userInfo: { full_name: 'Nguyễn Minh Quân', username: 'minhquan' } },
+      processedBy: { full_name: 'Thu Ngân Lan' },
+      description: 'Thanh toán đơn dịch vụ #45'
+    };
+    const sampleComboSale = {
+      transaction_id: 5,
+      created_at: '2026-12-02T03:20:00.000Z',
+      type: TransactionType.INCOME,
+      category: TransactionCategory.COMBO_PURCHASE,
+      payment_method: PaymentMethodEnum.WALLET,
+      amount: '40000',
+      used_by: 5,
+      processed_by: 2,
+      memberInfo: { userInfo: { full_name: 'Nguyễn Minh Quân', username: 'minhquan' } },
+      processedBy: { full_name: 'Thu Ngân Lan' },
+      description: 'Mua gói Combo đêm'
+    };
+    const sampleBonus = {
+      transaction_id: 6,
+      created_at: '2026-12-02T03:25:00.000Z',
+      type: TransactionType.INCOME,
+      category: TransactionCategory.BONUS_TOPUP,
+      payment_method: PaymentMethodEnum.WALLET,
+      amount: '10000',
+      used_by: 5,
+      processed_by: 2,
+      memberInfo: { userInfo: { full_name: 'Nguyễn Minh Quân', username: 'minhquan' } },
+      processedBy: { full_name: 'Thu Ngân Lan' },
+      notes: 'Khuyến mãi nạp cuối tuần'
     };
     const sampleRefund = {
       transaction_id: 2,
@@ -112,7 +158,14 @@ describe('reportExcelStyles & reportExcelBuilder - Xuất Excel 5 sheet chuẩn 
     };
 
     const repo = createMockRepo({
-      getCompletedTransactionsForOverview: async () => [sampleTopup, sampleRefund, sampleReversal],
+      getCompletedTransactionsForOverview: async () => [
+        sampleTopup,
+        sampleServiceSale,
+        sampleComboSale,
+        sampleBonus,
+        sampleRefund,
+        sampleReversal
+      ],
       getRentalSessionsInRange: async () => [
         {
           rental_session_id: 1,
@@ -190,7 +243,7 @@ describe('reportExcelStyles & reportExcelBuilder - Xuất Excel 5 sheet chuẩn 
         { service_item_id: 11, name: 'Mì Ly', price: '12000', stock_quantity: 4, ServiceCategory: { name: 'Đồ ăn' } }
       ],
       getRealWalletTransactionsPaginated: async () => ({ count: 1, rows: [sampleTopup] }),
-      getBonusWalletTransactionsPaginated: async () => ({ count: 0, rows: [] }),
+      getBonusWalletTransactionsPaginated: async () => ({ count: 1, rows: [sampleBonus] }),
       getSupportRequestsSummaryRaw: async () => [
         { request_id: 12, type: SupportRequestType.ORDER_DISPUTE, status: SupportRequestStatus.RESOLVED, rating: null }
       ],
@@ -220,30 +273,102 @@ describe('reportExcelStyles & reportExcelBuilder - Xuất Excel 5 sheet chuẩn 
     const fullRes = await service.exportRevenueExcel(7, '2026-12-01', '2026-12-02', null);
     assert.equal(fullRes.workbook.worksheets.length, 5);
 
+    // Sheet 1: KPI, TỔNG CỘNG bảng giờ chơi (dòng 21) và tiêu đề tham chiếu bảng 3 (dòng 24)
     const sheet1 = fullRes.workbook.worksheets[0];
     assert.equal(sheet1.getRow(13).getCell(2).value, 'Doanh thu hàng hóa và dịch vụ thực tế');
+    assert.equal(sheet1.getRow(21).getCell(2).value, 'TỔNG CỘNG');
+    assert.deepEqual(sheet1.getRow(21).getCell(3).value, { formula: 'SUM(C19:C20)' });
+    assert.equal(sheet1.getRow(21).getCell(4).value, '2 giờ');
+    assert.equal(sheet1.getRow(21).getCell(5).value, '100%');
+    assert.deepEqual(sheet1.getRow(21).getCell(6).value, { formula: 'SUM(F19:F20)' });
+    assert.equal(
+      sheet1.getRow(24).getCell(6).value,
+      'Hàng Hóa & Dịch Vụ Qua Ví Hội Viên (Không cộng vào tổng thu tiền thật)'
+    );
 
+    // Sheet 2: Cơ cấu thanh toán Hàng hóa & Combo (kèm TỔNG CỘNG) + Đơn hàng (kèm TỔNG CỘNG)
     const sheet2 = fullRes.workbook.worksheets[1];
     assert.equal(sheet2.name, '2. Đơn Hàng Hóa & Combo');
-    assert.equal(sheet2.getRow(13).getCell(5).value, '2 Sting Dâu + 1 Cơm Chiên Dương Châu');
-    assert.equal(sheet2.getRow(14).getCell(6).value, 'Tiền mặt tại quầy (Chưa thu tiền)');
+    assert.equal(sheet2.getCell('A6').value, '1. CƠ CẤU THANH TOÁN HÀNG HÓA VÀ COMBO');
+    assert.equal(sheet2.getRow(8).getCell(2).value, 'Tiền mặt tại quầy');
+    assert.equal(sheet2.getRow(9).getCell(2).value, 'Ví hội viên');
+    assert.equal(sheet2.getRow(10).getCell(2).value, 'TỔNG CỘNG');
+    assert.equal(sheet2.getRow(10).getCell(3).value, '100%');
+    assert.deepEqual(sheet2.getRow(10).getCell(4).value, { formula: 'SUM(D8:D9)' });
+    assert.equal(sheet2.getRow(14).getCell(5).value, '2 Sting Dâu + 1 Cơm Chiên Dương Châu');
+    assert.equal(sheet2.getRow(15).getCell(6).value, 'Tiền mặt tại quầy (Chưa thu tiền)');
+    assert.equal(sheet2.getRow(16).getCell(2).value, 'TỔNG CỘNG');
+    assert.deepEqual(sheet2.getRow(16).getCell(7).value, { formula: 'SUM(G14:G15)' });
 
+    // Sheet 3: Bảng 1 TỔNG CỘNG + Bảng 2 tồn kho thấp 5 cột (hiển thị "0 (Hết hàng)" và "4")
     const sheet3 = fullRes.workbook.worksheets[2];
     assert.equal(sheet3.getRow(8).getCell(10).value, '-');
     assert.equal(sheet3.getRow(10).getCell(2).value, 'TỔNG CỘNG');
+    assert.equal(sheet3.getRow(13).getCell(5).value, 'Đơn Giá (VNĐ)');
+    assert.equal(sheet3.getRow(13).getCell(6).value, null);
+    assert.equal(sheet3.getRow(14).getCell(4).value, '0 (Hết hàng)');
+    assert.equal(sheet3.getRow(15).getCell(4).value, '4');
 
+    // Sheet 4: CHÊNH LỆCH THU - CHI bằng SUMIF ở cả 2 bảng Ví hội viên & Tiền khuyến mãi
     const sheet4 = fullRes.workbook.worksheets[3];
     assert.equal(sheet4.name, '4. Ví Hội Viên & Khuyến Mãi');
+    assert.equal(sheet4.getRow(13).getCell(2).value, 'CHÊNH LỆCH THU - CHI');
+    assert.deepEqual(sheet4.getRow(13).getCell(6).value, {
+      formula: 'SUMIF(D12:D12,"Thu",F12:F12)-SUMIF(D12:D12,"Chi",F12:F12)'
+    });
+    assert.equal(sheet4.getRow(18).getCell(2).value, 'CHÊNH LỆCH THU - CHI');
+    assert.deepEqual(sheet4.getRow(18).getCell(6).value, {
+      formula: 'SUMIF(D17:D17,"Thu",F17:F17)-SUMIF(D17:D17,"Chi",F17:F17)'
+    });
 
+    // Sheet 5: Bảng 1 gỡ cột Trạng Thái (7 cột) + Bảng 2 TỔNG HOÀN THỰC TẾ bằng SUMIF
     const sheet5 = fullRes.workbook.worksheets[4];
-    assert.equal(sheet5.getRow(17).getCell(3).value, 'Phiếu #12 • Đơn #45');
-    assert.equal(sheet5.getRow(17).getCell(6).value, 'Đã bị hủy hoàn');
-    assert.equal(sheet5.getRow(18).getCell(6).value, 'Giao dịch thu hồi hủy hoàn');
+    assert.equal(sheet5.getRow(11).getCell(4).value, 'Hội Viên');
+    assert.equal(sheet5.getRow(11).getCell(8).value, null);
+    assert.equal(sheet5.getRow(12).getCell(4).value, 'Nguyễn Minh Quân');
+    assert.equal(sheet5.getRow(16).getCell(3).value, 'Phiếu #12 • Đơn #45');
+    assert.equal(sheet5.getRow(16).getCell(6).value, 'Đã bị hủy hoàn');
+    assert.equal(sheet5.getRow(17).getCell(6).value, 'Giao dịch thu hồi hủy hoàn');
+    assert.equal(sheet5.getRow(18).getCell(2).value, 'TỔNG HOÀN THỰC TẾ');
+    assert.deepEqual(sheet5.getRow(18).getCell(5).value, {
+      formula: 'SUMIF(F16:F17,"<>Giao dịch thu hồi hủy hoàn",E16:E17)-SUMIF(F16:F17,"Giao dịch thu hồi hủy hoàn",E16:E17)'
+    });
 
     const partialRes = await service.exportRevenueExcel(7, '2026-12-01', '2026-12-02', 'overview,items');
     assert.equal(partialRes.workbook.worksheets.length, 2);
 
     const hourlyRes = await service.exportRevenueExcel(1, '2026-12-02', '2026-12-02', 'overview');
-    assert.equal(hourlyRes.workbook.worksheets[0].getRow(22).getCell(1).value, '3. DOANH THU TIỀN THẬT THEO KHUNG GIỜ');
+    assert.equal(hourlyRes.workbook.worksheets[0].getRow(23).getCell(1).value, '3. DOANH THU TIỀN THẬT THEO KHUNG GIỜ');
+  });
+
+  it('buildRevenueWorkbook xử lý an toàn khi toàn bộ bảng dữ liệu đều trống và thiếu comparison', () => {
+    const emptyBundle = {
+      overview: {
+        summary: { startDateTime: '01/12/2026 00:00:00', endDateTime: '01/12/2026 23:59:59' },
+        comparison: null,
+        sessionBreakdown: null,
+        chartGranularity: 'daily',
+        chartData: [],
+        analytics: { goodsComboPaymentMethods: [] }
+      },
+      revenue: { serviceOrders: { rows: [] }, soldItems: [], lowStockItems: [] },
+      wallets: {
+        realWallet: { summary: {}, transactions: { rows: [] } },
+        bonusWallet: { summary: {}, transactions: { rows: [] } }
+      },
+      operations: {
+        support: { summary: {}, requests: { rows: [] } },
+        refunds: { transactions: { rows: [] } }
+      }
+    };
+
+    const { workbook, sections } = buildRevenueWorkbook(emptyBundle, null);
+    assert.equal(sections.length, 5);
+    assert.equal(workbook.worksheets.length, 5);
+    assert.equal(workbook.worksheets[0].getRow(7).getCell(4).value, 'Kỳ Trước (VNĐ)');
+    assert.equal(workbook.worksheets[1].getCell('A10').value, '2. CHI TIẾT ĐƠN HÀNG HÓA, DỊCH VỤ VÀ COMBO TRONG KỲ');
+    assert.equal(workbook.worksheets[2].getRow(10).getCell(2).value, null);
+    assert.equal(workbook.worksheets[3].getCell('A14').value, '2. BIẾN ĐỘNG TIỀN KHUYẾN MÃI (Không tính vào doanh thu)');
+    assert.equal(workbook.worksheets[4].getCell('A13').value, '2. ĐỐI SOÁT HOÀN TIỀN VÀ HỦY HOÀN TIỀN');
   });
 });

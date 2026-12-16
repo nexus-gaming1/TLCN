@@ -1,8 +1,8 @@
 import {
   CATEGORY_META,
   SUPPORT_TYPE_LABELS,
-  SUPPORT_STATUS_META,
   formatVnd,
+  formatSignedVnd,
   formatDateTimeVN
 } from './reportUiHelpers';
 
@@ -60,7 +60,35 @@ const OVERVIEW_KPI_DEFS = [
 ];
 
 const formatCurrency = (val) => `${formatVnd(val)} ₫`;
+const formatSignedCurrency = (val) => `${formatSignedVnd(val)} ₫`;
 const textOr = (val, fallback = '—') => val || fallback;
+const sumBy = (list, getter) => list.reduce((sum, item) => sum + Number(getter(item) || 0), 0);
+const totalLabel = (shown, total, baseLabel = 'TỔNG CỘNG') => (
+  total > shown ? `${baseLabel} (mẫu ${shown} dòng)` : baseLabel
+);
+
+function sumWalletNet(txRows) {
+  return txRows.reduce((sum, tx) => {
+    const amt = Number(tx.amount || 0);
+    if (tx.type === 'INCOME') return sum + amt;
+    if (tx.type === 'EXPENSE') return sum - amt;
+    return sum;
+  }, 0);
+}
+
+function sumRefundNet(refRows) {
+  return refRows.reduce((sum, tx) => {
+    const amt = Number(tx.amount || 0);
+    if (tx.category === 'REFUND') return sum + amt;
+    if (tx.category === 'REFUND_REVERSAL') return sum - amt;
+    return sum;
+  }, 0);
+}
+
+function formatStockCell(stockQuantity) {
+  const qty = Number.parseInt(stockQuantity || 0, 10);
+  return qty <= 0 ? '0 (Hết hàng)' : String(qty);
+}
 
 function formatChangeLabel(pct) {
   if (pct === null || pct === undefined) return 'Mới phát sinh / —';
@@ -112,6 +140,12 @@ function makeCells(values, rightCols = [], centerCols = []) {
 }
 
 const makeHeader = (id, tone, labels) => ({ id, kind: 'header', tone, cells: makeCells(labels) });
+const makeTotalRow = (id, tone, values, rightCols, centerCols) => ({
+  id,
+  kind: 'total',
+  tone,
+  cells: makeCells(values, rightCols, centerCols)
+});
 
 function makeMetaRows(title, periodText, exportedAtText) {
   return [
@@ -168,19 +202,27 @@ function ExcelSpanRow({ row, colCount }) {
   );
 }
 
-function ExcelCellRow({ row, colCount }) {
-  const isHeader = row.kind === 'header';
-  const toneCls = HEADER_TONE[row.tone] || 'bg-slate-800 text-white';
-  const padCols = colCount - row.cells.length;
+function resolveCellClass(row, cell) {
+  if (row.kind === 'header') {
+    const toneCls = HEADER_TONE[row.tone] || 'bg-slate-800 text-white';
+    return `${toneCls} font-bold text-center whitespace-nowrap py-2 px-2.5 border border-slate-300 text-xs`;
+  }
+  if (row.kind === 'total') {
+    const toneCls = SECTION_TONE[row.tone] || 'text-slate-900';
+    return `bg-slate-100 font-black whitespace-nowrap py-1.5 px-2.5 border border-slate-300 text-xs ${toneCls} ${ALIGN_CLASS[cell.align]}`;
+  }
+  return `bg-white text-slate-800 whitespace-nowrap py-1.5 px-2.5 border border-slate-200 text-xs ${ALIGN_CLASS[cell.align]}`;
+}
 
+function ExcelCellRow({ row, colCount }) {
+  const padCols = colCount - row.cells.length;
   return (
     <>
-      {row.cells.map((cell) => {
-        const cls = isHeader
-          ? `${toneCls} font-bold text-center whitespace-nowrap py-2 px-2.5 border border-slate-300 text-xs`
-          : `bg-white text-slate-800 whitespace-nowrap py-1.5 px-2.5 border border-slate-200 text-xs ${ALIGN_CLASS[cell.align]}`;
-        return <td key={`${row.id}-${cell.col}`} className={cls}>{cell.text}</td>;
-      })}
+      {row.cells.map((cell) => (
+        <td key={`${row.id}-${cell.col}`} className={resolveCellClass(row, cell)}>
+          {cell.text}
+        </td>
+      ))}
       {padCols > 0 && <td colSpan={padCols} className="bg-slate-50/50 border border-slate-200" />}
     </>
   );
@@ -206,7 +248,7 @@ function ExcelGridTable({ colCount, rows }) {
           </thead>
           <tbody>
             {numberedRows.map(({ row, rowNumber }) => {
-              const isTabular = row.kind === 'header' || row.kind === 'data';
+              const isTabular = row.kind === 'header' || row.kind === 'data' || row.kind === 'total';
               return (
                 <tr key={row.id}>
                   <td className="bg-slate-100 text-slate-700 font-mono text-center py-1 px-2 border border-slate-300 select-none">
@@ -223,12 +265,31 @@ function ExcelGridTable({ colCount, rows }) {
   );
 }
 
+function buildChartTotalRow(allChart, shownLen) {
+  if (allChart.length === 0) return [];
+  const label = allChart.length > shownLen ? 'TỔNG CỘNG (toàn kỳ)' : 'TỔNG CỘNG';
+  return [
+    makeTotalRow('ov-ch-total', 'emerald', [
+      '', label,
+      formatCurrency(sumBy(allChart, (c) => c.topupRevenue)),
+      formatCurrency(sumBy(allChart, (c) => c.serviceRevenue)),
+      formatCurrency(sumBy(allChart, (c) => c.comboRevenue)),
+      formatCurrency(sumBy(allChart, (c) => c.walletServiceRevenue)),
+      formatCurrency(sumBy(allChart, (c) => c.totalRevenue))
+    ], [3, 4, 5, 6, 7], [1, 2])
+  ];
+}
+
 function OverviewSheetPreview({ overview, periodText, exportedAtText }) {
   const summary = overview?.summary || {};
   const prev = overview?.comparison?.previous || {};
   const pct = overview?.comparison?.changePercent || {};
-  const local = overview?.sessionBreakdown?.local || { sessionCount: 0, totalHours: 0, hoursSharePercent: 0, revenue: 0 };
-  const remote = overview?.sessionBreakdown?.remote || { sessionCount: 0, totalHours: 0, hoursSharePercent: 0, revenue: 0 };
+  const sb = overview?.sessionBreakdown || {};
+  const local = sb.local || { sessionCount: 0, totalHours: 0, hoursSharePercent: 0, revenue: 0 };
+  const remote = sb.remote || { sessionCount: 0, totalHours: 0, hoursSharePercent: 0, revenue: 0 };
+  const totalSessions = Number(local.sessionCount || 0) + Number(remote.sessionCount || 0);
+  const totalHours = sb.totalHours ?? Number((Number(local.totalHours || 0) + Number(remote.totalHours || 0)).toFixed(1));
+  const totalSesRev = Number(local.revenue || 0) + Number(remote.revenue || 0);
   const isHourly = overview?.chartGranularity === 'hourly';
   const allChart = overview?.chartData || [];
   const sampleChart = allChart.slice(0, 5);
@@ -253,11 +314,13 @@ function OverviewSheetPreview({ overview, periodText, exportedAtText }) {
       kind: 'data',
       cells: makeCells([i + 1, s.label, s.sessionCount, `${s.totalHours} giờ`, `${s.hoursSharePercent}%`, formatCurrency(s.revenue)], [6], [1, 3, 4, 5])
     })),
+    makeTotalRow('ov-ses-total', 'sky', ['', 'TỔNG CỘNG', totalSessions, `${totalHours} giờ`, '100%', formatCurrency(totalSesRev)], [6], [1, 3, 4, 5]),
     { id: 'ov-gap-2', kind: 'blank' },
     { id: 'ov-s3', kind: 'section', tone: 'emerald', text: isHourly ? '3. DOANH THU TIỀN THẬT THEO KHUNG GIỜ' : '3. DOANH THU TIỀN THẬT THEO NGÀY' },
     makeHeader('ov-h3', 'emerald', [
       'STT', isHourly ? 'Khung Giờ' : 'Ngày', 'Nạp Ví Hội Viên (VNĐ)', 'Thanh Toán Hàng Hóa & Dịch Vụ (VNĐ)',
-      'Mua Gói Combo (VNĐ)', 'Hàng Hóa & Dịch Vụ Qua Ví Hội Viên (Tham chiếu)', isHourly ? 'Tổng Tiền Thu Khung Giờ (VNĐ)' : 'Tổng Tiền Thu Trong Ngày (VNĐ)'
+      'Mua Gói Combo (VNĐ)', 'Hàng Hóa & Dịch Vụ Qua Ví Hội Viên (Không cộng vào tổng thu tiền thật)',
+      isHourly ? 'Tổng Tiền Thu Khung Giờ (VNĐ)' : 'Tổng Tiền Thu Trong Ngày (VNĐ)'
     ]),
     ...sampleChart.map((item, i) => ({
       id: `ov-ch-${item.date || item.displayDate}`,
@@ -267,6 +330,7 @@ function OverviewSheetPreview({ overview, periodText, exportedAtText }) {
         formatCurrency(item.comboRevenue), formatCurrency(item.walletServiceRevenue), formatCurrency(item.totalRevenue)
       ], [3, 4, 5, 6, 7], [1, 2])
     })),
+    ...buildChartTotalRow(allChart, sampleChart.length),
     ...(sampleChart.length === 0 ? makeEmptyRow('ov-empty', 'Chưa có dữ liệu doanh thu theo mốc thời gian trong kỳ.') : []),
     ...makeMoreRow('ov-more', sampleChart.length, allChart.length)
   ];
@@ -275,20 +339,22 @@ function OverviewSheetPreview({ overview, periodText, exportedAtText }) {
 }
 
 function RevenueSheetPreview({ overview, revenue, periodText, exportedAtText }) {
-  const methods = overview?.analytics?.paymentMethods || [];
+  const methods = overview?.analytics?.goodsComboPaymentMethods || [];
   const orders = (revenue?.serviceOrders?.rows || []).slice(0, 5);
   const totalOrders = revenue?.serviceOrders?.total ?? orders.length;
 
   const rows = [
     ...makeMetaRows('CHI TIẾT ĐƠN HÀNG HÓA, DỊCH VỤ, COMBO VÀ PHƯƠNG THỨC THANH TOÁN', periodText, exportedAtText),
-    { id: 'rv-s1', kind: 'section', tone: 'sky', text: '1. TỶ LỆ TIỀN MẶT VÀ VIETQR (NẠP VÍ, HÀNG HÓA, COMBO)' },
+    { id: 'rv-s1', kind: 'section', tone: 'sky', text: '1. CƠ CẤU THANH TOÁN HÀNG HÓA VÀ COMBO' },
     makeHeader('rv-h1', 'sky', ['STT', 'Phương Thức Thanh Toán', 'Tỷ Trọng', 'Tổng Tiền (VNĐ)']),
     ...methods.map((pm, i) => ({
       id: `rv-pm-${pm.method}`,
       kind: 'data',
       cells: makeCells([i + 1, formatPaymentDisplay(pm.method), `${textOr(pm.percentage, 0)}%`, formatCurrency(pm.total)], [4], [1, 3])
     })),
-    ...(methods.length === 0 ? makeEmptyRow('rv-pm-empty', 'Chưa phát sinh giao dịch Tiền mặt / VietQR trong kỳ.') : []),
+    ...(methods.length > 0
+      ? [makeTotalRow('rv-pm-total', 'sky', ['', 'TỔNG CỘNG', '100%', formatCurrency(sumBy(methods, (m) => m.total))], [4], [1, 3])]
+      : makeEmptyRow('rv-pm-empty', 'Chưa phát sinh thanh toán Hàng hóa & Combo trong kỳ.')),
     { id: 'rv-gap', kind: 'blank' },
     { id: 'rv-s2', kind: 'section', tone: 'emerald', text: '2. CHI TIẾT ĐƠN HÀNG HÓA, DỊCH VỤ VÀ COMBO TRONG KỲ' },
     makeHeader('rv-h2', 'emerald', ['STT', 'Mã Đơn', 'Thời Gian', 'Hội Viên / Máy', 'Danh Sách Món Đặt', 'Hình Thức Thanh Toán', 'Tổng Tiền (VNĐ)', 'Nhân Viên']),
@@ -303,11 +369,32 @@ function RevenueSheetPreview({ overview, revenue, periodText, exportedAtText }) 
         ], [7], [1, 2, 3])
       };
     }),
-    ...(orders.length === 0 ? makeEmptyRow('rv-ord-empty', 'Chưa có đơn hàng hóa, dịch vụ hoặc Combo trong kỳ.') : []),
+    ...(orders.length > 0
+      ? [makeTotalRow('rv-ord-total', 'emerald', ['', totalLabel(orders.length, totalOrders), '', '', '', '', formatCurrency(sumBy(orders, (o) => o.totalAmount)), ''], [7], [1, 2, 3])]
+      : makeEmptyRow('rv-ord-empty', 'Chưa có đơn hàng hóa, dịch vụ hoặc Combo trong kỳ.')),
     ...makeMoreRow('rv-ord-more', orders.length, totalOrders)
   ];
 
   return <ExcelGridTable colCount={8} rows={rows} />;
+}
+
+function buildSoldTotalRow(allSold, shownLen) {
+  if (allSold.length === 0) return [];
+  const label = allSold.length > shownLen ? 'TỔNG CỘNG (toàn kỳ)' : 'TỔNG CỘNG';
+  return [
+    makeTotalRow('it-sold-total', 'amber', [
+      '', label, '', '',
+      sumBy(allSold, (x) => x.grossQuantity),
+      sumBy(allSold, (x) => x.comboIncludedQuantity),
+      sumBy(allSold, (x) => x.refundedQuantity),
+      '',
+      sumBy(allSold, (x) => x.netSoldQuantity),
+      sumBy(allSold, (x) => (x.trackInventory ? x.restockedQuantity : 0)),
+      sumBy(allSold, (x) => (x.trackInventory ? x.discardedQuantity : 0)),
+      '100%',
+      formatCurrency(sumBy(allSold, (x) => x.netRevenue))
+    ], [13], [1, 4, 5, 6, 7, 8, 9, 10, 11, 12])
+  ];
 }
 
 function SoldItemsSheetPreview({ revenue, periodText, exportedAtText }) {
@@ -333,18 +420,18 @@ function SoldItemsSheetPreview({ revenue, periodText, exportedAtText }) {
         `${textOr(item.revenueSharePercent, 0)}%`, formatCurrency(item.netRevenue)
       ], [13], [1, 4, 5, 6, 7, 8, 9, 10, 11, 12])
     })),
+    ...buildSoldTotalRow(allSold, sampleSold.length),
     ...(sampleSold.length === 0 ? makeEmptyRow('it-sold-empty', 'Chưa có mặt hàng nào phát sinh bán trong kỳ.') : []),
     ...makeMoreRow('it-sold-more', sampleSold.length, allSold.length),
     { id: 'it-gap', kind: 'blank' },
     { id: 'it-s2', kind: 'section', tone: 'rose', text: '2. CẢNH BÁO HÀNG TỒN KHO THẤP (CẦN NHẬP THÊM)' },
-    makeHeader('it-h2', 'rose', ['STT', 'Tên Mặt Hàng', 'Danh Mục', 'Tồn Kho Hiện Tại', 'Đơn Giá (VNĐ)', 'Mức Cảnh Báo']),
+    makeHeader('it-h2', 'rose', ['STT', 'Tên Mặt Hàng', 'Danh Mục', 'Tồn Kho Hiện Tại', 'Đơn Giá (VNĐ)']),
     ...sampleLow.map((item, i) => ({
       id: `it-low-${item.itemId}`,
       kind: 'data',
       cells: makeCells([
-        i + 1, item.name, item.categoryName, item.stockQuantity,
-        formatCurrency(item.price), item.severity === 'OUT_OF_STOCK' ? 'Hết hàng' : 'Sắp hết hàng'
-      ], [5], [1, 4, 6])
+        i + 1, item.name, item.categoryName, formatStockCell(item.stockQuantity), formatCurrency(item.price)
+      ], [5], [1, 4])
     })),
     ...(sampleLow.length === 0 ? makeEmptyRow('it-low-empty', 'Tồn kho ổn định — không có mặt hàng đóng gói nào dưới ngưỡng cảnh báo.') : []),
     ...makeMoreRow('it-low-more', sampleLow.length, allLow.length)
@@ -353,8 +440,8 @@ function SoldItemsSheetPreview({ revenue, periodText, exportedAtText }) {
   return <ExcelGridTable colCount={13} rows={rows} />;
 }
 
-function buildWalletTxRows(prefix, txList) {
-  return txList.map((tx, i) => ({
+function buildWalletSectionRows(prefix, tone, title, cols, txRows, totalCount, emptyText) {
+  const dataRows = txRows.map((tx, i) => ({
     id: `${prefix}-${tx.transactionId}`,
     kind: 'data',
     cells: makeCells([
@@ -363,6 +450,23 @@ function buildWalletTxRows(prefix, txList) {
       formatCurrency(tx.amount), textOr(tx.memberName), textOr(tx.staffName, 'Hệ thống'), textOr(tx.notes || tx.description, '')
     ], [6], [1, 2, 4])
   }));
+   const footerRows = txRows.length > 0
+    ? [makeTotalRow(
+      `${prefix}-total`,
+      tone,
+      ['', totalLabel(txRows.length, totalCount, 'CHÊNH LỆCH THU - CHI'), '', '', '', formatSignedCurrency(sumWalletNet(txRows)), '', '', ''],
+      [6],
+      [1, 2, 4]
+    )]
+    : makeEmptyRow(`${prefix}-empty`, emptyText);
+
+  return [
+    { id: `${prefix}-s`, kind: 'section', tone, text: title },
+    makeHeader(`${prefix}-h`, tone, cols),
+    ...dataRows,
+    ...footerRows,
+    ...makeMoreRow(`${prefix}-more`, txRows.length, totalCount)
+  ];
 }
 
 function WalletLedgerSheetPreview({ wallets, periodText, exportedAtText }) {
@@ -380,17 +484,9 @@ function WalletLedgerSheetPreview({ wallets, periodText, exportedAtText }) {
     { id: 'wl-k2', kind: 'kpi', tone: 'teal', label: 'Tiền khuyến mãi đã tặng trong kỳ:', value: formatCurrency(bonusSum.totalBonusIssued) },
     { id: 'wl-k3', kind: 'kpi', tone: 'rose', label: 'Tiền khuyến mãi đã thu hồi trong kỳ:', value: formatCurrency(bonusSum.totalBonusRevoked) },
     { id: 'wl-g1', kind: 'blank' },
-    { id: 'wl-s1', kind: 'section', tone: 'sky', text: '1. BIẾN ĐỘNG VÍ HỘI VIÊN' },
-    makeHeader('wl-h1', 'sky', cols),
-    ...buildWalletTxRows('wl-r', realRows),
-    ...(realRows.length === 0 ? makeEmptyRow('wl-r-empty', 'Chưa có biến động Ví hội viên trong kỳ.') : []),
-    ...makeMoreRow('wl-r-more', realRows.length, realTotal),
+    ...buildWalletSectionRows('wl-r', 'sky', '1. BIẾN ĐỘNG VÍ HỘI VIÊN', cols, realRows, realTotal, 'Chưa có biến động Ví hội viên trong kỳ.'),
     { id: 'wl-g2', kind: 'blank' },
-    { id: 'wl-s2', kind: 'section', tone: 'teal', text: '2. BIẾN ĐỘNG TIỀN KHUYẾN MÃI (Không tính vào doanh thu)' },
-    makeHeader('wl-h2', 'teal', cols),
-    ...buildWalletTxRows('wl-b', bonusRows),
-    ...(bonusRows.length === 0 ? makeEmptyRow('wl-b-empty', 'Chưa có giao dịch tiền khuyến mãi trong kỳ.') : []),
-    ...makeMoreRow('wl-b-more', bonusRows.length, bonusTotal)
+    ...buildWalletSectionRows('wl-b', 'teal', '2. BIẾN ĐỘNG TIỀN KHUYẾN MÃI (Không tính vào doanh thu)', cols, bonusRows, bonusTotal, 'Chưa có giao dịch tiền khuyến mãi trong kỳ.')
   ];
 
   return <ExcelGridTable colCount={9} rows={rows} />;
@@ -410,7 +506,7 @@ function OperationsSheetPreview({ operations, periodText, exportedAtText }) {
     { id: 'op-k3', kind: 'kpi', tone: 'sky', label: 'Hoàn tiền mặt / Hoàn về Ví hội viên:', value: `${formatCurrency(supSum.cashRefundTotal)} / ${formatCurrency(supSum.walletRefundTotal)}` },
     { id: 'op-g1', kind: 'blank' },
     { id: 'op-s1', kind: 'section', tone: 'sky', text: '1. TỔNG HỢP KHIẾU NẠI, HỖ TRỢ VÀ ĐÁNH GIÁ TRONG KỲ' },
-    makeHeader('op-h1', 'sky', ['STT', 'Thời Gian', 'Nhóm Nguyên Nhân', 'Trạng Thái', 'Hội Viên', 'Máy / Đơn', 'Người Xử Lý', 'Nội Dung & Kết Quả Xử Lý']),
+    makeHeader('op-h1', 'sky', ['STT', 'Thời Gian', 'Nhóm Nguyên Nhân', 'Hội Viên', 'Máy / Đơn', 'Người Xử Lý', 'Nội Dung & Kết Quả Xử Lý']),
     ...supRows.map((req, i) => {
       const target = req.computerName || (req.orderId ? `Đơn #${req.orderId}` : '—');
       return {
@@ -418,9 +514,8 @@ function OperationsSheetPreview({ operations, periodText, exportedAtText }) {
         kind: 'data',
         cells: makeCells([
           i + 1, formatDateTimeVN(req.createdAt), SUPPORT_TYPE_LABELS[req.type] || textOr(req.type),
-          SUPPORT_STATUS_META[req.status]?.label || textOr(req.status), textOr(req.memberName),
-          target, textOr(req.resolverName), formatSupportDetail(req)
-        ], [], [1, 2, 4])
+          textOr(req.memberName), target, textOr(req.resolverName), formatSupportDetail(req)
+        ], [], [1, 2])
       };
     }),
     ...(supRows.length === 0 ? makeEmptyRow('op-sup-empty', 'Chưa ghi nhận phiếu khiếu nại, hỗ trợ hoặc đánh giá trong kỳ.') : []),
@@ -436,7 +531,15 @@ function OperationsSheetPreview({ operations, periodText, exportedAtText }) {
         formatCurrency(tx.amount), formatRefundStatus(tx), textOr(tx.staffName, 'Hệ thống'), textOr(tx.notes || tx.description, '')
       ], [5], [1, 2, 6])
     })),
-    ...(refRows.length === 0 ? makeEmptyRow('op-ref-empty', 'Chưa phát sinh giao dịch hoàn tiền hoặc hủy hoàn trong kỳ.') : []),
+    ...(refRows.length > 0
+      ? [makeTotalRow(
+        'op-ref-total',
+        'rose',
+        ['', totalLabel(refRows.length, refTotal, 'TỔNG HOÀN THỰC TẾ'), '', '', formatCurrency(sumRefundNet(refRows)), '', '', ''],
+        [5],
+        [1, 2, 6]
+      )]
+      : makeEmptyRow('op-ref-empty', 'Chưa phát sinh giao dịch hoàn tiền hoặc hủy hoàn trong kỳ.')),
     ...makeMoreRow('op-ref-more', refRows.length, refTotal)
   ];
 
