@@ -93,7 +93,6 @@ export default function ReportTier1Financials({ overview, loading }) {
           bullets={[
             { id: 'in-topup', text: `Nạp Ví hội viên: ${formatVnd(summary.totalTopupRevenue)} ₫` },
             { id: 'in-service', text: `Thanh toán dịch vụ: ${formatVnd(summary.directServiceRevenue)} ₫` },
-            { id: 'in-combo', text: `Mua gói Combo: ${formatVnd(summary.directComboRevenue)} ₫` },
             { id: 'in-prev', text: `${cmpLabel}: ${formatVnd(prev.cashInflow)} ₫` }
           ]}
         />

@@ -12,7 +12,6 @@ const {
   buildEmptyDateMap,
   resolveChartBucket
 } = require('./reportDateHelper');
-const { resolveOrderPaymentMethod } = require('./reportFormatter');
 
 const REVENUE_CATEGORY_SET = new Set([
   TransactionCategory.MEMBER_TOPUP,
@@ -36,7 +35,6 @@ function createInitialMetrics() {
     cashInflowVietqr: 0,
     directServiceRevenue: 0,
     walletServiceRevenue: 0,
-    directComboRevenue: 0,
     walletComboRevenue: 0,
     grossRefundAmount: 0,
     cashRefundAmount: 0,
@@ -110,17 +108,10 @@ function accumulateServiceSale(metrics, dayBucket, pmMap, goodsComboPmMap, metho
   }
 }
 
-function accumulateComboSale(metrics, dayBucket, pmMap, goodsComboPmMap, method, amount) {
-  recordGoodsComboMethod(goodsComboPmMap, method, amount);
-  if (isDirectPayment(method)) {
-    metrics.directComboRevenue += amount;
-    if (dayBucket) dayBucket.comboRevenue += amount;
-    recordDirectInflowMethod(metrics, pmMap, method, amount);
-    return;
-  }
-  if (method === PaymentMethodEnum.WALLET) {
-    metrics.walletComboRevenue += amount;
-  }
+//  gói Combo chỉ thanh toán bằng Ví hội viên (WALLET)
+function accumulateComboSale(metrics, goodsComboPmMap, amount) {
+  recordGoodsComboMethod(goodsComboPmMap, PaymentMethodEnum.WALLET, amount);
+  metrics.walletComboRevenue += amount;
 }
 
 function accumulateSalesAndTopup(metrics, dayBucket, pmMap, goodsComboPmMap, row, amount) {
@@ -139,7 +130,7 @@ function accumulateSalesAndTopup(metrics, dayBucket, pmMap, goodsComboPmMap, row
   }
 
   if (row.category === TransactionCategory.COMBO_PURCHASE) {
-    accumulateComboSale(metrics, dayBucket, pmMap, goodsComboPmMap, row.payment_method, amount);
+    accumulateComboSale(metrics, goodsComboPmMap, amount);
   }
 }
 
@@ -269,7 +260,7 @@ function aggregateTransactions(rawTxns, startDate, parsedDays) {
 
   const chartData = Object.values(bucketMap).map((item) => ({
     ...item,
-    totalRevenue: item.topupRevenue + item.serviceRevenue + item.comboRevenue
+    totalRevenue: item.topupRevenue + item.serviceRevenue
   }));
 
   const rawCategories = Array.from(categoryMap.values());
@@ -419,7 +410,6 @@ function aggregateSoldCombos(rawComboOrders = []) {
     const key = comboId ? `combo-${comboId}` : `combo-name-${name}`;
     const amount = Number.parseFloat(order.total_amount || order.comboPackage?.price || 0);
     const unitPrice = Number.parseFloat(order.comboPackage?.price || amount || 0);
-    const method = resolveOrderPaymentMethod(order);
 
     if (!comboMap.has(key)) {
       comboMap.set(key, {
@@ -430,22 +420,15 @@ function aggregateSoldCombos(rawComboOrders = []) {
         soldCount: 0,
         walletCount: 0,
         walletRevenue: 0,
-        directCount: 0,
-        directRevenue: 0,
         totalRevenue: 0
       });
     }
 
     const acc = comboMap.get(key);
     acc.soldCount += 1;
+    acc.walletCount += 1;
+    acc.walletRevenue += amount;
     acc.totalRevenue += amount;
-    if (method === PaymentMethodEnum.WALLET) {
-      acc.walletCount += 1;
-      acc.walletRevenue += amount;
-    } else {
-      acc.directCount += 1;
-      acc.directRevenue += amount;
-    }
   }
 
   const list = Array.from(comboMap.values());
@@ -460,8 +443,7 @@ function aggregateSoldCombos(rawComboOrders = []) {
 }
 
 function buildSummaryObject(metrics, rangeInfo, pendingSupportRequests = 0) {
-  const cashInflow =
-    metrics.totalTopupRevenue + metrics.directServiceRevenue + metrics.directComboRevenue;
+  const cashInflow = metrics.totalTopupRevenue + metrics.directServiceRevenue;
   const netCashInDrawer =
     metrics.cashInflowCash +
     metrics.cashReversalAmount -
@@ -482,7 +464,7 @@ function buildSummaryObject(metrics, rangeInfo, pendingSupportRequests = 0) {
   const totalCashOutflow = Math.max(0, rawCashOutflow);
 
   const totalServiceSales = metrics.directServiceRevenue + metrics.walletServiceRevenue;
-  const totalComboSales = metrics.directComboRevenue + metrics.walletComboRevenue;
+  const totalComboSales = metrics.walletComboRevenue;
   const netRefundAmount = Math.max(0, metrics.grossRefundAmount - metrics.refundReversalAmount);
   const netServiceRevenue = Math.max(0, totalServiceSales - netRefundAmount);
   const netBonusChange = metrics.bonusIssuedTotal - metrics.bonusRevokedTotal;
@@ -497,7 +479,6 @@ function buildSummaryObject(metrics, rangeInfo, pendingSupportRequests = 0) {
     cashInflowVietqr: metrics.cashInflowVietqr,
     totalTopupRevenue: metrics.totalTopupRevenue,
     directServiceRevenue: metrics.directServiceRevenue,
-    directComboRevenue: metrics.directComboRevenue,
     totalServiceRevenue: metrics.directServiceRevenue,
     cashRefunded: metrics.cashRefundAmount,
     cashRefundAmount: metrics.cashRefundAmount,

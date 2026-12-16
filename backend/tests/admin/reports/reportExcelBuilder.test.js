@@ -282,9 +282,13 @@ describe('reportExcelStyles & reportExcelBuilder - Xuất Excel 5 sheet chuẩn 
     assert.equal(sheet1.getRow(21).getCell(5).value, '100%');
     assert.deepEqual(sheet1.getRow(21).getCell(6).value, { formula: 'SUM(F19:F20)' });
     assert.equal(
-      sheet1.getRow(24).getCell(6).value,
+      sheet1.getRow(24).getCell(5).value,
       'Hàng Hóa & Dịch Vụ Qua Ví Hội Viên (Không cộng vào tổng thu tiền thật)'
     );
+    assert.equal(sheet1.getRow(24).getCell(6).value, 'Tổng Tiền Thu Trong Ngày (VNĐ)');
+    assert.equal(sheet1.getRow(24).getCell(7).value, null);
+    assert.deepEqual(sheet1.getRow(27).getCell(5).value, { formula: 'SUM(E25:E26)' });
+    assert.deepEqual(sheet1.getRow(27).getCell(6).value, { formula: 'SUM(F25:F26)' });
 
     // Sheet 2: Cơ cấu thanh toán Hàng hóa & Combo (kèm TỔNG CỘNG) + Đơn hàng (kèm TỔNG CỘNG)
     const sheet2 = fullRes.workbook.worksheets[1];

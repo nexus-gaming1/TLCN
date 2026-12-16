@@ -149,7 +149,7 @@ describe('ReportService - Chi tiết Hàng hóa/Combo, Ví hội viên và Khi�
           total_amount: '25000',
           comboPackage: { combo_id: 4, name: 'Combo Nhanh', price: '25000', duration_minutes: 45, comboItems: [] },
           transactions: [
-            { type: TransactionType.INCOME, category: TransactionCategory.COMBO_PURCHASE, payment_method: PaymentMethodEnum.VIETQR }
+            { type: TransactionType.INCOME, category: TransactionCategory.COMBO_PURCHASE, payment_method: PaymentMethodEnum.WALLET }
           ]
         },
         {
@@ -319,6 +319,10 @@ describe('ReportService - Chi tiết Hàng hóa/Combo, Ví hội viên và Khi�
 
     assert.equal(result.revenue.soldCombos.length, 3);
     assert.equal(result.revenue.soldCombos[0].packageContents, '3 giờ chơi + 1 Sting Dâu');
+    assert.equal(result.revenue.soldCombos[0].walletCount, 1);
+    assert.equal(result.revenue.soldCombos[0].walletRevenue, 50000);
+    assert.equal('directCount' in result.revenue.soldCombos[0], false);
+    assert.equal('directRevenue' in result.revenue.soldCombos[0], false);
     assert.equal(result.revenue.soldCombos[1].packageContents, '1.5 giờ chơi');
     assert.equal(result.revenue.soldCombos[2].packageContents, '45 phút chơi');
     assert.equal(service._formatComboContents(null), '—');

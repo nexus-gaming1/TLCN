@@ -44,7 +44,7 @@ function BusinessRevenueStrip({ summary, sessionBreakdown }) {
             </p>
             <ul className="space-y-0.5 text-xs text-slate-600 list-disc pl-4 pt-1">
               <li>Thanh toán bằng Ví hội viên: {formatVnd(summary.walletComboRevenue)} ₫</li>
-              <li>Thanh toán Tiền mặt hoặc VietQR: {formatVnd(summary.directComboRevenue)} ₫</li>
+              <li>Không tính trùng vào dòng tiền thu trực tiếp</li>
             </ul>
           </div>
           <div className="w-9 h-9 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-800 flex items-center justify-center shrink-0">

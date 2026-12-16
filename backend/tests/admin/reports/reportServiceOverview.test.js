@@ -134,7 +134,7 @@ describe('ReportService - Dòng tiền thực thu, cơ cấu kênh Hàng hóa & 
         transaction_id: 4,
         created_at: '2026-12-02T05:00:00.000Z',
         type: TransactionType.INCOME,
-        category: TransactionCategory.COMBO_PURCHASE,
+        category: TransactionCategory.SERVICE_SALE,
         payment_method: PaymentMethodEnum.VIETQR,
         amount: '40000'
       },
@@ -257,15 +257,18 @@ describe('ReportService - Dòng tiền thực thu, cơ cấu kênh Hàng hóa & 
     assert.equal(summary.netCashInDrawer, -60000);
     assert.equal(summary.netVietqrFlow, 40000);
     assert.equal(summary.netCashFlow, -20000);
-    assert.equal(summary.totalServiceSales, 80000);
-    assert.equal(summary.totalComboSales, 60000);
+    assert.equal(summary.totalServiceSales, 120000);
+    assert.equal(summary.totalComboSales, 20000);
+    assert.equal('directComboRevenue' in summary, false);
+    assert.equal(summary.walletComboRevenue, 20000);
     assert.equal(summary.netRefundAmount, 16000);
-    assert.equal(summary.netServiceRevenue, 64000);
+    assert.equal(summary.netServiceRevenue, 104000);
     assert.equal(summary.bonusIssuedTotal, 55000);
     assert.equal(summary.bonusRevokedTotal, 12000);
 
     const day2 = chartData.find((d) => d.date === '2026-12-02');
     assert.equal(day2.totalRevenue, 190000);
+    assert.equal('comboRevenue' in day2, false);
 
     // Biểu đồ 1: Kênh thực thu tiền thật (CASH 150k, VIETQR 40k)
     assert.equal(analytics.paymentMethods.length, 2);
@@ -305,7 +308,7 @@ describe('ReportService - Dòng tiền thực thu, cơ cấu kênh Hàng hóa & 
         transaction_id: 3,
         created_at: '2026-12-14T14:45:00.000Z',
         type: TransactionType.INCOME,
-        category: TransactionCategory.COMBO_PURCHASE,
+        category: TransactionCategory.SERVICE_SALE,
         payment_method: PaymentMethodEnum.VIETQR,
         amount: '60000'
       },
@@ -435,7 +438,8 @@ describe('ReportService - Dòng tiền thực thu, cơ cấu kênh Hàng hóa & 
     assert.equal(res.overview.chartData.length, 6);
     assert.equal(res.overview.chartData[0].topupRevenue, 150000);
     assert.equal(res.overview.chartData[2].serviceRevenue, 45000);
-    assert.equal(res.overview.chartData[5].comboRevenue, 60000);
+    assert.equal(res.overview.chartData[5].serviceRevenue, 60000);
+    assert.equal('comboRevenue' in res.overview.chartData[5], false);
     assert.equal(res.overview.summary.totalCashOutflow, 45000);
     assert.equal(res.overview.summary.netVietqrFlow, 15000);
     assert.equal(res.overview.comparison.comparisonLabel, 'So với trọn Hôm qua');

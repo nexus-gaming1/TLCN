@@ -273,10 +273,9 @@ function buildChartTotalRow(allChart, shownLen) {
       '', label,
       formatCurrency(sumBy(allChart, (c) => c.topupRevenue)),
       formatCurrency(sumBy(allChart, (c) => c.serviceRevenue)),
-      formatCurrency(sumBy(allChart, (c) => c.comboRevenue)),
       formatCurrency(sumBy(allChart, (c) => c.walletServiceRevenue)),
       formatCurrency(sumBy(allChart, (c) => c.totalRevenue))
-    ], [3, 4, 5, 6, 7], [1, 2])
+    ], [3, 4, 5, 6], [1, 2])
   ];
 }
 
@@ -319,23 +318,23 @@ function OverviewSheetPreview({ overview, periodText, exportedAtText }) {
     { id: 'ov-s3', kind: 'section', tone: 'emerald', text: isHourly ? '3. DOANH THU TIỀN THẬT THEO KHUNG GIỜ' : '3. DOANH THU TIỀN THẬT THEO NGÀY' },
     makeHeader('ov-h3', 'emerald', [
       'STT', isHourly ? 'Khung Giờ' : 'Ngày', 'Nạp Ví Hội Viên (VNĐ)', 'Thanh Toán Hàng Hóa & Dịch Vụ (VNĐ)',
-      'Mua Gói Combo (VNĐ)', 'Hàng Hóa & Dịch Vụ Qua Ví Hội Viên (Không cộng vào tổng thu tiền thật)',
+      'Hàng Hóa & Dịch Vụ Qua Ví Hội Viên (Không cộng vào tổng thu tiền thật)',
       isHourly ? 'Tổng Tiền Thu Khung Giờ (VNĐ)' : 'Tổng Tiền Thu Trong Ngày (VNĐ)'
     ]),
     ...sampleChart.map((item, i) => ({
       id: `ov-ch-${item.date || item.displayDate}`,
       kind: 'data',
       cells: makeCells([
-        i + 1, isHourly ? item.displayDate : item.date, formatCurrency(item.topupRevenue), formatCurrency(item.serviceRevenue),
-        formatCurrency(item.comboRevenue), formatCurrency(item.walletServiceRevenue), formatCurrency(item.totalRevenue)
-      ], [3, 4, 5, 6, 7], [1, 2])
+        i + 1, isHourly ? item.displayDate : item.date, formatCurrency(item.topupRevenue),
+        formatCurrency(item.serviceRevenue), formatCurrency(item.walletServiceRevenue), formatCurrency(item.totalRevenue)
+      ], [3, 4, 5, 6], [1, 2])
     })),
     ...buildChartTotalRow(allChart, sampleChart.length),
     ...(sampleChart.length === 0 ? makeEmptyRow('ov-empty', 'Chưa có dữ liệu doanh thu theo mốc thời gian trong kỳ.') : []),
     ...makeMoreRow('ov-more', sampleChart.length, allChart.length)
   ];
 
-  return <ExcelGridTable colCount={7} rows={rows} />;
+  return <ExcelGridTable colCount={6} rows={rows} />;
 }
 
 function RevenueSheetPreview({ overview, revenue, periodText, exportedAtText }) {

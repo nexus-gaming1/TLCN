@@ -11,8 +11,7 @@ import {
 
 const LEGEND_LABELS = Object.freeze({
   topupRevenue: 'Nạp Ví hội viên',
-  serviceRevenue: 'Thanh toán hàng hóa & dịch vụ',
-  comboRevenue: 'Mua gói Combo'
+  serviceRevenue: 'Thanh toán hàng hóa & dịch vụ'
 });
 
 const formatCompactVND = (value) => {
@@ -31,8 +30,7 @@ const CustomTooltip = ({ active, payload, label, granularity }) => {
   const data = payload[0].payload;
   const topup = Number(data.topupRevenue || 0);
   const service = Number(data.serviceRevenue || 0);
-  const combo = Number(data.comboRevenue || 0);
-  const total = Number(data.totalRevenue || topup + service + combo);
+  const total = Number(data.totalRevenue || topup + service);
   const isHourly = granularity === 'hourly';
   const headingText = isHourly ? `Khung giờ ${label}` : `Ngày ${label} (${data.date})`;
   const totalLabel = isHourly ? 'Tổng thực thu khung giờ:' : 'Tổng thực thu ngày:';
@@ -58,14 +56,6 @@ const CustomTooltip = ({ active, payload, label, granularity }) => {
             Hàng hóa &amp; dịch vụ:
           </span>
           <span className="font-mono font-bold">{service.toLocaleString('vi-VN')} ₫</span>
-        </div>
-
-        <div className="flex items-center justify-between gap-3">
-          <span className="flex items-center gap-1.5 text-emerald-300 font-medium">
-            <span className="w-2 h-2 rounded-full bg-emerald-400" />
-            Mua gói Combo:
-          </span>
-          <span className="font-mono font-bold">{combo.toLocaleString('vi-VN')} ₫</span>
         </div>
 
         <div className="pt-2 mt-2 border-t border-slate-700 flex items-center justify-between gap-3 font-extrabold text-white">
@@ -101,10 +91,6 @@ export default function RevenueChart({ data = [], granularity = 'daily' }) {
             <linearGradient id="colorService" x1="0" y1="0" x2="0" y2="1">
               <stop offset="5%" stopColor="#d97706" stopOpacity={0.35} />
               <stop offset="95%" stopColor="#d97706" stopOpacity={0} />
-            </linearGradient>
-            <linearGradient id="colorCombo" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="#059669" stopOpacity={0.35} />
-              <stop offset="95%" stopColor="#059669" stopOpacity={0} />
             </linearGradient>
           </defs>
 
@@ -151,16 +137,6 @@ export default function RevenueChart({ data = [], granularity = 'daily' }) {
             dot={dotConfig}
             fillOpacity={1}
             fill="url(#colorService)"
-          />
-          <Area
-            type="monotone"
-            dataKey="comboRevenue"
-            name="comboRevenue"
-            stroke="#059669"
-            strokeWidth={2.5}
-            dot={dotConfig}
-            fillOpacity={1}
-            fill="url(#colorCombo)"
           />
         </AreaChart>
       </ResponsiveContainer>

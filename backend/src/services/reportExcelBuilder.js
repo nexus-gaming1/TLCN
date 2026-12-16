@@ -132,7 +132,6 @@ function buildDailyHeaderLabels(isHourly) {
     isHourly ? 'Khung Giờ' : 'Ngày',
     'Nạp Ví Hội Viên (VNĐ)',
     'Thanh Toán Hàng Hóa & Dịch Vụ (VNĐ)',
-    'Mua Gói Combo (VNĐ)',
     'Hàng Hóa & Dịch Vụ Qua Ví Hội Viên (Không cộng vào tổng thu tiền thật)',
     isHourly ? 'Tổng Tiền Thu Khung Giờ (VNĐ)' : 'Tổng Tiền Thu Trong Ngày (VNĐ)'
   ];
@@ -159,11 +158,10 @@ function writeDailyRevenueTable(sheet, startRow, chartData, chartGranularity = '
       isHourly ? item.displayDate : item.date,
       item.topupRevenue,
       item.serviceRevenue,
-      numOrZero(item.comboRevenue),
       numOrZero(item.walletServiceRevenue),
       item.totalRevenue
     ];
-    styleDataRow(row, [3, 4, 5, 6, 7], [1, 2]);
+    styleDataRow(row, [3, 4, 5, 6], [1, 2]);
   });
 
   if (rows.length > 0) {
@@ -175,10 +173,9 @@ function writeDailyRevenueTable(sheet, startRow, chartData, chartGranularity = '
       { formula: `SUM(C${startDataRow}:C${totalRowIdx - 1})` },
       { formula: `SUM(D${startDataRow}:D${totalRowIdx - 1})` },
       { formula: `SUM(E${startDataRow}:E${totalRowIdx - 1})` },
-      { formula: `SUM(F${startDataRow}:F${totalRowIdx - 1})` },
-      { formula: `SUM(G${startDataRow}:G${totalRowIdx - 1})` }
+      { formula: `SUM(F${startDataRow}:F${totalRowIdx - 1})` }
     ];
-    styleTotalRow(totalRow, [3, 4, 5, 6, 7], [1, 2], 'FF059669');
+    styleTotalRow(totalRow, [3, 4, 5, 6], [1, 2], 'FF059669');
   }
 }
 
@@ -189,12 +186,11 @@ function buildOverviewSheet(workbook, overview, periodText) {
     { key: 'b', width: 42 },
     { key: 'c', width: 22 },
     { key: 'd', width: 24 },
-    { key: 'e', width: 22 },
-    { key: 'f', width: 38 },
-    { key: 'g', width: 28 }
+    { key: 'e', width: 38 },
+    { key: 'f', width: 28 }
   ];
 
-  applyBanner(sheet, 'BÁO CÁO TỔNG QUAN DOANH THU & ĐỐI SOÁT CHỐT CA', periodText, 'A1:G1', 'A2:G2');
+  applyBanner(sheet, 'BÁO CÁO TỔNG QUAN DOANH THU & ĐỐI SOÁT CHỐT CA', periodText, 'A1:F1', 'A2:F2');
   const nextAfterKpi = writeOverviewKpiTable(sheet, overview.summary || {}, overview.comparison);
   const nextAfterSession = writeSessionBreakdownTable(sheet, nextAfterKpi, overview.sessionBreakdown);
   writeDailyRevenueTable(sheet, nextAfterSession, overview.chartData, overview.chartGranularity);
