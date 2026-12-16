@@ -1,85 +1,74 @@
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { FileSpreadsheet, X, Download, Loader2, CheckSquare } from 'lucide-react';
-import { formatVnd, formatLocalInputDateTime } from './reportUiHelpers';
+import { FileSpreadsheet, X, Download, Loader2, CheckSquare, Info } from 'lucide-react';
+import { formatLocalInputDateTime, formatDateTimeVN } from './reportUiHelpers';
+import ExcelSheetPreviewRenderer from './ExcelSheetPreviewRenderer';
 
 const EXCEL_SECTIONS = [
-  {
-    id: 'overview',
-    title: 'Sheet 1 — Tổng Quan Doanh Thu Và Giờ Chơi',
-    desc: 'Tổng hợp dòng tiền thực thu, chênh lệch tiền mặt tại quầy, so sánh kỳ trước, giờ chơi Tại quán vs Từ xa và doanh thu theo ngày'
-  },
-  {
-    id: 'revenue',
-    title: 'Sheet 2 — Đơn Dịch Vụ, Combo Và Phương Thức Thanh Toán',
-    desc: 'Tỷ lệ Tiền mặt/VietQR và danh sách chi tiết từng đơn dịch vụ/Combo kèm món đặt'
-  },
-  {
-    id: 'items',
-    title: 'Sheet 3 — Hàng Bán, Hoàn Kho Và Cảnh Báo Tồn Kho Thấp',
-    desc: 'Xuất bán, kèm Combo, khách hoàn, hoàn lại kho, hủy bỏ, dòng TỔNG CỘNG và danh sách mặt hàng sắp hết'
-  },
-  {
-    id: 'wallets',
-    title: 'Sheet 4 — Ví Hội Viên Và Tiền Khuyến Mãi',
-    desc: 'Chi tiết biến động Ví hội viên và tiền khuyến mãi (tách biệt khỏi doanh thu)'
-  },
-  {
-    id: 'operations',
-    title: 'Sheet 5 — Khiếu Nại, Đánh Giá Hài Lòng Và Hoàn Tiền',
-    desc: 'Điểm hài lòng (CSAT), phiếu khiếu nại kèm kết quả xử lý và bảng đối soát hoàn tiền theo mã phiếu/đơn gốc'
-  }
+  { id: 'overview', sheetTab: '1. Tổng Quan' },
+  { id: 'revenue', sheetTab: '2. Đơn Hàng Hóa & Combo' },
+  { id: 'items', sheetTab: '3. Hàng Hóa Đã Bán' },
+  { id: 'wallets', sheetTab: '4. Ví Hội Viên & Khuyến Mãi' },
+  { id: 'operations', sheetTab: '5. Khiếu Nại & Hoàn Tiền' }
 ];
 
-function getSectionMetricLabel(sectionId, previewData) {
-  if (!previewData) return 'Đang đồng bộ số liệu...';
-  if (sectionId === 'overview') {
-    const cash = previewData.overview?.summary?.cashInflow || 0;
-    const buckets = previewData.overview?.chartData?.length || 0;
-    const unitLabel = previewData.overview?.chartGranularity === 'hourly' ? 'khung giờ' : 'ngày';
-    return `Thực thu: ${formatVnd(cash)} ₫ • ${buckets} ${unitLabel}`;
-  }
-  if (sectionId === 'revenue') {
-    const total = previewData.revenue?.serviceOrders?.total || 0;
-    return `${total.toLocaleString('vi-VN')} đơn dịch vụ & Combo`;
-  }
-  if (sectionId === 'items') {
-    const count = previewData.revenue?.soldItems?.length || 0;
-    return `${count.toLocaleString('vi-VN')} mặt hàng phát sinh bán`;
-  }
-  if (sectionId === 'wallets') {
-    const realCount = previewData.wallets?.realWallet?.transactions?.total || 0;
-    const bonusCount = previewData.wallets?.bonusWallet?.transactions?.total || 0;
-    return `Ví hội viên: ${realCount} GD • Khuyến mãi: ${bonusCount} GD`;
-  }
-  const supCount = previewData.operations?.support?.requests?.total || 0;
-  const refCount = previewData.operations?.refunds?.transactions?.total || 0;
-  return `Khiếu nại/CSAT: ${supCount} phiếu • Hoàn tiền: ${refCount} GD`;
-}
-
-function ExcelSectionRow({ section, checked, metricLabel, onToggle }) {
+function SheetSelectorChip({ section, checked, onToggle }) {
   const inputId = `excel-section-${section.id}`;
-  const containerClass = checked
-    ? 'bg-emerald-50/50 border-emerald-300'
-    : 'bg-slate-50 border-slate-200';
+  const chipClass = checked
+    ? 'bg-emerald-50 border-emerald-400 text-emerald-950'
+    : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50';
 
   return (
-    <div className={`p-3.5 rounded-2xl border transition-colors flex items-start gap-3 ${containerClass}`}>
+    <label
+      htmlFor={inputId}
+      className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-bold cursor-pointer transition-colors ${chipClass}`}
+    >
       <input
         id={inputId}
         type="checkbox"
         checked={checked}
         onChange={() => onToggle(section.id)}
-        className="mt-0.5 rounded border-slate-400 text-emerald-700 focus:ring-emerald-700 cursor-pointer"
+        className="rounded border-slate-400 text-emerald-700 focus:ring-emerald-700 cursor-pointer"
       />
-      <label htmlFor={inputId} className="flex-1 cursor-pointer space-y-1">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs font-black text-slate-900">{section.title}</span>
-          <span className="text-xs font-mono font-bold text-emerald-800">{metricLabel}</span>
-        </div>
-        <p className="text-xs text-slate-700 font-medium">{section.desc}</p>
-      </label>
-    </div>
+      <span>{section.sheetTab}</span>
+    </label>
+  );
+}
+
+function ExcelPreviewBody({ loadingPreview, selectedCount, activeSheet, previewData, periodText, exportedAtText }) {
+  if (loadingPreview) {
+    return (
+      <div className="py-16 flex flex-col items-center justify-center gap-2.5 text-slate-700">
+        <Loader2 className="w-6 h-6 animate-spin text-emerald-700" />
+        <p className="text-xs font-bold">Đang đồng bộ dữ liệu xem trước định dạng bảng tính Excel...</p>
+      </div>
+    );
+  }
+  if (selectedCount === 0 || !activeSheet) {
+    return (
+      <div className="py-16 px-4 text-center rounded-xl border border-dashed border-slate-300 bg-slate-50">
+        <p className="text-xs font-bold text-slate-800">
+          Chưa chọn sheet nào. Hãy tick ít nhất 1 sheet ở thanh trên để xem trước bảng tính và tải file Excel.
+        </p>
+      </div>
+    );
+  }
+  if (!previewData) {
+    return (
+      <div className="py-16 px-4 text-center rounded-xl border border-dashed border-slate-300 bg-slate-50">
+        <p className="text-xs font-bold text-slate-800">
+          Chưa có dữ liệu xem trước cho kỳ báo cáo này. Bạn vẫn có thể bấm tải file Excel trực tiếp.
+        </p>
+      </div>
+    );
+  }
+  return (
+    <ExcelSheetPreviewRenderer
+      activeSheet={activeSheet}
+      previewData={previewData}
+      periodText={periodText}
+      exportedAtText={exportedAtText}
+    />
   );
 }
 
@@ -94,13 +83,12 @@ export default function ExportExcelPreviewModal({
   onConfirmExport
 }) {
   const [selectedSections, setSelectedSections] = useState(() => EXCEL_SECTIONS.map((s) => s.id));
+  const [activeSheet, setActiveSheet] = useState('overview');
 
   useEffect(() => {
     if (!isOpen) return undefined;
     const handleKeyDown = (e) => {
-      if (e.key === 'Escape' && !isExporting) {
-        onClose();
-      }
+      if (e.key === 'Escape' && !isExporting) onClose();
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
@@ -109,19 +97,42 @@ export default function ExportExcelPreviewModal({
   if (!isOpen) return null;
 
   const toggleSection = (sectionId) => {
-    setSelectedSections((prev) =>
-      prev.includes(sectionId) ? prev.filter((id) => id !== sectionId) : [...prev, sectionId]
-    );
+    setSelectedSections((prev) => {
+      const exists = prev.includes(sectionId);
+      const next = exists ? prev.filter((id) => id !== sectionId) : [...prev, sectionId];
+      if (exists && activeSheet === sectionId) {
+        setActiveSheet(next[0] || '');
+      } else if (!exists && !activeSheet) {
+        setActiveSheet(sectionId);
+      }
+      return next;
+    });
   };
 
   const allSelected = selectedSections.length === EXCEL_SECTIONS.length;
   const handleToggleAll = () => {
-    setSelectedSections(allSelected ? [] : EXCEL_SECTIONS.map((s) => s.id));
+    if (allSelected) {
+      setSelectedSections([]);
+      setActiveSheet('');
+      return;
+    }
+    const fullIds = EXCEL_SECTIONS.map((s) => s.id);
+    setSelectedSections(fullIds);
+    setActiveSheet(fullIds[0]);
   };
 
   const handleCloseSafe = () => {
     if (!isExporting) onClose();
   };
+
+  const visibleTabs = EXCEL_SECTIONS.filter((sec) => selectedSections.includes(sec.id));
+  const resolvedSheet = selectedSections.includes(activeSheet) ? activeSheet : visibleTabs[0]?.id || '';
+  const summaryStart = previewData?.overview?.summary?.startDateTime;
+  const summaryEnd = previewData?.overview?.summary?.endDateTime;
+  const periodText = summaryStart && summaryEnd
+    ? `${summaryStart} đến ${summaryEnd}`
+    : `${formatLocalInputDateTime(startDate)} đến ${formatLocalInputDateTime(endDate)}`;
+  const exportedAtText = formatDateTimeVN(new Date());
 
   return createPortal(
     <div
@@ -138,7 +149,7 @@ export default function ExportExcelPreviewModal({
         className="fixed inset-0 bg-slate-900/55 cursor-default"
       />
 
-      <div className="relative z-10 bg-white rounded-3xl border border-slate-200 shadow-2xl w-full max-w-2xl max-h-[88vh] flex flex-col overflow-hidden">
+      <div className="relative z-10 bg-white rounded-3xl border border-slate-200 shadow-2xl w-full max-w-5xl max-h-[88vh] flex flex-col overflow-hidden">
         <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-3 bg-slate-50">
           <div className="flex items-center gap-2.5">
             <div className="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center shrink-0">
@@ -146,11 +157,9 @@ export default function ExportExcelPreviewModal({
             </div>
             <div>
               <h3 id="export-excel-modal-title" className="text-base font-black text-slate-900">
-                Xem Trước Và Chọn Nội Dung Xuất Excel
+                Xem Trước Định Dạng Bảng Tính Excel (.xlsx)
               </h3>
-              <p className="text-xs font-mono text-slate-700 mt-0.5">
-                {formatLocalInputDateTime(startDate)} → {formatLocalInputDateTime(endDate)}
-              </p>
+              <p className="text-xs font-mono text-slate-700 mt-0.5">{periodText}</p>
             </div>
           </div>
 
@@ -158,51 +167,82 @@ export default function ExportExcelPreviewModal({
             type="button"
             onClick={handleCloseSafe}
             disabled={isExporting}
-            className="p-1.5 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-200 transition cursor-pointer disabled:opacity-40"
+            className="p-1.5 rounded-xl text-slate-700 hover:text-slate-900 hover:bg-slate-200 transition cursor-pointer disabled:opacity-40"
             aria-label="Đóng hộp thoại"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-extrabold text-slate-800">
-              Chọn các Sheet đưa vào file (.xlsx) — đã chọn {selectedSections.length}/{EXCEL_SECTIONS.length}
+        <div className="px-6 py-3 border-b border-slate-200 bg-white space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-extrabold text-slate-900">
+              Phạm vi Sheet xuất vào file ({selectedSections.length}/{EXCEL_SECTIONS.length})
             </span>
             <button
               type="button"
               onClick={handleToggleAll}
-              className="text-xs font-bold text-emerald-800 hover:text-emerald-900 inline-flex items-center gap-1 cursor-pointer"
+              className="text-xs font-bold text-emerald-800 hover:text-emerald-950 inline-flex items-center gap-1 cursor-pointer"
             >
               <CheckSquare className="w-4 h-4" />
               <span>{allSelected ? 'Bỏ chọn tất cả' : 'Chọn tất cả'}</span>
             </button>
           </div>
 
-          {loadingPreview && (
-            <div className="px-3.5 py-2.5 rounded-xl bg-sky-50 border border-sky-200 text-sky-900 text-xs font-semibold flex items-center gap-2">
-              <Loader2 className="w-4 h-4 animate-spin" />
-              <span>Đang tải bản xem trước số lượng bản ghi của 5 sheet...</span>
-            </div>
-          )}
-
-          <div className="space-y-2.5">
+          <div className="flex flex-wrap gap-2">
             {EXCEL_SECTIONS.map((sec) => (
-              <ExcelSectionRow
+              <SheetSelectorChip
                 key={sec.id}
                 section={sec}
                 checked={selectedSections.includes(sec.id)}
-                metricLabel={getSectionMetricLabel(sec.id, previewData)}
                 onToggle={toggleSection}
               />
             ))}
           </div>
         </div>
 
-        <div className="px-6 py-4 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-3">
+        <div className="px-6 pt-3 pb-0 bg-slate-100 border-b border-slate-300 flex items-center justify-between gap-3 flex-wrap">
+          <div className="flex items-end gap-1 overflow-x-auto" role="tablist" aria-label="Danh sách sheet xem trước">
+            {visibleTabs.map((sec) => {
+              const isActive = sec.id === resolvedSheet;
+              const tabClass = isActive
+                ? 'bg-white text-emerald-800 border-slate-300 border-b-white -mb-px font-black'
+                : 'bg-slate-200/80 text-slate-700 border-transparent hover:bg-slate-200 font-bold';
+              return (
+                <button
+                  key={sec.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => setActiveSheet(sec.id)}
+                  className={`px-3.5 py-2 rounded-t-lg border text-xs whitespace-nowrap cursor-pointer transition-colors ${tabClass}`}
+                >
+                  {sec.sheetTab}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="pb-2 inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700">
+            <Info className="w-3.5 h-3.5 text-sky-700 shrink-0" />
+            <span>Bản xem trước hiển thị tối đa 5 dòng mẫu/bảng</span>
+          </div>
+        </div>
+
+        <div className="flex-1 overflow-y-auto p-5 bg-slate-50">
+          <ExcelPreviewBody
+            loadingPreview={loadingPreview}
+            selectedCount={selectedSections.length}
+            activeSheet={resolvedSheet}
+            previewData={previewData}
+            periodText={periodText}
+            exportedAtText={exportedAtText}
+          />
+        </div>
+
+        <div className="px-6 py-4 border-t border-slate-200 bg-white flex flex-wrap items-center justify-between gap-3">
           <span className="text-xs text-slate-700 font-medium">
-            Giới hạn an toàn: tối đa 2.000 dòng mỗi bảng
+            File .xlsx xuất đầy đủ dữ liệu theo kỳ đã lọc (giới hạn an toàn: tối đa 2.000 dòng mỗi bảng).
           </span>
           <div className="flex items-center gap-2">
             <button
@@ -219,7 +259,7 @@ export default function ExportExcelPreviewModal({
               onClick={() => {
                 void onConfirmExport(selectedSections);
               }}
-              className="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:bg-emerald-400 text-white font-bold text-xs flex items-center gap-1.5 cursor-pointer disabled:cursor-not-allowed transition-colors"
+              className="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:bg-slate-300 disabled:text-slate-600 text-white font-bold text-xs flex items-center gap-1.5 cursor-pointer disabled:cursor-not-allowed transition-colors"
             >
               {isExporting ? (
                 <>
