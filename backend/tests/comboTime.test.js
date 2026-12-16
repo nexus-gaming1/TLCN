@@ -25,6 +25,7 @@ test.beforeEach(async () => {
   // Clean up any remaining ComboTime sessions between tests for strict isolation
   await db.ComboTime.destroy({ where: {} });
   await db.Computer.update({ status: ComputerStatus.ONLINE }, { where: {} });
+  await db.Member.update({ real_balance: 500000 }, { where: { member_id: 2 } });
 });
 
 // --------------------------------------------------------------------------
@@ -186,7 +187,7 @@ test('4. Combo đã thanh toán bắt đầu đếm giờ ngay tại thời đi�
   const purchase = await comboTimeService.purchaseCombo({
     memberId: 2,
     comboId: 1, // Combo Đêm: 360 phút
-    paymentMethod: 'CASH'
+    paymentMethod: 'WALLET'
   });
   const afterTime = Date.now();
 
@@ -220,7 +221,7 @@ test('5. Bắt đầu sử dụng lần đầu gán máy trạm và bảo toàn 
   const purchase = await comboTimeService.purchaseCombo({
     memberId: 2,
     comboId: 1, // 360 min, allowed_tier: 1
-    paymentMethod: 'CASH'
+    paymentMethod: 'WALLET'
   });
 
   // Tìm máy trống ở Zone 3 (tier_level = 1 <= allowed_tier: 1)
@@ -268,7 +269,7 @@ test('6. Nhiều request bắt đầu đồng thời không kích hoạt nhiều
   const purchase = await comboTimeService.purchaseCombo({
     memberId: 2,
     comboId: 1,
-    paymentMethod: 'CASH'
+    paymentMethod: 'WALLET'
   });
 
   const computer = await db.Computer.findOne({
@@ -320,7 +321,7 @@ test('7. Combo Zone 2 sử dụng ở Zone 2 thành công', async () => {
   const purchase = await comboTimeService.purchaseCombo({
     memberId: 2,
     comboId: pkgTier2.combo_id,
-    paymentMethod: 'CASH'
+    paymentMethod: 'WALLET'
   });
 
   // Zone 2 có tier_level = 2 (VIP Suite)
@@ -684,7 +685,7 @@ test('12. Mua thêm thời gian cộng đúng vào thời điểm hết hạn hi
   // Gói 2: 90 phút
   const pkg2 = await comboTimeService.createPackage({ name: 'Gói Mua Thêm 1.5H', price: 30000, duration_minutes: 90, allowed_tier: 2 });
 
-  const purchase1 = await comboTimeService.purchaseCombo({ memberId: 2, comboId: pkg1.combo_id, paymentMethod: 'CASH' });
+  const purchase1 = await comboTimeService.purchaseCombo({ memberId: 2, comboId: pkg1.combo_id, paymentMethod: 'WALLET' });
   const comp = await db.Computer.findOne({ where: { zone_id: 2, status: { [db.Sequelize.Op.ne]: ComputerStatus.IN_USE } } });
   await comboTimeService.activateSession({ comboTimeId: purchase1.comboTime.combo_time_id, memberId: 2, computerId: comp.computer_id });
 
@@ -692,7 +693,7 @@ test('12. Mua thêm thời gian cộng đúng vào thời điểm hết hạn hi
   const currentEndMs = new Date(activeCombo.end_time).getTime();
 
   // Mua thêm gói 2 trong khi phiên đang ACTIVE -> Tự động gia hạn
-  const purchase2 = await comboTimeService.purchaseCombo({ memberId: 2, comboId: pkg2.combo_id, paymentMethod: 'CASH' });
+  const purchase2 = await comboTimeService.purchaseCombo({ memberId: 2, comboId: pkg2.combo_id, paymentMethod: 'WALLET' });
 
   assert.strictEqual(purchase2.isExtension, true);
   const expectedNewEndMs = currentEndMs + 90 * 60 * 1000;
@@ -715,7 +716,7 @@ test('12. Mua thêm thời gian cộng đúng vào thời điểm hết hạn hi
 // --------------------------------------------------------------------------
 test('13. Hai yêu cầu gia hạn tuần tự/đồng thời tính đúng tổng thời gian', async () => {
   const pkg = await comboTimeService.createPackage({ name: 'Gói Base', price: 20000, duration_minutes: 60, allowed_tier: 2 });
-  const purchase = await comboTimeService.purchaseCombo({ memberId: 2, comboId: pkg.combo_id, paymentMethod: 'CASH' });
+  const purchase = await comboTimeService.purchaseCombo({ memberId: 2, comboId: pkg.combo_id, paymentMethod: 'WALLET' });
   const comp = await db.Computer.findOne({ where: { zone_id: 2, status: { [db.Sequelize.Op.ne]: ComputerStatus.IN_USE } } });
   await comboTimeService.activateSession({ comboTimeId: purchase.comboTime.combo_time_id, memberId: 2, computerId: comp.computer_id });
 
@@ -723,9 +724,9 @@ test('13. Hai yêu cầu gia hạn tuần tự/đồng thời tính đúng tổn
   const initialEndMs = new Date(activeCombo.end_time).getTime();
 
   // Gia hạn 1: +60 min
-  const ext1 = await comboTimeService.purchaseCombo({ memberId: 2, comboId: pkg.combo_id, paymentMethod: 'CASH' });
+  const ext1 = await comboTimeService.purchaseCombo({ memberId: 2, comboId: pkg.combo_id, paymentMethod: 'WALLET' });
   // Gia hạn 2: +60 min
-  const ext2 = await comboTimeService.purchaseCombo({ memberId: 2, comboId: pkg.combo_id, paymentMethod: 'CASH' });
+  const ext2 = await comboTimeService.purchaseCombo({ memberId: 2, comboId: pkg.combo_id, paymentMethod: 'WALLET' });
 
   const finalCombo = await db.ComboTime.findByPk(purchase.comboTime.combo_time_id);
   const finalEndMs = new Date(finalCombo.end_time).getTime();
@@ -748,7 +749,7 @@ test('13. Hai yêu cầu gia hạn tuần tự/đồng thời tính đúng tổn
 // --------------------------------------------------------------------------
 test('14. Kết thúc sớm không hoàn tiền và không cho dùng lại thời gian dư', async () => {
   const pkg = await comboTimeService.createPackage({ name: 'Gói Cancel Test', price: 50000, duration_minutes: 180, allowed_tier: 2 });
-  const purchase = await comboTimeService.purchaseCombo({ memberId: 2, comboId: pkg.combo_id, paymentMethod: 'CASH' });
+  const purchase = await comboTimeService.purchaseCombo({ memberId: 2, comboId: pkg.combo_id, paymentMethod: 'WALLET' });
   const comp = await db.Computer.findOne({ where: { zone_id: 2, status: { [db.Sequelize.Op.ne]: ComputerStatus.IN_USE } } });
   await comboTimeService.activateSession({ comboTimeId: purchase.comboTime.combo_time_id, memberId: 2, computerId: comp.computer_id });
 
@@ -781,7 +782,7 @@ test('14. Kết thúc sớm không hoàn tiền và không cho dùng lại thờ
 // --------------------------------------------------------------------------
 test('15. Hết hạn tự động kết thúc phiên và phát lệnh khóa máy', async () => {
   const pkg = await comboTimeService.createPackage({ name: 'Gói Hết Giờ', price: 10000, duration_minutes: 1, allowed_tier: 2 });
-  const purchase = await comboTimeService.purchaseCombo({ memberId: 2, comboId: pkg.combo_id, paymentMethod: 'CASH' });
+  const purchase = await comboTimeService.purchaseCombo({ memberId: 2, comboId: pkg.combo_id, paymentMethod: 'WALLET' });
   const comp = await db.Computer.findOne({ where: { zone_id: 2, status: { [db.Sequelize.Op.ne]: ComputerStatus.IN_USE } } });
   await comboTimeService.activateSession({ comboTimeId: purchase.comboTime.combo_time_id, memberId: 2, computerId: comp.computer_id });
 
@@ -809,7 +810,7 @@ test('15. Hết hạn tự động kết thúc phiên và phát lệnh khóa má
 // --------------------------------------------------------------------------
 test('16. Backend restart khi combo chưa hết hạn', async () => {
   const pkg = await comboTimeService.createPackage({ name: 'Gói Chưa Hết Hạn', price: 10000, duration_minutes: 60, allowed_tier: 2 });
-  const purchase = await comboTimeService.purchaseCombo({ memberId: 2, comboId: pkg.combo_id, paymentMethod: 'CASH' });
+  const purchase = await comboTimeService.purchaseCombo({ memberId: 2, comboId: pkg.combo_id, paymentMethod: 'WALLET' });
   const comp = await db.Computer.findOne({ where: { zone_id: 2, status: { [db.Sequelize.Op.ne]: ComputerStatus.IN_USE } } });
   await comboTimeService.activateSession({ comboTimeId: purchase.comboTime.combo_time_id, memberId: 2, computerId: comp.computer_id });
 
@@ -832,7 +833,7 @@ test('16. Backend restart khi combo chưa hết hạn', async () => {
 // --------------------------------------------------------------------------
 test('17. Backend restart khi combo đã hết hạn', async () => {
   const pkg = await comboTimeService.createPackage({ name: 'Gói Hết Hạn Khi Server Tắt', price: 10000, duration_minutes: 60, allowed_tier: 2 });
-  const purchase = await comboTimeService.purchaseCombo({ memberId: 2, comboId: pkg.combo_id, paymentMethod: 'CASH' });
+  const purchase = await comboTimeService.purchaseCombo({ memberId: 2, comboId: pkg.combo_id, paymentMethod: 'WALLET' });
   const comp = await db.Computer.findOne({ where: { zone_id: 2, status: { [db.Sequelize.Op.ne]: ComputerStatus.IN_USE } } });
   await comboTimeService.activateSession({ comboTimeId: purchase.comboTime.combo_time_id, memberId: 2, computerId: comp.computer_id });
 
@@ -876,7 +877,7 @@ test('18. Client offline tại thời điểm combo hết hạn, sau đó reconn
 // --------------------------------------------------------------------------
 test('19. Thời gian vẫn trôi liên tục theo đồng hồ thực', async () => {
   const pkg = await comboTimeService.createPackage({ name: 'Gói Đồng Hồ Thực', price: 10000, duration_minutes: 60, allowed_tier: 2 });
-  const purchase = await comboTimeService.purchaseCombo({ memberId: 2, comboId: pkg.combo_id, paymentMethod: 'CASH' });
+  const purchase = await comboTimeService.purchaseCombo({ memberId: 2, comboId: pkg.combo_id, paymentMethod: 'WALLET' });
   const comp = await db.Computer.findOne({ where: { zone_id: 2, status: { [db.Sequelize.Op.ne]: ComputerStatus.IN_USE } } });
   await comboTimeService.activateSession({ comboTimeId: purchase.comboTime.combo_time_id, memberId: 2, computerId: comp.computer_id });
 
@@ -907,7 +908,7 @@ test('20. Giá combo đã bao gồm dịch vụ đi kèm, không tính tiền ha
   const purchase = await comboTimeService.purchaseCombo({
     memberId: 2,
     comboId: 2,
-    paymentMethod: 'CASH'
+    paymentMethod: 'WALLET'
   });
 
   const order = await db.ServiceOrder.findByPk(purchase.order.order_id, {
@@ -980,7 +981,7 @@ test('22. Migration chạy trên database đã có dữ liệu an toàn', async 
 // --------------------------------------------------------------------------
 test('23. Phân quyền API và kiểm tra quyền truy cập ComboTime theo Member', async () => {
   // Member 2 mua combo
-  const purchase = await comboTimeService.purchaseCombo({ memberId: 2, comboId: 1, paymentMethod: 'CASH' });
+  const purchase = await comboTimeService.purchaseCombo({ memberId: 2, comboId: 1, paymentMethod: 'WALLET' });
 
   // Member 3 cố tình kích hoạt combo của Member 2 -> bị từ chối
   await assert.rejects(
@@ -1005,7 +1006,7 @@ test('23. Phân quyền API và kiểm tra quyền truy cập ComboTime theo Mem
 // --------------------------------------------------------------------------
 test('24. Socket.IO event trùng không kết thúc phiên hoặc ghi nhận giao dịch hai lần', async () => {
   const pkg = await comboTimeService.createPackage({ name: 'Gói Idempotent', price: 10000, duration_minutes: 60, allowed_tier: 2 });
-  const purchase = await comboTimeService.purchaseCombo({ memberId: 2, comboId: pkg.combo_id, paymentMethod: 'CASH' });
+  const purchase = await comboTimeService.purchaseCombo({ memberId: 2, comboId: pkg.combo_id, paymentMethod: 'WALLET' });
   const comp = await db.Computer.findOne({ where: { zone_id: 2, status: { [db.Sequelize.Op.ne]: ComputerStatus.IN_USE } } });
   await comboTimeService.activateSession({ comboTimeId: purchase.comboTime.combo_time_id, memberId: 2, computerId: comp.computer_id });
 
@@ -1023,4 +1024,16 @@ test('24. Socket.IO event trùng không kết thúc phiên hoặc ghi nhận gia
   await purchase.order.destroy();
   await purchase.transaction.destroy();
   await comboTimeService.deletePackage(pkg.combo_id);
+});
+
+// --------------------------------------------------------------------------
+// 25. Chặn mua gói Combo bằng phương thức khác WALLET (CASH / VIETQR)
+// --------------------------------------------------------------------------
+test('25. Chặn mua gói Combo khi paymentMethod khác WALLET (CASH / VIETQR)', async () => {
+  for (const invalidMethod of ['CASH', 'VIETQR']) {
+    await assert.rejects(
+      () => comboTimeService.purchaseCombo({ memberId: 2, comboId: 1, paymentMethod: invalidMethod }),
+      (err) => err.statusCode === 400 && err.message.includes('WALLET')
+    );
+  }
 });

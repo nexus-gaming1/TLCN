@@ -303,6 +303,26 @@ class OrderService {
     return { totalAmount, orderItemsSnapshot };
   }
   
+  // Helper: Kiểm tra phương thức thanh toán theo vai trò (Quầy cho WALLET/CASH/VIETQR; Khách chỉ WALLET/CASH, CC = 4)
+  _validateCreateOrderPaymentMethod(paymentMethod, isStaffOrAdmin) {
+    const allowedMethods = isStaffOrAdmin
+      ? [PaymentMethodEnum.WALLET, PaymentMethodEnum.CASH, PaymentMethodEnum.VIETQR]
+      : [PaymentMethodEnum.WALLET, PaymentMethodEnum.CASH];
+    if (!allowedMethods.includes(paymentMethod)) {
+      const msg = isStaffOrAdmin
+        ? 'Phương thức thanh toán không hợp lệ (Chỉ chấp nhận WALLET, CASH hoặc VIETQR)'
+        : 'Khách hàng tự đặt đơn chỉ chấp nhận thanh toán bằng Ví hội viên (WALLET) hoặc Tiền mặt (CASH)';
+      throw new ValidationError(msg);
+    }
+  }
+
+  _buildCreateOrderTxnDescription(orderId, paymentMethod, staffId, itemCount) {
+    if (paymentMethod === PaymentMethodEnum.VIETQR) {
+      return `[Đơn dịch vụ #${orderId}] Thu chuyển khoản VietQR tại quầy bởi nhân viên #${staffId} (${itemCount} món)`;
+    }
+    return `[Đơn dịch vụ #${orderId}] Hội viên thanh toán ví (${itemCount} món)`;
+  }
+
   // Tạo đơn hàng mới (Hỗ trợ Khách tại máy trạm và Nhân viên tạo tại quầy, CC = 7)
   async createOrder(memberId, payload = {}, requestingUser = null) {
     const { paymentMethod = PaymentMethodEnum.WALLET, items = [] } = payload;
@@ -310,15 +330,13 @@ class OrderService {
     if (!Number.isSafeInteger(parsedMemberId) || parsedMemberId <= 0) {
       throw new ValidationError('Mã hội viên đặt món không hợp lệ');
     }
-    if (![PaymentMethodEnum.WALLET, PaymentMethodEnum.CASH].includes(paymentMethod)) {
-      throw new ValidationError('Phương thức thanh toán không hợp lệ (Chỉ chấp nhận WALLET hoặc CASH)');
-    }
-
-    const itemQuantityMap = this._buildOrderItemQuantityMap(items);
-    const uniqueItemIds = Array.from(itemQuantityMap.keys());
     const isStaffOrAdmin = Boolean(
       requestingUser && (requestingUser.role === UserRole.EMPLOYEE || requestingUser.role === UserRole.ADMIN)
     );
+    this._validateCreateOrderPaymentMethod(paymentMethod, isStaffOrAdmin);
+
+    const itemQuantityMap = this._buildOrderItemQuantityMap(items);
+    const uniqueItemIds = Array.from(itemQuantityMap.keys());
     const detectedComputerName = await this._resolveOrderComputerName(parsedMemberId, isStaffOrAdmin);
 
     const orderResult = await this.orderRepo.runInTransaction(async (t) => {
@@ -332,6 +350,7 @@ class OrderService {
 
       const { totalAmount, orderItemsSnapshot } = this._validateAndSnapshotOrderItems(dbItems, itemQuantityMap);
       const isWalletPayment = paymentMethod === PaymentMethodEnum.WALLET;
+      const isPaidImmediately = isWalletPayment || (isStaffOrAdmin && paymentMethod === PaymentMethodEnum.VIETQR);
 
       if (isWalletPayment) {
         const currentBalance = Number.parseFloat(member.real_balance || 0);
@@ -353,12 +372,13 @@ class OrderService {
         }
       }
 
+      const staffId = isStaffOrAdmin ? requestingUser.user_id : null;
       const newOrder = await this.orderRepo.createOrder({
         used_by: parsedMemberId,
         status: OrderStatus.PENDING,
-        payment_status: isWalletPayment ? PaymentStatus.PAID : PaymentStatus.UNPAID,
+        payment_status: isPaidImmediately ? PaymentStatus.PAID : PaymentStatus.UNPAID,
         total_amount: totalAmount,
-        processed_by: isStaffOrAdmin ? requestingUser.user_id : null
+        processed_by: staffId
       }, { transaction: t });
 
       const itemsToInsert = orderItemsSnapshot.map((snap) => ({
@@ -371,20 +391,19 @@ class OrderService {
       await this.orderRepo.bulkCreateOrderItems(itemsToInsert, { transaction: t });
 
       let createdTxn = null;
-      if (isWalletPayment) {
+      if (isPaidImmediately) {
         createdTxn = await this.orderRepo.createFinancialTransaction({
           type: TransactionType.INCOME,
           category: TransactionCategory.SERVICE_SALE,
           amount: totalAmount,
-          payment_method: PaymentMethodEnum.WALLET,
+          payment_method: paymentMethod,
           status: TransactionStatusEnum.COMPLETED,
           order_id: newOrder.order_id,
           used_by: parsedMemberId,
-          processed_by: isStaffOrAdmin ? requestingUser.user_id : null,
-          description: `[Đơn dịch vụ #${newOrder.order_id}] Hội viên thanh toán ví (${items.length} món)`
+          processed_by: staffId,
+          description: this._buildCreateOrderTxnDescription(newOrder.order_id, paymentMethod, staffId, items.length)
         }, { transaction: t });
       }
-
       return {
         order_id: newOrder.order_id,
         status: newOrder.status,
@@ -599,12 +618,13 @@ class OrderService {
       }
 
       const txList = order.transactions || order.financialTransactions || [];
+      const originalMethod = this._resolveOriginalPaymentMethod(txList);
       if (
         order.payment_status === PaymentStatus.PAID &&
-        this._resolveOriginalPaymentMethod(txList) === PaymentMethodEnum.CASH
+        (originalMethod === PaymentMethodEnum.CASH || originalMethod === PaymentMethodEnum.VIETQR)
       ) {
         throw new BusinessLogicError(
-          'Đơn hàng đã thu tiền mặt, vui lòng liên hệ nhân viên quầy để hủy và nhận lại tiền'
+          'Đơn hàng đã thu tiền mặt hoặc chuyển khoản VietQR, vui lòng liên hệ nhân viên quầy để hủy và nhận lại tiền'
         );
       }
 
@@ -654,9 +674,10 @@ class OrderService {
     const cleanReason = reason.trim();
     const methodLabelMap = {
       [PaymentMethodEnum.WALLET]: 'Hoàn tiền ví',
-      [PaymentMethodEnum.CASH]: 'Hoàn tiền mặt tại quầy'
+      [PaymentMethodEnum.CASH]: 'Hoàn tiền mặt tại quầy',
+      [PaymentMethodEnum.VIETQR]: 'Hoàn chuyển khoản VietQR tại quầy'
     };
-
+    
     const { cancelResult, walletRefunded } = await this.orderRepo.runInTransaction(async (t) => {
       const order = await this.orderRepo.findOrderByIdWithLock(parsedOrderId, t);
       if (!order) throw new NotFoundError(`Không tìm thấy đơn hàng #${parsedOrderId}`);
@@ -780,7 +801,8 @@ class OrderService {
     const { parsedOrderId, hasItemRefund, amount, cleanReason, refundMethod, items } = validatedPayload;
     const methodTextMap = {
       [PaymentMethodEnum.WALLET]: { action: 'Hoàn vào ví hội viên', label: 'Ví hội viên' },
-      [PaymentMethodEnum.CASH]: { action: 'Xuất quỹ tiền mặt trả khách', label: 'Tiền mặt' }
+      [PaymentMethodEnum.CASH]: { action: 'Xuất quỹ tiền mặt trả khách', label: 'Tiền mặt' },
+      [PaymentMethodEnum.VIETQR]: { action: 'Hoàn chuyển khoản VietQR trả khách', label: 'VietQR' }
     };
 
     const order = await this.orderRepo.findOrderByIdWithLock(parsedOrderId, transaction);

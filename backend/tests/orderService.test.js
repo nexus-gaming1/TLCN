@@ -533,3 +533,81 @@ test('Phase 2.11 - refundCompletedOrder dùng chung transaction ngoài và khôn
   assert.strictEqual(ownTxCalled, false);
   assert.strictEqual(res.refund_amount, 15000);
 });
+
+
+test('Phase 2.12 - Tạo đơn tại quầy bằng VIETQR: nhân viên ghi PAID/COMPLETED ngay, khách tự đặt & tự hủy bị chặn', async () => {
+  const { UserRole, UserStatus } = require('../src/constants/enums');
+  const createdTxns = [];
+  const createdOrders = [];
+  const sting = { service_item_id: 2, name: 'Sting', price: 15000, track_inventory: true, stock_quantity: 5, is_available: true };
+  const member = {
+    member_id: 5,
+    real_balance: 50000,
+    userInfo: { full_name: 'Hội Viên 5', username: 'hv5', status: UserStatus.ACTIVE, is_deleted: false }
+  };
+
+  const mockRepo = {
+    runInTransaction: async (cb) => cb({ LOCK: { UPDATE: 'UPDATE' } }),
+    findMemberByIdWithLock: async () => member,
+    findItemsByIdsWithLock: async () => [sting],
+    save: async (inst) => inst,
+    createOrder: async (data) => {
+      const ord = { order_id: 201 + createdOrders.length, created_at: new Date(), ...data };
+      createdOrders.push(ord);
+      return ord;
+    },
+    bulkCreateOrderItems: async (rows) => rows,
+    createFinancialTransaction: async (data) => {
+      const txn = { transaction_id: 701 + createdTxns.length, ...data };
+      createdTxns.push(txn);
+      return txn;
+    },
+    models: {
+      RentalSession: { Status: { ACTIVE: 'ACTIVE' }, findOne: async () => null }
+    }
+  };
+
+  const svc = new OrderService(mockRepo);
+
+  // 1. Nhân viên tạo đơn tại quầy bằng VIETQR -> PAID + tạo giao dịch COMPLETED ngay, không trừ Ví hội viên
+  const res = await svc.createOrder(
+    5,
+    { paymentMethod: PaymentMethodEnum.VIETQR, items: [{ service_item_id: 2, quantity: 2 }] },
+    { user_id: 2, role: UserRole.EMPLOYEE }
+  );
+  assert.strictEqual(res.payment_status, PaymentStatus.PAID);
+  assert.strictEqual(res.payment_method, PaymentMethodEnum.VIETQR);
+  assert.strictEqual(res.total_amount, 30000);
+  assert.strictEqual(member.real_balance, 50000);
+  assert.strictEqual(createdTxns.length, 1);
+  assert.strictEqual(createdTxns[0].payment_method, PaymentMethodEnum.VIETQR);
+  assert.strictEqual(createdTxns[0].category, TransactionCategory.SERVICE_SALE);
+
+  // 2. Khách hàng tự đặt đơn bằng VIETQR -> BỊ CHẶN 400
+  await assert.rejects(
+    () =>
+      svc.createOrder(
+        5,
+        { paymentMethod: PaymentMethodEnum.VIETQR, items: [{ service_item_id: 2, quantity: 1 }] },
+        { user_id: 5, role: UserRole.MEMBER }
+      ),
+    (err) => err.statusCode === 400 && err.message.includes('WALLET')
+  );
+
+  // 3. Khách hàng tự hủy đơn PENDING + VIETQR + PAID -> BỊ CHẶN 400
+  const vietqrOrder = {
+    order_id: 205,
+    used_by: 5,
+    status: OrderStatus.PENDING,
+    payment_status: PaymentStatus.PAID,
+    orderItems: [{ service_item_id: 2, item_name: 'Sting', quantity: 2, price: 15000 }],
+    transactions: [
+      { type: TransactionType.INCOME, category: TransactionCategory.SERVICE_SALE, payment_method: PaymentMethodEnum.VIETQR, amount: 30000 }
+    ]
+  };
+  const { service: cancelSvc } = createOrderHarness(vietqrOrder, {}, { 2: sting });
+  await assert.rejects(
+    () => cancelSvc.customerCancelOrder(205, 5),
+    (err) => err.statusCode === 400 && err.message.includes('VietQR')
+  );
+});

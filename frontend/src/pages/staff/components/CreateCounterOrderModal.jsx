@@ -1,9 +1,30 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { X, Search, Plus, Minus, ShoppingBag, Banknote, CreditCard, AlertCircle, Monitor } from 'lucide-react';
+import { X, Search, Plus, Minus, ShoppingBag, Banknote, CreditCard, QrCode, AlertCircle, Monitor } from 'lucide-react';
 import orderService from '../../../shared/api/order.service';
 import memberService from '../../../shared/api/member.service';
 import MemberSearchCombobox from '../../../shared/ui/MemberSearchCombobox';
+
+const COUNTER_PAYMENT_OPTIONS = [
+  {
+    value: 'CASH',
+    label: 'Tiền mặt',
+    icon: Banknote,
+    activeCls: 'bg-amber-50 text-amber-800 border-amber-300 ring-1 ring-amber-300'
+  },
+  {
+    value: 'VIETQR',
+    label: 'Chuyển khoản (VietQR)',
+    icon: QrCode,
+    activeCls: 'bg-sky-50 text-sky-800 border-sky-300 ring-1 ring-sky-300'
+  },
+  {
+    value: 'WALLET',
+    label: 'Ví hội viên',
+    icon: CreditCard,
+    activeCls: 'bg-cyan-50 text-cyan-800 border-cyan-300 ring-1 ring-cyan-300'
+  }
+];
 
 function isItemTracked(item) {
   return item.track_inventory !== false;
@@ -127,6 +148,44 @@ function LockedOrderMemberCard({ member }) {
   );
 }
 
+function CounterPaymentSelector({ paymentMethod, onSelect, isWalletInsufficient, activeRealBalance }) {
+  return (
+    <div>
+      <span className="block text-xs font-bold text-slate-700 mb-1.5">Phương thức thanh toán</span>
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
+        {COUNTER_PAYMENT_OPTIONS.map((opt) => {
+          const Icon = opt.icon;
+          const isActive = paymentMethod === opt.value;
+          const btnCls = isActive
+            ? opt.activeCls
+            : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100';
+          return (
+            <button
+              key={opt.value}
+              type="button"
+              onClick={() => onSelect(opt.value)}
+              className={`py-2 px-2.5 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer ${btnCls}`}
+            >
+              <Icon className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">{opt.label}</span>
+            </button>
+          );
+        })}
+      </div>
+      {paymentMethod === 'VIETQR' && (
+        <p className="mt-1.5 text-xs font-semibold text-sky-800">
+          Đơn chuyển khoản VietQR tại quầy được ghi nhận đã thanh toán ngay sau khi tạo.
+        </p>
+      )}
+      {isWalletInsufficient && (
+        <p className="mt-1.5 text-xs font-semibold text-rose-700">
+          Số dư Ví hội viên ({activeRealBalance.toLocaleString('vi-VN')}đ) chưa đủ thanh toán đơn này.
+        </p>
+      )}
+    </div>
+  );
+}
+
 export default function CreateCounterOrderModal({
   isOpen,
   onClose,
@@ -202,21 +261,11 @@ export default function CreateCounterOrderModal({
   }, [isOpen, lockedMemberId]);
 
   
-  // Hỗ trợ phím Escape đóng modal
+  // Hỗ trợ phím Escape đóng modal (tôn trọng e.defaultPrevented từ MemberSearchCombobox)
   useEffect(() => {
     if (!isOpen) return undefined;
     const handleKeyDown = (e) => {
       if (e.key === 'Escape' && !e.defaultPrevented && !submitting) onClose();
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, submitting, onClose]);
-
-  // Hỗ trợ phím Escape đóng modal
-  useEffect(() => {
-    if (!isOpen) return undefined;
-    const handleKeyDown = (e) => {
-      if (e.key === 'Escape' && !submitting) onClose();
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
@@ -407,46 +456,15 @@ export default function CreateCounterOrderModal({
               )}
             </div>
 
-            <div>
-              <span className="block text-xs font-bold text-slate-700 mb-1.5">Phương thức thanh toán</span>
-              <div className="grid grid-cols-2 gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setPaymentMethod('CASH');
-                    setErrorMsg('');
-                  }}
-                  className={`py-2 px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer ${
-                    paymentMethod === 'CASH'
-                      ? 'bg-amber-50 text-amber-800 border-amber-300 ring-1 ring-amber-300'
-                      : 'bg-slate-50 text-slate-600 border-slate-200'
-                  }`}
-                >
-                  <Banknote className="w-3.5 h-3.5" />
-                  <span>Tiền mặt</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setPaymentMethod('WALLET');
-                    setErrorMsg('');
-                  }}
-                  className={`py-2 px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer ${
-                    paymentMethod === 'WALLET'
-                      ? 'bg-cyan-50 text-cyan-800 border-cyan-300 ring-1 ring-cyan-300'
-                      : 'bg-slate-50 text-slate-600 border-slate-200'
-                  }`}
-                >
-                  <CreditCard className="w-3.5 h-3.5" />
-                  <span>Trừ ví</span>
-                </button>
-              </div>
-              {isWalletInsufficient && (
-                <p className="mt-1.5 text-[11px] font-semibold text-rose-600">
-                  Số dư ví ({activeRealBalance.toLocaleString('vi-VN')}đ) chưa đủ thanh toán đơn này.
-                </p>
-              )}
-            </div>
+            <CounterPaymentSelector
+              paymentMethod={paymentMethod}
+              onSelect={(method) => {
+                setPaymentMethod(method);
+                setErrorMsg('');
+              }}
+              isWalletInsufficient={isWalletInsufficient}
+              activeRealBalance={activeRealBalance}
+            />
           </div>
 
           {/* Khu vực chọn món & Giỏ tạm */}

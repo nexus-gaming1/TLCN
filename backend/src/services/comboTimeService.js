@@ -302,12 +302,24 @@ class ComboTimeService {
    * 8. Purchase Combo Time for a Member
    * Thời gian đếm ngay khi mua. Hỗ trợ kích hoạt trực tiếp nếu có computerId hoặc gán máy sau.
    */
+  _assertComboPaymentMethod(paymentMethod) {
+    const normalized = String(paymentMethod || 'WALLET').trim().toUpperCase();
+    if (normalized !== 'WALLET') {
+      const err = new Error('Gói Combo chỉ hỗ trợ thanh toán bằng Ví hội viên (WALLET).');
+      err.statusCode = 400;
+      throw err;
+    }
+    return 'WALLET';
+  }
+
   async purchaseCombo({ memberId, comboId, paymentMethod = 'WALLET', computerId = null, staffUserId = null }) {
     if (!memberId) {
       const err = new Error('Mã hội viên (memberId) là bắt buộc. Khách vãng lai không được mua Combo Time.');
       err.statusCode = 400;
       throw err;
     }
+
+    const resolvedPaymentMethod = this._assertComboPaymentMethod(paymentMethod);
 
     const member = await db.Member.findByPk(memberId, {
       include: [{ model: db.User, as: 'userInfo' }]
@@ -362,29 +374,18 @@ class ComboTimeService {
         lock: transaction.LOCK.UPDATE
       });
 
-      const comboPrice = parseFloat(comboPackage.price);
+      const comboPrice = Number.parseFloat(comboPackage.price);
 
-      // Handle payment deduction
-      if (paymentMethod === 'WALLET') {
-        const totalBalance = parseFloat(lockedMember.real_balance || 0);
-        if (totalBalance < comboPrice) {
-          const err = new Error(`Số dư tài khoản (${totalBalance.toLocaleString('vi-VN')}đ) không đủ để thanh toán gói combo (${comboPrice.toLocaleString('vi-VN')}đ).`);
-          err.statusCode = 400;
-          throw err;
-        }
-
-        let remaining = comboPrice;
-        const realBal = parseFloat(lockedMember.real_balance || 0);
-        if (realBal >= remaining) {
-          lockedMember.real_balance = realBal - remaining;
-          remaining = 0;
-        } else {
-          remaining -= realBal;
-          lockedMember.real_balance = 0;
-          lockedMember.bonus_balance = Math.max(0, parseFloat(lockedMember.bonus_balance || 0) - remaining);
-        }
-        await lockedMember.save({ transaction });
+      // Gói Combo chỉ trừ trực tiếp vào số dư Ví hội viên (WALLET)
+      const realBal = Number.parseFloat(lockedMember.real_balance || 0);
+      if (realBal < comboPrice) {
+        const err = new Error(`Số dư tài khoản (${realBal.toLocaleString('vi-VN')}đ) không đủ để thanh toán gói combo (${comboPrice.toLocaleString('vi-VN')}đ).`);
+        err.statusCode = 400;
+        throw err;
       }
+
+      lockedMember.real_balance = realBal - comboPrice;
+      await lockedMember.save({ transaction });
 
       // Validate computer if computerId is passed
       let targetComputer = null;
@@ -467,7 +468,7 @@ class ComboTimeService {
         type: TransactionType.INCOME,
         category: TransactionCategory.COMBO_PURCHASE,
         amount: comboPrice,
-        payment_method: paymentMethod,
+        payment_method: resolvedPaymentMethod,
         status: TransactionStatusEnum.COMPLETED,
         description: `Mua gói combo: ${comboPackage.name} (${comboPackage.duration_minutes} phút)`,
         used_by: memberId,
