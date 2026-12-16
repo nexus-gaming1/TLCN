@@ -445,4 +445,78 @@ describe('ReportService - Dòng tiền thực thu, cơ cấu kênh Hàng hóa & 
     assert.equal(res.overview.sessionBreakdown.remote.sessionCount, 2);
     assert.equal(res.overview.sessionBreakdown.local.sessionCount, 5);
   });
+
+  it('phân bổ chính xác hourlyBreakdown 6 khung giờ VN cho phiên LOCAL và REMOTE vắt qua ranh giới khung giờ', async () => {
+    const repo = createMockRepo({
+      getRentalSessionsInRange: async () => [
+        // LOCAL: 10:00 VN -> 14:30 VN (2.0h ở khung 08h-12h + 2.5h ở khung 12h-16h; cộng 1 phiên ở 08h-12h)
+        {
+          rental_session_id: 21,
+          status: 'ENDED',
+          started_at: '2026-12-14T03:00:00.000Z',
+          ended_at: '2026-12-14T07:30:00.000Z',
+          total_amount: '45000',
+          remotePairings: [],
+          computer: { status: ComputerStatus.ONLINE }
+        },
+        // REMOTE: 18:30 VN -> 21:30 VN (1.5h ở khung 16h-20h + 1.5h ở khung 20h-24h; cộng 1 phiên ở 16h-20h)
+        {
+          rental_session_id: 22,
+          status: 'ENDED',
+          started_at: '2026-12-14T11:30:00.000Z',
+          ended_at: '2026-12-14T14:30:00.000Z',
+          total_amount: '60000',
+          remotePairings: [{ id: 'rp-22', status: 'PAIRED' }],
+          computer: { status: ComputerStatus.REMOTE }
+        },
+        // Phiên lỗi thiếu started_at không làm sai lệch bất kỳ khung giờ nào
+        {
+          rental_session_id: 23,
+          status: 'ENDED',
+          started_at: null,
+          ended_at: null,
+          total_amount: '0',
+          remotePairings: []
+        }
+      ]
+    });
+
+    const service = new ReportService(repo);
+    const res = await service.getDetailedReport({
+      tab: 'overview',
+      preset: 'today',
+      startDate: '2026-12-14',
+      endDate: '2026-12-14'
+    });
+
+    const hourly = res.overview.sessionBreakdown.hourlyBreakdown;
+    assert.equal(hourly.length, 6);
+    assert.deepEqual(
+      hourly.map((s) => s.slotKey),
+      ['00-04', '04-08', '08-12', '12-16', '16-20', '20-24']
+    );
+
+    // Kiểm tra phiên LOCAL vắt qua mốc 12:00 VN
+    assert.equal(hourly[2].label, '08h - 12h');
+    assert.equal(hourly[2].localHours, 2);
+    assert.equal(hourly[2].remoteHours, 0);
+    assert.equal(hourly[2].totalHours, 2);
+    assert.equal(hourly[2].localSessions, 1);
+
+    assert.equal(hourly[3].label, '12h - 16h');
+    assert.equal(hourly[3].localHours, 2.5);
+    assert.equal(hourly[3].totalHours, 2.5);
+    assert.equal(hourly[3].localSessions, 0);
+
+    // Kiểm tra phiên REMOTE vắt qua mốc 20:00 VN
+    assert.equal(hourly[4].label, '16h - 20h');
+    assert.equal(hourly[4].remoteHours, 1.5);
+    assert.equal(hourly[4].totalHours, 1.5);
+    assert.equal(hourly[4].remoteSessions, 1);
+
+    assert.equal(hourly[5].label, '20h - 24h');
+    assert.equal(hourly[5].remoteHours, 1.5);
+    assert.equal(hourly[5].totalHours, 1.5);
+    assert.equal(hourly[5].remoteSessions, 0);
+  });
 });

@@ -5,6 +5,7 @@ const {
   ComputerStatus
 } = require('../../constants/enums');
 const {
+  HOURLY_SLOTS,
   formatDateVN,
   formatFullDateVN,
   buildEmptyHourlyMap,
@@ -608,14 +609,74 @@ function resolveSessionEndMs(session, endDateMs, nowMs) {
   return Math.min(nowMs, endDateMs);
 }
 
-function computeSessionDurationHours(session, startDateMs, endDateMs, nowMs) {
-  if (!session.started_at) return 0;
+const VN_OFFSET_MS = 7 * 60 * 60 * 1000;
+const ONE_HOUR_MS = 60 * 60 * 1000;
+const FOUR_HOURS_MS = 4 * ONE_HOUR_MS;
+
+function createEmptyHourlySessionBuckets() {
+  return HOURLY_SLOTS.map((slot) => ({
+    slotKey: slot.key,
+    label: slot.label,
+    rawLocalHours: 0,
+    rawRemoteHours: 0,
+    localSessions: 0,
+    remoteSessions: 0
+  }));
+}
+
+function resolveClippedSessionBounds(session, startDateMs, endDateMs, nowMs) {
+  if (!session.started_at) return null;
   const startedMs = new Date(session.started_at).getTime();
-  if (Number.isNaN(startedMs)) return 0;
+  if (Number.isNaN(startedMs)) return null;
   const clippedStart = Math.max(startedMs, startDateMs);
   const clippedEnd = resolveSessionEndMs(session, endDateMs, nowMs);
-  if (clippedEnd <= clippedStart) return 0;
-  return (clippedEnd - clippedStart) / (60 * 60 * 1000);
+  if (clippedEnd <= clippedStart) return null;
+  return {
+    clippedStart,
+    clippedEnd,
+    durationHours: (clippedEnd - clippedStart) / ONE_HOUR_MS
+  };
+}
+
+function distributeSessionAcrossHourlySlots(hourlyBuckets, clippedStart, clippedEnd, isRemote) {
+  const vnStart = clippedStart + VN_OFFSET_MS;
+  const vnEnd = clippedEnd + VN_OFFSET_MS;
+  const startBlock = Math.floor(vnStart / FOUR_HOURS_MS);
+  const startSlotIdx = ((startBlock % 6) + 6) % 6;
+
+  if (isRemote) {
+    hourlyBuckets[startSlotIdx].remoteSessions += 1;
+  } else {
+    hourlyBuckets[startSlotIdx].localSessions += 1;
+  }
+
+  let cursor = vnStart;
+  while (cursor < vnEnd) {
+    const blockIdx = Math.floor(cursor / FOUR_HOURS_MS);
+    const slotIdx = ((blockIdx % 6) + 6) % 6;
+    const nextBoundary = (blockIdx + 1) * FOUR_HOURS_MS;
+    const segmentEnd = Math.min(vnEnd, nextBoundary);
+    const segmentHours = (segmentEnd - cursor) / ONE_HOUR_MS;
+
+    if (isRemote) {
+      hourlyBuckets[slotIdx].rawRemoteHours += segmentHours;
+    } else {
+      hourlyBuckets[slotIdx].rawLocalHours += segmentHours;
+    }
+    cursor = segmentEnd;
+  }
+}
+
+function formatHourlySessionBuckets(hourlyBuckets) {
+  return hourlyBuckets.map((slot) => ({
+    slotKey: slot.slotKey,
+    label: slot.label,
+    localHours: Number(slot.rawLocalHours.toFixed(1)),
+    remoteHours: Number(slot.rawRemoteHours.toFixed(1)),
+    totalHours: Number((slot.rawLocalHours + slot.rawRemoteHours).toFixed(1)),
+    localSessions: slot.localSessions,
+    remoteSessions: slot.remoteSessions
+  }));
 }
 
 function aggregateSessionBreakdown(sessions = [], startDate, endDate, now = new Date()) {
@@ -626,12 +687,19 @@ function aggregateSessionBreakdown(sessions = [], startDate, endDate, now = new 
     local: { sessionCount: 0, rawHours: 0, revenue: 0 },
     remote: { sessionCount: 0, rawHours: 0, revenue: 0 }
   };
+  const hourlyBuckets = createEmptyHourlySessionBuckets();
 
   for (const session of sessions || []) {
-    const bucket = isRemoteRentalSession(session) ? acc.remote : acc.local;
+    const isRemote = isRemoteRentalSession(session);
+    const bucket = isRemote ? acc.remote : acc.local;
     bucket.sessionCount += 1;
-    bucket.rawHours += computeSessionDurationHours(session, startMs, endMs, nowMs);
     bucket.revenue += Number.parseFloat(session.total_amount || 0);
+
+    const bounds = resolveClippedSessionBounds(session, startMs, endMs, nowMs);
+    if (bounds) {
+      bucket.rawHours += bounds.durationHours;
+      distributeSessionAcrossHourlySlots(hourlyBuckets, bounds.clippedStart, bounds.clippedEnd, isRemote);
+    }
   }
 
   const totalRawHours = acc.local.rawHours + acc.remote.rawHours;
@@ -651,7 +719,8 @@ function aggregateSessionBreakdown(sessions = [], startDate, endDate, now = new 
     totalHours: Number(totalRawHours.toFixed(1)),
     totalRevenue: Math.round(totalRevenue * 100) / 100,
     local: formatBucket(acc.local),
-    remote: formatBucket(acc.remote)
+    remote: formatBucket(acc.remote),
+    hourlyBreakdown: formatHourlySessionBuckets(hourlyBuckets)
   };
 }
 

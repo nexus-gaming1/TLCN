@@ -2,6 +2,7 @@ import { Monitor, Utensils, Package, Loader2 } from 'lucide-react';
 import RevenueChart from './RevenueChart';
 import PaymentMethodChart from './PaymentMethodChart';
 import GoodsComboPaymentChart from './GoodsComboPaymentChart';
+import SessionHourlyChart from './SessionHourlyChart';
 import { formatVnd, formatShortDateVN } from './reportUiHelpers';
 
 function BusinessRevenueStrip({ summary, sessionBreakdown }) {
@@ -208,6 +209,7 @@ export default function ReportTier2Trends({ overview, loading }) {
       </div>
 
       <SessionComparisonBlock sessionBreakdown={sessionBreakdown} />
+      <SessionHourlyChart data={sessionBreakdown?.hourlyBreakdown} loading={isInitialLoading} />
     </section>
   );
 }
