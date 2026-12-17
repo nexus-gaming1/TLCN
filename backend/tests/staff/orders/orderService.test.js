@@ -1,8 +1,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { OrderService } = require('../src/services/orderService');
-const orderSocketService = require('../src/services/orderSocketService');
-const computerSocketService = require('../src/services/computerSocketService');
+const { OrderService } = require('../../../src/services/orderService');
+const orderSocketService = require('../../../src/services/orderSocketService');
+const computerSocketService = require('../../../src/services/computerSocketService');
 const {
   OrderStatus,
   PaymentStatus,
@@ -12,7 +12,7 @@ const {
   UserRole,
   UserStatus,
   ComputerStatus
-} = require('../src/constants/enums');
+} = require('../../../src/constants/enums');
 
 // Tắt socket emit khi chạy unit test cô lập
 orderSocketService.notifyOrderUpdated = () => {};
@@ -396,7 +396,7 @@ test('Phase 2.9 - Chặn hoàn tiền ITEM ở cấp dòng món Combo (is_combo_
 });
 
 test('Phase 2.10 - Chặn tạo đơn phiên REMOTE & tài khoản LOCKED, gán Tại quầy khi không ngồi máy và gọi syncMemberSessionTime khi trừ Ví', async () => {
-  const { OrderController } = require('../src/controllers/orderController');
+  const { OrderController } = require('../../../src/controllers/orderController');
 
   // 1. OrderController chặn EMPLOYEE thiếu target_member_id
   const controller = new OrderController({ createOrder: async () => ({}) });
@@ -538,7 +538,7 @@ test('Phase 2.11 - refundCompletedOrder dùng chung transaction ngoài và khôn
 
 
 test('Phase 2.12 - Tạo đơn tại quầy bằng VIETQR: nhân viên ghi PAID/COMPLETED ngay, khách tự đặt & tự hủy bị chặn', async () => {
-  const { UserRole, UserStatus } = require('../src/constants/enums');
+  const { UserRole, UserStatus } = require('../../../src/constants/enums');
   const createdTxns = [];
   const createdOrders = [];
   const sting = { service_item_id: 2, name: 'Sting', price: 15000, track_inventory: true, stock_quantity: 5, is_available: true };
@@ -686,7 +686,7 @@ test('Phase 2.13 - Chuẩn hóa hoàn tiền đơn VIETQR: chỉ hoàn WALLET ho
 });
 
 test('Phase 2.14 - Tạo đơn tại quầy (Thu ngay vs Thanh toán sau) và Thu tiền hỗ trợ CASH & VIETQR', async () => {
-  const { UserStatus, ComputerStatus } = require('../src/constants/enums');
+  const { UserStatus, ComputerStatus } = require('../../../src/constants/enums');
   const member = {
     member_id: 5,
     real_balance: 50000,
