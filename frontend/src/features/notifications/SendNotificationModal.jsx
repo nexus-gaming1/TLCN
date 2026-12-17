@@ -22,7 +22,7 @@ export default function SendNotificationModal({ isOpen, onClose, station, onSend
         setError('');
         try {
             await onSend({
-                machineId: station ? (station.id || station.computer_id) : null,
+                machineId: station ? (station.computer_id) : null,
                 title: title.trim() || (isBroadcast ? 'Thông báo toàn phòng máy' : 'Thông báo từ Quản trị viên'),
                 message: message.trim(),
                 type
@@ -87,8 +87,8 @@ export default function SendNotificationModal({ isOpen, onClose, station, onSend
                                     type="button"
                                     onClick={() => setType(item.id)}
                                     className={`py-2 px-3 rounded-lg border font-bold text-center transition cursor-pointer ${type === item.id
-                                            ? 'bg-slate-900 text-white border-slate-900 shadow-sm'
-                                            : 'bg-white hover:bg-slate-50 text-slate-600 border-slate-200'
+                                        ? 'bg-slate-900 text-white border-slate-900 shadow-sm'
+                                        : 'bg-white hover:bg-slate-50 text-slate-600 border-slate-200'
                                         }`}
                                 >
                                     {item.label}
