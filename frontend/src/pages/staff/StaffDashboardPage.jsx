@@ -22,13 +22,13 @@ import {
   X,
 } from 'lucide-react';
 
-import StaffOrderCard from './components/StaffOrderCard';
-import CancelOrderModal from './components/CancelOrderModal';
-import RefundOrderModal from './components/RefundOrderModal';
-import CreateCounterOrderModal from './components/CreateCounterOrderModal';
+import StaffOrderCard from '../../features/orders/ui/staff/StaffOrderCard';
+import CancelOrderModal from '../../features/orders/ui/staff/CancelOrderModal';
+import RefundOrderModal from '../../features/orders/ui/staff/RefundOrderModal';
+import CreateCounterOrderModal from '../../features/orders/ui/staff/CreateCounterOrderModal';
 import StaffSupportTicketSection from './components/StaffSupportTicketSection';
-import LogOrderIncidentModal from './components/LogOrderIncidentModal';
-import CollectOrderPaymentModal from './components/CollectOrderPaymentModal';
+import LogOrderIncidentModal from '../../features/orders/ui/staff/LogOrderIncidentModal';
+import CollectOrderPaymentModal from '../../features/orders/ui/staff/CollectOrderPaymentModal';
 
 const VALID_STAFF_TABS = ['PENDING', 'PREPARING', 'UNPAID', 'COMPLETED', 'TICKETS'];
 

@@ -3,7 +3,7 @@ import { X, Power, Lock, Unlock, ArrowRightLeft, Clock, User, Gamepad2, Cpu, Che
 import { STATION_TYPES } from '../../../shared/constants/stationConstants';
 import transactionService from '../../../shared/api/transaction.service';
 import CreateTopUpModal from '../../transactions/ui/CreateTopUpModal';
-import CreateCounterOrderModal from '../../../pages/staff/components/CreateCounterOrderModal';
+import CreateCounterOrderModal from '../../orders/ui/staff/CreateCounterOrderModal';
 
 async function submitDrawerWalletTransaction(formData) {
     const { actionType = 'TOPUP', ...payload } = formData;

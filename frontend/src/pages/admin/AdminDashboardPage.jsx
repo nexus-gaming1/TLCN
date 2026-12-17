@@ -9,7 +9,7 @@ import StationListView from '../../widgets/station-grid/StationListView';
 import StationDrawer from '../../features/station-drawer/ui/StationDrawer';
 import ZoneManagementModal from '../../features/machines/ui/ZoneManagementModal';
 import CreateTopUpModal from '../../features/transactions/ui/CreateTopUpModal';
-import CreateCounterOrderModal from '../staff/components/CreateCounterOrderModal';
+import CreateCounterOrderModal from '../../features/orders/ui/staff/CreateCounterOrderModal';
 import SendNotificationModal from '../../features/notifications/SendNotificationModal';
 import dashboardService from '../../shared/api/dashboard.service';
 import machineService from '../../shared/api/machine.service';
