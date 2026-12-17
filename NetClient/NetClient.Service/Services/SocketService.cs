@@ -352,6 +352,7 @@ public class SocketService : BackgroundService
             {
                 _logger.LogInformation("Received 'session:logout' event");
                 _sessionService.Logout();
+                _pairingManager.StopDetection();
 
                 await _ipcServerService.SetUsernameAsync(string.Empty);
                 await _ipcServerService.SetStatusAsync(MachineStatus.ONLINE.ToString());
@@ -449,13 +450,12 @@ public class SocketService : BackgroundService
             try
             {
                 var payload = ctx.GetValue<PairingStopDetectionPayload>(0);
-                _pairingManager.StopDetection(payload?.IntentId);
+                await _pairingManager.CancelPairingAsync(payload?.IntentId);
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error handling 'remote:pairing:stop_detection' event");
             }
-            await Task.CompletedTask;
         });
 
         // 6. Launch Game Request from Backend
