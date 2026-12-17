@@ -76,7 +76,7 @@ class BillingService {
         if (shouldManageTransaction) await transaction.rollback();
         return { allowed: false, code: 'MACHINE_NOT_FOUND', message: 'Không tìm thấy máy trạm.' };
       }
-      if ([ComputerStatus.IN_USE, ComputerStatus.MAINTENANCE].includes(computer.status)) {
+      if (computer.status === ComputerStatus.MAINTENANCE) {
         if (shouldManageTransaction) await transaction.rollback();
         return { allowed: false, code: 'MACHINE_UNAVAILABLE', message: 'Máy trạm hiện không khả dụng.' };
       }
