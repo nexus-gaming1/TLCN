@@ -4,10 +4,8 @@ const db = require('../src/models');
 const {
   ComboTimeStatus,
   ComputerStatus,
-  SessionType,
   OrderStatus,
   PaymentStatus,
-  TransactionType,
   TransactionCategory
 } = require('../src/constants/enums');
 const comboTimeService = require('../src/services/comboTimeService');
@@ -1036,4 +1034,49 @@ test('25. Chặn mua gói Combo khi paymentMethod khác WALLET (CASH / VIETQR)',
       (err) => err.statusCode === 400 && err.message.includes('WALLET')
     );
   }
+});
+
+
+// --------------------------------------------------------------------------
+// 26. getActiveComboByMember & getMemberComboHistory include Computer thành công
+// --------------------------------------------------------------------------
+test('26. getActiveComboByMember và getMemberComboHistory include Computer (as: computer) không lỗi EagerLoading', async () => {
+  const purchase = await comboTimeService.purchaseCombo({
+    memberId: 2,
+    comboId: 1,
+    paymentMethod: 'WALLET'
+  });
+
+  const computer = await db.Computer.findOne({
+    where: { zone_id: 3, status: { [db.Sequelize.Op.ne]: ComputerStatus.IN_USE } }
+  });
+  assert.ok(computer, 'Tìm thấy máy trạm Zone 3 hợp lệ');
+
+  await comboTimeService.activateSession({
+    comboTimeId: purchase.comboTime.combo_time_id,
+    memberId: 2,
+    computerId: computer.computer_id
+  });
+
+  const activeCombo = await comboTimeService.getActiveComboByMember(2);
+  assert.ok(activeCombo, 'Trả về gói Combo đang ACTIVE');
+  assert.strictEqual(activeCombo.combo_time_id, purchase.comboTime.combo_time_id);
+  assert.ok(activeCombo.computer, 'Include thành công model Computer qua alias computer');
+  assert.strictEqual(activeCombo.computer.computer_id, computer.computer_id);
+  assert.ok(activeCombo.computer.ComputerZone, 'Include thành công ComputerZone lồng bên trong computer');
+
+  const history = await comboTimeService.getMemberComboHistory(2);
+  assert.ok(Array.isArray(history) && history.length >= 1);
+  const matched = history.find((item) => item.combo_time_id === purchase.comboTime.combo_time_id);
+  assert.ok(matched, 'Lịch sử Combo chứa bản ghi vừa mua');
+  assert.strictEqual(matched.computer?.computer_id, computer.computer_id);
+
+  // Dọn dẹp sau kiểm thử
+  await comboTimeService.endSessionEarly({
+    comboTimeId: purchase.comboTime.combo_time_id,
+    memberId: 2
+  });
+  await purchase.comboTime.destroy();
+  await purchase.order.destroy();
+  await purchase.transaction.destroy();
 });

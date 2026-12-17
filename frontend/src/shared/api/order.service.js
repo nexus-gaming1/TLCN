@@ -111,6 +111,10 @@ class OrderService {
     }
   }
 
+  async confirmOrderPayment(orderId, options = {}) {
+    return this.confirmCashPayment(orderId, options);
+  }
+
   async updateOrderStatus(orderId, status) {
     try {
       const response = await apiClient.patch(`/orders/staff/${orderId}/status`, { status });
@@ -121,9 +125,10 @@ class OrderService {
     }
   }
 
-  async staffCancelOrder(orderId, reason) {
+  async staffCancelOrder(orderId, reason, refundMethod = null) {
     try {
-      const response = await apiClient.post(`/orders/staff/${orderId}/cancel`, { reason });
+      const payload = refundMethod ? { reason, refund_method: refundMethod } : { reason };
+      const response = await apiClient.post(`/orders/staff/${orderId}/cancel`, payload);
       return response?.data;
     } catch (error) {
       console.error(`[OrderService] Lỗi hủy đơn #${orderId}:`, error);

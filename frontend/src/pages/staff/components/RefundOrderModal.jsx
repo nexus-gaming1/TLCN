@@ -2,6 +2,12 @@ import { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { RotateCcw, X, AlertCircle, PackageCheck, ShieldAlert } from 'lucide-react';
 
+const ORIGINAL_METHOD_LABELS = Object.freeze({
+  CASH: 'Tiền mặt',
+  VIETQR: 'Chuyển khoản VietQR',
+  WALLET: 'Ví hội viên',
+});
+
 function isNonRefundableComboItem(item) {
   return Boolean(item?.is_combo_item) || Number.parseFloat(item?.price || 0) <= 0;
 }
@@ -343,7 +349,7 @@ function RefundModeFields({
 }
 
 function RefundMethodSelector({ originalMethod, refundMethod, onChange }) {
-  if (originalMethod !== 'CASH') {
+  if (originalMethod === 'WALLET') {
     return (
       <div className="px-3 py-2 rounded-xl bg-cyan-50/70 border border-cyan-200 text-xs font-bold text-cyan-900">
         Ví hội viên (Đơn thanh toán bằng Ví chỉ được hoàn về Ví)
@@ -406,7 +412,7 @@ export default function RefundOrderModal({
       ? Math.max(0, orderTotal - alreadyRefunded)
       : Math.max(0, Number.parseFloat(order.remaining_refundable));
 
-  const originalMethod = order?.payment_method === 'CASH' ? 'CASH' : 'WALLET';
+  const originalMethod = ORIGINAL_METHOD_LABELS[order?.payment_method] ? order.payment_method : 'WALLET';
   const orderItems = useMemo(() => order?.items || [], [order]);
   const refundHistory = useMemo(() => order?.refund_transactions || [], [order]);
   const restockedItems = useMemo(
@@ -539,7 +545,7 @@ export default function RefundOrderModal({
               </h3>
               <p className="text-[11px] text-slate-400 font-mono">
                 {order.customer_name} • {order.computer_name || 'Tại quầy'} • Gốc:{' '}
-                {originalMethod === 'CASH' ? 'Tiền mặt' : 'Ví hội viên'}
+                {ORIGINAL_METHOD_LABELS[originalMethod]}
               </p>
             </div>
           </div>

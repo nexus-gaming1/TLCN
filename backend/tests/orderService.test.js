@@ -8,7 +8,10 @@ const {
   PaymentStatus,
   PaymentMethodEnum,
   TransactionType,
-  TransactionCategory
+  TransactionCategory,
+  UserRole,
+  UserStatus,
+  ComputerStatus
 } = require('../src/constants/enums');
 
 // Tắt socket emit khi chạy unit test cô lập
@@ -305,7 +308,7 @@ test('Phase 2.7 - getStaffPendingOrders hỗ trợ lọc paymentStatus=UNPAID (l
   assert.strictEqual(capturedFilter.excludeStatus, OrderStatus.CANCELLED);
   assert.deepStrictEqual(res.counts, { pending: 2, preparing: 1, unpaid: 3 });
   assert.strictEqual(res.data.length, 1);
-  assert.strictEqual(res.data[0].payment_method, PaymentMethodEnum.CASH);
+  assert.strictEqual(res.data[0].payment_method, null);
 });
 
 test('Phase 2.8 - Ghi rõ Nhập kho & Hủy bỏ; Hủy hoàn tiền trừ kho đích danh từng món và log trung thực khi kho không đủ', async () => {
@@ -394,7 +397,6 @@ test('Phase 2.9 - Chặn hoàn tiền ITEM ở cấp dòng món Combo (is_combo_
 
 test('Phase 2.10 - Chặn tạo đơn phiên REMOTE & tài khoản LOCKED, gán Tại quầy khi không ngồi máy và gọi syncMemberSessionTime khi trừ Ví', async () => {
   const { OrderController } = require('../src/controllers/orderController');
-  const { UserRole, UserStatus, ComputerStatus } = require('../src/constants/enums');
 
   // 1. OrderController chặn EMPLOYEE thiếu target_member_id
   const controller = new OrderController({ createOrder: async () => ({}) });
@@ -609,5 +611,189 @@ test('Phase 2.12 - Tạo đơn tại quầy bằng VIETQR: nhân viên ghi PAID/
   await assert.rejects(
     () => cancelSvc.customerCancelOrder(205, 5),
     (err) => err.statusCode === 400 && err.message.includes('VietQR')
+  );
+});
+
+test('Phase 2.13 - Chuẩn hóa hoàn tiền đơn VIETQR: chỉ hoàn WALLET hoặc CASH, không lưu REFUND bằng VIETQR', async () => {
+  const sting = { service_item_id: 2, name: 'Sting', track_inventory: true, stock_quantity: 4, is_available: true };
+  const member = { member_id: 5, real_balance: 20000 };
+
+  // 1. Nhân viên hủy đơn VIETQR đã PAID và chọn trả tiền mặt (CASH) -> ghi REFUND CASH, không cộng ví
+  const cancelCashOrder = {
+    order_id: 210,
+    used_by: 5,
+    status: OrderStatus.PENDING,
+    payment_status: PaymentStatus.PAID,
+    orderItems: [{ service_item_id: 2, item_name: 'Sting', quantity: 2, price: 15000 }],
+    transactions: [
+      { type: TransactionType.INCOME, category: TransactionCategory.SERVICE_SALE, payment_method: PaymentMethodEnum.VIETQR, amount: 30000 }
+    ]
+  };
+  const { service: svc1, createdTxns: txns1 } = createOrderHarness(cancelCashOrder, { 5: member }, { 2: sting });
+  await svc1.staffCancelOrder(210, 2, 'Hết hàng, trả tiền mặt cho khách', PaymentMethodEnum.CASH);
+  assert.strictEqual(txns1[0].payment_method, PaymentMethodEnum.CASH);
+  assert.strictEqual(member.real_balance, 20000);
+
+  // 2. Nhân viên hủy đơn VIETQR đã PAID không truyền refundMethod -> mặc định hoàn về WALLET (không lưu VIETQR)
+  const cancelDefaultOrder = {
+    order_id: 211,
+    used_by: 5,
+    status: OrderStatus.PENDING,
+    payment_status: PaymentStatus.PAID,
+    orderItems: [{ service_item_id: 2, item_name: 'Sting', quantity: 1, price: 15000 }],
+    transactions: [
+      { type: TransactionType.INCOME, category: TransactionCategory.SERVICE_SALE, payment_method: PaymentMethodEnum.VIETQR, amount: 15000 }
+    ]
+  };
+  const { service: svc2, createdTxns: txns2 } = createOrderHarness(cancelDefaultOrder, { 5: member }, { 2: sting });
+  await svc2.staffCancelOrder(211, 2, 'Khách đổi ý');
+  assert.strictEqual(txns2[0].payment_method, PaymentMethodEnum.WALLET);
+  assert.strictEqual(member.real_balance, 35000);
+
+  // 3. Hoàn tiền sự cố đơn VIETQR: không truyền refund_method -> mặc định WALLET; chọn CASH -> hợp lệ; chọn VIETQR -> chặn 400
+  const completedVietqrOrder = {
+    order_id: 212,
+    used_by: 5,
+    status: OrderStatus.COMPLETED,
+    payment_status: PaymentStatus.PAID,
+    total_amount: 30000,
+    orderItems: [{ service_item_id: 2, item_name: 'Sting', quantity: 2, price: 15000, refunded_quantity: 0 }],
+    transactions: [
+      { type: TransactionType.INCOME, category: TransactionCategory.SERVICE_SALE, payment_method: PaymentMethodEnum.VIETQR, amount: 30000 }
+    ]
+  };
+  const { service: svc3, createdTxns: txns3 } = createOrderHarness(completedVietqrOrder, { 5: member }, { 2: sting });
+  const defaultRefund = await svc3.refundCompletedOrder(212, 2, { amount: 15000, reason: 'Hoàn từ phiếu khiếu nại' });
+  assert.strictEqual(defaultRefund.payment_method, PaymentMethodEnum.WALLET);
+  assert.strictEqual(txns3[0].payment_method, PaymentMethodEnum.WALLET);
+
+  const cashRefund = await svc3.refundCompletedOrder(212, 2, {
+    amount: 15000,
+    reason: 'Trả tiền mặt tại quầy',
+    refund_method: PaymentMethodEnum.CASH
+  });
+  assert.strictEqual(cashRefund.payment_method, PaymentMethodEnum.CASH);
+
+  await assert.rejects(
+    () =>
+      svc3.refundCompletedOrder(212, 2, {
+        amount: 5000,
+        reason: 'Thử hoàn VIETQR',
+        refund_method: PaymentMethodEnum.VIETQR
+      }),
+    (err) => err.statusCode === 400 && err.message.includes('CASH hoặc WALLET')
+  );
+});
+
+test('Phase 2.14 - Tạo đơn tại quầy (Thu ngay vs Thanh toán sau) và Thu tiền hỗ trợ CASH & VIETQR', async () => {
+  const { UserStatus, ComputerStatus } = require('../src/constants/enums');
+  const member = {
+    member_id: 5,
+    real_balance: 50000,
+    userInfo: { status: UserStatus.ACTIVE, is_deleted: false, username: 'nam.nv' }
+  };
+  const sting = { service_item_id: 2, name: 'Sting', price: 15000, track_inventory: true, stock_quantity: 10, is_available: true };
+  const createdTxns = [];
+  let nextOrderId = 300;
+
+  const mockRepo = {
+    runInTransaction: async (cb) => cb({ LOCK: { UPDATE: 'UPDATE' } }),
+    findMemberByIdWithLock: async () => member,
+    findItemsByIdsWithLock: async () => [sting],
+    save: async (entity) => entity,
+    createOrder: async (data) => {
+      nextOrderId += 1;
+      return { order_id: nextOrderId, created_at: new Date(), ...data };
+    },
+    bulkCreateOrderItems: async (rows) => rows,
+    createFinancialTransaction: async (data) => {
+      const txn = { transaction_id: 801 + createdTxns.length, ...data };
+      createdTxns.push(txn);
+      return txn;
+    },
+    models: {
+      RentalSession: {
+        Status: { ACTIVE: 'ACTIVE' },
+        findOne: async () => ({ computer: { computer_name: 'PC-01', status: ComputerStatus.IN_USE } })
+      }
+    }
+  };
+
+  const svc = new OrderService(mockRepo);
+
+  // 1. Quầy tạo đơn Thanh toán sau (collectNow: false) -> UNPAID, payment_method: null, chưa tạo FinancialTransaction
+  const payLaterRes = await svc.createOrder(
+    5,
+    { paymentMethod: PaymentMethodEnum.CASH, collectNow: false, items: [{ service_item_id: 2, quantity: 1 }] },
+    { user_id: 2, role: UserRole.EMPLOYEE }
+  );
+  assert.strictEqual(payLaterRes.payment_status, PaymentStatus.UNPAID);
+  assert.strictEqual(payLaterRes.payment_method, null);
+  assert.strictEqual(payLaterRes.transaction_id, null);
+  assert.strictEqual(createdTxns.length, 0);
+
+  // 2. Quầy tạo đơn Đã thu tiền mặt ngay (collectNow: true) -> PAID + payment_method: CASH + tạo giao dịch ngay
+  const payNowCashRes = await svc.createOrder(
+    5,
+    { paymentMethod: PaymentMethodEnum.CASH, collectNow: true, items: [{ service_item_id: 2, quantity: 2 }] },
+    { user_id: 2, role: UserRole.EMPLOYEE }
+  );
+  assert.strictEqual(payNowCashRes.payment_status, PaymentStatus.PAID);
+  assert.strictEqual(payNowCashRes.payment_method, PaymentMethodEnum.CASH);
+  assert.strictEqual(createdTxns.length, 1);
+  assert.strictEqual(createdTxns[0].payment_method, PaymentMethodEnum.CASH);
+  assert.strictEqual(createdTxns[0].amount, 30000);
+
+  // 3. Khách hàng tự đặt đơn cố gửi collectNow: true với CASH -> vẫn bị ép UNPAID, payment_method: null
+  const customerCashRes = await svc.createOrder(
+    5,
+    { paymentMethod: PaymentMethodEnum.CASH, collectNow: true, items: [{ service_item_id: 2, quantity: 1 }] },
+    { user_id: 5, role: UserRole.MEMBER }
+  );
+  assert.strictEqual(customerCashRes.payment_status, PaymentStatus.UNPAID);
+  assert.strictEqual(customerCashRes.payment_method, null);
+  assert.strictEqual(createdTxns.length, 1);
+
+  // 4. Nhân viên thu tiền đơn UNPAID bằng VIETQR -> chuyển PAID, ghi giao dịch VIETQR
+  const unpaidVietqrOrder = {
+    order_id: 310,
+    used_by: 5,
+    status: OrderStatus.PENDING,
+    payment_status: PaymentStatus.UNPAID,
+    orderItems: [{ service_item_id: 2, item_name: 'Sting', quantity: 2, price: 15000 }]
+  };
+  const { service: collectVietqrSvc, createdTxns: vietqrTxns } = createOrderHarness(unpaidVietqrOrder, { 5: member }, { 2: sting });
+  const collectedVietqr = await collectVietqrSvc.confirmOrderPayment(310, 2, {
+    paymentMethod: PaymentMethodEnum.VIETQR,
+    completeOrder: false
+  });
+  assert.strictEqual(collectedVietqr.payment_status, PaymentStatus.PAID);
+  assert.strictEqual(collectedVietqr.payment_method, PaymentMethodEnum.VIETQR);
+  assert.strictEqual(collectedVietqr.status, OrderStatus.PENDING);
+  assert.strictEqual(vietqrTxns[0].payment_method, PaymentMethodEnum.VIETQR);
+  assert.strictEqual(vietqrTxns[0].category, TransactionCategory.SERVICE_SALE);
+
+  // 5. Nhân viên thu tiền & giao xong đơn UNPAID bằng CASH -> chuyển PAID + COMPLETED, ghi giao dịch CASH
+  const unpaidCashOrder = {
+    order_id: 311,
+    used_by: 5,
+    status: OrderStatus.PREPARING,
+    payment_status: PaymentStatus.UNPAID,
+    orderItems: [{ service_item_id: 2, item_name: 'Sting', quantity: 1, price: 15000 }]
+  };
+  const { service: collectCashSvc, createdTxns: cashTxns } = createOrderHarness(unpaidCashOrder, { 5: member }, { 2: sting });
+  const collectedCash = await collectCashSvc.confirmOrderPayment(311, 2, {
+    paymentMethod: PaymentMethodEnum.CASH,
+    completeOrder: true
+  });
+  assert.strictEqual(collectedCash.payment_status, PaymentStatus.PAID);
+  assert.strictEqual(collectedCash.payment_method, PaymentMethodEnum.CASH);
+  assert.strictEqual(collectedCash.status, OrderStatus.COMPLETED);
+  assert.strictEqual(cashTxns[0].payment_method, PaymentMethodEnum.CASH);
+
+  // 6. Chặn phương thức không hợp lệ (WALLET) trong API thu tiền tại quầy
+  await assert.rejects(
+    () => collectCashSvc.confirmOrderPayment(311, 2, { paymentMethod: PaymentMethodEnum.WALLET }),
+    (err) => err.statusCode === 400 && err.message.includes('CASH') && err.message.includes('VIETQR')
   );
 });

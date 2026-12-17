@@ -161,11 +161,13 @@ class OrderController {
     try {
       const orderId = req.params.id;
       const staffId = req.user.user_id;
-      const result = await this.orderService.confirmCashPayment(orderId, staffId, req.body || {});
+      const result = await this.orderService.confirmOrderPayment(orderId, staffId, req.body || {});
+      const methodLabel =
+        result.payment_method === 'VIETQR' ? 'chuyển khoản VietQR' : 'tiền mặt';
       return res.json({
         status: 'success',
         data: result,
-        message: 'Xác nhận thu tiền mặt thành công'
+        message: `Xác nhận thu ${methodLabel} thành công`
       });
     } catch (error) {
       next(error);
@@ -175,10 +177,10 @@ class OrderController {
   async staffCancelOrder(req, res, next) {
     try {
       const orderId = req.params.id;
-      const { reason } = req.body;
+      const { reason, refund_method } = req.body || {};
       const staffId = req.user.user_id;
 
-      const result = await this.orderService.staffCancelOrder(orderId, staffId, reason);
+      const result = await this.orderService.staffCancelOrder(orderId, staffId, reason, refund_method);
       if (result.used_by) {
         await computerSocketService.syncMemberSessionTime(result.used_by);
       }

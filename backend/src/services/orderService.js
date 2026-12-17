@@ -320,12 +320,27 @@ class OrderService {
     if (paymentMethod === PaymentMethodEnum.VIETQR) {
       return `[Đơn dịch vụ #${orderId}] Thu chuyển khoản VietQR tại quầy bởi nhân viên #${staffId} (${itemCount} món)`;
     }
+    if (paymentMethod === PaymentMethodEnum.CASH) {
+      return `[Đơn dịch vụ #${orderId}] Thu tiền mặt tại quầy bởi nhân viên #${staffId} (${itemCount} món)`;
+    }
     return `[Đơn dịch vụ #${orderId}] Hội viên thanh toán ví (${itemCount} món)`;
+  }
+
+  // Helper: Xác định đơn có được ghi nhận PAID & tạo giao dịch ngay lúc tạo hay không (CC = 4)
+  _resolveCreateOrderPaidImmediately(paymentMethod, isStaffOrAdmin, collectNow) {
+    if (paymentMethod === PaymentMethodEnum.WALLET) return true;
+    if (!isStaffOrAdmin) return false;
+    if (paymentMethod === PaymentMethodEnum.VIETQR) return true;
+    return paymentMethod === PaymentMethodEnum.CASH && Boolean(collectNow);
   }
 
   // Tạo đơn hàng mới (Hỗ trợ Khách tại máy trạm và Nhân viên tạo tại quầy, CC = 7)
   async createOrder(memberId, payload = {}, requestingUser = null) {
-    const { paymentMethod = PaymentMethodEnum.WALLET, items = [] } = payload;
+    const {
+      paymentMethod = PaymentMethodEnum.WALLET,
+      items = [],
+      collectNow = false
+    } = payload;
     const parsedMemberId = Number.parseInt(memberId, 10);
     if (!Number.isSafeInteger(parsedMemberId) || parsedMemberId <= 0) {
       throw new ValidationError('Mã hội viên đặt món không hợp lệ');
@@ -350,7 +365,11 @@ class OrderService {
 
       const { totalAmount, orderItemsSnapshot } = this._validateAndSnapshotOrderItems(dbItems, itemQuantityMap);
       const isWalletPayment = paymentMethod === PaymentMethodEnum.WALLET;
-      const isPaidImmediately = isWalletPayment || (isStaffOrAdmin && paymentMethod === PaymentMethodEnum.VIETQR);
+      const isPaidImmediately = this._resolveCreateOrderPaidImmediately(
+        paymentMethod,
+        isStaffOrAdmin,
+        collectNow
+      );
 
       if (isWalletPayment) {
         const currentBalance = Number.parseFloat(member.real_balance || 0);
@@ -408,7 +427,7 @@ class OrderService {
         order_id: newOrder.order_id,
         status: newOrder.status,
         payment_status: newOrder.payment_status,
-        payment_method: paymentMethod,
+        payment_method: isPaidImmediately ? paymentMethod : null,
         total_amount: totalAmount,
         new_balance: Number.parseFloat(member.real_balance || 0),
         items: itemsToInsert,
@@ -491,10 +510,39 @@ class OrderService {
   }
 
   
-  // Xác nhận thu tiền mặt (độc lập với trạng thái đơn: cho phép ở cả PENDING & PREPARING)
+  // Helper: Chuẩn hóa và kiểm tra phương thức thu tiền tại quầy (chỉ chấp nhận CASH hoặc VIETQR, CC = 4)
+  _resolveCollectionPaymentMethod(options = {}) {
+    const rawMethod = options?.paymentMethod || options?.payment_method || PaymentMethodEnum.CASH;
+    const normalized = String(rawMethod).toUpperCase().trim();
+    if (normalized !== PaymentMethodEnum.CASH && normalized !== PaymentMethodEnum.VIETQR) {
+      throw new ValidationError(
+        'Phương thức thu tiền tại quầy chỉ chấp nhận Tiền mặt (CASH) hoặc Chuyển khoản (VIETQR)'
+      );
+    }
+    return normalized;
+  }
+
+  // Helper: Cập nhật trạng thái phục vụ tùy chọn khi xác nhận thu tiền (CC = 4)
+  _applyPaymentCollectionStatus(order, { completeOrder = false, startPreparing = false }) {
+    const canTransitionToComplete =
+      order.status === OrderStatus.PENDING || order.status === OrderStatus.PREPARING;
+    if (completeOrder && canTransitionToComplete) {
+      order.status = OrderStatus.COMPLETED;
+      return;
+    }
+    if (startPreparing && order.status === OrderStatus.PENDING) {
+      order.status = OrderStatus.PREPARING;
+    }
+  }
+
+  // Xác nhận thu tiền cho đơn UNPAID tại quầy (hỗ trợ CASH & VIETQR, giữ tương thích ngược mặc định CASH, CC = 5)
   async confirmCashPayment(orderId, staffId, options = {}) {
     const { startPreparing = false, completeOrder = false } = options || {};
-    const cashResult = await this.orderRepo.runInTransaction(async (t) => {
+    const collectionMethod = this._resolveCollectionPaymentMethod(options);
+    const methodText =
+      collectionMethod === PaymentMethodEnum.VIETQR ? 'chuyển khoản VietQR' : 'tiền mặt';
+
+    const paymentResult = await this.orderRepo.runInTransaction(async (t) => {
       const order = await this.orderRepo.findOrderByIdWithLock(orderId, t);
       if (!order) {
         throw new NotFoundError(`Không tìm thấy đơn hàng #${orderId}`);
@@ -510,13 +558,7 @@ class OrderService {
       const totalAmount = this.calculateTotal(orderItems);
 
       order.payment_status = PaymentStatus.PAID;
-      const canTransitionToComplete =
-        order.status === OrderStatus.PENDING || order.status === OrderStatus.PREPARING;
-      if (completeOrder && canTransitionToComplete) {
-        order.status = OrderStatus.COMPLETED;
-      } else if (startPreparing && order.status === OrderStatus.PENDING) {
-        order.status = OrderStatus.PREPARING;
-      }
+      this._applyPaymentCollectionStatus(order, { completeOrder, startPreparing });
       order.processed_by = staffId;
       await this.orderRepo.save(order, t);
 
@@ -524,18 +566,19 @@ class OrderService {
         type: TransactionType.INCOME,
         category: TransactionCategory.SERVICE_SALE,
         amount: totalAmount,
-        payment_method: PaymentMethodEnum.CASH,
+        payment_method: collectionMethod,
         status: TransactionStatusEnum.COMPLETED,
         order_id: order.order_id,
         used_by: order.used_by,
         processed_by: staffId,
-        description: `[Đơn hàng #${order.order_id}] Thu tiền mặt tại quầy bởi nhân viên #${staffId}`
+        description: `[Đơn hàng #${order.order_id}] Thu ${methodText} tại quầy bởi nhân viên #${staffId}`
       }, { transaction: t });
 
       return {
         order_id: order.order_id,
         status: order.status,
         payment_status: order.payment_status,
+        payment_method: collectionMethod,
         total_amount: totalAmount,
         transaction_id: txn.transaction_id,
         processed_by: staffId,
@@ -543,9 +586,13 @@ class OrderService {
       };
     });
 
-    //Bắn socket cập nhật
-    orderSocketService.notifyOrderUpdated(cashResult, cashResult.used_by);
-    return cashResult;
+    orderSocketService.notifyOrderUpdated(paymentResult, paymentResult.used_by);
+    return paymentResult;
+  }
+
+  // Alias ngữ nghĩa chuẩn cho xác nhận thu tiền tại quầy (CASH / VIETQR)
+  confirmOrderPayment(orderId, staffId, options = {}) {
+    return this.confirmCashPayment(orderId, staffId, options);
   }
 
   // Helper dùng chung: Hoàn lại tồn kho cho các món có track_inventory = true (KHÔNG tự sửa is_available, CC = 5)
@@ -571,14 +618,19 @@ class OrderService {
     await this.orderRepo.save(member, transaction);
   }
 
-  // Helper dùng chung: Hoàn tiền theo phương thức gốc nếu đơn bị hủy đã thanh toán.
+  // Helper dùng chung: Hoàn tiền theo phương thức thực tế (WALLET hoặc CASH) nếu đơn bị hủy đã thanh toán.
   // Trả về true nếu có hoàn tiền về Ví (để caller đồng bộ socket sau khi commit). (CC = 3)
-  async _refundCancelledOrderIfPaid(order, orderItems, { processedBy, buildDescription, notes }, transaction) {
+  async _refundCancelledOrderIfPaid(
+    order,
+    orderItems,
+    { processedBy, buildDescription, notes, refundMethod = null },
+    transaction
+  ) {
     if (order.payment_status !== PaymentStatus.PAID) return false;
     const refundAmount = this.calculateTotal(orderItems);
     const txList = order.transactions || order.financialTransactions || [];
-    const originalMethod = this._resolveOriginalPaymentMethod(txList);
-    const isWalletRefund = originalMethod === PaymentMethodEnum.WALLET;
+    const targetMethod = this._resolveTargetRefundMethod(txList, refundMethod);
+    const isWalletRefund = targetMethod === PaymentMethodEnum.WALLET;
 
     if (isWalletRefund) {
       await this._creditWalletBalance(order.used_by, refundAmount, transaction);
@@ -587,12 +639,12 @@ class OrderService {
       type: TransactionType.EXPENSE,
       category: TransactionCategory.REFUND,
       amount: refundAmount,
-      payment_method: originalMethod,
+      payment_method: targetMethod,
       status: TransactionStatusEnum.COMPLETED,
       order_id: order.order_id,
       used_by: order.used_by,
       processed_by: processedBy,
-      description: buildDescription(originalMethod),
+      description: buildDescription(targetMethod),
       notes
     }, { transaction });
 
@@ -666,7 +718,7 @@ class OrderService {
   }
 
   // Nhân viên hủy đơn trước khi giao (PENDING hoặc PREPARING, lưu order.cancel_reason, CC = 8)
-  async staffCancelOrder(orderId, staffId, reason) {
+  async staffCancelOrder(orderId, staffId, reason, refundMethod = null) {
     const parsedOrderId = Number.parseInt(orderId, 10);
     if (!reason || !String(reason).trim()) {
       throw new ValidationError('Vui lòng nhập lý do từ chối/hủy đơn hàng');
@@ -674,10 +726,9 @@ class OrderService {
     const cleanReason = reason.trim();
     const methodLabelMap = {
       [PaymentMethodEnum.WALLET]: 'Hoàn tiền ví',
-      [PaymentMethodEnum.CASH]: 'Hoàn tiền mặt tại quầy',
-      [PaymentMethodEnum.VIETQR]: 'Hoàn chuyển khoản VietQR tại quầy'
+      [PaymentMethodEnum.CASH]: 'Hoàn tiền mặt tại quầy'
     };
-    
+
     const { cancelResult, walletRefunded } = await this.orderRepo.runInTransaction(async (t) => {
       const order = await this.orderRepo.findOrderByIdWithLock(parsedOrderId, t);
       if (!order) throw new NotFoundError(`Không tìm thấy đơn hàng #${parsedOrderId}`);
@@ -698,9 +749,10 @@ class OrderService {
         {
           processedBy: staffId,
           notes: cleanReason,
+          refundMethod,
           buildDescription: (method) => {
             const methodDesc = methodLabelMap[method] || 'Hoàn tiền mặt tại quầy';
-            return `[Bếp/Nhân viên hủy #${order.order_id}] (${methodDesc}) Lý do: ${cleanReason} (Xử lý bởi NV #${staffId})`;
+            return `[Nhân viên hủy #${order.order_id}] (${methodDesc}) Lý do: ${cleanReason} (Xử lý bởi NV #${staffId})`;
           }
         },
         t
@@ -780,10 +832,14 @@ class OrderService {
     };
   }
 
-  // Helper 3g: Xác định phương thức hoàn tiền hợp lệ (WALLET chỉ hoàn WALLET; CASH chọn CASH/WALLET, CC = 5)
+  // Helper 3g: Xác định phương thức hoàn tiền thực tế tại quầy (chỉ WALLET hoặc CASH; đơn VIETQR mặc định WALLET hoặc chọn CASH, CC = 6)
   _resolveTargetRefundMethod(txList, requestedRefundMethod) {
     const originalMethod = this._resolveOriginalPaymentMethod(txList);
-    if (!requestedRefundMethod) return originalMethod;
+    if (!requestedRefundMethod) {
+      return originalMethod === PaymentMethodEnum.CASH
+        ? PaymentMethodEnum.CASH
+        : PaymentMethodEnum.WALLET;
+    }
 
     const requestedMethod = String(requestedRefundMethod).toUpperCase().trim();
     if (![PaymentMethodEnum.CASH, PaymentMethodEnum.WALLET].includes(requestedMethod)) {
@@ -795,14 +851,12 @@ class OrderService {
     return requestedMethod;
   }
 
-
   // Helper 3h: Thực thi toàn bộ nghiệp vụ hoàn tiền bên trong 1 transaction có sẵn (CC = 7)
   async _executeRefundInTransaction(validatedPayload, staffId, transaction) {
     const { parsedOrderId, hasItemRefund, amount, cleanReason, refundMethod, items } = validatedPayload;
     const methodTextMap = {
       [PaymentMethodEnum.WALLET]: { action: 'Hoàn vào ví hội viên', label: 'Ví hội viên' },
-      [PaymentMethodEnum.CASH]: { action: 'Xuất quỹ tiền mặt trả khách', label: 'Tiền mặt' },
-      [PaymentMethodEnum.VIETQR]: { action: 'Hoàn chuyển khoản VietQR trả khách', label: 'VietQR' }
+      [PaymentMethodEnum.CASH]: { action: 'Xuất quỹ tiền mặt trả khách', label: 'Tiền mặt' }
     };
 
     const order = await this.orderRepo.findOrderByIdWithLock(parsedOrderId, transaction);
@@ -1073,7 +1127,17 @@ class OrderService {
     return { status: hasStatus ? status : [OrderStatus.PENDING, OrderStatus.PREPARING] };
   }
 
-  // Helper 5b: Chuẩn hóa DTO 1 đơn hàng cho màn hình nhân viên (CC = 5)
+  // Helper: Trả về phương thức thanh toán thực tế theo giao dịch; trả null khi đơn UNPAID (CC = 3)
+  _resolveOrderDisplayPaymentMethod(order, txList = []) {
+    if (order.payment_status === PaymentStatus.UNPAID) return null;
+    const saleTxn = txList.find(
+      (tx) => tx.type === TransactionType.INCOME && tx.category === TransactionCategory.SERVICE_SALE
+    );
+    if (saleTxn?.payment_method) return saleTxn.payment_method;
+    return txList[0]?.payment_method || null;
+  }
+
+  // Helper 5b: Chuẩn hóa DTO 1 đơn hàng cho màn hình nhân viên (CC = 4)
   formatStaffOrderDTO(order, memberComputerMap) {
     const orderItemsList = order.orderItems || order.ServiceOrderItems || [];
     const memberObj = order.member || order.Member;
@@ -1081,13 +1145,13 @@ class OrderService {
     const orderTotal = this.calculateTotal(orderItemsList);
     const { alreadyRefunded, remainingRefundable, refundTransactions } =
       this._computeOrderRefundMetrics(txList, orderTotal);
-    const paymentMethod = this._resolveOriginalPaymentMethod(txList);
+    const paymentMethod = this._resolveOrderDisplayPaymentMethod(order, txList);
 
     return {
       order_id: order.order_id,
       status: order.status,
       payment_status: order.payment_status,
-      payment_method: order.payment_status === PaymentStatus.UNPAID ? PaymentMethodEnum.CASH : paymentMethod,
+      payment_method: paymentMethod,
       total_amount: orderTotal,
       already_refunded: alreadyRefunded,
       remaining_refundable: remainingRefundable,
@@ -1237,9 +1301,7 @@ class OrderService {
       const orderItemsList = order.orderItems || order.ServiceOrderItems || [];
       const totalAmount = this.calculateTotal(orderItemsList);
       const txList = order.transactions || order.financialTransactions || [];
-      const saleTxn = txList.find((tx) => tx.category === TransactionCategory.SERVICE_SALE);
-      const fallbackMethod = txList.length > 0 ? txList[0].payment_method : PaymentMethodEnum.CASH;
-      const paymentMethod = saleTxn ? saleTxn.payment_method : fallbackMethod;
+      const paymentMethod = this._resolveOrderDisplayPaymentMethod(order, txList);
       const memberObj = order.member || order.Member;
       const staffObj = order.processedBy || order.User;
 

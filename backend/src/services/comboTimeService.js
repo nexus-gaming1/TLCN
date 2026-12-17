@@ -674,6 +674,7 @@ class ComboTimeService {
         expiresAt = new Date(startedAt.getTime() + durationMin * 60 * 1000);
       }
 
+      comboTime.computer_id = computerId;
       comboTime.start_time = startedAt;
       comboTime.end_time = expiresAt;
       comboTime.status = ComboTimeStatus.ACTIVE;

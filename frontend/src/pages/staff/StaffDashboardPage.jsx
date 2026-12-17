@@ -28,8 +28,14 @@ import RefundOrderModal from './components/RefundOrderModal';
 import CreateCounterOrderModal from './components/CreateCounterOrderModal';
 import StaffSupportTicketSection from './components/StaffSupportTicketSection';
 import LogOrderIncidentModal from './components/LogOrderIncidentModal';
+import CollectOrderPaymentModal from './components/CollectOrderPaymentModal';
 
 const VALID_STAFF_TABS = ['PENDING', 'PREPARING', 'UNPAID', 'COMPLETED', 'TICKETS'];
+
+function getCollectPaymentToastTitle(paymentMethod, completeOrder) {
+  const methodText = paymentMethod === 'VIETQR' ? 'chuyển khoản VietQR' : 'tiền mặt';
+  return completeOrder ? `Đã thu ${methodText} & giao xong` : `Đã thu ${methodText}`;
+}
 
 function getStaffOrdersQueryParams(tab) {
   if (tab === 'UNPAID') return { paymentStatus: 'UNPAID' };
@@ -469,6 +475,8 @@ export default function StaffDashboardPage({ user, onLogout }) {
   const [refundSubmitting, setRefundSubmitting] = useState(false);
   const [incidentModalOrder, setIncidentModalOrder] = useState(null);
   const [incidentSubmitting, setIncidentSubmitting] = useState(false);
+  const [collectPaymentModal, setCollectPaymentModal] = useState(null);
+  const [collectPaymentSubmitting, setCollectPaymentSubmitting] = useState(false);
 
   const [isCreateCounterModalOpen, setIsCreateCounterModalOpen] = useState(false);
   const [isTopUpModalOpen, setIsTopUpModalOpen] = useState(false);
@@ -546,16 +554,30 @@ export default function StaffDashboardPage({ user, onLogout }) {
     }
   };
 
-  const handleConfirmCash = (orderId, options = {}) => {
-    const title = options.completeOrder ? 'Đã thu tiền & giao xong' : 'Đã thu tiền mặt';
-    return runOrderMutation({
-      orderId,
-      setActionLoadingId,
-      setToast,
-      fetchOrders,
-      task: () => orderService.confirmCashPayment(orderId, options),
-      successToast: { type: 'success', title, message: `Đơn #${orderId} đã được cập nhật thành công.` },
-    });
+  const handleConfirmCash = (order, options = {}) => {
+    setCollectPaymentModal({ order, completeOrder: Boolean(options.completeOrder) });
+  };
+
+  const handleConfirmCollectPayment = async (paymentMethod) => {
+    if (!collectPaymentModal?.order) return;
+    const { order, completeOrder } = collectPaymentModal;
+    setCollectPaymentSubmitting(true);
+    setActionLoadingId(order.order_id);
+    try {
+      await orderService.confirmOrderPayment(order.order_id, { paymentMethod, completeOrder });
+      setToast({
+        type: 'success',
+        title: getCollectPaymentToastTitle(paymentMethod, completeOrder),
+        message: `Đơn #${order.order_id} đã được cập nhật thành công.`,
+      });
+      setCollectPaymentModal(null);
+      void fetchOrders(true);
+    } catch (error) {
+      setToast({ type: 'error', title: 'Thu tiền thất bại', message: error.message });
+    } finally {
+      setCollectPaymentSubmitting(false);
+      setActionLoadingId(null);
+    }
   };
 
   const handleStartCooking = (orderId) =>
@@ -578,12 +600,12 @@ export default function StaffDashboardPage({ user, onLogout }) {
       successToast: { type: 'success', title: 'Đã giao đơn', message: `Đơn #${orderId} đã giao hoàn tất.` },
     });
 
-  const handleConfirmCancelSubmit = async (e) => {
+  const handleConfirmCancelSubmit = async (e, refundMethod = null) => {
     e.preventDefault();
     if (!cancelModalOrder || !cancelReason.trim()) return;
     setCancelSubmitting(true);
     try {
-      await orderService.staffCancelOrder(cancelModalOrder.order_id, cancelReason.trim());
+      await orderService.staffCancelOrder(cancelModalOrder.order_id, cancelReason.trim(), refundMethod);
       setToast({
         type: 'warning',
         title: 'Đã hủy đơn dịch vụ',
@@ -794,6 +816,14 @@ export default function StaffDashboardPage({ user, onLogout }) {
           submitting={incidentSubmitting}
           onSubmit={handleSubmitOrderIncident}
           onClose={() => setIncidentModalOrder(null)}
+        />
+
+        <CollectOrderPaymentModal
+          order={collectPaymentModal?.order || null}
+          completeOrder={Boolean(collectPaymentModal?.completeOrder)}
+          submitting={collectPaymentSubmitting}
+          onConfirm={handleConfirmCollectPayment}
+          onClose={() => setCollectPaymentModal(null)}
         />
 
         <CreateCounterOrderModal

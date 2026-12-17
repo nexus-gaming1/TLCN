@@ -93,11 +93,11 @@ function CompletedOrderActionButtons({
         <button
           type="button"
           disabled={isLoading}
-          onClick={() => onConfirmCash(order.order_id)}
+          onClick={() => onConfirmCash(order)}
           className="w-full py-1.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-extrabold text-xs shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
         >
           <DollarSign className="w-3.5 h-3.5" />
-          <span>{isLoading ? 'Đang thu tiền...' : 'Thu tiền mặt'}</span>
+          <span>{isLoading ? 'Đang thu tiền...' : 'Thu tiền'}</span>
         </button>
       )}
 
@@ -207,16 +207,16 @@ function OrderActionButtons({
           <button
             type="button"
             disabled={isLoading}
-            onClick={() => onConfirmCash(order.order_id)}
+            onClick={() => onConfirmCash(order)}
             className="flex-1 py-1.5 px-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 disabled:opacity-50 text-white font-extrabold text-xs shadow-xs transition flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap"
           >
             <DollarSign className="w-3.5 h-3.5 shrink-0" />
-            <span>Thu tiền mặt</span>
+            <span>Thu tiền</span>
           </button>
           <button
             type="button"
             disabled={isLoading}
-            onClick={() => onConfirmCash(order.order_id, { completeOrder: true })}
+            onClick={() => onConfirmCash(order, { completeOrder: true })}
             className="w-full py-1.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-extrabold text-xs shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
           >
             <CheckCheck className="w-3.5 h-3.5 shrink-0" />
