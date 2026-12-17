@@ -74,6 +74,17 @@ function normalizePaymentMethod(raw) {
   return PAYMENT_METHOD_ALIAS[key];
 }
 
+// Khóa chặt giao dịch rút/trừ tiền sửa sai chỉ chấp nhận CASH hoặc VIETQR (khớp UI CreateTopUpModal)
+function resolveCounterPaymentMethod(raw, isTopUp) {
+  const resolved = normalizePaymentMethod(raw);
+  if (!isTopUp && ![PaymentMethodEnum.CASH, PaymentMethodEnum.VIETQR].includes(resolved)) {
+    throw new ValidationError(
+      'Phương thức giao dịch rút/trừ tiền sửa sai không hợp lệ (Chỉ chấp nhận CASH hoặc VIETQR)'
+    );
+  }
+  return resolved;
+}
+
 function normalizeCategory(raw, defaultCategory) {
   if (!raw) return defaultCategory;
   const key = String(raw).trim().toUpperCase();
@@ -331,7 +342,7 @@ class TransactionService {
       throw new ValidationError('Vui lòng nhập lý do rõ ràng khi rút tiền tài khoản');
     }
 
-    const resolvedPaymentMethod = normalizePaymentMethod(payment_method);
+    const resolvedPaymentMethod = resolveCounterPaymentMethod(payment_method, isTopUp);
     const defaultCat = isTopUp ? TransactionCategory.MEMBER_TOPUP : TransactionCategory.MEMBER_WITHDRAW;
     const resolvedCategory = normalizeCategory(category, defaultCat);
 

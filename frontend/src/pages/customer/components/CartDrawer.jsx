@@ -128,29 +128,40 @@ export default function CartDrawer({
       {/* 4. Chọn Phương Thức Thanh Toán & Xác Nhận */}
       <div className="pt-3 border-t border-slate-100 space-y-3">
         <div className="pt-2.5 border-t border-slate-100 space-y-2">
-          <div className="flex items-center justify-between text-xs">
-            <span className="font-bold text-slate-700">Thanh toán:</span>
-            <div className="flex p-0.5 bg-slate-100 rounded-lg text-[11px] font-bold">
-              <button
-                type="button"
-                onClick={() => onPaymentMethodChange('WALLET')}
-                className={`px-2.5 py-1 rounded-md transition-all cursor-pointer ${
-                  isWallet ? 'bg-white text-cyan-800 shadow-2xs font-extrabold' : 'text-slate-500'
-                }`}
-              >
-                Ví ({walletBalance.toLocaleString('vi-VN')}đ)
-              </button>
-              <button
-                type="button"
-                onClick={() => onPaymentMethodChange('CASH')}
-                className={`px-2.5 py-1 rounded-md transition-all cursor-pointer ${
-                  paymentMethod === 'CASH' ? 'bg-white text-amber-800 shadow-2xs font-extrabold' : 'text-slate-500'
-                }`}
-              >
-                Tiền mặt
-              </button>
-            </div>
+          <span className="block text-xs font-bold text-slate-700">Hình thức thanh toán</span>
+          <div className="grid grid-cols-2 gap-1.5 text-xs font-bold">
+            <button
+              type="button"
+              onClick={() => onPaymentMethodChange('WALLET')}
+              className={`px-2.5 py-2 rounded-xl border text-center transition-all cursor-pointer ${
+                isWallet
+                  ? 'bg-cyan-50 text-cyan-900 border-cyan-300 ring-1 ring-cyan-300 font-extrabold'
+                  : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+              }`}
+            >
+              <span className="block">Ví hội viên</span>
+              <span className="block font-mono text-xs text-slate-600 font-semibold">
+                {walletBalance.toLocaleString('vi-VN')}đ
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onPaymentMethodChange('CASH')}
+              className={`px-2.5 py-2 rounded-xl border text-center transition-all cursor-pointer ${
+                paymentMethod === 'CASH'
+                  ? 'bg-amber-50 text-amber-900 border-amber-300 ring-1 ring-amber-300 font-extrabold'
+                  : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+              }`}
+            >
+              <span className="block">Trả tiền tại quầy</span>
+              <span className="block text-xs text-slate-600 font-semibold">(Tiền mặt / VietQR)</span>
+            </button>
           </div>
+          {paymentMethod === 'CASH' && (
+            <p className="text-xs text-slate-600">
+              Thanh toán khi nhận món hoặc tại quầy bằng Tiền mặt hoặc chuyển khoản VietQR.
+            </p>
+          )}
         </div>
 
         {isWalletInsufficient && (
@@ -158,9 +169,9 @@ export default function CartDrawer({
             <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
             <div>
               <p className="font-bold">Số dư ví không đủ thanh toán!</p>
-              <p className="text-[11px] text-rose-600 mt-0.5">
-                Bạn còn thiếu {(totalAmount - walletBalance).toLocaleString('vi-VN')} đ. Vui lòng nạp thêm tiền hoặc chọn
-                thanh toán <strong>Tiền mặt</strong>.
+              <p className="text-xs text-rose-700 mt-0.5">
+                Bạn còn thiếu {(totalAmount - walletBalance).toLocaleString('vi-VN')} đ. Vui lòng nạp thêm tiền hoặc chọn{' '}
+                <strong>Trả tiền tại quầy (Tiền mặt / VietQR)</strong>.
               </p>
             </div>
           </div>

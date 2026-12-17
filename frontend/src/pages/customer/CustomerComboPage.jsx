@@ -486,7 +486,9 @@ export default function CustomerComboPage({ user, onLogout }) {
                         </td>
                         <td className="py-3 px-4 font-mono">{item.duration_minutes} phút</td>
                         <td className="py-3 px-4 font-mono">
-                          {item.computer?.computer_name || (item.computer_id ? `PC-${item.computer_id}` : '--')}
+                          {item.computer?.computer_name ||
+                            item.rentalSessions?.[0]?.computer?.computer_name ||
+                            (item.computer_id ? `PC-${item.computer_id}` : '--')}
                         </td>
                         <td className="py-3 px-4 font-mono text-[11px] text-slate-500">
                           {item.start_time ? new Date(item.start_time).toLocaleString('vi-VN') : 'Chưa kích hoạt'}
