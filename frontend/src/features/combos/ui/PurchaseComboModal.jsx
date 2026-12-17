@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { X, Clock, Wallet, Banknote, QrCode, CheckCircle, AlertCircle, Coffee, ShieldCheck } from 'lucide-react';
+import { useState } from 'react';
+import { X, Clock, Wallet, CheckCircle, AlertCircle, Coffee, ShieldCheck } from 'lucide-react';
 import comboService from '../../../shared/api/combo.service';
 
 export default function PurchaseComboModal({
@@ -10,7 +10,6 @@ export default function PurchaseComboModal({
   userBalance = 0,
   onSuccess
 }) {
-  const [paymentMethod, setPaymentMethod] = useState('WALLET');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
@@ -18,13 +17,14 @@ export default function PurchaseComboModal({
 
   const price = Number(combo.price) || 0;
   const balance = Number(userBalance) || 0;
-  const isInsufficientWallet = paymentMethod === 'WALLET' && balance < price;
+  const isInsufficientWallet = balance < price;
   const items = combo.comboItems || [];
+  const durationMinutes = Number(combo.duration_minutes || combo.duration_time || 0);
 
   const handleConfirmPurchase = async () => {
     setError(null);
     if (isInsufficientWallet) {
-      setError('Số dư ví chính không đủ để thanh toán. Vui lòng nạp thêm tiền hoặc chọn phương thức khác.');
+      setError('Số dư Ví hội viên không đủ để thanh toán. Vui lòng nạp thêm tiền vào ví trước khi mua gói Combo.');
       return;
     }
 
@@ -32,7 +32,7 @@ export default function PurchaseComboModal({
     try {
       const res = await comboService.purchaseCombo({
         combo_id: combo.combo_id,
-        payment_method: paymentMethod,
+        payment_method: 'WALLET',
         member_id: memberId
       });
 
@@ -41,7 +41,7 @@ export default function PurchaseComboModal({
       }
       onClose();
     } catch (err) {
-      setError(err.message || 'Lỗi khi thanh toán đơn hàng Combo');
+      setError(err.response?.data?.message || err.message || 'Lỗi khi thanh toán đơn hàng Combo');
     } finally {
       setLoading(false);
     }
@@ -58,12 +58,16 @@ export default function PurchaseComboModal({
             </div>
             <div>
               <h3 className="text-base font-extrabold">Xác Nhận Mua Gói Combo Time</h3>
-              <p className="text-xs text-slate-400">Gói trả trước — Thời gian bắt đầu đếm ngay sau khi thanh toán thành công</p>
+              <p className="text-xs text-slate-300">
+                Gói trả trước — Thời gian bắt đầu đếm ngay sau khi thanh toán thành công
+              </p>
             </div>
           </div>
           <button
+            type="button"
+            aria-label="Đóng hộp thoại mua gói Combo"
             onClick={onClose}
-            className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition-colors"
+            className="p-1.5 text-slate-300 hover:text-white rounded-lg hover:bg-slate-800 transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -72,129 +76,105 @@ export default function PurchaseComboModal({
         {/* Modal Body */}
         <div className="p-6 space-y-5">
           {error && (
-            <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+            <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 text-rose-700 shrink-0" />
               <span>{error}</span>
             </div>
           )}
 
           {/* Combo Detail Summary Card */}
-          <div className="p-4 rounded-xl bg-gradient-to-br from-amber-50/80 via-slate-50 to-orange-50/40 border border-amber-200/80">
+          <div className="p-4 rounded-xl bg-amber-50/70 border border-amber-200">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <span className="px-2 py-0.5 rounded text-[10px] font-extrabold uppercase bg-amber-100 text-amber-800 border border-amber-200">
+                <span className="px-2 py-0.5 rounded text-xs font-extrabold uppercase bg-amber-100 text-amber-900 border border-amber-300">
                   Zone Cấp Tối Đa: {combo.allowed_tier || 1}
                 </span>
-                <h4 className="text-base font-black text-slate-900 mt-1">{combo.name}</h4>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Thời lượng: <strong className="text-slate-800 font-mono">{combo.duration_minutes || combo.duration_time} phút</strong> (~{(Number(combo.duration_minutes || combo.duration_time) / 60).toFixed(1)} giờ)
+                <h4 className="text-base font-black text-slate-900 mt-1.5">{combo.name}</h4>
+                <p className="text-xs text-slate-700 mt-0.5">
+                  Thời lượng: <strong className="text-slate-900 font-mono">{durationMinutes} phút</strong> (~
+                  {(durationMinutes / 60).toFixed(1)} giờ)
                 </p>
               </div>
 
               <div className="text-right">
-                <span className="text-[10px] text-slate-400 font-bold uppercase block">Giá Trọn Gói</span>
-                <span className="text-xl font-black font-mono text-emerald-600">
+                <span className="text-xs text-slate-600 font-bold uppercase block">Giá Trọn Gói</span>
+                <span className="text-xl font-black font-mono text-emerald-700">
                   {price.toLocaleString('vi-VN')}đ
                 </span>
               </div>
             </div>
 
-            {/* Included Items */}
             {items.length > 0 && (
-              <div className="mt-3 pt-3 border-t border-amber-200/60">
-                <span className="text-[10px] font-extrabold text-amber-900 uppercase tracking-wider block mb-1.5 flex items-center gap-1">
-                  <Coffee className="w-3.5 h-3.5 text-amber-700" />
-                  Dịch Vụ Kèm Theo Miễn Phí (Đã gồm trong giá):
+              <div className="mt-3 pt-3 border-t border-amber-200/70">
+                <span className="text-xs font-extrabold text-amber-900 uppercase tracking-wider mb-1.5 flex items-center gap-1">
+                  <Coffee className="w-3.5 h-3.5 text-amber-800" />
+                  <span>Dịch Vụ Kèm Theo Miễn Phí (Đã gồm trong giá):</span>
                 </span>
                 <div className="flex flex-wrap gap-1.5">
-                  {items.map((it, idx) => (
-                    <span
-                      key={idx}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-white border border-amber-200 text-slate-800 text-xs font-bold shadow-2xs"
-                    >
-                      <span>{it.serviceItem?.name || `Món #${it.service_item_id}`}</span>
-                      <span className="text-amber-700 font-mono text-[11px]">x{it.quantity}</span>
-                      <span className="text-[9px] text-emerald-600 font-extrabold bg-emerald-50 px-1 rounded ml-1">
-                        0đ
+                  {items.map((it) => {
+                    const itemKey = it.service_item_id || it.serviceItem?.service_item_id || it.serviceItem?.name;
+                    return (
+                      <span
+                        key={itemKey}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-white border border-amber-200 text-slate-800 text-xs font-bold shadow-2xs"
+                      >
+                        <span>{it.serviceItem?.name || `Món #${it.service_item_id}`}</span>
+                        <span className="text-amber-800 font-mono text-xs">x{it.quantity}</span>
+                        <span className="text-xs text-emerald-800 font-extrabold bg-emerald-50 px-1 rounded ml-1">
+                          0đ
+                        </span>
                       </span>
-                    </span>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             )}
           </div>
 
-          {/* Payment Method Selector */}
-          <div>
-            <label className="block text-xs font-extrabold text-slate-700 uppercase tracking-wider mb-2">
-              Chọn Phương Thức Thanh Toán
-            </label>
-            <div className="grid grid-cols-3 gap-2.5">
-              {/* Wallet */}
-              <button
-                type="button"
-                onClick={() => setPaymentMethod('WALLET')}
-                className={`p-3 rounded-xl border flex flex-col items-center gap-1.5 text-center transition-all cursor-pointer ${
-                  paymentMethod === 'WALLET'
-                    ? 'border-cyan-500 bg-cyan-50/80 text-cyan-900 ring-2 ring-cyan-500/20'
-                    : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-                }`}
-              >
-                <Wallet className={`w-5 h-5 ${paymentMethod === 'WALLET' ? 'text-cyan-600' : 'text-slate-400'}`} />
-                <span className="text-xs font-extrabold">Ví Tài Khoản</span>
-                <span className="text-[10px] font-mono font-bold text-slate-500">
-                  Dư: {balance.toLocaleString('vi-VN')}đ
+          {/* Phương thức thanh toán mặc định: Ví hội viên */}
+          <div className="space-y-2">
+            <span className="block text-xs font-extrabold text-slate-700 uppercase tracking-wider">
+              Phương Thức Thanh Toán
+            </span>
+            <div className="p-3.5 rounded-xl border border-cyan-300 bg-cyan-50/70 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-lg bg-cyan-600 text-white flex items-center justify-center shrink-0">
+                  <Wallet className="w-4 h-4" />
+                </div>
+                <div>
+                  <p className="text-xs font-extrabold text-slate-900">Ví hội viên (Mặc định)</p>
+                  <p className="text-xs text-slate-700">
+                    Gói Combo thanh toán trực tiếp từ số dư Ví hội viên
+                  </p>
+                </div>
+              </div>
+              <div className="text-right shrink-0">
+                <span className="text-xs text-slate-600 block">Số dư hiện có</span>
+                <span className="text-sm font-mono font-black text-slate-900">
+                  {balance.toLocaleString('vi-VN')}đ
                 </span>
-              </button>
-
-              {/* Cash */}
-              <button
-                type="button"
-                onClick={() => setPaymentMethod('CASH')}
-                className={`p-3 rounded-xl border flex flex-col items-center gap-1.5 text-center transition-all cursor-pointer ${
-                  paymentMethod === 'CASH'
-                    ? 'border-emerald-500 bg-emerald-50/80 text-emerald-900 ring-2 ring-emerald-500/20'
-                    : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-                }`}
-              >
-                <Banknote className={`w-5 h-5 ${paymentMethod === 'CASH' ? 'text-emerald-600' : 'text-slate-400'}`} />
-                <span className="text-xs font-extrabold">Tiền Mặt</span>
-                <span className="text-[10px] text-slate-400">Tại quầy</span>
-              </button>
-
-              {/* VietQR */}
-              <button
-                type="button"
-                onClick={() => setPaymentMethod('VIETQR')}
-                className={`p-3 rounded-xl border flex flex-col items-center gap-1.5 text-center transition-all cursor-pointer ${
-                  paymentMethod === 'VIETQR'
-                    ? 'border-sky-500 bg-sky-50/80 text-sky-900 ring-2 ring-sky-500/20'
-                    : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-                }`}
-              >
-                <QrCode className={`w-5 h-5 ${paymentMethod === 'VIETQR' ? 'text-sky-600' : 'text-slate-400'}`} />
-                <span className="text-xs font-extrabold">VietQR</span>
-                <span className="text-[10px] text-slate-400">Quét mã 24/7</span>
-              </button>
+              </div>
             </div>
 
             {isInsufficientWallet && (
-              <p className="text-[11px] text-rose-600 font-bold mt-2 flex items-center gap-1">
-                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                Số dư ví chính của bạn không đủ ({balance.toLocaleString('vi-VN')}đ &lt; {price.toLocaleString('vi-VN')}đ)
+              <p className="text-xs text-rose-700 font-bold flex items-center gap-1.5">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>
+                  Số dư Ví hội viên chưa đủ ({balance.toLocaleString('vi-VN')}đ &lt; {price.toLocaleString('vi-VN')}đ). Vui lòng nạp thêm tiền vào ví.
+                </span>
               </p>
             )}
           </div>
 
           {/* Business Rules Guarantee Notice */}
-          <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 text-[11px] text-slate-600 space-y-1">
-            <div className="flex items-center gap-1.5 font-bold text-slate-800">
-              <ShieldCheck className="w-4 h-4 text-emerald-600" />
+          <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 text-xs text-slate-700 space-y-1">
+            <div className="flex items-center gap-1.5 font-bold text-slate-900">
+              <ShieldCheck className="w-4 h-4 text-emerald-700" />
               <span>Quy chế sử dụng gói Combo Time:</span>
             </div>
-            <ul className="list-disc pl-5 space-y-0.5 text-[10px] text-slate-500">
+            <ul className="list-disc pl-5 space-y-0.5 text-xs text-slate-700">
               <li>Thời gian được tính ngay lập tức từ thời điểm thanh toán thành công.</li>
-              <li>Được phép chuyển đổi giữa các máy có cấp Zone ≤ {combo.allowed_tier || 1}.</li>
+              <li>Được phép chuyển đổi giữa các máy có cấp Zone &le; {combo.allowed_tier || 1}.</li>
               <li>Thời gian trôi liên tục theo đồng hồ thực sau khi mua.</li>
             </ul>
           </div>
@@ -204,16 +184,18 @@ export default function PurchaseComboModal({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition-colors cursor-pointer"
+              className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs transition-colors cursor-pointer"
             >
               Hủy
             </button>
 
             <button
               type="button"
-              onClick={handleConfirmPurchase}
+              onClick={() => {
+                void handleConfirmPurchase();
+              }}
               disabled={loading || isInsufficientWallet}
-              className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shadow-md shadow-emerald-600/20 flex items-center gap-2 transition-all cursor-pointer disabled:opacity-50"
+              className="px-6 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:bg-slate-300 disabled:text-slate-600 text-white font-extrabold text-xs shadow-sm flex items-center gap-2 transition-all cursor-pointer disabled:cursor-not-allowed"
             >
               {loading ? (
                 <>

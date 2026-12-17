@@ -72,6 +72,17 @@ function getStepActiveIndex(status) {
   return 0;
 }
 
+function getOrderPaymentMethodLabel(order) {
+  if (order.payment_status === 'UNPAID' || !order.payment_method) {
+    return order.status === 'CANCELLED'
+      ? 'Chưa phát sinh thanh toán'
+      : 'Chưa thanh toán (Trả tại quầy)';
+  }
+  if (order.payment_method === 'WALLET') return 'Ví hội viên';
+  if (order.payment_method === 'VIETQR') return 'Chuyển khoản VietQR';
+  return 'Tiền mặt';
+}
+
 function OrderItemsList({ order }) {
   if (!order.items || order.items.length === 0) {
     return <p className="text-slate-600 font-medium">{order.items_summary}</p>;
@@ -112,7 +123,7 @@ function OrderHistoryList({ filteredHistory, onClose, onReportIssue }) {
   return filteredHistory.map((order) => {
     const statusInfo = getCustomerStatusBadge(order.status, order.payment_status);
     const StatusIcon = statusInfo.icon;
-    const methodLabel = order.payment_method === 'WALLET' ? 'Ví tài khoản' : 'Tiền mặt';
+    const methodLabel = getOrderPaymentMethodLabel(order);
 
     return (
       <div
@@ -256,11 +267,13 @@ function ActiveOrdersList({
         const StatusIcon = statusInfo.icon;
         const stepIndex = getStepActiveIndex(order.status);
         const isPending = order.status === 'PENDING';
-        const isCashPaidPending =
-          isPending && order.payment_method === 'CASH' && order.payment_status === 'PAID';
-        const canCustomerCancel = isPending && !isCashPaidPending;
+        const isCounterPaidPending =
+          isPending &&
+          order.payment_status === 'PAID' &&
+          (order.payment_method === 'CASH' || order.payment_method === 'VIETQR');
+        const canCustomerCancel = isPending && !isCounterPaidPending;
         const isCancelling = cancellingOrderId === order.order_id;
-        const methodLabel = order.payment_method === 'WALLET' ? 'Ví tài khoản' : 'Tiền mặt';
+        const methodLabel = getOrderPaymentMethodLabel(order);
 
         return (
           <div
@@ -294,11 +307,11 @@ function ActiveOrdersList({
               <OrderItemsList order={order} />
             </div>
 
-            {isCashPaidPending && (
-              <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-900 font-semibold flex items-start gap-1.5">
+            {isCounterPaidPending && (
+              <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 font-semibold flex items-start gap-1.5">
                 <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5" />
                 <span>
-                  Đơn đã thu tiền mặt — vui lòng liên hệ nhân viên quầy để hủy và nhận lại tiền
+                  Đơn đã thu tiền tại quầy — vui lòng liên hệ nhân viên quầy để hủy và nhận lại tiền
                 </span>
               </div>
             )}

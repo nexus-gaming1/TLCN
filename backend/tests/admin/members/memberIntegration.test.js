@@ -78,15 +78,15 @@ test('[Member Module] MySQL Database & Sequelize ORM Integration Test Suite', as
     assert.ok(memberInDb, 'Bản ghi member phải tồn tại trong CSDL MySQL');
     assert.strictEqual(memberInDb.phone, '0988776655');
     assert.strictEqual(parseFloat(memberInDb.real_balance), 300000);
-    // Hạng gold thưởng 10% -> 30,000
-    assert.strictEqual(parseFloat(memberInDb.bonus_balance), 30000);
+    // discount_percent chỉ dùng giảm trực tiếp đơn giá giờ chơi, không tặng bonus_balance khi tạo hội viên
+    assert.strictEqual(parseFloat(memberInDb.bonus_balance), 0);
     assert.strictEqual(memberInDb.point, 300);
     assert.strictEqual(memberInDb.rank_id, 3); // Rank Vàng (rank_id = 3)
 
-    // Kiểm tra 2 việc khởi tạo hội viên (MEMBER_TOPUP 300k và BONUS_TOPUP 30k) đã được ghi vào sổ cái
+    // Kiểm tra giao dịch nạp khởi tạo (MEMBER_TOPUP 300k) đã được ghi vào sổ cái, không tạo BONUS_TOPUP
     const initTxns = await db.FinancialTransaction.findAll({ where: { used_by: createdUserId } });
     assert.ok(initTxns.some((t) => t.category === 'MEMBER_TOPUP' && parseFloat(t.amount) === 300000));
-    assert.ok(initTxns.some((t) => t.category === 'BONUS_TOPUP' && parseFloat(t.amount) === 30000));
+    assert.strictEqual(initTxns.some((t) => t.category === 'BONUS_TOPUP'), false);
   });
 
   // ----------------------------------------------------------------------------
@@ -101,7 +101,7 @@ test('[Member Module] MySQL Database & Sequelize ORM Integration Test Suite', as
     assert.strictEqual(memberDetail.userInfo.username, testUsername);
     assert.strictEqual(memberDetail.MembershipRank.name, 'Vàng');
     assert.strictEqual(parseFloat(memberDetail.real_balance), 300000);
-    assert.strictEqual(parseFloat(memberDetail.bonus_balance), 30000);
+    assert.strictEqual(parseFloat(memberDetail.bonus_balance), 0);
     assert.strictEqual(memberDetail.point, 300);
 
     // Kiểm tra trong danh sách tất cả hội viên (getAllMembers)
@@ -160,7 +160,7 @@ test('[Member Module] MySQL Database & Sequelize ORM Integration Test Suite', as
 
     // 2. TopUp nạp thêm 20,000 vào bonus_balance
     await memberInstance.topUp(20000, true);
-    assert.strictEqual(parseFloat(memberInstance.bonus_balance), 50000);
+    assert.strictEqual(parseFloat(memberInstance.bonus_balance), 20000);
 
     // 3. Rút 50,000 khỏi real_balance
     await memberInstance.withdraw(50000);
@@ -172,14 +172,14 @@ test('[Member Module] MySQL Database & Sequelize ORM Integration Test Suite', as
     await memberInstance.deductPoint(30);
     assert.strictEqual(memberInstance.point, 320);
 
-    // 5. Kiểm tra khả năng thanh toán canPay (350k + 50k = 400k)
-    assert.strictEqual(memberInstance.canPay(400000), true);
-    assert.strictEqual(memberInstance.canPay(400001), false);
+    // 5. Kiểm tra khả năng thanh toán canPay (350k + 20k = 370k)
+    assert.strictEqual(memberInstance.canPay(370000), true);
+    assert.strictEqual(memberInstance.canPay(370001), false);
 
     // Reload lại từ DB để đảm bảo đã lưu bền vững
     await memberInstance.reload();
     assert.strictEqual(parseFloat(memberInstance.real_balance), 350000);
-    assert.strictEqual(parseFloat(memberInstance.bonus_balance), 50000);
+    assert.strictEqual(parseFloat(memberInstance.bonus_balance), 20000);
     assert.strictEqual(memberInstance.point, 320);
   });
 

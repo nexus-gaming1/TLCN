@@ -1,17 +1,34 @@
 import { useState, useRef, useEffect } from 'react';
-import { User, LogOut, ChevronDown, ShieldCheck, UserCircle, Shield, Receipt, BellRing, ClipboardList, ExternalLink } from 'lucide-react';
+import { User, LogOut, ChevronDown, ShieldCheck, BellRing, ClipboardList, ExternalLink } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../../../shared/context/AuthContext';
 import CustomerSupportModal from './CustomerSupportModal';
+
+function getInitials(fullName, username) {
+  const source = (fullName || username || 'NX').trim();
+  const parts = source.split(/\s+/);
+  if (parts.length >= 2) {
+    return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+  }
+  return source.slice(0, 2).toUpperCase();
+}
 /**
  * CustomerHeader Widget
  * Located at: widgets/layouts/customer/CustomerHeader.jsx
  * Dedicated top navbar for Customer Portal with Interactive Avatar Dropdown Menu.
  */
 export default function CustomerHeader({ user, onLogout }) {
+  const { currentUser } = useAuth();
+  const displayUser = currentUser || user;
   const [isOpen, setIsOpen] = useState(false);
   const [isSupportModalOpen, setIsSupportModalOpen] = useState(false);
+  const [avatarError, setAvatarError] = useState(false);
   const dropdownRef = useRef(null);
   const navigate = useNavigate();
+
+  useEffect(() => {
+    setAvatarError(false);
+  }, [displayUser?.avatar_url]);
 
   // Close dropdown on outside click
   useEffect(() => {
@@ -27,7 +44,7 @@ export default function CustomerHeader({ user, onLogout }) {
   return (
     <header className="fixed top-0 left-[17.5rem] right-0 h-16 bg-white/90 backdrop-blur-md z-40 flex items-center justify-between px-8 border-b border-slate-200/80 text-slate-800 shadow-xs">
       <div className="flex items-center gap-2 text-xs font-mono">
-        <span className="text-slate-400 uppercase tracking-wider font-semibold">Xin chào, {user?.full_name || 'Hội viên'}</span>
+        <span className="text-slate-400 uppercase tracking-wider font-semibold">Xin chào, {displayUser?.full_name || 'Hội viên'}</span>
       </div>
 
       <div className="flex items-center gap-6">
@@ -51,20 +68,31 @@ export default function CustomerHeader({ user, onLogout }) {
             className="flex items-center gap-2.5 p-1.5 rounded-xl hover:bg-slate-100 transition-all cursor-pointer group focus:outline-none"
             title="Tùy chọn tài khoản khách hàng"
           >
-            <div className="w-8.5 h-8.5 rounded-full overflow-hidden shrink-0 bg-gradient-to-tr from-cyan-500 to-blue-600 p-0.5 shadow-sm flex items-center justify-center text-white relative group-hover:scale-105 transition-transform">
-              {user?.avatar_url ? (
-                <img src={user.avatar_url} alt="User Avatar" className="w-full h-full max-w-full max-h-full rounded-full object-cover block" />
+            <div className="w-9 h-9 rounded-full overflow-hidden shrink-0 bg-gradient-to-br from-cyan-600 to-indigo-700 shadow-sm flex items-center justify-center text-white relative group-hover:scale-105 transition-transform">
+              {displayUser?.avatar_url && !avatarError ? (
+                <img
+                  src={displayUser.avatar_url}
+                  alt="User Avatar"
+                  onError={() => setAvatarError(true)}
+                  className="w-full h-full max-w-full max-h-full rounded-full object-cover block"
+                />
               ) : (
-                <User className="w-4.5 h-4.5 text-white" />
+                <span className="text-xs font-extrabold tracking-wider">
+                  {displayUser?.full_name || displayUser?.username ? (
+                    getInitials(displayUser?.full_name, displayUser?.username)
+                  ) : (
+                    <User className="w-4 h-4 text-white" />
+                  )}
+                </span>
               )}
             </div>
             <div className="hidden sm:flex flex-col text-left">
               <span className="text-xs font-extrabold text-slate-900 leading-tight group-hover:text-cyan-700 transition-colors">
-                {user?.full_name || 'Khách Hàng VIP'}
+                {displayUser?.full_name || 'Khách Hàng VIP'}
               </span>
               <span className="font-mono text-[10px] text-cyan-600 font-bold flex items-center gap-1 leading-tight mt-0.5">
                 <ShieldCheck className="w-3 h-3 inline text-cyan-500" />
-                <span>@{user?.username || 'user'}</span>
+                <span>@{displayUser?.username || 'user'}</span>
               </span>
             </div>
             <ChevronDown className={`w-4 h-4 text-slate-400 group-hover:text-slate-600 transition-transform duration-200 ${isOpen ? 'rotate-180 text-cyan-600' : ''}`} />
@@ -75,19 +103,30 @@ export default function CustomerHeader({ user, onLogout }) {
             <div className="absolute right-0 mt-2 w-64 bg-white rounded-2xl shadow-xl border border-slate-200/90 py-2 z-50 animate-in fade-in slide-in-from-top-2 duration-150">
               {/* Header Info Inside Dropdown */}
               <div className="px-4 py-3 border-b border-slate-100 bg-slate-50/70 flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full overflow-hidden shrink-0 bg-gradient-to-tr from-cyan-500 to-blue-600 p-0.5 shadow-xs relative">
-                  {user?.avatar_url ? (
-                    <img src={user.avatar_url} alt="Avatar" className="w-full h-full max-w-full max-h-full rounded-full object-cover block" />
+                <div className="w-10 h-10 rounded-full overflow-hidden shrink-0 bg-gradient-to-br from-cyan-600 to-indigo-700 shadow-xs relative flex items-center justify-center text-white">
+                  {displayUser?.avatar_url && !avatarError ? (
+                    <img
+                      src={displayUser.avatar_url}
+                      alt="Avatar"
+                      onError={() => setAvatarError(true)}
+                      className="w-full h-full max-w-full max-h-full rounded-full object-cover block"
+                    />
                   ) : (
-                    <User className="w-5 h-5 text-white m-auto" />
+                    <span className="text-xs font-extrabold tracking-wider">
+                      {displayUser?.full_name || displayUser?.username ? (
+                        getInitials(displayUser?.full_name, displayUser?.username)
+                      ) : (
+                        <User className="w-5 h-5 text-white" />
+                      )}
+                    </span>
                   )}
                 </div>
                 <div className="flex flex-col min-w-0">
                   <p className="text-xs font-extrabold text-slate-900 truncate">
-                    {user?.full_name || 'Khách Hàng VIP'}
+                    {displayUser?.full_name || 'Khách Hàng VIP'}
                   </p>
                   <p className="text-[11px] text-slate-500 font-mono truncate mt-0.5">
-                    @{user?.username || 'user'}
+                    @{displayUser?.username || 'user'}
                   </p>
                   <div className="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-mono font-bold w-fit">
                     <span>⭐ Hội viên VIP Gold</span>
@@ -97,42 +136,6 @@ export default function CustomerHeader({ user, onLogout }) {
 
               {/* Quick Navigation Options */}
               <div className="px-1.5 py-1.5 space-y-0.5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsOpen(false);
-                    void navigate('/customer/profile');
-                  }}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 hover:text-cyan-700 rounded-xl transition-colors cursor-pointer"
-                >
-                  <UserCircle className="w-4 h-4 text-cyan-600" />
-                  <span>Hồ Sơ Cá Nhân</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsOpen(false);
-                    void navigate('/customer/security');
-                  }}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 hover:text-cyan-700 rounded-xl transition-colors cursor-pointer"
-                >
-                  <Shield className="w-4 h-4 text-slate-500" />
-                  <span>Cài Đặt Bảo Mật</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsOpen(false);
-                    void navigate('/customer/transactions');
-                  }}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 hover:text-cyan-700 rounded-xl transition-colors cursor-pointer"
-                >
-                  <Receipt className="w-4 h-4 text-slate-500" />
-                  <span>Lịch Sử Giao Dịch</span>
-                </button>
-
                 <a
                   href="https://docs.google.com/forms/d/e/1FAIpQLSd6-4ei_mewc3Gcmj5XoHM2PXIGTlcVo_wASW3QLEGDPlythw/viewform?usp=header"
                   target="_blank"
@@ -160,7 +163,7 @@ export default function CustomerHeader({ user, onLogout }) {
                     className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-extrabold text-rose-600 hover:bg-rose-50 hover:text-rose-700 rounded-xl transition-colors cursor-pointer"
                   >
                     <LogOut className="w-4 h-4 text-rose-600" />
-                    <span>Đăng Xuất (Logout)</span>
+                    <span>Đăng Xuất</span>
                   </button>
                 </div>
               )}

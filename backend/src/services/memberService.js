@@ -340,20 +340,18 @@ class MemberService {
       }
 
       const depositAmount = parseFloat(deposit) || 0;
-      const bonusRate = parseFloat(rank.discount_percent || 0) / 100;
-      const bonusAmount = Math.round(depositAmount * bonusRate);
       const points = Math.floor(depositAmount / 1000);
 
       const newMember = await db.Member.create({
         member_id: newUser.user_id,
         phone: phone && phone.trim() ? phone.trim() : null,
         real_balance: depositAmount,
-        bonus_balance: bonusAmount,
+        bonus_balance: 0,
         point: points,
         rank_id: rank.rank_id
       });
 
-      //Ghi nhận sổ cái cho tiền nạp khởi tạo (và Bonus khởi tạo nếu có) để không bị lọt sổ báo cáo
+      // Ghi nhận sổ cái cho tiền nạp khởi tạo (discount_percent chỉ dùng giảm trực tiếp đơn giá giờ chơi)
       const now = new Date();
       if (depositAmount > 0) {
         await db.FinancialTransaction.create({
@@ -364,21 +362,6 @@ class MemberService {
           status: TransactionStatusEnum.COMPLETED,
           description: `Nạp tiền khởi tạo tài khoản cho ${newUser.full_name}`,
           notes: 'Tiền nạp ban đầu khi mở tài khoản hội viên',
-          used_by: newMember.member_id,
-          processed_by: processed_by || null,
-          created_at: now
-        });
-      }
-
-      if (bonusAmount > 0) {
-        await db.FinancialTransaction.create({
-          type: TransactionType.INCOME,
-          category: TransactionCategory.BONUS_TOPUP,
-          amount: bonusAmount,
-          payment_method: PaymentMethodEnum.WALLET,
-          status: TransactionStatusEnum.COMPLETED,
-          description: `Tặng tiền Bonus khởi tạo hạng ${rank.name} cho ${newUser.full_name}`,
-          notes: `Thưởng ${rank.discount_percent || 0}% theo hạng khi tạo tài khoản`,
           used_by: newMember.member_id,
           processed_by: processed_by || null,
           created_at: now

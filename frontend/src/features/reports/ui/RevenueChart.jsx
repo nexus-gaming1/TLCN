@@ -1,4 +1,3 @@
-import React from 'react';
 import {
   ResponsiveContainer,
   AreaChart,
@@ -9,9 +8,34 @@ import {
   Tooltip,
   Legend
 } from 'recharts';
+import { Loader2 } from 'lucide-react';
 
+const SERIES_META = [
+  {
+    key: 'topupRevenue',
+    label: 'Tiền nạp tài khoản',
+    desc: 'Khách nạp vào Ví hội viên bằng tiền mặt, chuyển khoản tại quầy hoặc qua web',
+    color: '#059669',
+    dotClass: 'bg-emerald-600',
+    textClass: 'text-emerald-300',
+    gradientId: 'colorCashTopup'
+  },
+  {
+    key: 'serviceRevenue',
+    label: 'Tiền trả trực tiếp',
+    desc: 'Khách thanh toán đơn hàng bằng tiền mặt hoặc chuyển khoản tại quầy',
+    color: '#0284c7',
+    dotClass: 'bg-sky-600',
+    textClass: 'text-sky-300',
+    gradientId: 'colorCashDirect'
+  }
+];
 
-//Hàm rút gọn đơn vị tiền tệ trên trục Y 
+const LEGEND_MAP = Object.freeze({
+  topupRevenue: 'Tiền nạp tài khoản',
+  serviceRevenue: 'Tiền trả trực tiếp'
+});
+
 const formatCompactVND = (value) => {
   if (value >= 1_000_000) {
     return `${(value / 1_000_000).toFixed(value % 1_000_000 === 0 ? 0 : 1)}M`;
@@ -22,127 +46,148 @@ const formatCompactVND = (value) => {
   return value;
 };
 
+function CashInflowTooltip({ active, payload, label, granularity }) {
+  if (!active || !payload || payload.length === 0) return null;
 
-//Custom Tooltip hiển thị chi tiết khi hover chuột vào biểu đồ
-const CustomTooltip = ({ active, payload, label }) => {
-  if (active && payload && payload.length) {
-    const data = payload[0].payload;
-    const topup = data.topupRevenue || 0;
-    const service = data.serviceRevenue || 0;
-    const total = data.totalRevenue || topup + service;
-
-    return (
-      <div className="bg-slate-900/95 text-white p-3 rounded-xl shadow-xl border border-slate-700/80 text-xs backdrop-blur-md min-w-[190px]">
-        <p className="font-mono text-slate-400 font-bold mb-2 pb-1.5 border-b border-slate-700">
-          Ngày {data.date} ({label})
-        </p>
-
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between gap-3">
-            <span className="flex items-center gap-1.5 text-sky-400 font-medium">
-              <span className="w-2 h-2 rounded-full bg-sky-400"></span>
-              Nạp Giờ Chơi:
-            </span>
-            <span className="font-mono font-bold">{topup.toLocaleString('vi-VN')} đ</span>
-          </div>
-
-          <div className="flex items-center justify-between gap-3">
-            <span className="flex items-center gap-1.5 text-amber-400 font-medium">
-              <span className="w-2 h-2 rounded-full bg-amber-400"></span>
-              Dịch Vụ F&amp;B:
-            </span>
-            <span className="font-mono font-bold">{service.toLocaleString('vi-VN')} đ</span>
-          </div>
-
-          <div className="pt-2 mt-2 border-t border-slate-700 flex items-center justify-between gap-3 font-extrabold text-emerald-400">
-            <span>Tổng Ngày:</span>
-            <span className="font-mono text-sm">{total.toLocaleString('vi-VN')} đ</span>
-          </div>
-        </div>
-      </div>
-    );
-  }
-  return null;
-};
-
-export default function RevenueChart({ data = [] }) {
-  if (!data || data.length === 0) {
-    return (
-      <div className="w-full h-80 flex items-center justify-center text-slate-400 text-xs font-mono">
-        Không có dữ liệu biểu đồ trong khoảng thời gian này
-      </div>
-    );
-  }
+  const row = payload[0].payload;
+  const topup = Number(row.topupRevenue || 0);
+  const service = Number(row.serviceRevenue || 0);
+  const total = Number(row.totalRevenue ?? topup + service);
+  const isHourly = granularity === 'hourly';
+  const headingText = isHourly ? `Khung giờ ${label}` : `Ngày ${label} (${row.date})`;
+  const amountMap = { topupRevenue: topup, serviceRevenue: service };
 
   return (
-    <div className="w-full h-[360px] pt-4">
+    <div className="bg-slate-900 text-white p-3 rounded-xl shadow-xl border border-slate-700 text-xs max-w-[300px]">
+      <p className="font-mono text-slate-200 font-bold mb-2 pb-1.5 border-b border-slate-700">
+        {headingText}
+      </p>
+      <div className="space-y-2">
+        {SERIES_META.map((item) => (
+          <div key={item.key} className="space-y-0.5">
+            <div className="flex items-center justify-between gap-3">
+              <span className={`flex items-center gap-1.5 font-bold ${item.textClass}`}>
+                <span className={`w-2 h-2 rounded-full ${item.dotClass}`} />
+                {item.label}:
+              </span>
+              <span className="font-mono font-bold whitespace-nowrap">
+                {amountMap[item.key].toLocaleString('vi-VN')} ₫
+              </span>
+            </div>
+            <p className="text-xs text-slate-300 pl-3.5 leading-snug">{item.desc}</p>
+          </div>
+        ))}
+        <div className="pt-2 mt-1 border-t border-slate-700 flex items-center justify-between gap-3 font-extrabold text-white">
+          <span>Tổng dòng tiền thực thu:</span>
+          <span className="font-mono text-sm whitespace-nowrap">{total.toLocaleString('vi-VN')} ₫</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function CashInflowChartBody({ data, granularity, loading }) {
+  if (loading) {
+    return (
+      <div className="w-full h-72 flex flex-col items-center justify-center gap-2 text-slate-700">
+        <Loader2 className="w-6 h-6 text-emerald-700 animate-spin" />
+        <span className="font-mono text-xs">Đang tổng hợp dòng tiền thực thu...</span>
+      </div>
+    );
+  }
+  if (!data || data.length === 0) {
+    return (
+      <div className="w-full h-72 flex items-center justify-center text-slate-700 text-xs font-medium">
+        Chưa có dữ liệu dòng tiền thực thu trong kỳ này.
+      </div>
+    );
+  }
+
+  const dotConfig = granularity === 'hourly' ? { r: 3.5, strokeWidth: 2 } : false;
+
+  return (
+    <div className="w-full h-[290px] pt-3">
       <ResponsiveContainer width="100%" height="100%">
-        <AreaChart data={data} margin={{ top: 10, right: 20, left: 0, bottom: 0 }}>
-          {/* màu lạnh và màu nóng */}
+        <AreaChart data={data} margin={{ top: 10, right: 16, left: 0, bottom: 0 }}>
           <defs>
-            <linearGradient id="colorTopup" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="#0ea5e9" stopOpacity={0.4} />
-              <stop offset="95%" stopColor="#0ea5e9" stopOpacity={0.0} />
-            </linearGradient>
-            <linearGradient id="colorService" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="#f59e0b" stopOpacity={0.4} />
-              <stop offset="95%" stopColor="#f59e0b" stopOpacity={0.0} />
-            </linearGradient>
+            {SERIES_META.map((item) => (
+              <linearGradient key={item.gradientId} id={item.gradientId} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="5%" stopColor={item.color} stopOpacity={0.3} />
+                <stop offset="95%" stopColor={item.color} stopOpacity={0} />
+              </linearGradient>
+            ))}
           </defs>
-
-          <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
-
+          <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
           <XAxis
             dataKey="displayDate"
             tickLine={false}
-            axisLine={{ stroke: '#e2e8f0' }}
-            tick={{ fill: '#64748b', fontSize: 11, fontWeight: 600 }}
+            axisLine={{ stroke: '#cbd5e1' }}
+            tick={{ fill: '#334155', fontSize: 12, fontWeight: 600 }}
           />
-
           <YAxis
             tickFormatter={formatCompactVND}
             tickLine={false}
             axisLine={false}
-            tick={{ fill: '#64748b', fontSize: 11, fontFamily: 'monospace' }}
+            tick={{ fill: '#334155', fontSize: 12, fontFamily: 'monospace' }}
           />
-
-          <Tooltip content={<CustomTooltip />} />
-
+          <Tooltip content={<CashInflowTooltip granularity={granularity} />} />
           <Legend
             verticalAlign="top"
             align="right"
             iconType="circle"
-            wrapperStyle={{ paddingBottom: '16px', fontSize: '12px', fontWeight: 'bold' }}
-            formatter={(value) => (
-              <span className="text-slate-700 ml-1">
-                {value === 'topupRevenue' ? 'Tiền Nạp Giờ Chơi' : 'Doanh Thu Dịch Vụ (F&B)'}
-              </span>
-            )}
+            wrapperStyle={{ paddingBottom: '12px', fontSize: '12px', fontWeight: 700 }}
+            formatter={(val) => <span className="text-slate-700 ml-1">{LEGEND_MAP[val] || val}</span>}
           />
-
-          {/* Vùng tiền nạp (màu lạnh)*/}
-          <Area
-            type="monotone"
-            dataKey="topupRevenue"
-            name="topupRevenue"
-            stroke="#0ea5e9"
-            strokeWidth={2.5}
-            fillOpacity={1}
-            fill="url(#colorTopup)"
-          />
-
-          {/* Vùng tiền đồ ăn ( màu nóng )*/}
-          <Area
-            type="monotone"
-            dataKey="serviceRevenue"
-            name="serviceRevenue"
-            stroke="#f59e0b"
-            strokeWidth={2.5}
-            fillOpacity={1}
-            fill="url(#colorService)"
-          />
+          {SERIES_META.map((item) => (
+            <Area
+              key={item.key}
+              type="monotone"
+              dataKey={item.key}
+              name={item.key}
+              stroke={item.color}
+              strokeWidth={2.5}
+              dot={dotConfig}
+              fillOpacity={1}
+              fill={`url(#${item.gradientId})`}
+            />
+          ))}
         </AreaChart>
       </ResponsiveContainer>
+    </div>
+  );
+}
+
+export default function RevenueChart({ data = [], granularity = 'daily', rangeLabel = '', loading = false }) {
+  const unitBadge = granularity === 'hourly' ? '6 khung giờ' : `${data.length} ngày`;
+
+  return (
+    <div className="bg-white p-5 rounded-2xl shadow-xs border border-slate-200 flex flex-col justify-between gap-3">
+      <div className="border-b border-slate-200 pb-3 flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <h3 className="text-sm font-black text-slate-900">
+            Dòng Tiền Thực Thu {rangeLabel ? `(${rangeLabel})` : ''}
+          </h3>
+          <p className="text-xs text-slate-600 font-medium mt-0.5">
+            Các khoản tiền khách thực tế thanh toán bằng tiền mặt hoặc chuyển khoản
+          </p>
+        </div>
+        <span className="px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-xs font-bold text-slate-700">
+          {unitBadge}
+        </span>
+      </div>
+
+      <CashInflowChartBody data={data} granularity={granularity} loading={loading} />
+
+      <ul className="pt-3 border-t border-slate-100 space-y-1 text-xs text-slate-700">
+        {SERIES_META.map((item) => (
+          <li key={item.key} className="flex items-start gap-2">
+            <span className={`w-2.5 h-2.5 rounded-full mt-1 shrink-0 ${item.dotClass}`} />
+            <span>
+              <strong className="text-slate-900">{item.label}:</strong> {item.desc}.
+            </span>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
