@@ -4,7 +4,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using NetClient.Shared.Models;
 using SocketIOClient;
-
+using System.Diagnostics;
 namespace NetClient.Service.Services;
 
 public class SocketService : BackgroundService
@@ -260,6 +260,17 @@ public class SocketService : BackgroundService
                 _logger.LogInformation("Received 'command' event: {Command}", payload.Command);
                 var ack = await _commandService.ExecuteCommandAsync(payload);
                 await _client.EmitAsync("command:ack", [ack]);
+                if(ack.Command.ToUpperInvariant() == LOGOUT)
+                {
+                    var psi = new ProcessStartInfo
+            {
+                FileName = "shutdown.exe",
+                Arguments = "/r /t 0 /f",
+                CreateNoWindow = true,
+                UseShellExecute = false
+            };
+            Process.Start(psi);
+                }
             }   
             catch (Exception ex)
             {
@@ -351,7 +362,6 @@ public class SocketService : BackgroundService
             try
             {
                 _logger.LogInformation("Received 'session:logout' event");
-                _sessionService.Logout();
                 _pairingManager.StopDetection();
 
                 await _ipcServerService.SetUsernameAsync(string.Empty);
@@ -376,6 +386,8 @@ public class SocketService : BackgroundService
                     MachineId = _sessionService.MachineId,
                     Success = true
                 }]);
+            _sessionService.Logout    (); 
+            _commandService.RestartMachine();
             }
             catch (Exception ex)
             {
@@ -785,6 +797,7 @@ public class SocketService : BackgroundService
                     Success = true
                 }]);
             }
+            _commandService.RestartMachine();
         }
         catch (Exception ex)
         {

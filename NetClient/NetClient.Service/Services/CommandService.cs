@@ -45,6 +45,18 @@ public class CommandService
         "LOGOUT",
         "REMOTE_PAIR",
     };
+    public void RestartMachine()
+{
+    var psi = new ProcessStartInfo
+    {
+        FileName = "shutdown.exe",
+        Arguments = "/r /t 0 /f",
+        CreateNoWindow = true,
+        UseShellExecute = false
+    };
+
+    Process.Start(psi);
+}
 
     public CommandService(
         ILogger<CommandService> logger,
