@@ -283,7 +283,7 @@ export default function AdminDashboardPage({ user, onLogout }) {
     }, [handleMachinesList, machines]);
 
     useEffect(() => {
-        loadDashboardData();
+        void loadDashboardData();
     }, [loadDashboardData]);
 
     useEffect(() => {
@@ -630,7 +630,7 @@ export default function AdminDashboardPage({ user, onLogout }) {
                 initialMode={zoneModalMode}
                 initialEditZone={selectedZoneForEdit}
                 onSuccess={() => {
-                    loadDashboardData(false);
+                    void loadDashboardData(false);
                     showGlobalToast('Đã cập nhật danh sách phân khu & sức chứa phòng máy!');
                 }}
             />
@@ -684,6 +684,7 @@ export default function AdminDashboardPage({ user, onLogout }) {
 
             {contextMenu && (
                 <div
+                    role="presentation"
                     className="fixed z-[60] min-w-48 rounded-xl border border-slate-200 bg-white p-1.5 shadow-2xl"
                     style={{ left: contextMenu.x, top: contextMenu.y }}
                     onClick={(event) => event.stopPropagation()}
