@@ -1038,9 +1038,15 @@ test('25. Chặn mua gói Combo khi paymentMethod khác WALLET (CASH / VIETQR)',
 
 
 // --------------------------------------------------------------------------
-// 26. getActiveComboByMember & getMemberComboHistory include Computer thành công
+// 26. getActiveComboByMember & getMemberComboHistory lấy máy qua RentalSession (không gắn Computer lên ComboTime)
 // --------------------------------------------------------------------------
-test('26. getActiveComboByMember và getMemberComboHistory include Computer (as: computer) không lỗi EagerLoading', async () => {
+test('26. getActiveComboByMember và getMemberComboHistory truy vấn qua RentalSession không lỗi EagerLoading', async () => {
+  assert.strictEqual(
+    db.ComboTime.associations.computer,
+    undefined,
+    'ComboTime không khai báo belongsTo(Computer) trực tiếp'
+  );
+
   const purchase = await comboTimeService.purchaseCombo({
     memberId: 2,
     comboId: 1,
@@ -1052,31 +1058,35 @@ test('26. getActiveComboByMember và getMemberComboHistory include Computer (as:
   });
   assert.ok(computer, 'Tìm thấy máy trạm Zone 3 hợp lệ');
 
-  await comboTimeService.activateSession({
-    comboTimeId: purchase.comboTime.combo_time_id,
-    memberId: 2,
-    computerId: computer.computer_id
+  const now = new Date();
+  const rentalSession = await db.RentalSession.create({
+    computer_id: computer.computer_id,
+    member_id: 2,
+    combo_time_id: purchase.comboTime.combo_time_id,
+    billing_mode: db.RentalSession.BillingMode.COMBO,
+    status: db.RentalSession.Status.ACTIVE,
+    started_at: now,
+    last_billed_at: now,
+    total_amount: 0
   });
 
-  const activeCombo = await comboTimeService.getActiveComboByMember(2);
-  assert.ok(activeCombo, 'Trả về gói Combo đang ACTIVE');
-  assert.strictEqual(activeCombo.combo_time_id, purchase.comboTime.combo_time_id);
-  assert.ok(activeCombo.computer, 'Include thành công model Computer qua alias computer');
-  assert.strictEqual(activeCombo.computer.computer_id, computer.computer_id);
-  assert.ok(activeCombo.computer.ComputerZone, 'Include thành công ComputerZone lồng bên trong computer');
+  try {
+    const activeCombo = await comboTimeService.getActiveComboByMember(2);
+    assert.ok(activeCombo, 'Trả về gói Combo đang ACTIVE');
+    assert.strictEqual(activeCombo.combo_time_id, purchase.comboTime.combo_time_id);
+    assert.ok(activeCombo.computer, 'Lấy được thông tin Computer qua RentalSession đang ACTIVE');
+    assert.strictEqual(activeCombo.computer.computer_id, computer.computer_id);
+    assert.ok(activeCombo.computer.ComputerZone, 'Include thành công ComputerZone lồng qua RentalSession');
 
-  const history = await comboTimeService.getMemberComboHistory(2);
-  assert.ok(Array.isArray(history) && history.length >= 1);
-  const matched = history.find((item) => item.combo_time_id === purchase.comboTime.combo_time_id);
-  assert.ok(matched, 'Lịch sử Combo chứa bản ghi vừa mua');
-  assert.strictEqual(matched.computer?.computer_id, computer.computer_id);
-
-  // Dọn dẹp sau kiểm thử
-  await comboTimeService.endSessionEarly({
-    comboTimeId: purchase.comboTime.combo_time_id,
-    memberId: 2
-  });
-  await purchase.comboTime.destroy();
-  await purchase.order.destroy();
-  await purchase.transaction.destroy();
+    const history = await comboTimeService.getMemberComboHistory(2);
+    assert.ok(Array.isArray(history) && history.length >= 1);
+    const matched = history.find((item) => item.combo_time_id === purchase.comboTime.combo_time_id);
+    assert.ok(matched, 'Lịch sử Combo chứa bản ghi vừa mua');
+    assert.strictEqual(matched.rentalSessions?.[0]?.computer?.computer_id, computer.computer_id);
+  } finally {
+    await rentalSession.destroy();
+    await purchase.comboTime.destroy();
+    await purchase.order.destroy();
+    await purchase.transaction.destroy();
+  }
 });

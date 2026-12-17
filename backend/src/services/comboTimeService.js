@@ -674,7 +674,6 @@ class ComboTimeService {
         expiresAt = new Date(startedAt.getTime() + durationMin * 60 * 1000);
       }
 
-      comboTime.computer_id = computerId;
       comboTime.start_time = startedAt;
       comboTime.end_time = expiresAt;
       comboTime.status = ComboTimeStatus.ACTIVE;
@@ -879,8 +878,8 @@ async expireComboTime(comboTimeId) {
     // First auto-expire any overdue combos
     await this.checkAndExpireCombos();
 
-    // Look for ACTIVE combo first
-    let comboTime = await db.ComboTime.findOne({
+    // Look for ACTIVE combo first (lấy máy đang chơi qua RentalSession thay vì gắn cứng trên ComboTime)
+    const comboTime = await db.ComboTime.findOne({
       include: [
         {
           model: db.ServiceOrder,
@@ -889,9 +888,17 @@ async expireComboTime(comboTimeId) {
         },
         { model: db.ComboPackage, as: 'comboPackage' },
         {
-          model: db.Computer,
-          as: 'computer',
-          include: [{ model: db.ComputerZone }]
+          model: db.RentalSession,
+          as: 'rentalSessions',
+          required: false,
+          where: { status: db.RentalSession.Status.ACTIVE },
+          include: [
+            {
+              model: db.Computer,
+              as: 'computer',
+              include: [{ model: db.ComputerZone }]
+            }
+          ]
         }
       ],
       where: {
@@ -902,10 +909,17 @@ async expireComboTime(comboTimeId) {
     });
 
     if (comboTime) {
-      return {
-        ...comboTime.toJSON(),
+      const plain = comboTime.toJSON();
+      const activeSession = Array.isArray(plain.rentalSessions) ? plain.rentalSessions[0] : null;
+      const result = {
+        ...plain,
         remainingMinutes: comboTime.calculateRemainingMinutes()
       };
+      if (activeSession?.computer) {
+        result.computer = activeSession.computer;
+        result.computer_id = activeSession.computer_id;
+      }
+      return result;
     }
 
     // Look for PENDING combo (purchased, not yet started)
@@ -937,8 +951,8 @@ async expireComboTime(comboTimeId) {
   /**
    * 15. Get Member Combo History
    */
-  async getMemberComboHistory(memberId) {
-    return await db.ComboTime.findAll({
+  getMemberComboHistory(memberId) {
+    return db.ComboTime.findAll({
       include: [
         {
           model: db.ServiceOrder,
@@ -946,7 +960,12 @@ async expireComboTime(comboTimeId) {
           where: { used_by: memberId }
         },
         { model: db.ComboPackage, as: 'comboPackage' },
-        { model: db.Computer, as: 'computer' }
+        {
+          model: db.RentalSession,
+          as: 'rentalSessions',
+          required: false,
+          include: [{ model: db.Computer, as: 'computer' }]
+        }
       ],
       order: [['combo_time_id', 'DESC']]
     });

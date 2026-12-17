@@ -69,7 +69,6 @@ module.exports = (sequelize) => {
     allowed_tier: { type: DataTypes.INTEGER },
     order_id: { type: DataTypes.INTEGER, allowNull: false, unique: true },
     combo_id: { type: DataTypes.INTEGER, allowNull: true },
-    computer_id: { type: DataTypes.INTEGER, allowNull: true },
     duration_minutes: { type: DataTypes.INTEGER, allowNull: true }
   }, {
     sequelize,
@@ -81,7 +80,6 @@ module.exports = (sequelize) => {
   ComboTime.associate = (models) => {
     ComboTime.belongsTo(models.ServiceOrder, { foreignKey: 'order_id', as: 'serviceOrder' });
     ComboTime.belongsTo(models.ComboPackage, { foreignKey: 'combo_id', as: 'comboPackage' });
-    ComboTime.belongsTo(models.Computer, { foreignKey: 'computer_id', as: 'computer' });
     ComboTime.hasMany(models.RentalSession, { foreignKey: 'combo_time_id', as: 'rentalSessions' });
   };
 
