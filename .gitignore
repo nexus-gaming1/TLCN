@@ -160,3 +160,5 @@ graphify-out/
 graphify.md
 
 .scannerwork/
+
+.vscode/
