@@ -68,8 +68,7 @@ test('syncMemberSessionTime ignores invalid IDs, matches connected machines, and
   computerSocketService.init({ emit: (event, payload) => events.push({ event, payload }) });
   t.mock.method(db.Member, 'findByPk', async () => ({
     member_id: 8,
-    real_balance: 300,
-    bonus_balance: 300,
+    real_balance: 600,
     userInfo: { username: 'new-user' }
   }));
   t.mock.method(db.RentalSession, 'findAll', async () => [
@@ -126,8 +125,7 @@ test('syncMemberSessionTime returns null on database failures and still emits ba
   computerSocketService.init({ emit: (event) => events.push(event) });
   t.mock.method(db.Member, 'findByPk', async () => ({
     member_id: 8,
-    real_balance: 0,
-    bonus_balance: 0
+    real_balance: 0
   }));
   t.mock.method(db.RentalSession, 'findAll', async () => []);
   try {

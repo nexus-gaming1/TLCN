@@ -79,7 +79,6 @@ export function useMachineSocket({ onMachinesList, onMachineUpdated, onHeartbeat
                                 ...machine,
                                 remainingMinutes: data.remainingMinutes,
                                 realBalance: data.realBalance,
-                                bonusBalance: data.bonusBalance,
                                 totalBalance: data.totalBalance,
                                 hasActiveCombo: data.hasActiveCombo
                             }
@@ -95,7 +94,6 @@ export function useMachineSocket({ onMachinesList, onMachineUpdated, onHeartbeat
                     memberId: data.memberId,
                     remainingMinutes: data.remainingMinutes,
                     realBalance: data.realBalance,
-                    bonusBalance: data.bonusBalance,
                     hasActiveCombo: data.hasActiveCombo
                 });
             }

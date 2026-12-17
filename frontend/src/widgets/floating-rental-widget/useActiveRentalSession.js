@@ -160,7 +160,6 @@ export function useActiveRentalSession() {
           ...prev,
           remaining_minutes: data.remainingMinutes ?? prev.remaining_minutes,
           real_balance: data.realBalance ?? prev.real_balance,
-          bonus_balance: data.bonusBalance ?? prev.bonus_balance,
           total_balance: data.totalBalance ?? prev.total_balance,
           has_active_combo: data.hasActiveCombo ?? prev.has_active_combo
         };
@@ -178,7 +177,6 @@ export function useActiveRentalSession() {
         return {
           ...prev,
           real_balance: data.realBalance ?? prev.real_balance,
-          bonus_balance: data.bonusBalance ?? prev.bonus_balance,
           total_balance: data.totalBalance ?? prev.total_balance
         };
       });
@@ -215,7 +213,6 @@ export function useActiveRentalSession() {
           computer_status: machine.status || prev.computer_status,
           remaining_minutes: machine.remainingMinutes ?? prev.remaining_minutes,
           real_balance: machine.realBalance ?? prev.real_balance,
-          bonus_balance: machine.bonusBalance ?? prev.bonus_balance,
           total_balance: machine.totalBalance ?? prev.total_balance,
           has_active_combo: machine.hasActiveCombo ?? prev.has_active_combo
         };

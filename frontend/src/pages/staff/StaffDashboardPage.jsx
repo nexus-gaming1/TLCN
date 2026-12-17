@@ -143,14 +143,6 @@ async function submitCounterWalletTransaction(formData) {
       fn: () => transactionService.createWithdraw(payload),
       msg: 'Rút điều chỉnh tiền tài khoản thành công.',
     },
-    BONUS_ADD: {
-      fn: () => transactionService.createBonusTopUp(payload),
-      msg: 'Tặng tiền khuyến mãi cho hội viên thành công.',
-    },
-    BONUS_DEDUCT: {
-      fn: () => transactionService.createBonusWithdraw(payload),
-      msg: 'Thu hồi tiền khuyến mãi của hội viên thành công.',
-    },
   };
   const handler = actionMap[actionType] || actionMap.TOPUP;
   await handler.fn();

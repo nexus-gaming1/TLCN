@@ -35,7 +35,6 @@ function buildLockedMemberFromStation(station) {
         full_name: station.user || station.userName || '',
         computer_name: station.id || station.computer_name || 'Máy trạm',
         real_balance: Number.parseFloat(station.real_balance || 0),
-        bonus_balance: Number.parseFloat(station.bonus_balance || 0),
     };
 }
 
@@ -50,14 +49,6 @@ async function submitStationWalletTransaction(formData) {
         WITHDRAW: {
             fn: () => transactionService.createWithdraw(payload),
             msg: 'Trừ điều chỉnh tiền tài khoản thành công.',
-        },
-        BONUS_ADD: {
-            fn: () => transactionService.createBonusTopUp(payload),
-            msg: 'Tặng tiền khuyến mãi thành công.',
-        },
-        BONUS_DEDUCT: {
-            fn: () => transactionService.createBonusWithdraw(payload),
-            msg: 'Thu hồi tiền khuyến mãi thành công.',
         },
     };
     const handler = actionMap[actionType] || actionMap.TOPUP;
@@ -104,11 +95,10 @@ export default function AdminDashboardPage({ user, onLogout }) {
             setContextMenu(null);
             return;
         }
-        const remote = isRemoteStation(station);
         setWalletModal({
             isOpen: true,
             initialAction: action,
-            allowedActions: remote ? ['BONUS_ADD', 'BONUS_DEDUCT'] : null,
+            allowedActions: null,
             lockedMember,
         });
         setContextMenu(null);
@@ -204,7 +194,6 @@ export default function AdminDashboardPage({ user, onLogout }) {
                     ? machine.remainingMinutes
                     : (status === 'ONLINE' || status === 'OFFLINE' ? null : station.remainingMinutes),
                 real_balance: machine.realBalance !== undefined ? machine.realBalance : station.real_balance,
-                bonus_balance: machine.bonusBalance !== undefined ? machine.bonusBalance : station.bonus_balance,
                 hasActiveCombo: machine.hasActiveCombo !== undefined ? machine.hasActiveCombo : station.hasActiveCombo,
                 ip: station.ip || machine.localIp,
                 ip_address: station.ip_address || machine.localIp,
@@ -727,20 +716,6 @@ export default function AdminDashboardPage({ user, onLogout }) {
                                     </button>
                                 </>
                             )}
-                            <button
-                                type="button"
-                                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-semibold text-cyan-700 hover:bg-cyan-50 cursor-pointer"
-                                onClick={() => openWalletModal('BONUS_ADD', contextMenu.station)}
-                            >
-                                <Gift className="h-4 w-4 text-cyan-600" /> Tặng khuyến mãi
-                            </button>
-                            <button
-                                type="button"
-                                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-semibold text-rose-700 hover:bg-rose-50 cursor-pointer"
-                                onClick={() => openWalletModal('BONUS_DEDUCT', contextMenu.station)}
-                            >
-                                <CreditCard className="h-4 w-4 text-rose-600" /> Thu hồi khuyến mãi
-                            </button>
                         </>
                     )}
 

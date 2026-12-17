@@ -373,16 +373,8 @@ class ComboTimeService {
           throw err;
         }
 
-        let remaining = comboPrice;
         const realBal = parseFloat(lockedMember.real_balance || 0);
-        if (realBal >= remaining) {
-          lockedMember.real_balance = realBal - remaining;
-          remaining = 0;
-        } else {
-          remaining -= realBal;
-          lockedMember.real_balance = 0;
-          lockedMember.bonus_balance = Math.max(0, parseFloat(lockedMember.bonus_balance || 0) - remaining);
-        }
+        lockedMember.real_balance = Math.max(0, realBal - comboPrice);
         await lockedMember.save({ transaction });
       }
 

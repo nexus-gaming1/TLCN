@@ -55,7 +55,6 @@ function MemberOptionButton({ member, blockRemoteSession, onPick }) {
   const meta = getMemberOptionMeta(member, blockRemoteSession);
   const BadgeIcon = meta.badgeIcon;
   const realBal = Number.parseFloat(member.real_balance || 0);
-  const bonusBal = Number.parseFloat(member.bonus_balance || 0);
 
   return (
     <button
@@ -90,9 +89,6 @@ function MemberOptionButton({ member, blockRemoteSession, onPick }) {
       <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-slate-600">
         <span>
           Tài khoản: <strong className="text-slate-900">{realBal.toLocaleString('vi-VN')}đ</strong>
-        </span>
-        <span>
-          Khuyến mãi: <strong className="text-cyan-700">{bonusBal.toLocaleString('vi-VN')}đ</strong>
         </span>
       </div>
 
@@ -143,7 +139,6 @@ function SelectedMemberSummaryCard({ member, blockRemoteSession, onClear }) {
   const meta = getMemberOptionMeta(member, blockRemoteSession);
   const BadgeIcon = meta.badgeIcon;
   const realBal = Number.parseFloat(member.real_balance || 0);
-  const bonusBal = Number.parseFloat(member.bonus_balance || 0);
 
   return (
     <div className="p-3 rounded-xl bg-cyan-50/60 border border-cyan-200 flex items-start justify-between gap-2">
@@ -165,9 +160,6 @@ function SelectedMemberSummaryCard({ member, blockRemoteSession, onClear }) {
         <div className="flex items-center gap-3 text-[11px] font-mono text-slate-600 flex-wrap">
           <span>
             Tài khoản: <strong className="text-slate-900">{realBal.toLocaleString('vi-VN')}đ</strong>
-          </span>
-          <span>
-            Khuyến mãi: <strong className="text-cyan-700">{bonusBal.toLocaleString('vi-VN')}đ</strong>
           </span>
           {member.phone && <span className="text-slate-400">SĐT: {member.phone}</span>}
         </div>

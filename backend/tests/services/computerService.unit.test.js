@@ -57,7 +57,7 @@ test('getComputerOverview maps combo time, balance-based time, and computers wit
             rentalSessions: [{
               member_id: 2,
               started_at: 'start-time',
-              member: { real_balance: 200, bonus_balance: 100, userInfo: { username: 'player' } },
+              member: { real_balance: 300, userInfo: { username: 'player' } },
               comboTime: { end_time: new Date(Date.now() + 120000) }
             }]
           },
@@ -67,7 +67,7 @@ test('getComputerOverview maps combo time, balance-based time, and computers wit
             ComputerZone: { PricingPlans: [{ priority: 1, price_per_hour: 600 }] },
             rentalSessions: [{
               member_id: 3,
-              member: { real_balance: 300, bonus_balance: 300, userInfo: null }
+              member: { real_balance: 600, userInfo: null }
             }]
           },
           {

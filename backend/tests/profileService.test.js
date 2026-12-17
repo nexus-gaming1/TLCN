@@ -13,7 +13,6 @@ class MockMemberRepository {
         member_id: 3,
         phone: '+84 912 849 201',
         real_balance: 1250000.00,
-        bonus_balance: 350000.00,
         point: 2850,
         rank_id: 3,
         userInfo: {
