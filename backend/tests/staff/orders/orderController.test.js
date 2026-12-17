@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const computerSocketService = require('../../src/services/computerSocketService');
-const { OrderController } = require('../../src/controllers/orderController');
+const computerSocketService = require('../../../src/services/computerSocketService');
+const { OrderController } = require('../../../src/controllers/orderController');
 
 function createResponse() {
   return {
