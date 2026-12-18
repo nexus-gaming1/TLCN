@@ -797,3 +797,67 @@ test('Phase 2.14 - Tạo đơn tại quầy (Thu ngay vs Thanh toán sau) và Th
     (err) => err.statusCode === 400 && err.message.includes('CASH') && err.message.includes('VIETQR')
   );
 });
+
+test('Combo Guard - Chặn khách tự hủy, nhân viên hủy và hoàn tiền F&B đối với đơn thuộc gói Combo', async () => {
+  const pendingComboOrder = {
+    order_id: 401,
+    used_by: 5,
+    combo_id: 2,
+    status: OrderStatus.PENDING,
+    payment_status: PaymentStatus.PAID,
+    orderItems: [{ service_item_id: 2, item_name: 'Sting Dâu Ướp Lạnh', quantity: 1, price: 0, is_combo_item: true }],
+    transactions: [{ type: TransactionType.INCOME, category: TransactionCategory.COMBO_PURCHASE, payment_method: PaymentMethodEnum.WALLET }]
+  };
+  const { service: pendingSvc } = createOrderHarness(pendingComboOrder);
+
+  await assert.rejects(
+    () => pendingSvc.customerCancelOrder(401, 5),
+    (err) => err.statusCode === 400 && err.message.includes('Đơn hàng thuộc gói Combo không thể tự hủy')
+  );
+
+  await assert.rejects(
+    () => pendingSvc.staffCancelOrder(401, 2, 'Hết Sting'),
+    (err) => err.statusCode === 400 && err.message.includes('Không thể hủy đơn hàng thuộc gói Combo')
+  );
+
+  const completedComboOrder = { ...pendingComboOrder, order_id: 402, status: OrderStatus.COMPLETED };
+  const { service: completedSvc } = createOrderHarness(completedComboOrder);
+
+  await assert.rejects(
+    () => completedSvc.refundCompletedOrder(402, 2, { amount: 15000, reason: 'Món hỏng' }),
+    (err) => err.statusCode === 400 && err.message.includes('Đơn hàng thuộc gói Combo không hỗ trợ hoàn tiền')
+  );
+});
+
+test('Combo DTO - Chuẩn hóa combo_id, combo_name, COMBO_PURCHASE payment_method và fallback vị trí máy', async () => {
+  const comboOrder = {
+    order_id: 403,
+    used_by: 5,
+    combo_id: 2,
+    comboPackage: { combo_id: 2, name: 'Combo Chiến Game 3H + Nước' },
+    status: OrderStatus.PENDING,
+    payment_status: PaymentStatus.PAID,
+    created_at: new Date('2026-12-19T00:00:00Z'),
+    member: { userInfo: { full_name: 'Nguyễn Văn Nam', username: 'nam.nv' } },
+    orderItems: [{ service_item_id: 2, item_name: 'Sting Dâu Ướp Lạnh', quantity: 1, price: 0, is_combo_item: true }],
+    transactions: [{ type: TransactionType.INCOME, category: TransactionCategory.COMBO_PURCHASE, payment_method: PaymentMethodEnum.WALLET }]
+  };
+
+  const mockRepo = {
+    findOrders: async () => ({ count: 1, rows: [comboOrder] })
+  };
+  const svc = new OrderService(mockRepo);
+
+  const staffDto = svc.formatStaffOrderDTO(comboOrder, new Map());
+  assert.strictEqual(staffDto.combo_id, 2);
+  assert.strictEqual(staffDto.combo_name, 'Combo Chiến Game 3H + Nước');
+  assert.strictEqual(staffDto.total_amount, 0);
+  assert.strictEqual(staffDto.payment_method, PaymentMethodEnum.WALLET);
+  assert.strictEqual(staffDto.computer_name, 'Tại quầy / Chưa ngồi máy');
+
+  const history = await svc.getOrderHistory({ memberId: 5 }, { limit: 10, offset: 0 });
+  assert.strictEqual(history.data[0].combo_id, 2);
+  assert.strictEqual(history.data[0].combo_name, 'Combo Chiến Game 3H + Nước');
+  assert.strictEqual(history.data[0].total_amount, 0);
+  assert.strictEqual(history.data[0].payment_method, PaymentMethodEnum.WALLET);
+});

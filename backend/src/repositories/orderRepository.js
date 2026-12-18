@@ -94,6 +94,12 @@ class OrderRepository {
           model: this.models.FinancialTransaction,
           as: 'transactions',
           required: false
+        },
+        {
+          model: this.models.ComboPackage,
+          as: 'comboPackage',
+          attributes: ['combo_id', 'name'],
+          required: false
         }
       ],
       ...options
@@ -199,6 +205,12 @@ class OrderRepository {
         {
           model: this.models.FinancialTransaction,
           as: 'transactions',
+          required: false
+        },
+        {
+          model: this.models.ComboPackage,
+          as: 'comboPackage',
+          attributes: ['combo_id', 'name'],
           required: false
         }
       ],

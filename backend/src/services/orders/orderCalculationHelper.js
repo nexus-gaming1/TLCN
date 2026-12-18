@@ -24,11 +24,16 @@ function resolveOriginalPaymentMethod(txList = []) {
   return saleTxn ? saleTxn.payment_method : PaymentMethodEnum.WALLET;
 }
 
+const ORDER_PAYMENT_CATEGORIES = new Set([
+  TransactionCategory.SERVICE_SALE,
+  TransactionCategory.COMBO_PURCHASE
+]);
+
 // Trả về phương thức thanh toán thực tế theo giao dịch; trả null khi đơn UNPAID (CC = 4)
 function resolveOrderDisplayPaymentMethod(order, txList = []) {
   if (order.payment_status === PaymentStatus.UNPAID) return null;
   const saleTxn = txList.find(
-    (tx) => tx.type === TransactionType.INCOME && tx.category === TransactionCategory.SERVICE_SALE
+    (tx) => tx.type === TransactionType.INCOME && ORDER_PAYMENT_CATEGORIES.has(tx.category)
   );
   if (saleTxn?.payment_method) return saleTxn.payment_method;
   return txList[0]?.payment_method || null;
@@ -139,7 +144,21 @@ function buildStaffOrderFilter(query = {}) {
   return { status: hasStatus ? status : [OrderStatus.PENDING, OrderStatus.PREPARING] };
 }
 
-// Chuẩn hóa DTO 1 đơn hàng cho màn hình nhân viên (CC = 4)
+// Chuẩn hóa 1 dòng món trong DTO quầy nhân viên (CC = 5)
+function formatStaffOrderItem(oi) {
+  return {
+    service_item_id: oi.service_item_id,
+    item_name: oi.item_name,
+    quantity: oi.quantity,
+    is_combo_item: Boolean(Number(oi.is_combo_item || 0)),
+    refunded_quantity: Number.parseInt(oi.refunded_quantity || 0, 10),
+    restocked_quantity: Number.parseInt(oi.restocked_quantity || 0, 10),
+    track_inventory: oi.serviceItem ? Boolean(oi.serviceItem.track_inventory) : true,
+    price: Number.parseFloat(oi.price || 0)
+  };
+}
+
+// Chuẩn hóa DTO 1 đơn hàng cho màn hình nhân viên (CC = 7)
 function formatStaffOrderDTO(order, memberComputerMap) {
   const orderItemsList = order.orderItems || order.ServiceOrderItems || [];
   const memberObj = order.member || order.Member;
@@ -154,23 +173,16 @@ function formatStaffOrderDTO(order, memberComputerMap) {
     status: order.status,
     payment_status: order.payment_status,
     payment_method: paymentMethod,
+    combo_id: order.combo_id || null,
+    combo_name: order.comboPackage?.name || null,
     total_amount: orderTotal,
     already_refunded: alreadyRefunded,
     remaining_refundable: remainingRefundable,
     refund_transactions: refundTransactions,
     created_at: order.created_at,
-    computer_name: memberComputerMap.get(order.used_by) || 'Đã đăng xuất máy',
+    computer_name: memberComputerMap.get(order.used_by) || 'Tại quầy / Chưa ngồi máy',
     customer_name: memberObj?.userInfo?.full_name || memberObj?.userInfo?.username || `Khách #${order.used_by}`,
-    items: orderItemsList.map((oi) => ({
-      service_item_id: oi.service_item_id,
-      item_name: oi.item_name,
-      quantity: oi.quantity,
-      is_combo_item: Boolean(Number(oi.is_combo_item || 0)),
-      refunded_quantity: Number.parseInt(oi.refunded_quantity || 0, 10),
-      restocked_quantity: Number.parseInt(oi.restocked_quantity || 0, 10),
-      track_inventory: oi.serviceItem ? Boolean(oi.serviceItem.track_inventory) : true,
-      price: Number.parseFloat(oi.price || 0)
-    }))
+    items: orderItemsList.map(formatStaffOrderItem)
   };
 }
 
@@ -220,7 +232,18 @@ function formatOrderDetailDTO(order) {
   };
 }
 
-// Chuẩn hóa DTO 1 dòng trong lịch sử đơn hàng (CC = 4)
+// Chuẩn hóa 1 dòng món trong DTO lịch sử đơn hàng (CC = 2)
+function formatHistoryOrderItem(oi) {
+  return {
+    service_item_id: oi.service_item_id,
+    item_name: oi.item_name,
+    quantity: oi.quantity,
+    is_combo_item: Boolean(Number(oi.is_combo_item || 0)),
+    price: Number.parseFloat(oi.price || 0)
+  };
+}
+
+// Chuẩn hóa DTO 1 dòng trong lịch sử đơn hàng (CC = 7)
 function formatOrderHistoryItemDTO(order) {
   const orderItemsList = order.orderItems || order.ServiceOrderItems || [];
   const totalAmount = calculateTotal(orderItemsList);
@@ -234,18 +257,14 @@ function formatOrderHistoryItemDTO(order) {
     status: order.status,
     payment_status: order.payment_status,
     payment_method: paymentMethod,
+    combo_id: order.combo_id || null,
+    combo_name: order.comboPackage?.name || null,
     total_amount: totalAmount,
     created_at: order.created_at,
     customer_name: memberObj?.userInfo?.full_name || memberObj?.userInfo?.username || `Hội viên #${order.used_by}`,
     staff_name: staffObj?.full_name || null,
     cancel_reason: extractCancelReason(order, txList),
-    items: orderItemsList.map((oi) => ({
-      service_item_id: oi.service_item_id,
-      item_name: oi.item_name,
-      quantity: oi.quantity,
-      is_combo_item: Boolean(Number(oi.is_combo_item || 0)),
-      price: Number.parseFloat(oi.price || 0)
-    })),
+    items: orderItemsList.map(formatHistoryOrderItem),
     items_summary: orderItemsList.map((i) => `${i.quantity}x ${i.item_name}`).join(', '),
     item_count: orderItemsList.reduce((acc, curr) => acc + curr.quantity, 0)
   };
