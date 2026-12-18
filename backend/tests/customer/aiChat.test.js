@@ -1,0 +1,261 @@
+const { describe, it, beforeEach, afterEach } = require('node:test');
+const assert = require('node:assert/strict');
+const sinon = require('sinon');
+
+const { createAiChatRateLimiter } = require('../../src/middleware/aiChatRateLimiter');
+const {
+  generateAiReply,
+  normalizeHistory,
+  buildSystemPrompt,
+  MAX_HISTORY_TURNS
+} = require('../../src/services/aiChatService');
+const aiChatContextService = require('../../src/services/aiChatContextService');
+const aiChatHistoryService = require('../../src/services/aiChatHistoryService');
+const aiChatController = require('../../src/controllers/aiChatController');
+const db = require('../../src/models');
+
+describe('AI Support Chat Module', () => {
+  afterEach(() => {
+    sinon.restore();
+    delete process.env.GEMINI_API_KEY;
+  });
+
+  describe('Knowledge Base & System Prompt', () => {
+    it('loads CUSTOMER_AI_KNOWLEDGE_BASE.md with hotline 0363402442', () => {
+      aiChatContextService.clearKnowledgeBaseCache();
+      const kb = aiChatContextService.getKnowledgeBaseText();
+      assert.ok(kb.includes('0363402442'), 'Knowledge base should include hotline 0363402442');
+      assert.ok(!kb.includes('[CẦN ĐIỀN SĐT HOTLINE]'), 'Hotline placeholder should be replaced');
+    });
+
+    it('builds system prompt with role instructions, knowledge base, and read-only member context', () => {
+      const prompt = buildSystemPrompt({
+        knowledgeBase: 'KB_CONTENT',
+        memberContext: '- Số dư ví hiện tại: 50.000đ'
+      });
+      assert.ok(prompt.includes('Trợ lý Chăm sóc Khách hàng của NEXUS Cloud Cyber OS'));
+      assert.ok(prompt.includes('KB_CONTENT'));
+      assert.ok(prompt.includes('- Số dư ví hiện tại: 50.000đ'));
+    });
+
+    it('queries Member, RentalSession, and ComboTime via ServiceOrder.used_by using exact model fields', async () => {
+      sinon.stub(db.Member, 'findByPk').resolves({
+        member_id: 7,
+        real_balance: '125000.00',
+        point: 600,
+        userInfo: { username: 'nexus_user', full_name: 'Nguyễn Văn A' },
+        MembershipRank: { name: 'Bạc', discount_percent: '3.00' }
+      });
+      sinon.stub(db.RentalSession, 'findOne').resolves({
+        billing_mode: 'PAY_AS_YOU_GO',
+        computer: { computer_name: 'VIP-01', status: 'REMOTE' }
+      });
+      const comboStub = sinon.stub(db.ComboTime, 'findOne').resolves({
+        end_time: new Date('2026-12-17T18:00:00Z'),
+        calculateRemainingMinutes: () => 45
+      });
+
+      const ctx = await aiChatContextService.getReadOnlyMemberContext(7);
+      assert.ok(ctx.includes('Nguyễn Văn A'));
+      assert.ok(ctx.includes('125.000đ'));
+      assert.ok(ctx.includes('Bạc (giảm 3%'));
+      assert.ok(ctx.includes('phiên chơi từ xa (Moonlight) trên máy "VIP-01"'));
+      assert.ok(ctx.includes('còn khoảng 45 phút'));
+
+      const comboQueryArg = comboStub.firstCall.args[0];
+      assert.equal(comboQueryArg.include[0].as, 'serviceOrder');
+      assert.deepEqual(comboQueryArg.include[0].where, { used_by: 7 });
+    });
+
+    it('normalizes and caps chat history to last 5 turns (10 messages)', () => {
+      const longHistory = Array.from({ length: 14 }, (_, i) => ({
+        sender: i % 2 === 0 ? 'user' : 'bot',
+        text: `Message ${i + 1}`
+      }));
+      const normalized = normalizeHistory(longHistory);
+      assert.equal(normalized.length, MAX_HISTORY_TURNS * 2);
+      assert.equal(normalized[0].parts[0].text, 'Message 5');
+      assert.equal(normalized[normalized.length - 1].role, 'model');
+    });
+  });
+
+  describe('Rate Limiter Middleware', () => {
+    it('allows up to maxRequests and returns 429 when exceeded', () => {
+      const limiter = createAiChatRateLimiter({ maxRequests: 2, windowMs: 60000 });
+      const req = { user: { user_id: 42 }, ip: '127.0.0.1' };
+      let nextCalls = 0;
+      const next = () => {
+        nextCalls += 1;
+      };
+      const res = {
+        statusCode: 200,
+        body: null,
+        status(code) {
+          this.statusCode = code;
+          return this;
+        },
+        json(payload) {
+          this.body = payload;
+          return this;
+        }
+      };
+
+      limiter(req, res, next);
+      assert.equal(req.aiQuota.remaining, 1);
+      assert.equal(req.aiQuota.limit, 2);
+
+      limiter(req, res, next);
+      assert.equal(req.aiQuota.remaining, 0);
+      assert.equal(nextCalls, 2);
+
+      limiter(req, res, next);
+      assert.equal(nextCalls, 2);
+      assert.equal(res.statusCode, 429);
+      assert.equal(res.body.error.code, 'RATE_LIMIT_EXCEEDED');
+      assert.equal(res.body.data.quota.remaining, 0);
+      assert.equal(limiter.getQuotaStatus(42).remaining, 0);
+    });
+  });
+
+  describe('generateAiReply & Controller', () => {
+    beforeEach(() => {
+      process.env.GEMINI_API_KEY = 'test-gemini-key';
+    });
+
+    it('returns 400 when message is empty', async () => {
+      const req = { body: { message: '   ' }, user: { user_id: 10 } };
+      const res = {
+        statusCode: 200,
+        body: null,
+        status(code) {
+          this.statusCode = code;
+          return this;
+        },
+        json(payload) {
+          this.body = payload;
+          return this;
+        }
+      };
+      await aiChatController.chat(req, res, () => {});
+      assert.equal(res.statusCode, 400);
+      assert.equal(res.body.status, 'error');
+    });
+
+    it('calls Gemini API with temperature 0.2 and authenticated memberId context', async () => {
+      let capturedBody = null;
+      const mockFetch = async (_url, options) => {
+        capturedBody = JSON.parse(options.body);
+        return {
+          ok: true,
+          json: async () => ({
+            candidates: [{ content: { parts: [{ text: 'Chào bạn, số dư ví của bạn hiện là 50.000đ.' }] } }]
+          })
+        };
+      };
+
+      const reply = await generateAiReply({
+        memberId: null,
+        message: 'Kiểm tra số dư giúp mình',
+        history: [{ sender: 'user', text: 'Xin chào' }],
+        stream: false,
+        fetchImpl: mockFetch
+      });
+
+      assert.equal(reply, 'Chào bạn, số dư ví của bạn hiện là 50.000đ.');
+      assert.equal(capturedBody.generationConfig.temperature, 0.2);
+      assert.equal(capturedBody.contents.length, 2);
+      assert.equal(capturedBody.contents[1].parts[0].text, 'Kiểm tra số dư giúp mình');
+    });
+
+    it('streams SSE chunks when stream=true', async () => {
+      const ssePayload = [
+        'data: {"candidates":[{"content":{"parts":[{"text":"Xin chào "}]}}]}\n\n',
+        'data: {"candidates":[{"content":{"parts":[{"text":"bạn nhé!"}]}}]}\n\n'
+      ];
+      let index = 0;
+      const encoder = new TextEncoder();
+
+      const mockFetch = async () => ({
+        ok: true,
+        body: {
+          getReader: () => ({
+            read: async () => {
+              if (index < ssePayload.length) {
+                return { value: encoder.encode(ssePayload[index++]), done: false };
+              }
+              return { value: undefined, done: true };
+            }
+          })
+        }
+      });
+
+      const chunks = [];
+      const fullText = await generateAiReply({
+        memberId: null,
+        message: 'Hello',
+        stream: true,
+        onChunk: (c) => chunks.push(c),
+        fetchImpl: mockFetch
+      });
+
+      assert.deepEqual(chunks, ['Xin chào ', 'bạn nhé!']);
+      assert.equal(fullText, 'Xin chào bạn nhé!');
+    });
+  });
+
+  describe('AI Chat History Service (MySQL)', () => {
+    it('lists sessions scoped strictly by member_id', async () => {
+      const findAllStub = sinon.stub(db.AiChatSession, 'findAll').resolves([
+        {
+          session_id: 101,
+          title: 'Rớt mạng Moonlight',
+          updated_at: new Date('2026-12-19T06:00:00Z'),
+          messages: [{ content: 'Bạn hãy kết nối lại để bấm Logout nhé.' }]
+        }
+      ]);
+
+      const result = await aiChatHistoryService.listSessions(15);
+      assert.equal(findAllStub.firstCall.args[0].where.member_id, 15);
+      assert.equal(result.length, 1);
+      assert.equal(result[0].id, '101');
+      assert.equal(result[0].title, 'Rớt mạng Moonlight');
+      assert.equal(result[0].preview, 'Bạn hãy kết nối lại để bấm Logout nhé.');
+    });
+
+    it('creates a new session and saves both user and bot messages on saveTurn', async () => {
+      const createStub = sinon.stub(db.AiChatSession, 'create').resolves({
+        session_id: 202,
+        title: 'Hỏi về gói Combo'
+      });
+      const bulkCreateStub = sinon.stub(db.AiChatMessage, 'bulkCreate').resolves([]);
+
+      const saved = await aiChatHistoryService.saveTurn({
+        memberId: 15,
+        sessionId: null,
+        userText: 'Hỏi về gói Combo',
+        botText: 'Bạn có thể xem gói Combo ở mục Gói Combo Time.'
+      });
+
+      assert.equal(saved.sessionId, '202');
+      assert.equal(createStub.firstCall.args[0].member_id, 15);
+      assert.equal(bulkCreateStub.firstCall.args[0].length, 2);
+      assert.equal(bulkCreateStub.firstCall.args[0][0].sender, 'user');
+      assert.equal(bulkCreateStub.firstCall.args[0][1].sender, 'bot');
+    });
+
+    it('enforces member_id ownership when deleting a session', async () => {
+      const destroyStub = sinon.stub(db.AiChatSession, 'destroy').resolves(1);
+      await aiChatHistoryService.deleteSession(15, 202);
+      assert.deepEqual(destroyStub.firstCall.args[0].where, {
+        session_id: 202,
+        member_id: 15
+      });
+
+      destroyStub.resolves(0);
+      await assert.rejects(
+        () => aiChatHistoryService.deleteSession(15, 999),
+        (err) => err.statusCode === 404
+      );
+    });
+  });
+});

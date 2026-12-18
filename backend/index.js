@@ -36,6 +36,7 @@ const orderSocketService = require('./src/services/orderSocketService');
 const announcementRoutes = require('./src/routes/announcementRoutes');
 const announcementSocketService = require('./src/services/announcementSocketService');
 const supportRoutes = require('./src/routes/supportRoutes');
+const aiChatRoutes = require('./src/routes/aiChatRoutes');
 const supportSocketService = require('./src/services/supportSocketService');
 const client = require('prom-client');
 
@@ -117,6 +118,7 @@ app.use('/api/reports', reportRoutes);
 app.use('/api/orders', orderRoutes);
 app.use('/api/announcements', announcementRoutes);
 app.use('/api/support', supportRoutes);
+app.use('/api/ai', aiChatRoutes);
 
 // Centralized Error Handler
 app.use(errorHandler);

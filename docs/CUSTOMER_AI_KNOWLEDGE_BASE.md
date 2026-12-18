@@ -14,10 +14,7 @@
 ### Kênh Liên Hệ Nhân Viên / Hỗ Trợ Ngoài Hệ Thống
 *(Quản trị viên vui lòng điền thông tin thực tế của quán trước khi đưa file này cho Chatbot production)*
 - **Kênh hỗ trợ trực tiếp trên web:** Bấm nút **"Hỗ Trợ & Đánh Giá"** ở góc trên bên phải màn hình để gửi yêu cầu cho nhân viên đang trực.
-- **Hotline / SĐT quầy:** `[CẦN ĐIỀN SĐT HOTLINE]`
-- **Zalo / Fanpage hỗ trợ:** `[CẦN ĐIỀN LINK ZALO / FANPAGE]`
-- **Discord (hỗ trợ thuê máy từ xa ban đêm):** `[CẦN ĐIỀN LINK DISCORD]`
-- **Giờ trực quầy:** `[CẦN ĐIỀN GIỜ MỞ CỬA / TRỰC ĐÊM]`
+- **Hotline :** `0363402442`
 
 ---
 
