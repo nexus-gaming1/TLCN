@@ -337,6 +337,23 @@ async function runProcessTicketTask({
   }
 }
 
+function buildNewOrderCreatedToast(newOrder) {
+  if (newOrder?.combo_id) {
+    const comboSuffix = newOrder.combo_name ? ` (${newOrder.combo_name})` : '';
+    const locationText = newOrder.computer_name || 'Tại quầy / Chưa ngồi máy';
+    return {
+      type: 'success',
+      title: 'Có đơn quà kèm Combo cần chuẩn bị',
+      message: `Đơn #${newOrder.order_id}${comboSuffix} tại ${locationText} cần chuẩn bị món tặng kèm.`,
+    };
+  }
+  return {
+    type: 'success',
+    title: 'Có đơn dịch vụ mới',
+    message: `Đơn #${newOrder.order_id} tại ${newOrder.computer_name || 'Tại quầy'} vừa được tạo.`,
+  };
+}
+
 function useStaffSocketSync({ fetchOrders, fetchSupportTickets, setToast, setIsSocketConnected, audioCtxRef }) {
   useEffect(() => {
     let isActive = true;
@@ -353,14 +370,10 @@ function useStaffSocketSync({ fetchOrders, fetchSupportTickets, setToast, setIsS
     const handleOrderCreated = (newOrder) => {
       if (!isActive) return;
       playNotificationChime(audioCtxRef);
-      setToast({
-        type: 'success',
-        title: 'Có đơn dịch vụ mới',
-        message: `Đơn #${newOrder.order_id} tại ${newOrder.computer_name || 'Tại quầy'} vừa được tạo.`,
-      });
-      fetchOrders(true);
+      setToast(buildNewOrderCreatedToast(newOrder));
+      void fetchOrders(true);
     };
-
+    
     const handleOrderUpdated = () => {
       if (isActive) fetchOrders(true);
     };
