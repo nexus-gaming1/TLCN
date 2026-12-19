@@ -237,7 +237,8 @@ class OrderService {
       stock_quantity: it.stock_quantity,
       track_inventory: Boolean(it.track_inventory),
       category_id: it.category_id,
-      category_name: it.ServiceCategory ? it.ServiceCategory.name : ''
+      category_name: it.ServiceCategory ? it.ServiceCategory.name : '',
+      image_url: it.image_url || null
     }));
   }
 
