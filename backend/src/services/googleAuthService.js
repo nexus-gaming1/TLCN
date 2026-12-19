@@ -106,7 +106,6 @@ class GoogleAuthService {
         member_id: newUser.user_id,
         phone: null,
         real_balance: 0,
-        bonus_balance: 0,
         point: 0,
         rank_id: defaultRank ? defaultRank.rank_id : 1,
       }, { transaction });

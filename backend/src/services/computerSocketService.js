@@ -72,8 +72,7 @@ class ComputerSocketService {
             const updatedSessions = [];
             const now = new Date();
             const realBal = Number(member.real_balance || 0);
-            const bonusBal = Number(member.bonus_balance || 0);
-            const totalBal = realBal + bonusBal;
+            const totalBal = realBal;
 
             for (const session of activeSessions) {
                 const computer = session.computer;
@@ -123,7 +122,6 @@ class ComputerSocketService {
                     remainingMinutes,
                     hasActiveCombo: Boolean(session.comboTime),
                     realBalance: realBal,
-                    bonusBalance: bonusBal,
                     totalBalance: totalBal,
                     hourlyRate
                 };
@@ -141,7 +139,6 @@ class ComputerSocketService {
                         memberId: member.member_id,
                         remainingMinutes,
                         realBalance: realBal,
-                        bonusBalance: bonusBal,
                         totalBalance: totalBal,
                         hasActiveCombo: Boolean(session.comboTime)
                     });
@@ -154,7 +151,6 @@ class ComputerSocketService {
                 this.io.emit('member:balance_updated', {
                     memberId: member.member_id,
                     realBalance: realBal,
-                    bonusBalance: bonusBal,
                     totalBalance: totalBal
                 });
             }

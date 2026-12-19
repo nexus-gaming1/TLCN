@@ -127,7 +127,7 @@ class ComputerService {
               {
                 model: db.Member,
                 as: 'member',
-                attributes: ['member_id', 'real_balance', 'bonus_balance'],
+                attributes: ['member_id', 'real_balance'],
                 required: false,
                 include: [{
                   model: db.User,
@@ -164,8 +164,7 @@ class ComputerService {
         const comboEndTime = session?.comboTime?.end_time
           ? new Date(session.comboTime.end_time)
           : null;
-        const balance = Number(session?.member?.real_balance || 0)
-          + Number(session?.member?.bonus_balance || 0);
+        const balance = Number(session?.member?.real_balance || 0);
         const hourlyRate = pricingPlan?.price_per_hour != null
           ? Number(pricingPlan.price_per_hour)
           : null;
@@ -188,7 +187,6 @@ class ComputerService {
           hourlyRate,
           remainingMinutes,
           realBalance: Number(session?.member?.real_balance || 0),
-          bonusBalance: Number(session?.member?.bonus_balance || 0),
           hasActiveCombo: Boolean(session?.comboTime)
         };
       });

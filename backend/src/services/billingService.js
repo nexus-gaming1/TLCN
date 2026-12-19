@@ -144,7 +144,7 @@ class BillingService {
       }
       const effectiveHourly = this.getEffectiveHourlyRate(plan, member.MembershipRank?.discount_percent);
       const minutePrice = money(effectiveHourly / 60);
-      const balance = Number(member.bonus_balance || 0) + Number(member.real_balance || 0);
+      const balance = Number(member.real_balance || 0);
       if (shouldManageTransaction) await transaction.commit();
       if (balance < minutePrice) {
         return {
@@ -221,9 +221,8 @@ class BillingService {
         if (!plan) throw new Error(`Không tìm thấy bảng giá cho máy ${computer.computer_id}`);
         const effectiveHourly = this.getEffectiveHourlyRate(plan, member.MembershipRank?.discount_percent);
         const minutePrice = money(effectiveHourly / 60);
-        const bonus = Number(member.bonus_balance || 0);
         const real = Number(member.real_balance || 0);
-        if (bonus + real < minutePrice) {
+        if (real < minutePrice) {
           session.billing_mode = BillingMode.PAY_AS_YOU_GO;
           session.last_billed_at = cursor;
           await this.endSession(session, Status.INSUFFICIENT_BALANCE, now, transaction);
@@ -231,9 +230,7 @@ class BillingService {
           break;
         }
 
-        const fromBonus = Math.min(bonus, minutePrice);
-        member.bonus_balance = money(bonus - fromBonus);
-        member.real_balance = money(real - (minutePrice - fromBonus));
+        member.real_balance = money(real - minutePrice);
         session.billing_mode = BillingMode.PAY_AS_YOU_GO;
         session.combo_time_id = null;
         session.total_amount = money(Number(session.total_amount) + minutePrice);
@@ -360,8 +357,7 @@ class BillingService {
     const member = activeSession.member;
     const now = new Date();
     const realBal = Number(member?.real_balance || 0);
-    const bonusBal = Number(member?.bonus_balance || 0);
-    const totalBal = money(realBal + bonusBal);
+    const totalBal = money(realBal);
 
     const activePairings = activeSession.remotePairings || [];
     const isRemote = activePairings.length > 0 || computer?.status === ComputerStatus.REMOTE;
@@ -404,7 +400,6 @@ class BillingService {
         has_active_combo: Boolean(activeSession.comboTime),
         hourly_rate: hourlyRate,
         real_balance: realBal,
-        bonus_balance: bonusBal,
         total_balance: totalBal
       }
     };

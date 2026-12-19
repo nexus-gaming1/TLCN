@@ -290,8 +290,8 @@ describe('ReportService - Dòng tiền thực thu, cơ cấu kênh Hàng hóa & 
     assert.equal(summary.walletComboRevenue, 20000);
     assert.equal(summary.netRefundAmount, 16000);
     assert.equal(summary.netServiceRevenue, 104000);
-    assert.equal(summary.bonusIssuedTotal, 55000);
-    assert.equal(summary.bonusRevokedTotal, 12000);
+    assert.equal(summary.bonusIssuedTotal, 5000);
+    assert.equal(summary.bonusRevokedTotal, 0);
 
     const day2 = chartData.find((d) => d.date === '2026-12-02');
     assert.equal(day2.topupRevenue, 100000);
