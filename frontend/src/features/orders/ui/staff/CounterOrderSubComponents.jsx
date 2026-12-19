@@ -1,14 +1,14 @@
-import { Plus, Minus, Banknote, CreditCard, QrCode, Clock, Monitor } from 'lucide-react';
+import { Plus, Minus, Monitor } from 'lucide-react';
 
 const COUNTER_PAYMENT_MODES = [
-  { value: 'PAY_LATER', label: 'Thanh toán sau', icon: Clock },
-  { value: 'PAY_NOW', label: 'Đã thu tiền ngay', icon: Banknote },
-  { value: 'WALLET', label: 'Ví hội viên', icon: CreditCard },
+  { value: 'PAY_LATER', label: 'Thanh toán sau' },
+  { value: 'PAY_NOW', label: 'Đã thu tiền ngay' },
+  { value: 'WALLET', label: 'Ví hội viên' },
 ];
 
 const INSTANT_COLLECTION_METHODS = [
-  { value: 'CASH', label: 'Tiền mặt tại quầy', icon: Banknote },
-  { value: 'VIETQR', label: 'Chuyển khoản VietQR', icon: QrCode },
+  { value: 'CASH', label: 'Tiền mặt tại quầy' },
+  { value: 'VIETQR', label: 'Chuyển khoản VietQR' },
 ];
 
 const SEGMENT_ACTIVE_CLS = 'bg-white text-slate-900 border-slate-200 shadow-xs';
@@ -57,6 +57,9 @@ function getMenuItemStatus(item, selectedQty) {
   return { disabled: false, subtitle: `Còn kho: ${stock}`, subtitleCls: 'text-slate-500' };
 }
 
+/**
+ * Thẻ món dọc gọn (sẵn sàng chèn khung ảnh aspect-[4/3] ở đầu thẻ ở nhánh sau)
+ */
 export function MenuItemButton({ item, selectedQty, onAdd }) {
   const { disabled, subtitle, subtitleCls } = getMenuItemStatus(item, selectedQty);
 
@@ -65,17 +68,27 @@ export function MenuItemButton({ item, selectedQty, onAdd }) {
       type="button"
       disabled={disabled}
       onClick={() => onAdd(item)}
-      className={`w-full text-left px-3 py-2 rounded-lg bg-white border flex items-center justify-between gap-2 text-xs transition ${
+      className={`w-full h-full text-left p-3 rounded-lg bg-white border flex flex-col justify-between gap-2 transition ${
         disabled
           ? 'border-slate-200 opacity-55 cursor-not-allowed'
-          : 'border-slate-200 hover:border-cyan-600 hover:bg-slate-50/70 cursor-pointer'
+          : 'border-slate-200 hover:border-cyan-700 hover:bg-slate-50/70 cursor-pointer'
       }`}
     >
-      <div className="min-w-0">
-        <p className="font-semibold text-slate-800 truncate">{item.name}</p>
+      <div className="space-y-1 min-w-0">
+        <div className="flex items-start justify-between gap-1.5">
+          <p className="text-xs font-semibold text-slate-900 line-clamp-2 leading-snug">
+            {item.name}
+          </p>
+          {selectedQty > 0 && (
+            <span className="px-1.5 py-0.5 rounded bg-cyan-700 text-white font-mono text-xs font-bold leading-none shrink-0">
+              {selectedQty}
+            </span>
+          )}
+        </div>
         <p className={`text-xs font-mono ${subtitleCls}`}>{subtitle}</p>
       </div>
-      <span className="font-mono font-bold text-slate-900 shrink-0">
+
+      <span className="font-mono text-sm font-bold text-slate-900">
         {Number.parseFloat(item.price || 0).toLocaleString('vi-VN')}đ
       </span>
     </button>
@@ -86,7 +99,7 @@ export function SelectedOrderItemRow({ item, onUpdateQuantity }) {
   const isAtStockLimit = item.track_inventory && item.quantity >= item.stock_quantity;
 
   return (
-    <div className="py-2.5 flex items-center justify-between text-xs gap-2">
+    <div className="py-2 flex items-center justify-between text-xs gap-2">
       <div className="min-w-0 pr-1">
         <p className="font-semibold text-slate-800 truncate">{item.name}</p>
         <p className="text-xs font-mono text-slate-500">
@@ -129,18 +142,15 @@ export function LockedOrderMemberCard({ member }) {
   const realBal = Number.parseFloat(member.real_balance || 0);
 
   return (
-    <div className="px-3.5 py-2.5 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-between gap-3">
+    <div className="px-3 py-2 rounded-lg bg-white border border-slate-200 flex items-center justify-between gap-2.5">
       <div className="min-w-0 space-y-0.5">
-        <span className="text-xs font-semibold text-slate-500 block">Hội viên đặt dịch vụ</span>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
-          <p className="text-sm font-bold text-slate-900 truncate">{displayName}</p>
-          <p className="text-xs font-mono text-slate-600">
-            Số dư ví: <strong className="text-slate-900">{realBal.toLocaleString('vi-VN')}đ</strong>
-          </p>
-        </div>
+        <p className="text-xs font-bold text-slate-900 truncate">{displayName}</p>
+        <p className="text-xs font-mono text-slate-600">
+          Ví: <strong className="text-slate-900">{realBal.toLocaleString('vi-VN')}đ</strong>
+        </p>
       </div>
       {member.computer_name && (
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-900 text-cyan-300 font-mono text-xs font-bold shrink-0">
+        <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-900 text-cyan-300 font-mono text-xs font-bold shrink-0">
           <Monitor className="w-3.5 h-3.5" />
           <span>{member.computer_name}</span>
         </span>
@@ -151,27 +161,25 @@ export function LockedOrderMemberCard({ member }) {
 
 function InstantCollectionMethodBar({ instantMethod, onSelectInstantMethod }) {
   return (
-    <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200 space-y-2">
-      <span className="block text-xs font-semibold text-slate-700">Kênh đã thu tiền tại quầy</span>
-      <div className="bg-slate-100 p-1 rounded-lg grid grid-cols-1 sm:grid-cols-2 gap-1">
-        {INSTANT_COLLECTION_METHODS.map((opt) => {
-          const Icon = opt.icon;
-          const isActive = instantMethod === opt.value;
-          const btnCls = isActive ? SEGMENT_ACTIVE_CLS : SEGMENT_INACTIVE_CLS;
-          const iconCls = isActive ? 'text-cyan-700' : 'text-slate-500';
-          return (
-            <button
-              key={opt.value}
-              type="button"
-              onClick={() => onSelectInstantMethod(opt.value)}
-              className={`py-2 px-3 rounded-lg border text-xs font-semibold flex items-center justify-center gap-2 transition cursor-pointer ${btnCls}`}
-            >
-              <Icon className={`w-4 h-4 shrink-0 ${iconCls}`} />
-              <span className="whitespace-nowrap">{opt.label}</span>
-            </button>
-          );
-        })}
-      </div>
+    <div
+      role="group"
+      aria-label="Kênh đã thu tiền tại quầy"
+      className="bg-slate-100 p-1 rounded-lg grid grid-cols-2 gap-1"
+    >
+      {INSTANT_COLLECTION_METHODS.map((opt) => {
+        const isActive = instantMethod === opt.value;
+        const btnCls = isActive ? SEGMENT_ACTIVE_CLS : SEGMENT_INACTIVE_CLS;
+        return (
+          <button
+            key={opt.value}
+            type="button"
+            onClick={() => onSelectInstantMethod(opt.value)}
+            className={`px-2.5 py-1.5 rounded-lg border text-xs font-semibold whitespace-nowrap text-center transition cursor-pointer ${btnCls}`}
+          >
+            {opt.label}
+          </button>
+        );
+      })}
     </div>
   );
 }
@@ -186,22 +194,22 @@ export function CounterPaymentSelector({
 }) {
   return (
     <div className="space-y-2">
-      <span className="block text-xs font-semibold text-slate-700">Hình thức thanh toán</span>
-      <div className="bg-slate-100 p-1 rounded-lg grid grid-cols-1 sm:grid-cols-3 gap-1">
+      <div
+        role="group"
+        aria-label="Hình thức thanh toán"
+        className="bg-slate-100 p-1 rounded-lg flex gap-1"
+      >
         {COUNTER_PAYMENT_MODES.map((opt) => {
-          const Icon = opt.icon;
           const isActive = paymentMode === opt.value;
           const btnCls = isActive ? SEGMENT_ACTIVE_CLS : SEGMENT_INACTIVE_CLS;
-          const iconCls = isActive ? 'text-cyan-700' : 'text-slate-500';
           return (
             <button
               key={opt.value}
               type="button"
               onClick={() => onSelectMode(opt.value)}
-              className={`py-2 px-3 rounded-lg border text-xs font-semibold flex items-center justify-center gap-2 transition cursor-pointer ${btnCls}`}
+              className={`flex-auto px-2.5 py-1.5 rounded-lg border text-xs font-semibold whitespace-nowrap text-center transition cursor-pointer ${btnCls}`}
             >
-              <Icon className={`w-4 h-4 shrink-0 ${iconCls}`} />
-              <span className="whitespace-nowrap">{opt.label}</span>
+              {opt.label}
             </button>
           );
         })}
@@ -215,9 +223,7 @@ export function CounterPaymentSelector({
       )}
 
       {paymentMode === 'PAY_LATER' && (
-        <p className="text-xs text-slate-600">
-          Đơn ở trạng thái chưa thu tiền; có thể thu bằng Tiền mặt hoặc VietQR khi giao đồ.
-        </p>
+        <p className="text-xs text-slate-500">Thu Tiền mặt hoặc VietQR khi giao đồ.</p>
       )}
 
       {isWalletInsufficient && (
