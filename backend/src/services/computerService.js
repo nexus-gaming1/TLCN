@@ -136,6 +136,15 @@ class ComputerService {
                   required: false
                 }]
               },
+              ...(db.RemotePairing ? [{
+                model: db.RemotePairing,
+                as: 'remotePairings',
+                attributes: ['id', 'status'],
+                where: {
+                  status: { [Op.in]: ['PENDING', 'CONFIRMING', 'PAIRED'] }
+                },
+                required: false
+              }] : []),
               {
                 model: db.ComboTime,
                 as: 'comboTime',
@@ -153,13 +162,31 @@ class ComputerService {
         distinct: true
       });
 
+      const billingService = require('./billingService');
+      const time = now.toTimeString().slice(0, 8);
+      const date = now.toISOString().slice(0, 10);
+
       return computers.map((computer) => {
         const session = computer.rentalSessions?.[0] || null;
         const zone = computer.ComputerZone;
-        const pricingPlans = zone?.PricingPlans || [];
-        const pricingPlan = pricingPlans
+        const pricingPlans = (zone?.PricingPlans || [])
           .slice()
-          .sort((left, right) => (right.priority || 0) - (left.priority || 0))[0];
+          .sort((left, right) => ((right.priority || 0) - (left.priority || 0)) || ((left.pricing_plan_id || 0) - (right.pricing_plan_id || 0)));
+        const isRemote = (session?.remotePairings?.length || 0) > 0 || computer.status === 'REMOTE';
+        const targetType = isRemote ? 'REMOTE' : (computer.is_remote_enabled ? 'REMOTE' : 'LOCAL');
+        const hasSequelizeFilter = pricingPlans.some((p) => typeof p?.isApplicable === 'function');
+        const pricingPlan = hasSequelizeFilter
+          ? (pricingPlans.find((plan) => {
+            if (typeof plan?.isApplicable !== 'function') return true;
+            if (!plan.isApplicable(targetType, time, zone?.zone_id)) {
+              if (targetType === 'REMOTE' && plan.isApplicable('LOCAL', time, zone?.zone_id)) {
+                return !plan.apply_date || String(plan.apply_date).slice(0, 10) === date;
+              }
+              return false;
+            }
+            return !plan.apply_date || String(plan.apply_date).slice(0, 10) === date;
+          }) || null)
+          : (pricingPlans[0] || null);
         const user = session?.member?.userInfo;
         const comboEndTime = session?.comboTime?.end_time
           ? new Date(session.comboTime.end_time)
@@ -167,7 +194,7 @@ class ComputerService {
         const balance = Number(session?.member?.real_balance || 0)
           + Number(session?.member?.bonus_balance || 0);
         const hourlyRate = pricingPlan?.price_per_hour != null
-          ? Number(pricingPlan.price_per_hour)
+          ? billingService.getEffectiveHourlyRate(pricingPlan, session?.member?.MembershipRank?.discount_percent)
           : null;
         const remainingMinutes = comboEndTime
           ? Math.max(0, Math.ceil((comboEndTime.getTime() - now.getTime()) / 60000))
@@ -324,8 +351,8 @@ class ComputerService {
         return await fn();
       } catch (txErr) {
         const isDeadlock = txErr?.parent?.code === 'ER_LOCK_DEADLOCK' ||
-                           txErr?.original?.code === 'ER_LOCK_DEADLOCK' ||
-                           Boolean(txErr?.message?.includes('Deadlock'));
+          txErr?.original?.code === 'ER_LOCK_DEADLOCK' ||
+          Boolean(txErr?.message?.includes('Deadlock'));
         if (isDeadlock && attempt < 3) {
           await new Promise((resolve) => setTimeout(resolve, 50 * attempt));
           continue;
@@ -612,7 +639,8 @@ class ComputerService {
           'computer_id',
           'computer_name',
           'ip_address',
-          'status'
+          'status',
+          'is_remote_enabled'
         ],
         include: [
           {
@@ -686,14 +714,14 @@ class ComputerService {
         error.statusCode = 404;
         throw error;
       }
-    
+
 
     } catch (error) {
       if (!error.statusCode) error.statusCode = 500;
       throw error;
     }
   }
-      
+
   // =========================================================================
   // Delegated Hardware Profile Methods (Single Responsibility Principle)
   // Maintains 100% backward compatibility for existing controllers and tests

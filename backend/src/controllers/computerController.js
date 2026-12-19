@@ -476,6 +476,9 @@ class ComputerController {
       const {
         title,
         message,
+        type,
+        groupType,
+        groupTitle,
         durationSeconds
       } = req.body;
 
@@ -485,25 +488,30 @@ class ComputerController {
         });
       }
 
-      const machine = machineStore.get(machineId);
-
+      const computer = await db.Computer.findByPk(machineId);
+      const machine = machineStore.findByComputer(computer);
+      console.log(machine);
       if (!machine || !machine.socketId) {
         return res.status(404).json({
           error: 'Machine is offline or not registered'
         });
       }
 
-      computerSocketService.sendNotification(
-        machineId,
-        title || 'Thông báo hệ thống',
+      const socketMachineId = machine.machineId;
+
+      computerSocketService.sendNotification(socketMachineId, {
+        type: type || 'SYSTEM',
+        title: title || 'Thông báo hệ thống',
         message,
-        durationSeconds || 5
-      );
+        groupType,
+        groupTitle,
+        durationSeconds: durationSeconds || 5
+      });
 
       return res.json({
         status: 'success',
-        message:
-          `Notification sent to ${machineId}`
+        machineId: socketMachineId,
+        message: `Notification sent to ${socketMachineId}`
       });
     } catch (error) {
       next(error);

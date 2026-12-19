@@ -24,7 +24,10 @@ internal static class Program
         ApplicationConfiguration.Initialize();
 
         var overlay = new LockOverlay();
-        var ipcClient = new IpcClientService();
+        var notificationStore = new NotificationStore();
+        var ipcClient = new IpcClientService(notificationStore);
+        var notificationForm = new NotificationForm(notificationStore);
+        _ = notificationForm.Handle;
         var gameLauncher = new GameProcessLauncher();
 
         // Show the lock screen before starting IPC so a delayed service connection
@@ -38,6 +41,28 @@ internal static class Program
         ipcClient.OnSetStatus += (status, machineId) => overlay.SetStatus(status, machineId);
         ipcClient.OnShowNotification += (msg, title) => overlay.ShowNotification(msg, title);
         ipcClient.OnLoginResult += (success, message) => overlay.ShowLoginResult(success, message);
+        notificationStore.NotificationsChanged += () =>
+        {
+            if (overlay.IsDisposed || !overlay.IsHandleCreated) return;
+            overlay.BeginInvoke(() =>
+            {
+                if (overlay.Visible)
+                {
+                    var latest = notificationStore.GetGroups()
+                        .SelectMany(g => g.Items)
+                        .OrderByDescending(n => n.CreatedAt)
+                        .FirstOrDefault();
+                    if (latest != null && !string.IsNullOrWhiteSpace(latest.Message))
+                    {
+                        overlay.ShowNotification(latest.Message, latest.Title);
+                    }
+                }
+                else if (notificationStore.TotalUnread > 0)
+                {
+                    notificationForm.ShowNotifications();
+                }
+            });
+        };
         ipcClient.OnLaunchGameRequested += msg =>
         {
             var payload = new GameLaunchPayload

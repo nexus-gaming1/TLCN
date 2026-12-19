@@ -5,6 +5,7 @@ const serviceItemTrackInventoryMigration = require('../migrations/20241024000008
 const ledgerAndOrderItemMigration = require('../migrations/20241024000009-update-ledger-and-order-item-columns');
 const orderCancelReasonMigration = require('../migrations/20241024000010-add-cancel-reason-to-service-order');
 const googleOAuthMigration = require('../migrations/20261207000008-add-google-oauth-to-users');
+const gameIsDeletedMigration = require('../migrations/20261219000001-add-is-deleted-to-game');
 
 /**
  * Migration Runner for NEXUS Cyber Command
@@ -156,9 +157,10 @@ const runMigrations = async () => {
     await orderCancelReasonMigration.up(queryInterface, db.Sequelize);
     await googleOAuthMigration.up(queryInterface, db.Sequelize);
 
-    // 8. game: cover_image_url LONGTEXT, is_remote_supported, is_available
+    // 8. game: cover_image_url LONGTEXT, is_remote_supported, is_available, is_deleted, deleted_at
     await ensureColumn('game', null, 'is_remote_supported', 'TINYINT(1) DEFAULT 0');
     await ensureColumn('game', null, 'is_available', 'TINYINT(1) DEFAULT 1');
+    await gameIsDeletedMigration.up(queryInterface, db.Sequelize);
     try {
       await db.sequelize.query("ALTER TABLE `game` MODIFY COLUMN `cover_image_url` LONGTEXT NULL");
     } catch (e) {

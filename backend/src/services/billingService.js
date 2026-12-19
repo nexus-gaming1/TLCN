@@ -75,6 +75,7 @@ class BillingService {
       transaction
     });
     const tier = computer.ComputerZone?.tier_level || 1;
+    console.log('Active combos for member', memberId, 'at', at.toISOString(), 'on computer', computer.computer_id, 'tier', tier, ':', combos.map(c => c.combo_time_id));
     return combos.find((combo) => !combo.allowed_tier || tier <= Number(combo.allowed_tier)) || null;
   }
 
@@ -132,6 +133,7 @@ class BillingService {
       }
 
       const combo = await this.getActiveCombo(member.member_id, computer, transaction);
+      console.log(combo)
       if (combo) {
         if (shouldManageTransaction) await transaction.commit();
         return { allowed: true, memberId: member.member_id, combo, computer };
@@ -206,6 +208,7 @@ class BillingService {
       });
       computer = session.computer;
       let cursor = new Date(session.last_billed_at);
+      const initialCursorMs = cursor.getTime();
       let charged = 0;
       while (cursor.getTime() + 60000 <= now.getTime()) {
         const nextMinute = new Date(cursor.getTime() + 60000);
@@ -269,6 +272,11 @@ class BillingService {
         } catch (error) {
           console.warn(`[Billing] Không thể khóa máy ${computer.computer_name}:`, error.message);
         }
+      }
+      if (!shouldLogout && cursor.getTime() > initialCursorMs) {
+        computerSocketService.syncMemberSessionTime(session.member_id).catch((syncErr) => {
+          console.warn('[Billing] Không thể đồng bộ thời gian phiên qua Socket.IO:', syncErr.message);
+        });
       }
       return { charged, ended: shouldLogout, session };
     } catch (error) {

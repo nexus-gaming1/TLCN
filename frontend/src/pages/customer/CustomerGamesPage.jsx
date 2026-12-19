@@ -158,6 +158,7 @@ export default function CustomerGamesPage({ user, onLogout }) {
         }
 
         const remoteMachines = await MachineService.getRemoteMachines();
+        console.log(remoteMachines, 'remoteMachines');
         const now = new Date();
         const compatibleMachines = (Array.isArray(remoteMachines) ? remoteMachines : [])
           .filter((m) => {
@@ -246,17 +247,15 @@ export default function CustomerGamesPage({ user, onLogout }) {
         {/* Session Status Banner */}
         {sessionContext.hasActiveSession ? (
           <div
-            className={`p-4 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
-              sessionContext.isRemote
-                ? 'bg-sky-50/90 border-sky-200 text-sky-900'
-                : 'bg-emerald-50/90 border-emerald-200 text-emerald-900'
-            }`}
+            className={`p-4 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${sessionContext.isRemote
+              ? 'bg-sky-50/90 border-sky-200 text-sky-900'
+              : 'bg-emerald-50/90 border-emerald-200 text-emerald-900'
+              }`}
           >
             <div className="flex items-center gap-3">
               <div
-                className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-                  sessionContext.isRemote ? 'bg-sky-100 text-sky-700' : 'bg-emerald-100 text-emerald-700'
-                }`}
+                className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${sessionContext.isRemote ? 'bg-sky-100 text-sky-700' : 'bg-emerald-100 text-emerald-700'
+                  }`}
               >
                 {sessionContext.isRemote ? <Cloud className="w-5 h-5" /> : <Monitor className="w-5 h-5" />}
               </div>
@@ -328,11 +327,10 @@ export default function CustomerGamesPage({ user, onLogout }) {
           </div>
 
           <label
-            className={`inline-flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl border text-xs font-bold select-none transition-colors ${
-              sessionContext.hasActiveSession
-                ? 'bg-white border-slate-200 text-slate-700 cursor-pointer hover:bg-slate-50'
-                : 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed'
-            }`}
+            className={`inline-flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl border text-xs font-bold select-none transition-colors ${sessionContext.hasActiveSession
+              ? 'bg-white border-slate-200 text-slate-700 cursor-pointer hover:bg-slate-50'
+              : 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed'
+              }`}
             title={
               sessionContext.hasActiveSession
                 ? 'Bật để chỉ xem game được cài trên máy bạn đang thuê'
@@ -424,11 +422,10 @@ export default function CustomerGamesPage({ user, onLogout }) {
                       type="button"
                       disabled={isAnyLaunching}
                       onClick={() => handleLaunchGame(game)}
-                      className={`w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed ${
-                        !sessionContext.hasActiveSession
-                          ? 'bg-slate-100 hover:bg-slate-200 text-slate-700'
-                          : 'bg-gradient-to-r from-cyan-600 to-sky-600 hover:from-cyan-700 hover:to-sky-700 text-white shadow-xs'
-                      }`}
+                      className={`w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed ${!sessionContext.hasActiveSession
+                        ? 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+                        : 'bg-gradient-to-r from-cyan-600 to-sky-600 hover:from-cyan-700 hover:to-sky-700 text-white shadow-xs'
+                        }`}
                     >
                       {isLaunchingThis ? (
                         <>

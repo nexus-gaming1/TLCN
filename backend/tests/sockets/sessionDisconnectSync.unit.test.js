@@ -506,9 +506,18 @@ test('[SYNC-08] Billing/DB errors during timeout and reconciliation are handled 
     status: ComputerStatus.IN_USE
   });
 
-  // Verify findByComputer matches by IP, MAC, ID, and returns null for unknown
-  assert.equal(machineStore.findByComputer({ ip_address: '10.0.5.8' }).machineId, 'PC-ERR-08');
-  assert.equal(machineStore.findByComputer({ mac_address: 'AA:BB:CC:DD:05:08' }).machineId, 'PC-ERR-08');
+  // Verify findByComputer matches when both IP and MAC match (normalized, without computer_name)
+  assert.equal(
+    machineStore.findByComputer({ ip_address: '10.0.5.8', mac_address: 'AA:BB:CC:DD:05:08' }).machineId,
+    'PC-ERR-08'
+  );
+  assert.equal(
+    machineStore.findByComputer({ ip_address: '::ffff:10.0.5.8', mac_address: 'aa-bb-cc-dd-05-08' }).machineId,
+    'PC-ERR-08'
+  );
+  assert.equal(machineStore.findByComputer({ computer_name: 'PC-ERR-08' }), null);
+  assert.equal(machineStore.findByComputer({ ip_address: '10.0.5.8' }), null);
+  assert.equal(machineStore.findByComputer({ mac_address: 'AA:BB:CC:DD:05:08' }), null);
   assert.equal(machineStore.findByComputer(null), null);
   assert.equal(machineStore.findByComputer({ computer_name: 'NOPE' }), null);
 
