@@ -54,6 +54,7 @@ export function StaffSectionHeader({
   tabs,
   activeTab,
   onOpenHistory,
+  onOpenOrderHistory,
   onRefresh,
   onSelectTab,
 }) {
@@ -67,7 +68,7 @@ export function StaffSectionHeader({
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        {isTicketsTab && (
+        {isTicketsTab ? (
           <button
             type="button"
             onClick={onOpenHistory}
@@ -76,6 +77,16 @@ export function StaffSectionHeader({
           >
             <History className="w-3.5 h-3.5 text-cyan-600" />
             <span>Lịch sử đã xử lý</span>
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={onOpenOrderHistory}
+            className="h-9 px-3.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs transition shadow-2xs flex items-center gap-1.5 cursor-pointer"
+            title="Tra cứu lịch sử đơn đã giao và đã hủy"
+          >
+            <History className="w-3.5 h-3.5 text-cyan-700" />
+            <span>Lịch sử đơn hàng</span>
           </button>
         )}
 
@@ -122,7 +133,14 @@ export function StaffSectionHeader({
   );
 }
 
-export function CompletedOrdersSearchBar({ query, onChange, onClear, displayedCount, totalCount }) {
+export function CompletedOrdersSearchBar({
+  query,
+  onChange,
+  onClear,
+  displayedCount,
+  totalCount,
+  onOpenOrderHistory,
+}) {
   return (
     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-slate-50/80 border border-slate-200/70 rounded-xl px-3.5 py-2.5">
       <div className="relative flex-1 max-w-md">
@@ -147,10 +165,22 @@ export function CompletedOrdersSearchBar({ query, onChange, onClear, displayedCo
           </button>
         )}
       </div>
-      <span className="text-[11px] font-semibold text-slate-500 shrink-0">
-        Hiển thị{' '}
-        <strong className="font-mono font-extrabold text-slate-800">{displayedCount}</strong> / {totalCount} đơn đã giao
-      </span>
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-slate-500 shrink-0">
+        <span className="font-medium">
+          Hiển thị{' '}
+          <strong className="font-mono font-bold text-slate-800">{displayedCount}</strong> /{' '}
+          {totalCount} đơn đã giao trong 24 giờ gần nhất
+        </span>
+        {onOpenOrderHistory && (
+          <button
+            type="button"
+            onClick={onOpenOrderHistory}
+            className="text-cyan-700 hover:text-cyan-800 hover:underline font-semibold cursor-pointer whitespace-nowrap"
+          >
+            Xem lịch sử cũ hơn
+          </button>
+        )}
+      </div>
     </div>
   );
 }

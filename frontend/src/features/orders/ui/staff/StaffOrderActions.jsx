@@ -6,6 +6,10 @@ function getRefundButtonLabel({ isFullyRefunded, alreadyRefunded, remainingRefun
   return 'Hoàn tiền sự cố';
 }
 
+function getLoadingActionLabel(isLoading, loadingText, idleText) {
+  return isLoading ? loadingText : idleText;
+}
+
 function CompletedOrderActionButtons({
   order,
   isLoading,
@@ -17,9 +21,10 @@ function CompletedOrderActionButtons({
   onOpenRefundModal,
   onOpenIncidentModal,
 }) {
+  const isComboOrder = Boolean(order.combo_id);
   const isUnpaid = order.payment_status === 'UNPAID';
   const isPaid = order.payment_status === 'PAID';
-  const showRefundBtn = isPaid && orderTotal > 0;
+  const showRefundBtn = isPaid && orderTotal > 0 && !isComboOrder;
   const refundBtnClass = isFullyRefunded
     ? 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-300'
     : 'bg-amber-50 hover:bg-amber-100 text-amber-800 border-amber-300';
@@ -77,6 +82,7 @@ export default function StaffOrderActions({
   onOpenRefundModal,
   onOpenIncidentModal,
 }) {
+  const isComboOrder = Boolean(order.combo_id);
   const isUnpaid = order.payment_status === 'UNPAID';
   const isPending = order.status === 'PENDING';
   const isPreparing = order.status === 'PREPARING';
@@ -103,15 +109,17 @@ export default function StaffOrderActions({
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <button
-        type="button"
-        disabled={isLoading}
-        onClick={() => onOpenCancelModal(order)}
-        className="px-2.5 py-1.5 rounded-xl border border-rose-200 hover:bg-rose-50 disabled:opacity-50 text-rose-600 font-bold text-xs transition shrink-0 cursor-pointer"
-        title="Hủy đơn dịch vụ"
-      >
-        Hủy
-      </button>
+      {!isComboOrder && (
+        <button
+          type="button"
+          disabled={isLoading}
+          onClick={() => onOpenCancelModal(order)}
+          className="px-2.5 py-1.5 rounded-xl border border-rose-200 hover:bg-rose-50 disabled:opacity-50 text-rose-600 font-bold text-xs transition shrink-0 cursor-pointer"
+          title="Hủy đơn dịch vụ"
+        >
+          Hủy
+        </button>
+      )}
 
       {isPending && (
         <button
@@ -121,7 +129,7 @@ export default function StaffOrderActions({
           className="flex-1 py-1.5 px-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-700 disabled:opacity-50 text-white font-extrabold text-xs shadow-xs transition flex items-center justify-center gap-1 cursor-pointer"
         >
           <ChefHat className="w-3.5 h-3.5 shrink-0" />
-          <span>{isLoading ? 'Đang nhận...' : 'Nhận & chuẩn bị'}</span>
+          <span>{getLoadingActionLabel(isLoading, 'Đang nhận...', 'Nhận & chuẩn bị')}</span>
         </button>
       )}
 
@@ -133,7 +141,7 @@ export default function StaffOrderActions({
           className="flex-1 py-1.5 px-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 disabled:opacity-50 text-white font-extrabold text-xs shadow-xs transition flex items-center justify-center gap-1 cursor-pointer"
         >
           <CheckCheck className="w-3.5 h-3.5 shrink-0" />
-          <span>{isLoading ? 'Đang cập nhật...' : 'Giao xong'}</span>
+          <span>{getLoadingActionLabel(isLoading, 'Đang cập nhật...', 'Giao xong')}</span>
         </button>
       )}
 
@@ -155,7 +163,7 @@ export default function StaffOrderActions({
             className="w-full py-1.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-extrabold text-xs shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
           >
             <CheckCheck className="w-3.5 h-3.5 shrink-0" />
-            <span>{isLoading ? 'Đang cập nhật...' : 'Thu tiền & Giao xong'}</span>
+            <span>{getLoadingActionLabel(isLoading, 'Đang cập nhật...', 'Thu tiền & Giao xong')}</span>
           </button>
         </>
       )}

@@ -17,6 +17,7 @@ import RefundOrderModal from '../../features/orders/ui/staff/RefundOrderModal';
 import CreateCounterOrderModal from '../../features/orders/ui/staff/CreateCounterOrderModal';
 import LogOrderIncidentModal from '../../features/orders/ui/staff/LogOrderIncidentModal';
 import CollectOrderPaymentModal from '../../features/orders/ui/staff/CollectOrderPaymentModal';
+import StaffOrderHistoryModal from '../../features/orders/ui/staff/StaffOrderHistoryModal';
 import StaffSupportTicketSection from './components/StaffSupportTicketSection';
 
 export default function StaffDashboardPage({ user, onLogout }) {
@@ -55,6 +56,9 @@ export default function StaffDashboardPage({ user, onLogout }) {
     setIsTopUpModalOpen,
     isTicketHistoryOpen,
     setIsTicketHistoryOpen,
+    isOrderHistoryOpen,
+    setIsOrderHistoryOpen,
+    orderHistoryRefreshKey,
     handleProcessTicket,
     handleConfirmCash,
     handleConfirmCollectPayment,
@@ -107,6 +111,7 @@ export default function StaffDashboardPage({ user, onLogout }) {
               tabs={tabs}
               activeTab={activeTab}
               onOpenHistory={() => setIsTicketHistoryOpen(true)}
+              onOpenOrderHistory={() => setIsOrderHistoryOpen(true)}
               onRefresh={handleRefreshList}
               onSelectTab={handleSelectTab}
             />
@@ -118,6 +123,7 @@ export default function StaffDashboardPage({ user, onLogout }) {
                 onClear={() => setHistorySearchQuery('')}
                 displayedCount={displayedOrders.length}
                 totalCount={orders.length}
+                onOpenOrderHistory={() => setIsOrderHistoryOpen(true)}
               />
             )}
 
@@ -147,6 +153,19 @@ export default function StaffDashboardPage({ user, onLogout }) {
             )}
           </div>
         </main>
+
+        <StaffOrderHistoryModal
+          isOpen={isOrderHistoryOpen}
+          isBlocked={Boolean(
+            cancelModalOrder || refundModalOrder || incidentModalOrder || collectPaymentModal
+          )}
+          refreshKey={orderHistoryRefreshKey}
+          actionLoadingId={actionLoadingId}
+          onClose={() => setIsOrderHistoryOpen(false)}
+          onConfirmCash={handleConfirmCash}
+          onOpenRefundModal={setRefundModalOrder}
+          onOpenIncidentModal={setIncidentModalOrder}
+        />
 
         <CancelOrderModal
           order={cancelModalOrder}

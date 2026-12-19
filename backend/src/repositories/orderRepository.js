@@ -94,6 +94,12 @@ class OrderRepository {
           model: this.models.FinancialTransaction,
           as: 'transactions',
           required: false
+        },
+        {
+          model: this.models.ComboPackage,
+          as: 'comboPackage',
+          attributes: ['combo_id', 'name'],
+          required: false
         }
       ],
       ...options
@@ -136,19 +142,26 @@ class OrderRepository {
     if (startDate || endDate) {
       const dateFilter = {};
       if (startDate) {
-        dateFilter[Op.gte] = new Date(startDate);
-      }
-      if (endDate) {
-        const nextDay = new Date(endDate);
-        // Nếu truyền dạng YYYY-MM-DD (10 ký tự), dùng ngày kế tiếp làm mốc exclusive (<)
-        if (typeof endDate === 'string' && endDate.length <= 10) {
-          nextDay.setDate(nextDay.getDate() + 1);
-          dateFilter[Op.lt] = nextDay;
-        } else {
-          dateFilter[Op.lte] = nextDay;
+        const parsedStart = startDate instanceof Date ? startDate : new Date(startDate);
+        if (!Number.isNaN(parsedStart.getTime())) {
+          dateFilter[Op.gte] = parsedStart;
         }
       }
-      where.created_at = dateFilter;
+      if (endDate) {
+        const parsedEnd = endDate instanceof Date ? endDate : new Date(endDate);
+        if (!Number.isNaN(parsedEnd.getTime())) {
+          // Nếu truyền dạng YYYY-MM-DD (10 ký tự), dùng ngày kế tiếp làm mốc exclusive (<)
+          if (typeof endDate === 'string' && endDate.length <= 10) {
+            parsedEnd.setDate(parsedEnd.getDate() + 1);
+            dateFilter[Op.lt] = parsedEnd;
+          } else {
+            dateFilter[Op.lte] = parsedEnd;
+          }
+        }
+      }
+      if (Reflect.ownKeys(dateFilter).length > 0) {
+        where.created_at = dateFilter;
+      }
     }
 
     // Include để phục vụ search theo tên khách hoặc mã đơn
@@ -164,14 +177,19 @@ class OrderRepository {
       ]
     };
 
-    if (search) {
-      const q = `%${search.trim()}%`;
+    const trimmedSearch = search ? String(search).trim() : '';
+    if (trimmedSearch) {
+      const q = `%${trimmedSearch}%`;
       const searchConditions = [
-        { '$member.userInfo.full_name$': { [Op.like]: q } }, 
-        { '$member.userInfo.username$': { [Op.like]: q } }  
+        { '$member.userInfo.full_name$': { [Op.like]: q } },
+        { '$member.userInfo.username$': { [Op.like]: q } }
       ];
-      if (!isNaN(parseInt(search, 10))) {
-        searchConditions.unshift({ order_id: parseInt(search, 10) });
+      const normalizedIdText = trimmedSearch.replace(/^#/, '');
+      if (/^\d+$/.test(normalizedIdText)) {
+        const parsedOrderId = Number.parseInt(normalizedIdText, 10);
+        if (!Number.isNaN(parsedOrderId) && parsedOrderId > 0) {
+          searchConditions.unshift({ order_id: parsedOrderId });
+        }
       }
       where[Op.or] = searchConditions;
     }
@@ -199,6 +217,12 @@ class OrderRepository {
         {
           model: this.models.FinancialTransaction,
           as: 'transactions',
+          required: false
+        },
+        {
+          model: this.models.ComboPackage,
+          as: 'comboPackage',
+          attributes: ['combo_id', 'name'],
           required: false
         }
       ],
