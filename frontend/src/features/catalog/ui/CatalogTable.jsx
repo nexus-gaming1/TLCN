@@ -11,6 +11,7 @@ import {
   Package,
   ChefHat,
 } from 'lucide-react';
+import MenuItemImage from '../../../shared/ui/MenuItemImage';
 
 function getStockBadgeClass(stockQuantity) {
   if (stockQuantity <= 0) return 'bg-rose-100 text-rose-800';
@@ -226,9 +227,21 @@ export default function CatalogTable({
                       {items.map((item) => (
                         <tr key={item.service_item_id} className="hover:bg-slate-50/80 transition-colors group">
                           <td className="py-3 px-4">
-                            <span className="font-bold text-sm text-slate-900 group-hover:text-sky-700 transition-colors">
-                              {item.name}
-                            </span>
+                            <div className="flex items-center gap-3">
+                              <div className="w-12 shrink-0">
+                                <MenuItemImage
+                                  src={item.image_url}
+                                  alt={item.name}
+                                  width={160}
+                                  height={120}
+                                  className="rounded-md border border-slate-200"
+                                  fallbackIconClassName="w-4 h-4"
+                                />
+                              </div>
+                              <span className="font-bold text-sm text-slate-900 group-hover:text-sky-700 transition-colors">
+                                {item.name}
+                              </span>
+                            </div>
                           </td>
 
                           <td className="py-3 px-4 font-mono">

@@ -35,7 +35,7 @@ export default function ServiceCatalogPage({ user, onLogout }) {
   };
 
   useEffect(() => {
-    fetchCatalog();
+    void fetchCatalog();
   }, []);
 
   //Hàm chuẩn hoá chuỗi đầu vào
@@ -89,18 +89,14 @@ export default function ServiceCatalogPage({ user, onLogout }) {
     }
   };
 
-  // Handler cho Món Dịch Vụ
+  // Handler cho Món Dịch Vụ (chuyển tiếp cả FormData lẫn JSON, giữ lỗi để CreateItemModal hiển thị inline)
   const handleSaveItem = async (payload, itemId) => {
-    try {
-      if (itemId) {
-        await catalogService.updateItem(itemId, payload);
-      } else {
-        await catalogService.createItem(payload);
-      }
-      await fetchCatalog();
-    } catch (err) {
-      alert(err.message || 'Lỗi khi lưu món dịch vụ');
+    if (itemId) {
+      await catalogService.updateItem(itemId, payload);
+    } else {
+      await catalogService.createItem(payload);
     }
+    await fetchCatalog();
   };
 
   const handleDeleteItem = async (itemId) => {
@@ -176,7 +172,10 @@ export default function ServiceCatalogPage({ user, onLogout }) {
               {activeTab === 'fnb' && (
                 <div className="flex items-center gap-2.5 self-start lg:self-center">
                   <button
-                    onClick={fetchCatalog}
+                    type="button"
+                    onClick={() => {
+                      void fetchCatalog();
+                    }}
                     className="bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs p-2.5 rounded-lg border border-slate-200 shadow-2xs transition-colors"
                     title="Tải lại dữ liệu"
                   >
@@ -184,7 +183,10 @@ export default function ServiceCatalogPage({ user, onLogout }) {
                   </button>
 
                   <button
-                    onClick={handleCreateCategory}
+                    type="button"
+                    onClick={() => {
+                      void handleCreateCategory();
+                    }}
                     className="bg-white hover:bg-slate-50 text-slate-800 font-bold text-xs px-4 py-2.5 rounded-lg border border-slate-200 shadow-2xs flex items-center gap-2 transition-all cursor-pointer"
                   >
                     <FolderPlus className="w-4 h-4 text-sky-600" />

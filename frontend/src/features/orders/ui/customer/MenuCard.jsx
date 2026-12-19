@@ -1,4 +1,5 @@
 import { Plus, Minus } from 'lucide-react';
+import MenuItemImage from '../../../../shared/ui/MenuItemImage';
 
 function MenuStockBadge({ trackInventory, isOutOfStock, stockQuantity }) {
   if (!trackInventory) {
@@ -93,48 +94,58 @@ export default function MenuCard({
 
   return (
     <div
-      className={`p-4 rounded-2xl border transition-all flex flex-col justify-between bg-white ${
+      className={`rounded-2xl border overflow-hidden transition-all flex flex-col bg-white ${
         isOutOfStock
           ? 'border-slate-200 opacity-60 bg-slate-50'
           : 'border-slate-200 hover:border-cyan-300 hover:shadow-md shadow-xs'
       }`}
     >
-      <div>
-        <div className="flex items-start justify-between gap-2 mb-2">
-          <div className="flex-1 min-w-0">
-            <span className="text-[11px] font-bold text-cyan-600 uppercase tracking-wider block mb-0.5">
-              {item.category_name || 'MÓN NGON'}
+      <MenuItemImage
+        src={item.image_url}
+        alt={item.name}
+        width={480}
+        height={360}
+        className="border-b border-slate-100"
+      />
+
+      <div className="p-4 flex-1 flex flex-col justify-between">
+        <div>
+          <div className="flex items-start justify-between gap-2 mb-2">
+            <div className="flex-1 min-w-0">
+              <span className="text-[11px] font-bold text-cyan-600 uppercase tracking-wider block mb-0.5">
+                {item.category_name || 'MÓN NGON'}
+              </span>
+              <h4 className="font-extrabold text-slate-800 text-sm leading-snug line-clamp-2" title={item.name}>
+                {item.name}
+              </h4>
+            </div>
+
+            <div className="shrink-0">
+              <MenuStockBadge
+                trackInventory={trackInventory}
+                isOutOfStock={isOutOfStock}
+                stockQuantity={item.stock_quantity}
+              />
+            </div>
+          </div>
+
+          <div className="mt-1 mb-3">
+            <span className="text-base font-extrabold font-mono text-slate-900">
+              {Number.parseFloat(item.price || 0).toLocaleString('vi-VN')} đ
             </span>
-            <h4 className="font-extrabold text-slate-800 text-sm leading-snug line-clamp-2" title={item.name}>
-              {item.name}
-            </h4>
-          </div>
-
-          <div className="shrink-0">
-            <MenuStockBadge
-              trackInventory={trackInventory}
-              isOutOfStock={isOutOfStock}
-              stockQuantity={item.stock_quantity}
-            />
           </div>
         </div>
 
-        <div className="mt-1 mb-3">
-          <span className="text-base font-extrabold font-mono text-slate-900">
-            {Number.parseFloat(item.price || 0).toLocaleString('vi-VN')} đ
-          </span>
+        <div className="pt-2 border-t border-slate-100">
+          <MenuCardAction
+            item={item}
+            trackInventory={trackInventory}
+            isOutOfStock={isOutOfStock}
+            quantityInCart={quantityInCart}
+            onAddToCart={onAddToCart}
+            onUpdateQuantity={onUpdateQuantity}
+          />
         </div>
-      </div>
-
-      <div className="pt-2 border-t border-slate-100">
-        <MenuCardAction
-          item={item}
-          trackInventory={trackInventory}
-          isOutOfStock={isOutOfStock}
-          quantityInCart={quantityInCart}
-          onAddToCart={onAddToCart}
-          onUpdateQuantity={onUpdateQuantity}
-        />
       </div>
     </div>
   );

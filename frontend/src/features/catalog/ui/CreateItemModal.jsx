@@ -1,43 +1,64 @@
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { X, Utensils, AlertCircle } from 'lucide-react';
+import MenuItemImagePicker from './MenuItemImagePicker';
 
-export default function CreateItemModal({ isOpen, onClose, item, categories = [], defaultCategoryId = '', onSubmit }) {
-  const isEdit = !!item;
+function validateItemForm({ name, categoryId, price, imageError }) {
+  if (imageError) return imageError;
+  if (!name.trim()) return 'Vui lòng nhập tên món dịch vụ';
+  if (!categoryId) return 'Vui lòng chọn danh mục cho dịch vụ';
+  const parsedPrice = Number.parseFloat(price);
+  if (price === '' || Number.isNaN(parsedPrice) || parsedPrice < 0) {
+    return 'Vui lòng nhập đơn giá hợp lệ (>= 0)';
+  }
+  return '';
+}
 
-  const [name, setName] = useState('');
-  const [categoryId, setCategoryId] = useState('');
-  const [price, setPrice] = useState('');
-  const [stockQuantity, setStockQuantity] = useState(10);
-  const [trackInventory, setTrackInventory] = useState(true);
-  const [isAvailable, setIsAvailable] = useState(true);
-  const [errorMsg, setErrorMsg] = useState('');
-  const [submitting, setSubmitting] = useState(false);
+function buildItemSubmitPayload({
+  name,
+  categoryId,
+  price,
+  trackInventory,
+  stockQuantity,
+  isAvailable,
+  minDiscountRank,
+  selectedFile,
+  removeImage,
+}) {
+  const parsedStock = trackInventory ? Math.max(0, Number.parseInt(stockQuantity, 10) || 0) : 0;
+  const parsedCategoryId = Number.parseInt(categoryId, 10);
+  const parsedPrice = Number.parseFloat(price);
 
-  useEffect(() => {
-    setErrorMsg('');
-    setSubmitting(false);
-    if (item) {
-      setName(item.name || '');
-      setCategoryId(item.category_id || '');
-      setPrice(item.price || '');
-      const tracked = item.track_inventory !== undefined ? Boolean(item.track_inventory) : true;
-      setTrackInventory(tracked);
-      setStockQuantity(tracked ? (item.stock_quantity !== undefined ? item.stock_quantity : 10) : 0);
-      setIsAvailable(item.is_available !== undefined ? Boolean(item.is_available) : true);
+  if (selectedFile || removeImage) {
+    const formData = new FormData();
+    formData.append('name', name.trim());
+    formData.append('category_id', String(parsedCategoryId));
+    formData.append('price', String(parsedPrice));
+    formData.append('track_inventory', String(Boolean(trackInventory)));
+    formData.append('stock_quantity', String(trackInventory ? parsedStock : 0));
+    formData.append('is_available', String(Boolean(isAvailable)));
+    formData.append('min_discount_rank', minDiscountRank ? String(minDiscountRank) : '');
+    if (selectedFile) {
+      formData.append('image', selectedFile);
     } else {
-      setName('');
-      setCategoryId(defaultCategoryId || (categories.length > 0 ? categories[0].category_id : ''));
-      setPrice('');
-      setTrackInventory(true);
-      setStockQuantity(10);
-      setIsAvailable(true);
+      formData.append('remove_image', 'true');
     }
-  }, [item, isOpen, defaultCategoryId, categories]);
+    return formData;
+  }
 
-  // Bắt phím Esc để đóng Modal nhanh (chú ý cần đặt trước dòng if (!isOpen) return null)
+  return {
+    name: name.trim(),
+    category_id: parsedCategoryId,
+    price: parsedPrice,
+    track_inventory: trackInventory,
+    stock_quantity: parsedStock,
+    is_available: isAvailable,
+  };
+}
+
+function useEscapeCloseItemModal(isOpen, submitting, onClose) {
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) return undefined;
     const handleKeyDown = (e) => {
       if (e.key === 'Escape' && !submitting) {
         onClose();
@@ -46,6 +67,58 @@ export default function CreateItemModal({ isOpen, onClose, item, categories = []
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, submitting, onClose]);
+}
+
+export default function CreateItemModal({
+  isOpen,
+  onClose,
+  item,
+  categories = [],
+  defaultCategoryId = '',
+  onSubmit,
+}) {
+  const isEdit = Boolean(item);
+
+  const [name, setName] = useState('');
+  const [categoryId, setCategoryId] = useState('');
+  const [price, setPrice] = useState('');
+  const [stockQuantity, setStockQuantity] = useState(10);
+  const [trackInventory, setTrackInventory] = useState(true);
+  const [isAvailable, setIsAvailable] = useState(true);
+  const [selectedFile, setSelectedFile] = useState(null);
+  const [removeImage, setRemoveImage] = useState(false);
+  const [imageError, setImageError] = useState('');
+  const [errorMsg, setErrorMsg] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    setErrorMsg('');
+    setImageError('');
+    setSelectedFile(null);
+    setRemoveImage(false);
+    setSubmitting(false);
+
+    if (item) {
+      const tracked = item.track_inventory === undefined ? true : Boolean(item.track_inventory);
+      const initialStock = item.stock_quantity === undefined ? 10 : item.stock_quantity;
+      setName(item.name || '');
+      setCategoryId(item.category_id || '');
+      setPrice(item.price ?? '');
+      setTrackInventory(tracked);
+      setStockQuantity(tracked ? initialStock : 0);
+      setIsAvailable(item.is_available === undefined ? true : Boolean(item.is_available));
+      return;
+    }
+
+    setName('');
+    setCategoryId(defaultCategoryId || (categories.length > 0 ? categories[0].category_id : ''));
+    setPrice('');
+    setTrackInventory(true);
+    setStockQuantity(10);
+    setIsAvailable(true);
+  }, [item, isOpen, defaultCategoryId, categories]);
+
+  useEscapeCloseItemModal(isOpen, submitting, onClose);
 
   if (!isOpen) return null;
 
@@ -53,37 +126,54 @@ export default function CreateItemModal({ isOpen, onClose, item, categories = []
     e.preventDefault();
     if (submitting) return;
     setErrorMsg('');
-    if (!name.trim()) {
-      setErrorMsg('Vui lòng nhập tên món dịch vụ');
+
+    const validationError = validateItemForm({ name, categoryId, price, imageError });
+    if (validationError) {
+      setErrorMsg(validationError);
       return;
     }
-    if (!categoryId) {
-      setErrorMsg('Vui lòng chọn danh mục cho dịch vụ');
-      return;
-    }
-    if (price === '' || Number.parseFloat(price) < 0) {
-      setErrorMsg('Vui lòng nhập đơn giá hợp lệ (>= 0)');
-      return;
-    }
-    const parsedStock = trackInventory ? Math.max(0, Number.parseInt(stockQuantity, 10) || 0) : 0;
-    const payload = {
-      name: name.trim(),
-      category_id: Number.parseInt(categoryId, 10),
-      price: Number.parseFloat(price),
-      track_inventory: trackInventory,
-      stock_quantity: parsedStock,
-      is_available: isAvailable
-    };
+
+    const payload = buildItemSubmitPayload({
+      name,
+      categoryId,
+      price,
+      trackInventory,
+      stockQuantity,
+      isAvailable,
+      minDiscountRank: item?.min_discount_rank ?? null,
+      selectedFile,
+      removeImage,
+    });
+
     setSubmitting(true);
     try {
       if (onSubmit) {
         await onSubmit(payload, item?.service_item_id);
       }
       onClose();
+    } catch (err) {
+      setErrorMsg(err.message || 'Lỗi khi lưu món dịch vụ');
     } finally {
       setSubmitting(false);
     }
   };
+
+  const handleSelectFile = (file) => {
+    setSelectedFile(file);
+    setRemoveImage(false);
+    setImageError('');
+    setErrorMsg('');
+  };
+
+  const handleRemoveImage = () => {
+    setSelectedFile(null);
+    setRemoveImage(Boolean(item?.image_url));
+    setImageError('');
+    setErrorMsg('');
+  };
+
+  const submitLabel = isEdit ? 'Lưu Thay Đổi' : '+ Thêm Món Dịch Vụ';
+
   return createPortal(
     <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4">
       <button
@@ -93,10 +183,8 @@ export default function CreateItemModal({ isOpen, onClose, item, categories = []
         onClick={onClose}
         className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs cursor-default"
       />
-      <div
-        className="relative z-10 bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 animate-in fade-in zoom-in duration-150 max-h-[90vh] overflow-y-auto"
-      >
-        {/* 1. Header của Modal (Tiêu đề + Nút đóng X) */}
+      <div className="relative z-10 bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 animate-in fade-in zoom-in duration-150 max-h-[90vh] overflow-y-auto">
+        {/* 1. Header của Modal */}
         <div className="flex items-center justify-between border-b border-slate-100 pb-4">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-xl bg-sky-50 border border-sky-200 text-sky-600 flex items-center justify-center font-bold shrink-0">
@@ -107,12 +195,15 @@ export default function CreateItemModal({ isOpen, onClose, item, categories = []
                 {isEdit ? 'Chỉnh Sửa Món Dịch Vụ' : 'Thêm Món Dịch Vụ Mới'}
               </h3>
               <p className="text-xs text-slate-500 font-medium">
-                {isEdit ? 'Cập nhật thông tin giá bán và tồn kho' : 'Tạo món ăn hoặc nước uống mới cho thực đơn'}
+                {isEdit
+                  ? 'Cập nhật thông tin hình ảnh, giá bán và tồn kho'
+                  : 'Tạo món ăn hoặc nước uống mới cho thực đơn'}
               </p>
             </div>
           </div>
           <button
             type="button"
+            aria-label="Đóng"
             onClick={onClose}
             disabled={submitting}
             title="Đóng (Esc)"
@@ -122,7 +213,7 @@ export default function CreateItemModal({ isOpen, onClose, item, categories = []
           </button>
         </div>
 
-        {/* 2. Thông báo lỗi inline (thay thế hoàn toàn window.alert) */}
+        {/* 2. Thông báo lỗi inline */}
         {errorMsg && (
           <div className="mt-3 p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0" />
@@ -132,10 +223,25 @@ export default function CreateItemModal({ isOpen, onClose, item, categories = []
 
         {/* 3. Nội dung Form */}
         <form onSubmit={handleSubmit} className="py-4 space-y-4 text-xs">
+          {/* Hình ảnh món dịch vụ */}
+          <MenuItemImagePicker
+            existingImageUrl={item?.image_url || null}
+            selectedFile={selectedFile}
+            removeImage={removeImage}
+            errorMessage={imageError}
+            disabled={submitting}
+            onSelectFile={handleSelectFile}
+            onRemoveImage={handleRemoveImage}
+            onError={setImageError}
+          />
+
           {/* Ô nhập Tên món */}
           <div>
-            <label className="block font-bold text-slate-700 mb-1">Tên Món Dịch Vụ / F&amp;B *</label>
+            <label htmlFor="catalog-item-name" className="block font-bold text-slate-700 mb-1">
+              Tên Món Dịch Vụ / F&amp;B *
+            </label>
             <input
+              id="catalog-item-name"
               type="text"
               required
               value={name}
@@ -147,8 +253,11 @@ export default function CreateItemModal({ isOpen, onClose, item, categories = []
 
           {/* Ô chọn Danh mục */}
           <div>
-            <label className="block font-bold text-slate-700 mb-1">Danh Mục Dịch Vụ *</label>
+            <label htmlFor="catalog-item-category" className="block font-bold text-slate-700 mb-1">
+              Danh Mục Dịch Vụ *
+            </label>
             <select
+              id="catalog-item-category"
               value={categoryId}
               onChange={(e) => setCategoryId(e.target.value)}
               className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg font-bold text-slate-800 outline-none focus:bg-white focus:ring-2 focus:ring-sky-500/30"
@@ -162,11 +271,11 @@ export default function CreateItemModal({ isOpen, onClose, item, categories = []
             </select>
           </div>
 
-          {/* Công tắc phân loại Hàng đóng gói (đếm kho) vs Món chế biến (không đếm kho) */}
+          {/* Công tắc phân loại Hàng đóng gói vs Món chế biến */}
           <div className="flex items-center justify-between bg-sky-50/70 p-3 rounded-lg border border-sky-200/80">
             <div className="pr-3">
               <span className="block font-bold text-slate-800 text-xs">Quản lý số lượng tồn kho</span>
-              <span className="block text-[11px] text-slate-500">
+              <span className="block text-xs text-slate-500">
                 Bật cho hàng đóng gói (nước chai, snack). Tắt cho món bếp chế biến (mì, cơm, trà pha).
               </span>
             </div>
@@ -184,7 +293,7 @@ export default function CreateItemModal({ isOpen, onClose, item, categories = []
                   setTrackInventory(checked);
                   if (!checked) {
                     setStockQuantity(0);
-                  } else if (Number(stockQuantity) <= 0) {
+                  } else if ((Number.parseInt(stockQuantity, 10) || 0) <= 0) {
                     setStockQuantity(10);
                   }
                 }}
@@ -197,8 +306,11 @@ export default function CreateItemModal({ isOpen, onClose, item, categories = []
           {/* Đơn giá & Tồn kho */}
           <div className={trackInventory ? 'grid grid-cols-2 gap-3' : 'grid grid-cols-1'}>
             <div>
-              <label className="block font-bold text-slate-700 mb-1">Đơn Giá (VNĐ) *</label>
+              <label htmlFor="catalog-item-price" className="block font-bold text-slate-700 mb-1">
+                Đơn Giá (VNĐ) *
+              </label>
               <input
+                id="catalog-item-price"
                 type="number"
                 min="0"
                 step="500"
@@ -211,10 +323,11 @@ export default function CreateItemModal({ isOpen, onClose, item, categories = []
             </div>
             {trackInventory && (
               <div>
-                <label className="block font-bold text-slate-700 mb-1">
+                <label htmlFor="catalog-item-stock" className="block font-bold text-slate-700 mb-1">
                   {isEdit ? 'Số Lượng Tồn Kho' : 'Tồn Kho Ban Đầu'}
                 </label>
                 <input
+                  id="catalog-item-stock"
                   type="number"
                   min="0"
                   value={stockQuantity}
@@ -229,7 +342,9 @@ export default function CreateItemModal({ isOpen, onClose, item, categories = []
           <div className="pt-1 flex items-center justify-between bg-slate-50 p-3 rounded-lg border border-slate-200">
             <div>
               <span className="block font-bold text-slate-800 text-xs">Trạng Thái Phục Vụ</span>
-              <span className="block text-[11px] text-slate-500">Sẵn sàng hiển thị trên thực đơn để khách đặt</span>
+              <span className="block text-xs text-slate-500">
+                Sẵn sàng hiển thị trên thực đơn để khách đặt
+              </span>
             </div>
             <label
               htmlFor="catalog-item-is-available"
@@ -247,7 +362,7 @@ export default function CreateItemModal({ isOpen, onClose, item, categories = []
             </label>
           </div>
 
-          {/* 5. Footer: Các nút hành động (Hủy & Tạo mới / Lưu thay đổi) */}
+          {/* 5. Footer */}
           <div className="border-t border-slate-100 pt-4 flex items-center justify-end gap-2">
             <button
               type="button"
@@ -262,7 +377,7 @@ export default function CreateItemModal({ isOpen, onClose, item, categories = []
               disabled={submitting}
               className="px-5 py-2 bg-sky-600 hover:bg-sky-700 text-white font-extrabold rounded-lg text-xs shadow-xs transition cursor-pointer disabled:opacity-50"
             >
-              {submitting ? 'Đang lưu...' : isEdit ? 'Lưu Thay Đổi' : '+ Thêm Món Dịch Vụ'}
+              {submitting ? 'Đang lưu...' : submitLabel}
             </button>
           </div>
         </form>
