@@ -40,11 +40,7 @@ export default function MemberPrintView({
     (sum, m) => sum + Number(m.realBalance || m.balance || 0),
     0
   );
-  const totalBonusBalance = members.reduce(
-    (sum, m) => sum + Number(m.bonusBalance || 0),
-    0
-  );
-  const totalBalance = totalRealBalance + totalBonusBalance;
+  const totalBalance = totalRealBalance;
 
   // Thống kê phân loại cho báo cáo Overview
   const activeCount = members.filter((m) => (m.status || '').toUpperCase() === 'ACTIVE').length;
@@ -157,9 +153,7 @@ export default function MemberPrintView({
                 { label: 'Tài khoản đang hoạt động (ACTIVE)', val: `${activeCount} tài khoản`, rate: `${((activeCount / (members.length || 1)) * 100).toFixed(1)}%` },
                 { label: 'Tài khoản bị tạm khóa (LOCKED)', val: `${lockedCount} tài khoản`, rate: 'Cần can thiệp' },
                 { label: 'Tài khoản bị cấm (BANNED)', val: `${bannedCount} tài khoản`, rate: 'Vi phạm' },
-                { label: 'Tổng số dư chính (Tiền nạp tiền mặt thực tế)', val: `${totalRealBalance.toLocaleString('vi-VN')} VNĐ`, rate: 'Tiền mặt khả dụng', highlight: true },
-                { label: 'Tổng số dư khuyến mãi (Tiền thưởng hệ thống)', val: `${totalBonusBalance.toLocaleString('vi-VN')} VNĐ`, rate: 'Quỹ khuyến mãi', highlight: true },
-                { label: 'Tổng số dư toàn bộ tài khoản hội viên', val: `${totalBalance.toLocaleString('vi-VN')} VNĐ`, rate: 'Tổng hạn mức chi tiêu', highlight: true, bold: true }
+                { label: 'Tổng số dư tài khoản hội viên', val: `${totalRealBalance.toLocaleString('vi-VN')} VNĐ`, rate: 'Tiền mặt khả dụng', highlight: true, bold: true }
               ].map((item, idx) => (
                 <tr key={idx} className={`border-b border-slate-200 ${item.highlight ? 'bg-slate-50/70 font-semibold' : ''}`}>
                   <td className="py-2 px-3 border-r border-slate-200 text-center font-mono">{idx + 1}</td>
@@ -200,8 +194,7 @@ export default function MemberPrintView({
               ) : (
                 members.map((m, idx) => {
                   const realBal = Number(m.realBalance || m.balance || 0);
-                  const bonusBal = Number(m.bonusBalance || 0);
-                  const totalBal = realBal + bonusBal;
+                  const totalBal = realBal;
                   const sUpper = (m.status || '').toUpperCase();
                   const statusPrint = USER_STATUS_LABELS[sUpper]?.label || m.status || 'Hoạt động';
                   const rankName = getMemberRankLabel(m.tier, m.rankName);
@@ -216,9 +209,6 @@ export default function MemberPrintView({
                       <td className="py-1 px-1.5 border-r border-slate-200 text-center font-semibold">{rankName}</td>
                       <td className="py-1 px-2 border-r border-slate-200 text-right font-mono whitespace-nowrap">
                         {realBal.toLocaleString('vi-VN')}
-                      </td>
-                      <td className="py-1 px-2 border-r border-slate-200 text-right font-mono whitespace-nowrap text-slate-600">
-                        {bonusBal.toLocaleString('vi-VN')}
                       </td>
                       <td className="py-1 px-2 border-r border-slate-200 text-right font-mono font-bold whitespace-nowrap text-slate-900">
                         {totalBal.toLocaleString('vi-VN')}
@@ -240,9 +230,6 @@ export default function MemberPrintView({
                   </td>
                   <td className="py-1.5 px-2 border-r border-slate-300 text-right font-mono text-[11px] whitespace-nowrap">
                     {totalRealBalance.toLocaleString('vi-VN')}
-                  </td>
-                  <td className="py-1.5 px-2 border-r border-slate-300 text-right font-mono text-[11px] whitespace-nowrap text-slate-700">
-                    {totalBonusBalance.toLocaleString('vi-VN')}
                   </td>
                   <td className="py-1.5 px-2 border-r border-slate-300 text-right font-mono text-[11px] whitespace-nowrap text-slate-900">
                     {totalBalance.toLocaleString('vi-VN')}

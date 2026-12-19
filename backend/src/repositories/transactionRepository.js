@@ -1,6 +1,6 @@
 const db = require('../models');
 const { Op } = require('sequelize');
-// Chỉ các danh mục doanh thu thực mới được cộng vào Tổng Doanh Thu (loại trừ  BONUS_TOPUP / OTHER)
+// Chỉ các danh mục doanh thu thực mới được cộng vào Tổng Doanh Thu (loại trừ OTHER)
 const REVENUE_AMOUNT_CASE_SQL = `
   CASE
     WHEN \`type\` = 'INCOME'

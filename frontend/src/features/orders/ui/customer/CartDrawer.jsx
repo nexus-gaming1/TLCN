@@ -1,5 +1,68 @@
 import { Trash2, Plus, Minus, AlertTriangle, ShoppingCart, ArrowRight } from 'lucide-react';
 
+function CartItemList({ cartItems, onUpdateQuantity, onRemoveItem }) {
+  if (cartItems.length === 0) {
+    return (
+      <div className="py-10 text-center text-slate-400 text-xs font-medium">
+        Giỏ hàng đang trống. Hãy chọn món bên thực đơn.
+      </div>
+    );
+  }
+
+  return cartItems.map((it) => {
+    const isMaxStock =
+      it.track_inventory !== false &&
+      it.stock_quantity !== undefined &&
+      it.quantity >= it.stock_quantity;
+
+    return (
+      <div key={it.service_item_id} className="py-2.5 flex items-center justify-between gap-2">
+        <div className="flex-1 min-w-0">
+          <h5 className="font-bold text-xs text-slate-800 truncate" title={it.name}>
+            {it.name}
+          </h5>
+          <p className="text-[11px] font-mono text-cyan-700 font-semibold mt-0.5">
+            {Number.parseFloat(it.price || 0).toLocaleString('vi-VN')} đ
+          </p>
+        </div>
+
+        <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex items-center bg-slate-100 rounded-lg p-0.5">
+            <button
+              type="button"
+              aria-label={`Giảm số lượng ${it.name}`}
+              onClick={() => onUpdateQuantity(it.service_item_id, it.quantity - 1)}
+              className="w-6 h-6 rounded bg-white hover:bg-slate-200 text-slate-700 flex items-center justify-center shadow-2xs transition cursor-pointer"
+            >
+              <Minus className="w-3 h-3" />
+            </button>
+            <span className="font-mono font-bold text-xs text-slate-800 px-2">{it.quantity}</span>
+            <button
+              type="button"
+              aria-label={`Tăng số lượng ${it.name}`}
+              disabled={isMaxStock}
+              onClick={() => onUpdateQuantity(it.service_item_id, it.quantity + 1)}
+              className="w-6 h-6 rounded bg-white hover:bg-slate-200 text-slate-700 flex items-center justify-center shadow-2xs transition disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+            >
+              <Plus className="w-3 h-3" />
+            </button>
+          </div>
+
+          <button
+            type="button"
+            aria-label={`Xóa ${it.name}`}
+            onClick={() => onRemoveItem(it.service_item_id)}
+            className="p-1 rounded text-slate-400 hover:text-rose-600 transition cursor-pointer"
+            title="Xóa món"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      </div>
+    );
+  });
+}
+
 export default function CartDrawer({
   cartItems = [],
   onUpdateQuantity,
@@ -65,63 +128,11 @@ export default function CartDrawer({
 
         {/* 3. Danh sách món trong giỏ */}
         <div className="mt-3 divide-y divide-slate-100 max-h-[320px] overflow-y-auto pr-1">
-          {cartItems.length === 0 ? (
-            <div className="py-10 text-center text-slate-400 text-xs font-medium">
-              Giỏ hàng đang trống. Hãy chọn món bên thực đơn.
-            </div>
-          ) : (
-            cartItems.map((it) => {
-              const isMaxStock =
-                it.track_inventory !== false &&
-                it.stock_quantity !== undefined &&
-                it.quantity >= it.stock_quantity;
-
-              return (
-                <div key={it.service_item_id} className="py-2.5 flex items-center justify-between gap-2">
-                  <div className="flex-1 min-w-0">
-                    <h5 className="font-bold text-xs text-slate-800 truncate" title={it.name}>
-                      {it.name}
-                    </h5>
-                    <p className="text-[11px] font-mono text-cyan-700 font-semibold mt-0.5">
-                      {Number.parseFloat(it.price || 0).toLocaleString('vi-VN')} đ
-                    </p>
-                  </div>
-
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <div className="flex items-center bg-slate-100 rounded-lg p-0.5">
-                      <button
-                        type="button"
-                        aria-label={`Giảm số lượng ${it.name}`}
-                        onClick={() => onUpdateQuantity(it.service_item_id, it.quantity - 1)}
-                        className="w-6 h-6 rounded bg-white hover:bg-slate-200 text-slate-700 flex items-center justify-center shadow-2xs transition cursor-pointer"
-                      >
-                        <Minus className="w-3 h-3" />
-                      </button>
-                      <span className="font-mono font-bold text-xs text-slate-800 px-2">{it.quantity}</span>
-                      <button
-                        type="button"
-                        aria-label={`Tăng số lượng ${it.name}`}
-                        disabled={isMaxStock}
-                        onClick={() => onUpdateQuantity(it.service_item_id, it.quantity + 1)}
-                        className="w-6 h-6 rounded bg-white hover:bg-slate-200 text-slate-700 flex items-center justify-center shadow-2xs transition disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-                      >
-                        <Plus className="w-3 h-3" />
-                      </button>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => onRemoveItem(it.service_item_id)}
-                      className="p-1 rounded text-slate-400 hover:text-rose-600 transition cursor-pointer"
-                      title="Xóa món"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                </div>
-              );
-            })
-          )}
+          <CartItemList
+            cartItems={cartItems}
+            onUpdateQuantity={onUpdateQuantity}
+            onRemoveItem={onRemoveItem}
+          />
         </div>
       </div>
 

@@ -79,36 +79,6 @@ class TransactionController {
     }
   }
 
-  async createBonusTopUp(req, res, next) {
-    try {
-      const payload = buildCounterPayload(req);
-      const newTxn = await transactionService.createBonusTopUpTransaction(payload);
-      await syncMemberSessionSafe(newTxn, payload);
-      return res.status(201).json({
-        status: 'success',
-        data: newTxn,
-        message: 'Tặng tiền miễn phí thành công'
-      });
-    } catch (error) {
-      next(error);
-    }
-  }
-
-  async createBonusWithdraw(req, res, next) {
-    try {
-      const payload = buildCounterPayload(req);
-      const newTxn = await transactionService.createBonusWithdrawTransaction(payload);
-      await syncMemberSessionSafe(newTxn, payload);
-      return res.status(201).json({
-        status: 'success',
-        data: newTxn,
-        message: 'Trừ tiền miễn phí thành công'
-      });
-    } catch (error) {
-      next(error);
-    }
-  }
-
   async refundTransaction(req, res, next) {
     try {
       const { id } = req.params;

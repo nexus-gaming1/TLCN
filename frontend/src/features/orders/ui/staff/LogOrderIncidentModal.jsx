@@ -19,7 +19,7 @@ export default function LogOrderIncidentModal({ order, submitting = false, onSub
   }, [order]);
 
   useEffect(() => {
-    if (!order) return;
+    if (!order) return undefined;
     const handleKeyDown = (e) => {
       if (e.key === 'Escape' && !submitting) onClose();
     };
@@ -66,6 +66,7 @@ export default function LogOrderIncidentModal({ order, submitting = false, onSub
           </div>
           <button
             type="button"
+            aria-label="Đóng"
             disabled={submitting}
             onClick={onClose}
             title="Đóng (Esc)"
