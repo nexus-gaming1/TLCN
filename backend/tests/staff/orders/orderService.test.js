@@ -861,3 +861,97 @@ test('Combo DTO - Chuẩn hóa combo_id, combo_name, COMBO_PURCHASE payment_meth
   assert.strictEqual(history.data[0].total_amount, 0);
   assert.strictEqual(history.data[0].payment_method, PaymentMethodEnum.WALLET);
 });
+
+test('Staff History Filter - Hỗ trợ status phân cách dấu phẩy, search #123, lọc ngày VN +07:00, phân trang & cancel_reason', async () => {
+  let capturedFilter = null;
+  let capturedPagination = null;
+
+  const cancelledOrder = {
+    order_id: 123,
+    used_by: 5,
+    status: OrderStatus.CANCELLED,
+    payment_status: PaymentStatus.UNPAID,
+    cancel_reason: 'Hết mì trứng tại quầy',
+    created_at: new Date('2026-12-19T02:00:00.000Z'),
+    member: { userInfo: { full_name: 'Nguyễn Văn Nam', username: 'nam.nv' } },
+    orderItems: [{ service_item_id: 1, item_name: 'Mì Trứng', quantity: 1, price: 35000 }],
+    transactions: []
+  };
+
+  const mockRepo = {
+    findOrders: async (filter, pagination) => {
+      capturedFilter = filter;
+      capturedPagination = pagination;
+      return { count: 25, rows: [cancelledOrder] };
+    },
+    getStaffOrderCounts: async () => ({ pending: 3, preparing: 2, unpaid: 4 }),
+    models: {
+      RentalSession: {
+        Status: { ACTIVE: 'ACTIVE' },
+        findAll: async () => []
+      }
+    }
+  };
+
+  const svc = new OrderService(mockRepo);
+  const res = await svc.getStaffPendingOrders({
+    status: 'COMPLETED,CANCELLED,INVALID_STATUS',
+    search: ' #123 ',
+    startDate: '2026-12-19',
+    endDate: '2026-12-19',
+    limit: '10',
+    page: '2'
+  });
+
+  assert.deepStrictEqual(capturedFilter.status, [OrderStatus.COMPLETED, OrderStatus.CANCELLED]);
+  assert.strictEqual(capturedFilter.search, '#123');
+  assert.strictEqual(
+    capturedFilter.startDate.toISOString(),
+    new Date('2026-12-19T00:00:00.000+07:00').toISOString()
+  );
+  assert.strictEqual(
+    capturedFilter.endDate.toISOString(),
+    new Date('2026-12-19T23:59:59.999+07:00').toISOString()
+  );
+  assert.deepStrictEqual(capturedPagination, { limit: 10, offset: 10 });
+  assert.deepStrictEqual(res.counts, { pending: 3, preparing: 2, unpaid: 4 });
+  assert.strictEqual(res.total, 25);
+  assert.strictEqual(res.data[0].cancel_reason, 'Hết mì trứng tại quầy');
+
+  // Kiểm tra nhánh ISO timestamp đơn lẻ (tab Đã giao 24h gần nhất) & mặc định limit=50
+  const isoStart = '2026-12-18T10:00:00.000Z';
+  await svc.getStaffPendingOrders({ status: 'COMPLETED', startDate: isoStart });
+  assert.strictEqual(capturedFilter.status, OrderStatus.COMPLETED);
+  assert.strictEqual(capturedFilter.startDate.toISOString(), isoStart);
+  assert.strictEqual(capturedFilter.endDate, undefined);
+  assert.deepStrictEqual(capturedPagination, { limit: 50, offset: 0 });
+});
+
+test('OrderRepository.findOrders - Tìm #123 khớp order_id = 123 và lọc khoảng Date +07:00 đúng Op.gte/Op.lte', async () => {
+  const { Op } = require('sequelize');
+  const { OrderRepository } = require('../../../src/repositories/orderRepository');
+
+  let capturedQuery = null;
+  const repo = new OrderRepository({
+    ServiceOrder: {
+      findAndCountAll: async (query) => {
+        capturedQuery = query;
+        return { count: 0, rows: [] };
+      }
+    },
+    ServiceOrderItem: {},
+    ServiceItem: {},
+    Member: {},
+    User: {},
+    FinancialTransaction: {},
+    ComboPackage: {}
+  });
+
+  const startDate = new Date('2026-12-19T00:00:00.000+07:00');
+  const endDate = new Date('2026-12-19T23:59:59.999+07:00');
+  await repo.findOrders({ search: '#123', startDate, endDate }, { limit: 10, offset: 0 });
+
+  assert.strictEqual(capturedQuery.where[Op.or][0].order_id, 123);
+  assert.strictEqual(capturedQuery.where.created_at[Op.gte], startDate);
+  assert.strictEqual(capturedQuery.where.created_at[Op.lte], endDate);
+});

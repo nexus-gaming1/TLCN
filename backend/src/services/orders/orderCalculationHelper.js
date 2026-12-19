@@ -6,6 +6,11 @@ const {
   TransactionCategory
 } = require('../../constants/enums');
 const { ValidationError, BusinessLogicError } = require('../../utils/errors');
+const { resolveDateRange, parsePositiveInt } = require('../reports/reportDateHelper');
+
+const VALID_ORDER_STATUSES = new Set(Object.values(OrderStatus));
+const SIMPLE_DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
+const ISO_TIMESTAMP_REGEX = /T|[zZ]|[+-]\d{2}:\d{2}$/;
 
 // Tính tổng tiền của đơn hàng từ danh sách items (CC = 1)
 function calculateTotal(orderItems = []) {
@@ -130,18 +135,94 @@ function extractCancelReason(order, txList = []) {
   return order.processed_by ? null : 'Khách hàng chủ động hủy đơn';
 }
 
-// Dựng điều kiện lọc đơn hàng theo tab quầy nhân viên (CC = 6)
-function buildStaffOrderFilter(query = {}) {
-  const { status, paymentStatus } = query;
-  const hasPayment = Boolean(paymentStatus && paymentStatus !== 'ALL');
-  const hasStatus = Boolean(status && status !== 'ALL');
+// Tách và lọc trạng thái đơn hợp lệ (hỗ trợ chuỗi đơn, chuỗi phân cách dấu phẩy hoặc mảng, CC = 5)
+function parseStaffStatusFilter(rawStatus) {
+  if (!rawStatus || rawStatus === 'ALL') return null;
+  const tokens = Array.isArray(rawStatus) ? rawStatus : String(rawStatus).split(',');
+  const validStatuses = Array.from(
+    new Set(
+      tokens
+        .map((s) => String(s || '').trim().toUpperCase())
+        .filter((s) => VALID_ORDER_STATUSES.has(s))
+    )
+  );
+  if (validStatuses.length === 0) return null;
+  return validStatuses.length === 1 ? validStatuses[0] : validStatuses;
+}
 
-  if (hasPayment) {
-    return hasStatus
-      ? { paymentStatus, status }
-      : { paymentStatus, excludeStatus: OrderStatus.CANCELLED };
+// Chuẩn hóa 1 mốc thời gian đơn lẻ (hỗ trợ ISO timestamp hoặc YYYY-MM-DD giờ VN, CC = 6)
+function parseSingleStaffDateBound(rawValue, isEnd) {
+  if (!rawValue) return null;
+  const text = String(rawValue).trim();
+  if (!text) return null;
+  if (SIMPLE_DATE_REGEX.test(text)) {
+    const range = resolveDateRange(1, text, text);
+    return isEnd ? range.endDate : range.startDate;
   }
-  return { status: hasStatus ? status : [OrderStatus.PENDING, OrderStatus.PREPARING] };
+  if (ISO_TIMESTAMP_REGEX.test(text)) {
+    const parsed = new Date(text);
+    if (Number.isNaN(parsed.getTime())) {
+      throw new ValidationError('Định dạng thời gian lọc đơn hàng không hợp lệ');
+    }
+    return parsed;
+  }
+  throw new ValidationError('Định dạng ngày lọc không hợp lệ (dùng YYYY-MM-DD hoặc ISO timestamp)');
+}
+
+// Chuẩn hóa cặp startDate / endDate cho danh sách đơn phía nhân viên (CC = 6)
+function parseStaffDateRange(rawStart, rawEnd) {
+  const startText = rawStart ? String(rawStart).trim() : '';
+  const endText = rawEnd ? String(rawEnd).trim() : '';
+  if (!startText && !endText) return {};
+
+  if (SIMPLE_DATE_REGEX.test(startText) && SIMPLE_DATE_REGEX.test(endText)) {
+    const { startDate, endDate } = resolveDateRange(7, startText, endText);
+    return { startDate, endDate };
+  }
+
+  const result = {};
+  const parsedStart = parseSingleStaffDateBound(startText, false);
+  const parsedEnd = parseSingleStaffDateBound(endText, true);
+  if (parsedStart) result.startDate = parsedStart;
+  if (parsedEnd) result.endDate = parsedEnd;
+  return result;
+}
+
+// Chuẩn hóa phân trang danh sách đơn phía nhân viên (mặc định limit=50, max=100, CC = 5)
+function parseStaffOrderPagination(query = {}) {
+  const limit = parsePositiveInt(query.limit, 50, 100);
+  if (query.offset !== undefined && query.offset !== null && String(query.offset).trim() !== '') {
+    const parsedOffset = Number.parseInt(query.offset, 10);
+    const offset = Number.isNaN(parsedOffset) || parsedOffset < 0 ? 0 : parsedOffset;
+    return { limit, offset };
+  }
+  const page = parsePositiveInt(query.page, 1, 10000);
+  return { limit, offset: (page - 1) * limit };
+}
+
+// Dựng điều kiện lọc đơn hàng theo tab quầy nhân viên & modal lịch sử (CC = 8)
+function buildStaffOrderFilter(query = {}) {
+  const { status, paymentStatus, startDate, endDate, search } = query;
+  const hasPayment = Boolean(paymentStatus && paymentStatus !== 'ALL');
+  const parsedStatus = parseStaffStatusFilter(status);
+
+  const filter = {};
+  if (hasPayment) {
+    filter.paymentStatus = paymentStatus;
+    if (parsedStatus) {
+      filter.status = parsedStatus;
+    } else {
+      filter.excludeStatus = OrderStatus.CANCELLED;
+    }
+  } else {
+    filter.status = parsedStatus || [OrderStatus.PENDING, OrderStatus.PREPARING];
+  }
+
+  const cleanSearch = search ? String(search).trim() : '';
+  if (cleanSearch) filter.search = cleanSearch;
+
+  Object.assign(filter, parseStaffDateRange(startDate, endDate));
+  return filter;
 }
 
 // Chuẩn hóa 1 dòng món trong DTO quầy nhân viên (CC = 5)
@@ -179,6 +260,7 @@ function formatStaffOrderDTO(order, memberComputerMap) {
     already_refunded: alreadyRefunded,
     remaining_refundable: remainingRefundable,
     refund_transactions: refundTransactions,
+    cancel_reason: extractCancelReason(order, txList),
     created_at: order.created_at,
     computer_name: memberComputerMap.get(order.used_by) || 'Tại quầy / Chưa ngồi máy',
     customer_name: memberObj?.userInfo?.full_name || memberObj?.userInfo?.username || `Khách #${order.used_by}`,
@@ -278,6 +360,7 @@ module.exports = {
   computeOrderRefundMetrics,
   extractCancelReason,
   buildStaffOrderFilter,
+  parseStaffOrderPagination,
   formatStaffOrderDTO,
   formatOrderDetailDTO,
   formatOrderHistoryItemDTO

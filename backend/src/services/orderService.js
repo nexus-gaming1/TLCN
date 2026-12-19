@@ -6,6 +6,7 @@ const computerSocketService = require('./computerSocketService');
 const {
   calculateTotal,
   buildStaffOrderFilter,
+  parseStaffOrderPagination,
   formatStaffOrderDTO,
   formatOrderDetailDTO,
   formatOrderHistoryItemDTO
@@ -143,12 +144,13 @@ class OrderService {
     return formatStaffOrderDTO(order, memberComputerMap);
   }
 
-  // Lấy danh sách đơn hàng cho nhân viên (hỗ trợ lọc status hoặc paymentStatus + đếm badge tab, CC = 4)
+  // Lấy danh sách đơn hàng cho nhân viên (hỗ trợ lọc status/ngày/tìm kiếm + phân trang + đếm badge tab, CC = 4)
   async getStaffPendingOrders(query = {}) {
     const filter = this.buildStaffOrderFilter(query);
+    const pagination = parseStaffOrderPagination(query);
 
     const [{ count, rows }, counts] = await Promise.all([
-      this.orderRepo.findOrders(filter, { limit: 50, offset: 0 }),
+      this.orderRepo.findOrders(filter, pagination),
       typeof this.orderRepo.getStaffOrderCounts === 'function'
         ? this.orderRepo.getStaffOrderCounts()
         : Promise.resolve({ pending: 0, preparing: 0, unpaid: 0 })
