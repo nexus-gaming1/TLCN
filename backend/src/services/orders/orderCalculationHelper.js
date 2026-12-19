@@ -10,7 +10,11 @@ const { resolveDateRange, parsePositiveInt } = require('../reports/reportDateHel
 
 const VALID_ORDER_STATUSES = new Set(Object.values(OrderStatus));
 const SIMPLE_DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
-const ISO_TIMESTAMP_REGEX = /T|[zZ]|[+-]\d{2}:\d{2}$/;
+const TZ_SUFFIX_REGEX = /(?:[zZ]|[+-]\d{2}:\d{2})$/;
+
+function isIsoTimestampInput(text) {
+  return text.includes('T') || TZ_SUFFIX_REGEX.test(text);
+}
 
 // Tính tổng tiền của đơn hàng từ danh sách items (CC = 1)
 function calculateTotal(orderItems = []) {
@@ -159,7 +163,7 @@ function parseSingleStaffDateBound(rawValue, isEnd) {
     const range = resolveDateRange(1, text, text);
     return isEnd ? range.endDate : range.startDate;
   }
-  if (ISO_TIMESTAMP_REGEX.test(text)) {
+  if (isIsoTimestampInput(text)) {
     const parsed = new Date(text);
     if (Number.isNaN(parsed.getTime())) {
       throw new ValidationError('Định dạng thời gian lọc đơn hàng không hợp lệ');
