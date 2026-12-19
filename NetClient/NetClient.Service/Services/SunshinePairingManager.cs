@@ -18,6 +18,7 @@ public class SunshinePairingManager : IDisposable
 
     private readonly ConcurrentDictionary<string, byte> _confirmedPairingIds = new();
     private readonly ConcurrentDictionary<string, byte> _reportedPairingIds = new();
+    private readonly ConcurrentDictionary<string, byte> _ignoredPairingIds = new();
 
     public SunshinePairingManager(
         SunshineService sunshineService,
@@ -76,7 +77,10 @@ public class SunshinePairingManager : IDisposable
                     {
                         try
                         {
-                            var pairings = await _sunshineService.GetPendingPairingsAsync(token);
+                            var allPairings = await _sunshineService.GetPendingPairingsAsync(token);
+                            var pairings = allPairings
+                                .Where(p => !string.IsNullOrWhiteSpace(p.Id) && !_ignoredPairingIds.ContainsKey(p.Id))
+                                .ToList();
 
                             if (pairings.Count > 0)
                             {
@@ -139,6 +143,49 @@ public class SunshinePairingManager : IDisposable
             }
 
             StopDetectionInternal();
+        }
+    }
+
+    /// <summary>
+    /// Hủy ghép nối từ phía người dùng: dừng vòng lặp polling, đánh dấu bỏ qua các pending pairing cũ
+    /// và gỡ toàn bộ paired clients trên Sunshine để khách hàng khác có thể kết nối bình thường.
+    /// </summary>
+    public async Task CancelPairingAsync(string? intentId = null, CancellationToken cancellationToken = default)
+    {
+        foreach (var reportedId in _reportedPairingIds.Keys)
+        {
+            _ignoredPairingIds.TryAdd(reportedId, 0);
+        }
+
+        StopDetection(intentId);
+
+        try
+        {
+            using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            cts.CancelAfter(TimeSpan.FromSeconds(5));
+            var pending = await _sunshineService.GetPendingPairingsAsync(cts.Token);
+            foreach (var pairing in pending)
+            {
+                if (!string.IsNullOrWhiteSpace(pairing.Id))
+                {
+                    _ignoredPairingIds.TryAdd(pairing.Id, 0);
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogDebug(ex, "Failed to snapshot pending Sunshine pairings during CancelPairingAsync");
+        }
+
+        try
+        {
+            using var unpairCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            unpairCts.CancelAfter(TimeSpan.FromSeconds(5));
+            await _sunshineService.UnpairAllAsync(unpairCts.Token);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Failed to unpair Sunshine clients during CancelPairingAsync");
         }
     }
 

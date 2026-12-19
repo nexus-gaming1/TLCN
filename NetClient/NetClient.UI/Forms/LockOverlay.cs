@@ -78,10 +78,13 @@ public partial class LockOverlay : Form
         }
 
         Bounds = Screen.PrimaryScreen?.Bounds ?? new Rectangle(0, 0, 1920, 1080);
+        WindowState = FormWindowState.Normal;
+        TopMost = false;
+        TopMost = true;
+        Visible = true;
         Show();
         BringToFront();
         Activate();
-        TopMost = true;
 
         try
         {
@@ -89,6 +92,9 @@ public partial class LockOverlay : Form
         }
         catch { }
 
+        _username = null;
+        UpdateUI();
+        btnLogin.Enabled = true;
         txtUsername.Clear();
         txtPassword.Clear();
         lblLoginError.Visible = false;
@@ -239,6 +245,8 @@ public partial class LockOverlay : Form
             return;
         }
 
+        _username = null;
+        UpdateUI();
         btnLogin.Enabled = true;
         if (!success)
         {

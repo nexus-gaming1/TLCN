@@ -391,6 +391,65 @@ public class SunshinePairingManagerTests : IDisposable
     }
 
     // ─────────────────────────────────────────────────────────
+    //  TC-SPM-12: CancelPairingAsync unpairs all clients and ignores stale pending pairings for next customer
+    // ─────────────────────────────────────────────────────────
+
+    [Fact]
+    public async Task CancelPairingAsync_UnpairsAndIgnoresStalePendingPairing()
+    {
+        var unpairCalled = false;
+        var phase = 1; // 1 = cancelled user has stale pending pairing p-stale; 2 = new user adds p-fresh
+        var svc = CreateServiceWith(req =>
+        {
+            var path = req.RequestUri?.AbsolutePath ?? "";
+            if (req.Method == HttpMethod.Post && path.EndsWith("api/clients/unpair-all"))
+            {
+                unpairCalled = true;
+                return new HttpResponseMessage(HttpStatusCode.OK);
+            }
+
+            var json = phase == 1
+                ? """{"pairings":[{"id":"p-stale","name":"Old Guest","address":"10.0.0.1"}]}"""
+                : """{"pairings":[{"id":"p-stale","name":"Old Guest","address":"10.0.0.1"},{"id":"p-fresh","name":"New Guest","address":"10.0.0.2"}]}""";
+
+            return new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(json, Encoding.UTF8, "application/json")
+            };
+        });
+
+        using var manager = CreateManager(svc);
+        var tcs1 = new TaskCompletionSource<SunshinePairing>();
+        manager.StartDetection("intent-old", 1, 30, p =>
+        {
+            tcs1.TrySetResult(p);
+            return Task.CompletedTask;
+        });
+
+        await Task.WhenAny(tcs1.Task, Task.Delay(2000));
+        await manager.CancelPairingAsync("intent-old");
+
+        Assert.True(unpairCalled);
+        Assert.False(manager.IsDetecting);
+
+        // New customer connects while Sunshine still holds p-stale
+        phase = 2;
+        var tcs2 = new TaskCompletionSource<SunshinePairing>();
+        manager.StartDetection("intent-new", 1, 30, p =>
+        {
+            tcs2.TrySetResult(p);
+            return Task.CompletedTask;
+        });
+
+        var completed = await Task.WhenAny(tcs2.Task, Task.Delay(3000));
+        Assert.Same(tcs2.Task, completed);
+        var detected = await tcs2.Task;
+        Assert.Equal("p-fresh", detected.Id);
+
+        manager.StopDetection("intent-new");
+    }
+
+    // ─────────────────────────────────────────────────────────
     //  Shared mock infrastructure
     // ─────────────────────────────────────────────────────────
 
