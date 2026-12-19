@@ -297,25 +297,25 @@ export default function CustomerGamesPage({ user, onLogout }) {
         )}
 
         {/* Search & Category Filter */}
-        <div className="flex flex-col sm:flex-row gap-3">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3">
           <div className="relative flex-1 max-w-md">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Tìm kiếm theo tên game..."
-              className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 bg-white text-sm outline-none focus:border-cyan-500"
+              className="w-full h-[42px] pl-10 pr-4 rounded-xl border border-slate-200 bg-white text-sm text-slate-700 outline-none focus:outline-none focus:border-cyan-500 transition-colors"
             />
           </div>
 
-          <div className="flex items-center gap-2 bg-white border border-slate-200 rounded-xl px-3 py-2">
+          <div className="h-[42px] flex items-center gap-2 bg-white border border-slate-200 focus-within:border-cyan-500 rounded-xl px-3.5 transition-colors">
             <Tag className="w-4 h-4 text-cyan-600 shrink-0" />
             <select
               value={selectedCategory}
               onChange={(e) => setSelectedCategory(e.target.value)}
               aria-label="Lọc theo thể loại"
-              className="text-xs font-bold text-slate-700 bg-transparent outline-none cursor-pointer pr-2"
+              className="h-full text-xs font-bold text-slate-700 bg-transparent border-0 outline-none focus:outline-none focus-visible:outline-none focus:ring-0 cursor-pointer pr-2"
             >
               <option value="all">Tất cả thể loại</option>
               {categories.map((cat) => (
@@ -327,7 +327,7 @@ export default function CustomerGamesPage({ user, onLogout }) {
           </div>
 
           <label
-            className={`inline-flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl border text-xs font-bold select-none transition-colors ${sessionContext.hasActiveSession
+            className={`h-[42px] inline-flex items-center gap-2.5 px-3.5 rounded-xl border text-xs font-bold select-none transition-colors whitespace-nowrap ${sessionContext.hasActiveSession
               ? 'bg-white border-slate-200 text-slate-700 cursor-pointer hover:bg-slate-50'
               : 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed'
               }`}
