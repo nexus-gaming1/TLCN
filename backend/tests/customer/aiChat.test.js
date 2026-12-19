@@ -28,17 +28,15 @@ describe('AI Support Chat Module', () => {
       assert.ok(!kb.includes('[CẦN ĐIỀN SĐT HOTLINE]'), 'Hotline placeholder should be replaced');
     });
 
-    it('builds system prompt with role instructions, knowledge base, and read-only member context', () => {
+    it('builds system prompt with role instructions and knowledge base', () => {
       const prompt = buildSystemPrompt({
-        knowledgeBase: 'KB_CONTENT',
-        memberContext: '- Số dư ví hiện tại: 50.000đ'
+        knowledgeBase: 'KB_CONTENT'
       });
       assert.ok(prompt.includes('Trợ lý Chăm sóc Khách hàng của NEXUS Cloud Cyber OS'));
       assert.ok(prompt.includes('KB_CONTENT'));
-      assert.ok(prompt.includes('- Số dư ví hiện tại: 50.000đ'));
     });
 
-    it('queries Member, RentalSession, and ComboTime via ServiceOrder.used_by using exact model fields', async () => {
+    it('executes read-only tools using exact Member, RentalSession, and ComboTime models', async () => {
       sinon.stub(db.Member, 'findByPk').resolves({
         member_id: 7,
         real_balance: '125000.00',
@@ -55,12 +53,18 @@ describe('AI Support Chat Module', () => {
         calculateRemainingMinutes: () => 45
       });
 
-      const ctx = await aiChatContextService.getReadOnlyMemberContext(7);
-      assert.ok(ctx.includes('Nguyễn Văn A'));
-      assert.ok(ctx.includes('125.000đ'));
-      assert.ok(ctx.includes('Bạc (giảm 3%'));
-      assert.ok(ctx.includes('phiên chơi từ xa (Moonlight) trên máy "VIP-01"'));
-      assert.ok(ctx.includes('còn khoảng 45 phút'));
+      const wallet = await aiChatContextService.executeReadOnlyTool('get_my_wallet_and_rank', 7);
+      assert.equal(wallet.balanceVnd, '125.000đ');
+      assert.equal(wallet.rankName, 'Bạc');
+
+      const session = await aiChatContextService.executeReadOnlyTool('get_my_active_session', 7);
+      assert.equal(session.hasActiveSession, true);
+      assert.equal(session.computerName, 'VIP-01');
+      assert.ok(session.sessionType.includes('Moonlight'));
+
+      const combo = await aiChatContextService.executeReadOnlyTool('get_my_active_combo', 7);
+      assert.equal(combo.hasActiveCombo, true);
+      assert.equal(combo.remainingMinutes, 45);
 
       const comboQueryArg = comboStub.firstCall.args[0];
       assert.equal(comboQueryArg.include[0].as, 'serviceOrder');
@@ -200,6 +204,54 @@ describe('AI Support Chat Module', () => {
 
       assert.deepEqual(chunks, ['Xin chào ', 'bạn nhé!']);
       assert.equal(fullText, 'Xin chào bạn nhé!');
+    });
+
+    it('executes Gemini functionCall round-trip and returns final personalized reply', async () => {
+      sinon.stub(db.Member, 'findByPk').resolves({
+        member_id: 7,
+        real_balance: '85000.00',
+        point: 200,
+        userInfo: { username: 'nexus_user', full_name: 'Minh' },
+        MembershipRank: { name: 'Đồng', discount_percent: '0.00' }
+      });
+
+      let callCount = 0;
+      let secondPayload = null;
+      const mockFetch = async (_url, options) => {
+        callCount += 1;
+        if (callCount === 1) {
+          return {
+            ok: true,
+            json: async () => ({
+              candidates: [
+                { content: { parts: [{ functionCall: { name: 'get_my_wallet_and_rank', args: {} } }] } }
+              ]
+            })
+          };
+        }
+        secondPayload = JSON.parse(options.body);
+        return {
+          ok: true,
+          json: async () => ({
+            candidates: [
+              { content: { parts: [{ text: 'Số dư ví của bạn hiện là 85.000đ nhé!' }] } }
+            ]
+          })
+        };
+      };
+
+      const reply = await generateAiReply({
+        memberId: 7,
+        message: 'Ví mình còn bao nhiêu tiền?',
+        stream: false,
+        fetchImpl: mockFetch
+      });
+
+      assert.equal(callCount, 2);
+      assert.equal(reply, 'Số dư ví của bạn hiện là 85.000đ nhé!');
+      const fnRespPart = secondPayload.contents[secondPayload.contents.length - 1].parts[0];
+      assert.equal(fnRespPart.functionResponse.name, 'get_my_wallet_and_rank');
+      assert.equal(fnRespPart.functionResponse.response.balanceVnd, '85.000đ');
     });
   });
 

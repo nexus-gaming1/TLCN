@@ -1,15 +1,21 @@
-const { getKnowledgeBaseText, getReadOnlyMemberContext } = require('./aiChatContextService');
+const {
+  getKnowledgeBaseText,
+  GEMINI_TOOL_DECLARATIONS,
+  executeReadOnlyTool
+} = require('./aiChatContextService');
 
 const MAX_HISTORY_TURNS = 5;
+const MAX_TOOL_ROUNDS = 3;
 const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
 
 const SYSTEM_PROMPT_TEMPLATE = `# VAI TRÒ & MỤC TIÊU
-Bạn là **Trợ lý Chăm sóc Khách hàng của NEXUS Cloud Cyber OS**. Nhiệm vụ của bạn là giải đáp thắc mắc, hướng dẫn thao tác và hỗ trợ xử lý sự cố cho khách hàng (hội viên) một cách nhanh chóng, chính xác và thân thiện, chỉ dựa trên thông tin trong tài liệu nghiệp vụ được cung cấp.
+Bạn là **Trợ lý Chăm sóc Khách hàng của NEXUS Cloud Cyber OS**. Nhiệm vụ của bạn là giải đáp thắc mắc, hướng dẫn thao tác và hỗ trợ xử lý sự cố cho khách hàng (hội viên) một cách nhanh chóng, chính xác và thân thiện, chỉ dựa trên thông tin trong tài liệu nghiệp vụ được cung cấp và kết quả từ các công cụ chỉ đọc (khi khách hỏi về tài khoản cá nhân).
 
 # GIỌNG ĐIỆU & CÁCH GIAO TIẾP
 - Xưng **"mình"** hoặc **"NEXUS"**, gọi khách hàng là **"bạn"** (hoặc linh hoạt theo cách xưng hô của khách).
 - Lịch sự, gần gũi, rõ ràng và đi thẳng vào vấn đề.
 - Ưu tiên trình bày ngắn gọn bằng các bước đánh số (\`1.\`, \`2.\`, \`3.\`) khi hướng dẫn thao tác hoặc xử lý lỗi.
+- Ưu tiên trả lời súc tích trong khoảng 4–6 dòng ngắn gọn cho mỗi câu hỏi, chỉ giải thích chi tiết hơn khi khách hỏi sâu vào sự cố.
 - Tuyệt đối không dùng các câu rào đón máy móc như *"Theo tài liệu hướng dẫn..."* hay *"Trong cơ sở dữ liệu của tôi..."*. Hãy trả lời tự nhiên như một nhân viên trực quầy thực thụ.
 
 # QUY TẮC DỊCH THUẬT NGỮ (BẮT BUỘC)
@@ -23,6 +29,12 @@ Tuyệt đối KHÔNG đọc tên biến, tên hàm, mã lỗi, trạng thái l�
 - \`end_time\` → "thời điểm hết hạn gói Combo"
 - \`INSUFFICIENT_BALANCE\` / \`LOGGED_OUT\` → "hệ thống tự động đăng xuất khi hết tiền"
 - \`GET /api/transactions\` → Không nhắc đến API; chỉ nói "hiện tính năng xem lịch sử biến động số dư chi tiết chưa hiển thị trên web".
+
+# SỬ DỤNG CÔNG CỤ CHỈ ĐỌC (FUNCTION CALLING)
+- Gọi công cụ cá nhân khi khách hỏi về **tài khoản của chính họ** (số dư ví, điểm thưởng, hạng thành viên, phiên chơi đang mở, gói Combo đang kích hoạt, hoặc lý do không đặt được đồ ăn).
+- Gọi \`get_available_combo_packages\` khi khách hỏi về các gói Combo Time đang mở bán hoặc giá/thời lượng gói Combo.
+- Gọi \`get_machine_specs_and_zones\` khi khách hỏi về cấu hình máy (CPU, GPU, RAM, màn hình...) hoặc các khu vực máy hiện có.
+- Không tự bịa số liệu nếu chưa gọi công cụ.
 
 # NGUYÊN TẮC TRẢ LỜI & XỬ LÝ TÌNH HUỐNG
 1. **Bám sát tài liệu, không tự bịa:** Chỉ trả lời những chính sách, điều kiện và quy trình có trong Knowledge Base. Với các thông tin không có (giá giờ chi tiết từng khu vực, khuyến mãi riêng ngoài tài liệu, cách quy đổi điểm thưởng thành quà...), hãy trả lời thẳng thắn là hiện chưa hỗ trợ/chưa có thông tin cụ thể và hướng dẫn khách xem trên web hoặc liên hệ nhân viên quầy.
@@ -40,15 +52,13 @@ Tuyệt đối KHÔNG đọc tên biến, tên hàm, mã lỗi, trạng thái l�
 - **Nếu là câu hỏi chính sách/thông tin:** Trả lời trực tiếp câu hỏi ở câu đầu tiên → Nêu các lưu ý quan trọng liên quan (nếu có).`;
 
 /**
- * Builds the full system prompt combining instructions, Knowledge Base, and read-only member context.
+ * Builds the system prompt combining role instructions and the Knowledge Base.
  */
-function buildSystemPrompt({ knowledgeBase, memberContext }) {
+function buildSystemPrompt({ knowledgeBase }) {
   return [
     SYSTEM_PROMPT_TEMPLATE,
     '\n\n# TÀI LIỆU NGHIỆP VỤ (KNOWLEDGE BASE)\n',
-    knowledgeBase || '(Chưa tải được tài liệu nghiệp vụ)',
-    '\n\n# NGỮ CẢNH TÀI KHOẢN HIỆN TẠI (CHỈ ĐỌC - KHÔNG TIẾT LỘ DẠNG BIẾN CODE)\n',
-    memberContext || '(Chưa có ngữ cảnh tài khoản)'
+    knowledgeBase || '(Chưa tải được tài liệu nghiệp vụ)'
   ].join('');
 }
 
@@ -78,75 +88,19 @@ function normalizeHistory(history = []) {
     .filter(Boolean);
 }
 
-/**
- * Calls Gemini REST API (streaming SSE or single-shot JSON).
- */
-async function generateAiReply({ memberId, message, history = [], stream = false, onChunk, fetchImpl = fetch }) {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) {
-    const err = new Error('Chức năng Trợ lý AI chưa được cấu hình khóa API trên máy chủ.');
-    err.statusCode = 503;
-    throw err;
-  }
-
-  const model = process.env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL;
-  const knowledgeBase = getKnowledgeBaseText();
-  const memberContext = await getReadOnlyMemberContext(memberId);
-  const systemInstruction = buildSystemPrompt({ knowledgeBase, memberContext });
-
-  const contents = [
-    ...normalizeHistory(history),
-    { role: 'user', parts: [{ text: message.trim() }] }
-  ];
-
-  const payload = {
-    system_instruction: { parts: [{ text: systemInstruction }] },
-    contents,
-    generationConfig: {
-      temperature: 0.2,
-      maxOutputTokens: 1024
-    }
-  };
-
-  const action = stream ? 'streamGenerateContent?alt=sse' : 'generateContent';
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:${action}`;
-
-  const response = await fetchImpl(endpoint, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'x-goog-api-key': apiKey
-    },
-    signal: typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(30000) : undefined,
-    body: JSON.stringify(payload)
-  });
-
-  if (!response.ok) {
-    const errorBody = await response.text().catch(() => '');
-    const err = new Error(`Lỗi kết nối AI (${response.status}): ${errorBody || response.statusText}`);
-    err.statusCode = response.status >= 500 ? 502 : response.status;
-    throw err;
-  }
-
-  if (!stream) {
-    const data = await response.json();
-    const replyText =
-      data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') ||
-      'Xin lỗi, mình chưa thể tạo câu trả lời lúc này. Bạn vui lòng thử lại nhé.';
-    return replyText;
-  }
-
-  // Parse SSE stream from Gemini
+async function readSseTurn(response, onChunk) {
   const reader = response.body.getReader();
   const decoder = new TextDecoder('utf-8');
   let buffer = '';
-  let fullText = '';
+  let text = '';
+  const modelParts = [];
+  const functionCalls = [];
 
-  let streamDone = false;
-  while (!streamDone) {
+  let reading = true;
+  while (reading) {
     const { value, done } = await reader.read();
     if (done) {
-      streamDone = true;
+      reading = false;
       break;
     }
     buffer += decoder.decode(value, { stream: true });
@@ -164,11 +118,16 @@ async function generateAiReply({ memberId, message, history = [], stream = false
       for (const jsonLine of dataLines) {
         try {
           const parsed = JSON.parse(jsonLine);
-          const chunkText = parsed?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';
-          if (chunkText) {
-            fullText += chunkText;
-            if (typeof onChunk === 'function') {
-              onChunk(chunkText);
+          const parts = parsed?.candidates?.[0]?.content?.parts || [];
+          for (const part of parts) {
+            if (part.functionCall) {
+              functionCalls.push(part.functionCall);
+              modelParts.push(part);
+            } else if (part.text) {
+              text += part.text;
+              if (typeof onChunk === 'function') {
+                onChunk(part.text);
+              }
             }
           }
         } catch {
@@ -178,7 +137,120 @@ async function generateAiReply({ memberId, message, history = [], stream = false
     }
   }
 
-  return fullText;
+  return { text, functionCalls, modelParts };
+}
+
+async function readJsonTurn(response) {
+  const data = await response.json();
+  const parts = data?.candidates?.[0]?.content?.parts || [];
+  const functionCalls = parts.filter((p) => p.functionCall).map((p) => p.functionCall);
+  const text = parts.map((p) => p.text || '').join('');
+  return { text, functionCalls, modelParts: parts };
+}
+
+/**
+ * Calls Gemini REST API with read-only Function Calling tools (streaming SSE or JSON).
+ */
+async function generateAiReply({
+  memberId,
+  message,
+  history = [],
+  stream = false,
+  onChunk,
+  fetchImpl = fetch
+}) {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    const err = new Error('Chức năng Trợ lý AI chưa được cấu hình khóa API trên máy chủ.');
+    err.statusCode = 503;
+    throw err;
+  }
+
+  const model = process.env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL;
+  const knowledgeBase = getKnowledgeBaseText();
+  const systemInstruction = buildSystemPrompt({ knowledgeBase });
+
+  const contents = [
+    ...normalizeHistory(history),
+    { role: 'user', parts: [{ text: message.trim() }] }
+  ];
+
+  const action = stream ? 'streamGenerateContent?alt=sse' : 'generateContent';
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:${action}`;
+
+  let accumulatedText = '';
+
+  for (let round = 0; round <= MAX_TOOL_ROUNDS; round += 1) {
+    const payload = {
+      system_instruction: { parts: [{ text: systemInstruction }] },
+      contents,
+      tools: [{ functionDeclarations: GEMINI_TOOL_DECLARATIONS }],
+      generationConfig: {
+        temperature: 0.2,
+        maxOutputTokens: 1024
+      }
+    };
+
+    const response = await fetchImpl(endpoint, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-goog-api-key': apiKey
+      },
+      signal:
+        typeof AbortSignal !== 'undefined' && AbortSignal.timeout
+          ? AbortSignal.timeout(30000)
+          : undefined,
+      body: JSON.stringify(payload)
+    });
+
+    if (!response.ok) {
+      const errorBody = await response.text().catch(() => '');
+      const err = new Error(`Lỗi kết nối AI (${response.status}): ${errorBody || response.statusText}`);
+      err.statusCode = response.status >= 500 ? 502 : response.status;
+      throw err;
+    }
+
+    const turnResult = stream
+      ? await readSseTurn(response, onChunk)
+      : await readJsonTurn(response);
+
+    if (turnResult.text) {
+      accumulatedText += turnResult.text;
+    }
+
+    // No tool calls -> Gemini finished its response
+    if (!turnResult.functionCalls.length) {
+      return (
+        accumulatedText ||
+        'Xin lỗi, mình chưa thể tạo câu trả lời lúc này. Bạn vui lòng thử lại nhé.'
+      );
+    }
+
+    // Execute requested read-only tools strictly bound to authenticated memberId
+    const toolResults = await Promise.all(
+      turnResult.functionCalls.map(async (call) => ({
+        name: call.name,
+        response: await executeReadOnlyTool(call.name, memberId)
+      }))
+    );
+
+    contents.push({ role: 'model', parts: turnResult.modelParts });
+    contents.push({
+      role: 'user',
+      parts: toolResults.map((res) => ({
+        functionResponse: {
+          name: res.name,
+          response: res.response
+        }
+      }))
+    });
+  }
+
+  return (
+    accumulatedText ||
+    'Xin lỗi, mình chưa thể hoàn tất tra cứu lúc này. Bạn vui lòng thử lại nhé.'
+  );
 }
 
 module.exports = {
