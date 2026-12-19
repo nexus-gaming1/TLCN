@@ -273,5 +273,61 @@ test('[Machine Fleet API Routes Suite] Kiểm thử định tuyến HTTP, RBAC A
     const body = await res.json();
     assert.strictEqual(body.status, 'success');
   });
+
+  // ----------------------------------------------------------------------------
+  // [AC-11] POST /api/computers/:machineId/notification - Chuyển đổi DB computer_id -> socket machineId
+  // ----------------------------------------------------------------------------
+  await suite.test('[AC-11] [200, 400 & 404] Gửi notification phân giải machineId từ database sang socket', async () => {
+    const db = require('../../../src/models');
+    const machineStore = require('../../../src/stores/machineStore');
+    const computerSocketService = require('../../../src/services/computerSocketService');
+
+    const origFindByPk = db.Computer.findByPk;
+    const origFindByComputer = machineStore.findByComputer.bind(machineStore);
+    const origSendNotification = computerSocketService.sendNotification.bind(computerSocketService);
+
+    const sentPayloads = [];
+    try {
+      // 400 when message missing
+      const resBad = await fetch(`${baseUrl}/101/notification`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
+        body: JSON.stringify({ title: 'No message' })
+      });
+      assert.strictEqual(resBad.status, 400);
+
+      // 404 when machine not connected
+      db.Computer.findByPk = async () => ({ computer_id: 101, ip_address: '10.0.9.101', mac_address: 'AA:BB:CC:DD:09:01' });
+      machineStore.findByComputer = () => null;
+      const resNotFound = await fetch(`${baseUrl}/101/notification`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
+        body: JSON.stringify({ message: 'Hello offline' })
+      });
+      assert.strictEqual(resNotFound.status, 404);
+
+      // 200 when machine resolved via findByComputer -> uses machine.machineId
+      machineStore.findByComputer = () => ({ machineId: 'SOCKET-TAMNHU', socketId: 'sock-101' });
+      computerSocketService.sendNotification = (targetId, payload) => {
+        sentPayloads.push({ targetId, payload });
+      };
+
+      const resOk = await fetch(`${baseUrl}/101/notification`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
+        body: JSON.stringify({ message: 'Xin chao', title: 'Admin', type: 'INFO' })
+      });
+      assert.strictEqual(resOk.status, 200);
+      const bodyOk = await resOk.json();
+      assert.strictEqual(bodyOk.machineId, 'SOCKET-TAMNHU');
+      assert.strictEqual(sentPayloads.length, 1);
+      assert.strictEqual(sentPayloads[0].targetId, 'SOCKET-TAMNHU');
+      assert.strictEqual(sentPayloads[0].payload.message, 'Xin chao');
+    } finally {
+      db.Computer.findByPk = origFindByPk;
+      machineStore.findByComputer = origFindByComputer;
+      computerSocketService.sendNotification = origSendNotification;
+    }
+  });
 });
 
