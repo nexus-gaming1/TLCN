@@ -3,7 +3,7 @@ import { X, Power, Lock, Unlock, ArrowRightLeft, Clock, User, Gamepad2, Cpu, Che
 import { STATION_TYPES } from '../../../shared/constants/stationConstants';
 import transactionService from '../../../shared/api/transaction.service';
 import CreateTopUpModal from '../../transactions/ui/CreateTopUpModal';
-import CreateCounterOrderModal from '../../../pages/staff/components/CreateCounterOrderModal';
+import CreateCounterOrderModal from '../../orders/ui/staff/CreateCounterOrderModal';
 
 async function submitDrawerWalletTransaction(formData) {
     const { actionType = 'TOPUP', ...payload } = formData;
@@ -133,6 +133,7 @@ export default function StationDrawer({ station, isOpen, onClose, onAction, onCo
         <div className="fixed inset-0 z-50 overflow-hidden bg-slate-900/40 backdrop-blur-xs flex justify-end transition-opacity duration-300">
             {/* Main Drawer Container */}
             <div
+                role="presentation"
                 className="w-full max-w-md bg-white h-full shadow-2xl border-l border-slate-200 p-6 flex flex-col justify-between overflow-y-auto animate-in slide-in-from-right duration-300 relative"
                 onClick={(e) => e.stopPropagation()}
             >
@@ -421,8 +422,14 @@ export default function StationDrawer({ station, isOpen, onClose, onAction, onCo
                         </p>
 
                         <div className="space-y-1">
-                            <label className="text-[11px] font-bold text-slate-500 uppercase font-mono">Chọn máy đích (Đang Sẵn Sàng):</label>
+                            <label
+                                htmlFor="switch-target-station"
+                                className="text-[11px] font-bold text-slate-500 uppercase font-mono"
+                            >
+                                Chọn máy đích (Đang Sẵn Sàng):
+                            </label>
                             <select
+                                id="switch-target-station"
                                 value={selectedTargetId}
                                 onChange={(e) => setSelectedTargetId(e.target.value)}
                                 className="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-xs text-slate-800 font-bold focus:outline-none focus:ring-2 focus:ring-sky-500"

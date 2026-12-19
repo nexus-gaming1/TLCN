@@ -40,6 +40,46 @@ function KpiCell({ title, valueText, badge, bullets = [], icon, iconClass, value
   );
 }
 
+function buildOutflowBullets(summary, totalWithdraw, totalReversalReal) {
+  const bullets = [
+    { id: 'out-cash', text: `Chi hoàn tiền mặt cho khách: ${formatVnd(summary.cashRefundAmount)} ₫` }
+  ];
+  if (Number(summary.vietqrRefundAmount || 0) > 0) {
+    bullets.push({
+      id: 'out-qr',
+      text: `Chi hoàn VietQR cho khách: ${formatVnd(summary.vietqrRefundAmount)} ₫`
+    });
+  }
+  bullets.push(
+    {
+      id: 'out-wd',
+      text: `Trừ ví do nạp nhầm (hoàn trả tiền mặt hoặc VietQR): ${formatVnd(totalWithdraw)} ₫`
+    },
+    { id: 'out-rev', text: `Thu hồi lại từ các giao dịch hủy hoàn: -${formatVnd(totalReversalReal)} ₫` }
+  );
+  return bullets;
+}
+
+function buildVietqrBullets(summary) {
+  const bullets = [
+    { id: 'vq-in', text: `Thu VietQR trong kỳ: +${formatVnd(summary.vietqrCollected)} ₫` },
+    { id: 'vq-wd', text: `Chi trả VietQR do nạp nhầm ví: -${formatVnd(summary.vietqrWithdrawAmount)} ₫` }
+  ];
+  if (Number(summary.vietqrRefundAmount || 0) > 0) {
+    bullets.push({
+      id: 'vq-ref',
+      text: `Chi hoàn VietQR cho khách: -${formatVnd(summary.vietqrRefundAmount)} ₫`
+    });
+  }
+  if (Number(summary.vietqrReversalAmount || 0) > 0) {
+    bullets.push({
+      id: 'vq-rev',
+      text: `Thu hồi VietQR do hủy hoàn: +${formatVnd(summary.vietqrReversalAmount)} ₫`
+    });
+  }
+  return bullets;
+}
+
 export default function ReportTier1Financials({ overview, loading }) {
   if (loading && !overview) {
     return (
@@ -104,15 +144,7 @@ export default function ReportTier1Financials({ overview, loading }) {
           valueClass="text-rose-700"
           icon={<ArrowDownCircle className="w-5 h-5" />}
           iconClass="bg-rose-50 text-rose-700 border-rose-200"
-          bullets={[
-            { id: 'out-cash', text: `Chi hoàn tiền mặt cho khách: ${formatVnd(summary.cashRefundAmount)} ₫` },
-            { id: 'out-qr', text: `Chi hoàn VietQR cho khách: ${formatVnd(summary.vietqrRefundAmount)} ₫` },
-            {
-              id: 'out-wd',
-              text: `Trừ ví do nạp nhầm (hoàn trả tiền mặt hoặc VietQR): ${formatVnd(totalWithdraw)} ₫`
-            },
-            { id: 'out-rev', text: `Thu hồi lại từ các giao dịch hủy hoàn: -${formatVnd(totalReversalReal)} ₫` }
-          ]}
+          bullets={buildOutflowBullets(summary, totalWithdraw, totalReversalReal)}
         />
 
         <KpiCell
@@ -154,12 +186,7 @@ export default function ReportTier1Financials({ overview, loading }) {
           valueClass={vietqrClass}
           icon={<QrCode className="w-5 h-5" />}
           iconClass="bg-sky-50 text-sky-800 border-sky-200"
-          bullets={[
-            { id: 'vq-in', text: `Thu VietQR trong kỳ: +${formatVnd(summary.vietqrCollected)} ₫` },
-            { id: 'vq-ref', text: `Chi hoàn VietQR cho khách: -${formatVnd(summary.vietqrRefundAmount)} ₫` },
-            { id: 'vq-wd', text: `Chi trả VietQR do nạp nhầm ví: -${formatVnd(summary.vietqrWithdrawAmount)} ₫` },
-            { id: 'vq-rev', text: `Thu hồi VietQR do hủy hoàn: +${formatVnd(summary.vietqrReversalAmount)} ₫` }
-          ]}
+          bullets={buildVietqrBullets(summary)}
         />
 
         <KpiCell

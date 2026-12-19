@@ -9,7 +9,7 @@ import StationListView from '../../widgets/station-grid/StationListView';
 import StationDrawer from '../../features/station-drawer/ui/StationDrawer';
 import ZoneManagementModal from '../../features/machines/ui/ZoneManagementModal';
 import CreateTopUpModal from '../../features/transactions/ui/CreateTopUpModal';
-import CreateCounterOrderModal from '../staff/components/CreateCounterOrderModal';
+import CreateCounterOrderModal from '../../features/orders/ui/staff/CreateCounterOrderModal';
 import SendNotificationModal from '../../features/notifications/SendNotificationModal';
 import dashboardService from '../../shared/api/dashboard.service';
 import machineService from '../../shared/api/machine.service';
@@ -272,7 +272,7 @@ export default function AdminDashboardPage({ user, onLogout }) {
     }, [handleMachinesList, machines]);
 
     useEffect(() => {
-        loadDashboardData();
+        void loadDashboardData();
     }, [loadDashboardData]);
 
     useEffect(() => {
@@ -619,7 +619,7 @@ export default function AdminDashboardPage({ user, onLogout }) {
                 initialMode={zoneModalMode}
                 initialEditZone={selectedZoneForEdit}
                 onSuccess={() => {
-                    loadDashboardData(false);
+                    void loadDashboardData(false);
                     showGlobalToast('Đã cập nhật danh sách phân khu & sức chứa phòng máy!');
                 }}
             />
@@ -673,6 +673,7 @@ export default function AdminDashboardPage({ user, onLogout }) {
 
             {contextMenu && (
                 <div
+                    role="presentation"
                     className="fixed z-[60] min-w-48 rounded-xl border border-slate-200 bg-white p-1.5 shadow-2xl"
                     style={{ left: contextMenu.x, top: contextMenu.y }}
                     onClick={(event) => event.stopPropagation()}

@@ -63,10 +63,34 @@ test('TransactionService Unit - createTopUpTransaction & createWithdrawTransacti
   await assert.rejects(() => svc.createWithdrawTransaction({ member_id: 1, amount: 10000, notes: 'Test' }), (err) => err.statusCode === 400);
   await assert.rejects(() => svc.createWithdrawTransaction({ member_id: 1, amount: 90000, notes: 'Rút vượt số dư', processed_by: 1 }), (err) => err.statusCode === 400 && err.message.includes('không đủ'));
 
-  // Happy path withdraw + customer_identifier topup
+  // Chặn cứng rút/trừ tiền sửa sai bằng WALLET (chỉ chấp nhận CASH hoặc VIETQR)
+  await assert.rejects(
+    () =>
+      svc.createWithdrawTransaction({
+        member_id: 1,
+        amount: 10000,
+        payment_method: 'WALLET',
+        notes: 'Thử rút bằng WALLET',
+        processed_by: 1
+      }),
+    (err) => err.statusCode === 400 && err.message.includes('CASH hoặc VIETQR')
+  );
+
+  // Happy path withdraw (CASH & VIETQR) + customer_identifier topup
   const withdrawTxn = await svc.createWithdrawTransaction({ member_id: 1, amount: 20000, notes: 'Rút điều chỉnh sửa sai', processed_by: 2 });
   assert.strictEqual(withdrawTxn.amount, 20000);
+  assert.strictEqual(withdrawTxn.payment_method, 'CASH');
   assert.strictEqual(withdrawTxn.category, TransactionCategory.MEMBER_WITHDRAW);
+
+  const withdrawVietqrTxn = await svc.createWithdrawTransaction({
+    member_id: 1,
+    amount: 10000,
+    payment_method: 'VIETQR',
+    notes: 'Chuyển trả VietQR nạp nhầm',
+    processed_by: 2
+  });
+  assert.strictEqual(withdrawVietqrTxn.payment_method, 'VIETQR');
+  assert.strictEqual(withdrawVietqrTxn.category, TransactionCategory.MEMBER_WITHDRAW);
 
   const identifierTopUp = await svc.createTopUpTransaction({
     customer_identifier: '0912345678',

@@ -302,12 +302,24 @@ class ComboTimeService {
    * 8. Purchase Combo Time for a Member
    * Thời gian đếm ngay khi mua. Hỗ trợ kích hoạt trực tiếp nếu có computerId hoặc gán máy sau.
    */
+  _assertComboPaymentMethod(paymentMethod) {
+    const normalized = String(paymentMethod || 'WALLET').trim().toUpperCase();
+    if (normalized !== 'WALLET') {
+      const err = new Error('Gói Combo chỉ hỗ trợ thanh toán bằng Ví hội viên (WALLET).');
+      err.statusCode = 400;
+      throw err;
+    }
+    return 'WALLET';
+  }
+
   async purchaseCombo({ memberId, comboId, paymentMethod = 'WALLET', computerId = null, staffUserId = null }) {
     if (!memberId) {
       const err = new Error('Mã hội viên (memberId) là bắt buộc. Khách vãng lai không được mua Combo Time.');
       err.statusCode = 400;
       throw err;
     }
+
+    const resolvedPaymentMethod = this._assertComboPaymentMethod(paymentMethod);
 
     const member = await db.Member.findByPk(memberId, {
       include: [{ model: db.User, as: 'userInfo' }]
@@ -362,21 +374,18 @@ class ComboTimeService {
         lock: transaction.LOCK.UPDATE
       });
 
-      const comboPrice = parseFloat(comboPackage.price);
+      const comboPrice = Number.parseFloat(comboPackage.price);
 
-      // Handle payment deduction
-      if (paymentMethod === 'WALLET') {
-        const totalBalance = parseFloat(lockedMember.real_balance || 0);
-        if (totalBalance < comboPrice) {
-          const err = new Error(`Số dư tài khoản (${totalBalance.toLocaleString('vi-VN')}đ) không đủ để thanh toán gói combo (${comboPrice.toLocaleString('vi-VN')}đ).`);
-          err.statusCode = 400;
-          throw err;
-        }
-
-        const realBal = parseFloat(lockedMember.real_balance || 0);
-        lockedMember.real_balance = Math.max(0, realBal - comboPrice);
-        await lockedMember.save({ transaction });
+      // Gói Combo chỉ trừ trực tiếp vào số dư Ví hội viên (WALLET)
+      const realBal = Number.parseFloat(lockedMember.real_balance || 0);
+      if (realBal < comboPrice) {
+        const err = new Error(`Số dư tài khoản (${realBal.toLocaleString('vi-VN')}đ) không đủ để thanh toán gói combo (${comboPrice.toLocaleString('vi-VN')}đ).`);
+        err.statusCode = 400;
+        throw err;
       }
+
+      lockedMember.real_balance = realBal - comboPrice;
+      await lockedMember.save({ transaction });
 
       // Validate computer if computerId is passed
       let targetComputer = null;
@@ -459,7 +468,7 @@ class ComboTimeService {
         type: TransactionType.INCOME,
         category: TransactionCategory.COMBO_PURCHASE,
         amount: comboPrice,
-        payment_method: paymentMethod,
+        payment_method: resolvedPaymentMethod,
         status: TransactionStatusEnum.COMPLETED,
         description: `Mua gói combo: ${comboPackage.name} (${comboPackage.duration_minutes} phút)`,
         used_by: memberId,
@@ -869,8 +878,8 @@ async expireComboTime(comboTimeId) {
     // First auto-expire any overdue combos
     await this.checkAndExpireCombos();
 
-    // Look for ACTIVE combo first
-    let comboTime = await db.ComboTime.findOne({
+    // Look for ACTIVE combo first (lấy máy đang chơi qua RentalSession thay vì gắn cứng trên ComboTime)
+    const comboTime = await db.ComboTime.findOne({
       include: [
         {
           model: db.ServiceOrder,
@@ -879,9 +888,17 @@ async expireComboTime(comboTimeId) {
         },
         { model: db.ComboPackage, as: 'comboPackage' },
         {
-          model: db.Computer,
-          as: 'computer',
-          include: [{ model: db.ComputerZone }]
+          model: db.RentalSession,
+          as: 'rentalSessions',
+          required: false,
+          where: { status: db.RentalSession.Status.ACTIVE },
+          include: [
+            {
+              model: db.Computer,
+              as: 'computer',
+              include: [{ model: db.ComputerZone }]
+            }
+          ]
         }
       ],
       where: {
@@ -892,10 +909,17 @@ async expireComboTime(comboTimeId) {
     });
 
     if (comboTime) {
-      return {
-        ...comboTime.toJSON(),
+      const plain = comboTime.toJSON();
+      const activeSession = Array.isArray(plain.rentalSessions) ? plain.rentalSessions[0] : null;
+      const result = {
+        ...plain,
         remainingMinutes: comboTime.calculateRemainingMinutes()
       };
+      if (activeSession?.computer) {
+        result.computer = activeSession.computer;
+        result.computer_id = activeSession.computer_id;
+      }
+      return result;
     }
 
     // Look for PENDING combo (purchased, not yet started)
@@ -927,8 +951,8 @@ async expireComboTime(comboTimeId) {
   /**
    * 15. Get Member Combo History
    */
-  async getMemberComboHistory(memberId) {
-    return await db.ComboTime.findAll({
+  getMemberComboHistory(memberId) {
+    return db.ComboTime.findAll({
       include: [
         {
           model: db.ServiceOrder,
@@ -936,7 +960,12 @@ async expireComboTime(comboTimeId) {
           where: { used_by: memberId }
         },
         { model: db.ComboPackage, as: 'comboPackage' },
-        { model: db.Computer, as: 'computer' }
+        {
+          model: db.RentalSession,
+          as: 'rentalSessions',
+          required: false,
+          include: [{ model: db.Computer, as: 'computer' }]
+        }
       ],
       order: [['combo_time_id', 'DESC']]
     });

@@ -1,130 +1,68 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { X, Search, Plus, Minus, ShoppingBag, Banknote, CreditCard, AlertCircle, Monitor } from 'lucide-react';
-import orderService from '../../../shared/api/order.service';
-import memberService from '../../../shared/api/member.service';
-import MemberSearchCombobox from '../../../shared/ui/MemberSearchCombobox';
+import { X, Search, ShoppingBag, AlertCircle } from 'lucide-react';
+import orderService from '../../../../shared/api/order.service';
+import memberService from '../../../../shared/api/member.service';
+import MemberSearchCombobox from '../../../../shared/ui/MemberSearchCombobox';
+import {
+  isItemTracked,
+  getStockLimit,
+  resolveCounterPaymentPayload,
+  MenuItemButton,
+  SelectedOrderItemRow,
+  LockedOrderMemberCard,
+  CounterPaymentSelector,
+} from './CounterOrderSubComponents';
 
-function isItemTracked(item) {
-  return item.track_inventory !== false;
-}
-
-function getStockLimit(item) {
-  return Math.max(0, Number.parseInt(item.stock_quantity ?? 0, 10) || 0);
-}
-
-function getMenuItemStatus(item, selectedQty) {
-  const unavailable = item.is_available === false;
-  const tracked = isItemTracked(item);
-  const stock = getStockLimit(item);
-
-  if (unavailable) {
-    return { disabled: true, subtitle: 'Tạm ngưng bán', subtitleCls: 'text-slate-400' };
+function addCounterOrderItem(prev, item, tracked, stock) {
+  const existing = prev.find((i) => i.service_item_id === item.service_item_id);
+  if (existing) {
+    if (tracked && existing.quantity >= stock) return prev;
+    return prev.map((i) =>
+      i.service_item_id === item.service_item_id ? { ...i, quantity: i.quantity + 1 } : i
+    );
   }
-  if (!tracked) {
-    return { disabled: false, subtitle: 'Chế biến theo đơn', subtitleCls: 'text-sky-600' };
-  }
-  if (stock <= 0) {
-    return { disabled: true, subtitle: 'Hết hàng', subtitleCls: 'text-rose-600 font-bold' };
-  }
-  if (selectedQty >= stock) {
-    return {
-      disabled: true,
-      subtitle: `Đã chọn tối đa (${selectedQty}/${stock})`,
-      subtitleCls: 'text-amber-600 font-semibold',
-    };
-  }
-  return { disabled: false, subtitle: `Còn kho: ${stock}`, subtitleCls: 'text-slate-500' };
+  return [
+    ...prev,
+    {
+      service_item_id: item.service_item_id,
+      name: item.name,
+      price: item.price,
+      quantity: 1,
+      track_inventory: tracked,
+      stock_quantity: stock,
+    },
+  ];
 }
 
-function MenuItemButton({ item, selectedQty, onAdd }) {
-  const { disabled, subtitle, subtitleCls } = getMenuItemStatus(item, selectedQty);
-
-  return (
-    <button
-      type="button"
-      disabled={disabled}
-      onClick={() => onAdd(item)}
-      className={`w-full text-left p-2 rounded-lg bg-white border flex items-center justify-between text-xs transition ${
-        disabled
-          ? 'border-slate-200 opacity-55 cursor-not-allowed'
-          : 'border-slate-200 hover:border-cyan-400 hover:shadow-2xs cursor-pointer'
-      }`}
-    >
-      <div className="min-w-0 pr-2">
-        <p className="font-bold text-slate-800 truncate">{item.name}</p>
-        <p className={`text-[10px] font-mono ${subtitleCls}`}>{subtitle}</p>
-      </div>
-      <span className="font-mono font-bold text-cyan-700 shrink-0">
-        {Number.parseFloat(item.price || 0).toLocaleString('vi-VN')}đ
-      </span>
-    </button>
-  );
+function updateCounterOrderItemQty(prev, itemId, qty) {
+  if (qty <= 0) {
+    return prev.filter((i) => i.service_item_id !== itemId);
+  }
+  return prev.map((i) => {
+    if (i.service_item_id !== itemId) return i;
+    const nextQty = i.track_inventory ? Math.min(qty, i.stock_quantity) : qty;
+    return { ...i, quantity: nextQty };
+  });
 }
 
-function SelectedOrderItemRow({ item, onUpdateQuantity }) {
-  const isAtStockLimit = item.track_inventory && item.quantity >= item.stock_quantity;
-
-  return (
-    <div className="py-2 flex items-center justify-between text-xs gap-2">
-      <div className="min-w-0 pr-1">
-        <p className="font-bold text-slate-800 truncate">{item.name}</p>
-        <p className="text-[10px] font-mono text-slate-500">
-          {(Number.parseFloat(item.price || 0) * item.quantity).toLocaleString('vi-VN')}đ
-          {item.track_inventory && (
-            <span className="ml-1.5 text-slate-400">(tồn: {item.stock_quantity})</span>
-          )}
-        </p>
-      </div>
-      <div className="flex items-center gap-1 bg-slate-100 rounded-lg p-0.5 shrink-0">
-        <button
-          type="button"
-          aria-label={`Giảm số lượng ${item.name}`}
-          onClick={() => onUpdateQuantity(item.service_item_id, item.quantity - 1)}
-          className="w-5 h-5 rounded bg-white hover:bg-slate-200 flex items-center justify-center text-slate-700 cursor-pointer"
-        >
-          <Minus className="w-2.5 h-2.5" />
-        </button>
-        <span className="px-1.5 font-mono font-bold text-xs">{item.quantity}</span>
-        <button
-          type="button"
-          aria-label={`Tăng số lượng ${item.name}`}
-          disabled={isAtStockLimit}
-          title={isAtStockLimit ? 'Đã đạt giới hạn tồn kho hiện có' : 'Tăng số lượng'}
-          onClick={() => onUpdateQuantity(item.service_item_id, item.quantity + 1)}
-          className="w-5 h-5 rounded bg-white hover:bg-slate-200 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center text-slate-700 cursor-pointer"
-        >
-          <Plus className="w-2.5 h-2.5" />
-        </button>
-      </div>
-    </div>
-  );
-}
-
-/**
- * Thẻ hội viên bị khóa sẵn khi mở Tạo đơn dịch vụ từ chuột phải / Drawer thẻ máy
- */
-function LockedOrderMemberCard({ member }) {
-  const displayName = member.full_name || member.username || `Hội viên #${member.member_id}`;
-  const realBal = Number.parseFloat(member.real_balance || 0);
-
-  return (
-    <div className="p-2.5 rounded-xl bg-cyan-50/60 border border-cyan-200 flex items-center justify-between gap-2">
-      <div className="min-w-0">
-        <span className="text-[10px] font-bold text-cyan-800 uppercase block">Hội viên đặt dịch vụ</span>
-        <p className="text-xs font-extrabold text-slate-900 truncate">{displayName}</p>
-        <p className="text-[11px] font-mono text-slate-600">
-          Số dư tài khoản: <strong className="text-slate-900">{realBal.toLocaleString('vi-VN')}đ</strong>
-        </p>
-      </div>
-      {member.computer_name && (
-        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-900 text-cyan-400 font-mono text-xs font-black shrink-0">
-          <Monitor className="w-3.5 h-3.5" />
-          <span>{member.computer_name}</span>
-        </span>
-      )}
-    </div>
-  );
+function validateCounterOrderSubmit({
+  activeMember,
+  selectedItems,
+  isWalletInsufficient,
+  activeRealBalance,
+  totalAmount,
+}) {
+  if (!activeMember?.member_id) {
+    return 'Vui lòng chọn tài khoản hội viên mua hàng.';
+  }
+  if (selectedItems.length === 0) {
+    return 'Vui lòng chọn ít nhất 1 món dịch vụ.';
+  }
+  if (isWalletInsufficient) {
+    return `Số dư tài khoản (${activeRealBalance.toLocaleString('vi-VN')}đ) không đủ để trừ ví (${totalAmount.toLocaleString('vi-VN')}đ).`;
+  }
+  return '';
 }
 
 export default function CreateCounterOrderModal({
@@ -135,7 +73,8 @@ export default function CreateCounterOrderModal({
 }) {
   const [selectedMember, setSelectedMember] = useState(null);
   const [freshLockedMember, setFreshLockedMember] = useState(null);
-  const [paymentMethod, setPaymentMethod] = useState('CASH');
+  const [paymentMode, setPaymentMode] = useState('PAY_LATER');
+  const [instantMethod, setInstantMethod] = useState('CASH');
   const [menu, setMenu] = useState([]);
   const [loadingMenu, setLoadingMenu] = useState(false);
   const [searchItem, setSearchItem] = useState('');
@@ -156,7 +95,8 @@ export default function CreateCounterOrderModal({
       setSelectedMember(null);
       setFreshLockedMember(null);
       setSelectedItems([]);
-      setPaymentMethod('CASH');
+      setPaymentMode('PAY_LATER');
+      setInstantMethod('CASH');
       setErrorMsg('');
       return undefined;
     }
@@ -201,22 +141,11 @@ export default function CreateCounterOrderModal({
     };
   }, [isOpen, lockedMemberId]);
 
-  
-  // Hỗ trợ phím Escape đóng modal
+  // Hỗ trợ phím Escape đóng modal (tôn trọng e.defaultPrevented từ MemberSearchCombobox)
   useEffect(() => {
     if (!isOpen) return undefined;
     const handleKeyDown = (e) => {
       if (e.key === 'Escape' && !e.defaultPrevented && !submitting) onClose();
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, submitting, onClose]);
-
-  // Hỗ trợ phím Escape đóng modal
-  useEffect(() => {
-    if (!isOpen) return undefined;
-    const handleKeyDown = (e) => {
-      if (e.key === 'Escape' && !submitting) onClose();
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
@@ -250,44 +179,13 @@ export default function CreateCounterOrderModal({
   const handleAddItem = (item) => {
     const tracked = isItemTracked(item);
     const stock = getStockLimit(item);
-    if (item.is_available === false) return;
-    if (tracked && stock <= 0) return;
-
+    if (item.is_available === false || (tracked && stock <= 0)) return;
     setErrorMsg('');
-    setSelectedItems((prev) => {
-      const existing = prev.find((i) => i.service_item_id === item.service_item_id);
-      if (existing) {
-        if (tracked && existing.quantity >= stock) return prev;
-        return prev.map((i) =>
-          i.service_item_id === item.service_item_id ? { ...i, quantity: i.quantity + 1 } : i
-        );
-      }
-      return [
-        ...prev,
-        {
-          service_item_id: item.service_item_id,
-          name: item.name,
-          price: item.price,
-          quantity: 1,
-          track_inventory: tracked,
-          stock_quantity: stock,
-        },
-      ];
-    });
+    setSelectedItems((prev) => addCounterOrderItem(prev, item, tracked, stock));
   };
 
   const handleUpdateQuantity = (itemId, qty) => {
-    if (qty <= 0) {
-      setSelectedItems((prev) => prev.filter((i) => i.service_item_id !== itemId));
-      return;
-    }
-    setSelectedItems((prev) =>
-      prev.map((i) => {
-        if (i.service_item_id !== itemId) return i;
-        const nextQty = i.track_inventory ? Math.min(qty, i.stock_quantity) : qty;
-        return { ...i, quantity: nextQty };
-      })
-    );
+    setSelectedItems((prev) => updateCounterOrderItemQty(prev, itemId, qty));
   };
 
   const totalAmount = selectedItems.reduce(
@@ -298,31 +196,30 @@ export default function CreateCounterOrderModal({
   const activeMember = lockedMember ? (freshLockedMember || lockedMember) : selectedMember;
   const activeRealBalance = Number.parseFloat(activeMember?.real_balance || 0);
   const isWalletInsufficient =
-    paymentMethod === 'WALLET' && Boolean(activeMember) && totalAmount > activeRealBalance;
+    paymentMode === 'WALLET' && Boolean(activeMember) && totalAmount > activeRealBalance;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!activeMember?.member_id) {
-      setErrorMsg('Vui lòng chọn tài khoản hội viên mua hàng.');
-      return;
-    }
-    if (selectedItems.length === 0) {
-      setErrorMsg('Vui lòng chọn ít nhất 1 món dịch vụ.');
-      return;
-    }
-    if (isWalletInsufficient) {
-      setErrorMsg(
-        `Số dư tài khoản (${activeRealBalance.toLocaleString('vi-VN')}đ) không đủ để trừ ví (${totalAmount.toLocaleString('vi-VN')}đ).`
-      );
+    const validationError = validateCounterOrderSubmit({
+      activeMember,
+      selectedItems,
+      isWalletInsufficient,
+      activeRealBalance,
+      totalAmount,
+    });
+    if (validationError) {
+      setErrorMsg(validationError);
       return;
     }
 
     setSubmitting(true);
     setErrorMsg('');
     try {
+      const { paymentMethod, collectNow } = resolveCounterPaymentPayload(paymentMode, instantMethod);
       const payload = {
         target_member_id: activeMember.member_id,
         paymentMethod,
+        collectNow,
         items: selectedItems.map((i) => ({
           service_item_id: i.service_item_id,
           quantity: i.quantity,
@@ -366,6 +263,7 @@ export default function CreateCounterOrderModal({
           </div>
           <button
             type="button"
+            aria-label="Đóng"
             disabled={submitting}
             onClick={onClose}
             title="Đóng (Esc)"
@@ -407,46 +305,20 @@ export default function CreateCounterOrderModal({
               )}
             </div>
 
-            <div>
-              <span className="block text-xs font-bold text-slate-700 mb-1.5">Phương thức thanh toán</span>
-              <div className="grid grid-cols-2 gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setPaymentMethod('CASH');
-                    setErrorMsg('');
-                  }}
-                  className={`py-2 px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer ${
-                    paymentMethod === 'CASH'
-                      ? 'bg-amber-50 text-amber-800 border-amber-300 ring-1 ring-amber-300'
-                      : 'bg-slate-50 text-slate-600 border-slate-200'
-                  }`}
-                >
-                  <Banknote className="w-3.5 h-3.5" />
-                  <span>Tiền mặt</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setPaymentMethod('WALLET');
-                    setErrorMsg('');
-                  }}
-                  className={`py-2 px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer ${
-                    paymentMethod === 'WALLET'
-                      ? 'bg-cyan-50 text-cyan-800 border-cyan-300 ring-1 ring-cyan-300'
-                      : 'bg-slate-50 text-slate-600 border-slate-200'
-                  }`}
-                >
-                  <CreditCard className="w-3.5 h-3.5" />
-                  <span>Trừ ví</span>
-                </button>
-              </div>
-              {isWalletInsufficient && (
-                <p className="mt-1.5 text-[11px] font-semibold text-rose-600">
-                  Số dư ví ({activeRealBalance.toLocaleString('vi-VN')}đ) chưa đủ thanh toán đơn này.
-                </p>
-              )}
-            </div>
+            <CounterPaymentSelector
+              paymentMode={paymentMode}
+              instantMethod={instantMethod}
+              onSelectMode={(mode) => {
+                setPaymentMode(mode);
+                setErrorMsg('');
+              }}
+              onSelectInstantMethod={(method) => {
+                setInstantMethod(method);
+                setErrorMsg('');
+              }}
+              isWalletInsufficient={isWalletInsufficient}
+              activeRealBalance={activeRealBalance}
+            />
           </div>
 
           {/* Khu vực chọn món & Giỏ tạm */}

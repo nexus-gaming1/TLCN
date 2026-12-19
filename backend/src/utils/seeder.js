@@ -669,7 +669,7 @@ const seedData = async (db) => {
             type: TransactionType.INCOME,
             category: TransactionCategory.COMBO_PURCHASE,
             amount: 120000.00,
-            payment_method: 'VIETQR',
+            payment_method: 'WALLET',
             status: 'COMPLETED',
             description: 'Combo Đêm Hoàng Kim (6h chơi + Bò Húc + Mì cay)',
             computer_name: 'STR-01',
