@@ -744,3 +744,36 @@ test('transactionService._syncMemberRankByPoints upgrades rank when crossing thr
     transactionService.memberRepo.findAllRanks = originalFindAllRanks;
   }
 });
+
+test('billSession logs warning when syncMemberSessionTime rejects after billing a minute', async (t) => {
+  const tx = transaction();
+  const startedAt = new Date('2026-12-02T10:00:00.000Z');
+  const session = {
+    rental_session_id: 51,
+    status: db.RentalSession.Status.ACTIVE,
+    member_id: 21,
+    computer: { computer_id: 5 },
+    last_billed_at: startedAt,
+    total_amount: 0,
+    async save() { return this; }
+  };
+  const member = {
+    bonus_balance: 10,
+    real_balance: 0,
+    async save() { return this; }
+  };
+  t.mock.method(db.sequelize, 'transaction', async () => tx);
+  t.mock.method(db.RentalSession, 'findByPk', async () => session);
+  t.mock.method(db.Member, 'findByPk', async () => member);
+  t.mock.method(billingService, 'getActiveCombo', async () => null);
+  t.mock.method(billingService, 'findPricingPlan', async () => ({ price_per_hour: 600 }));
+  t.mock.method(computerSocketService, 'syncMemberSessionTime', async () => {
+    throw new Error('socket sync failed');
+  });
+  const warn = t.mock.method(console, 'warn', () => {});
+
+  const result = await billingService.billSession(51, new Date(startedAt.getTime() + 60000));
+  assert.equal(result.charged, 10);
+  await new Promise((r) => setImmediate(r));
+  assert.ok(warn.mock.calls.some((c) => String(c.arguments[0]).includes('Không thể đồng bộ thời gian phiên qua Socket.IO')));
+});

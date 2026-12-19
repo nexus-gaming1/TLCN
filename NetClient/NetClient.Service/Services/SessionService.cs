@@ -107,6 +107,7 @@ public class SessionService
 
             UserLoggedOut?.Invoke();
             StatusChanged?.Invoke(CurrentStatus, oldStatus);
+            
         }
     }
 

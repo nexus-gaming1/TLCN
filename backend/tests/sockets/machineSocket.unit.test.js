@@ -891,3 +891,41 @@ test('remote-pairing cleanup logs database errors without rejecting the socket c
   assert.equal(error.mock.callCount(), 1);
   assert.equal(machine.status, ComputerStatus.ONLINE);
 });
+
+test('socket event handlers catch database/lock errors in syncComputerStatus, register, heartbeat, status:update, and disconnect', async (t) => {
+  const { socket } = register(t);
+  const warn = t.mock.method(console, 'warn', () => {});
+  const error = t.mock.method(console, 'error', () => {});
+
+  // 1) syncComputerStatus catches save() lock timeout inside status:update
+  const lockMachine = { machineId: 'PC-LOCK', localIp: '10.0.0.99', socketId: socket.id, status: ComputerStatus.ONLINE };
+  machineStore.machines.set(lockMachine.machineId, lockMachine);
+  machineStore.socketMap.set(socket.id, lockMachine.machineId);
+  t.after(() => removeMachine(lockMachine.machineId));
+
+  let findCall = 0;
+  t.mock.method(db.Computer, 'findOne', async () => {
+    findCall++;
+    if (findCall <= 2) {
+      return {
+        computer_id: 99,
+        computer_name: 'PC-LOCK',
+        status: ComputerStatus.ONLINE,
+        async save() { throw new Error('ER_LOCK_WAIT_TIMEOUT'); }
+      };
+    }
+    throw new Error('DB connection lost');
+  });
+  t.mock.method(db.RentalSession, 'findOne', async () => null);
+
+  await socket.trigger('status:update', { machineId: 'PC-LOCK', status: ComputerStatus.IN_USE });
+  assert.ok(warn.mock.calls.some((c) => String(c.arguments[0]).includes('Failed to sync computer status')));
+
+  // 2) register, heartbeat, status:update, and disconnect catch unexpected DB errors
+  await socket.trigger('register', { machineId: 'PC-LOCK', localIp: '10.0.0.99', status: ComputerStatus.ONLINE });
+  await socket.trigger('heartbeat', { machineId: 'PC-LOCK', status: ComputerStatus.ONLINE });
+  await socket.trigger('status:update', { machineId: 'PC-LOCK', status: ComputerStatus.ONLINE });
+  await socket.trigger('disconnect', 'transport close');
+
+  assert.ok(error.mock.callCount() >= 4);
+});

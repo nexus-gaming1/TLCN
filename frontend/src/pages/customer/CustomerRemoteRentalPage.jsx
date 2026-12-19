@@ -18,7 +18,7 @@ function isStationReadyForRemote(station) {
     return isOnline && isRemoteEnabled && hasPricing;
 }
 
-export default function RentalPage(user, onLogout) {
+export default function RentalPage({ user, onLogout }) {
     const location = useLocation();
     const navigate = useNavigate();
     const {
@@ -112,7 +112,7 @@ export default function RentalPage(user, onLogout) {
     }, [filteredStations]);
 
     return (
-    <CustomerLayout user={user} onLogout={onLogout} activeTab="remote-rental">
+        <CustomerLayout user={user} onLogout={onLogout} activeTab="remote-rental">
             <div className="min-h-screen bg-slate-50 p-6">
                 <div className="max-w-7xl mx-auto">
 

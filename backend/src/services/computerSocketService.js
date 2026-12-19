@@ -1,6 +1,38 @@
 const machineStore = require('../stores/machineStore');
 const db = require('../models');
 const crypto = require('node:crypto');
+const { ComputerStatus, RemotePairingStatus, ComboTimeStatus } = require('../constants/enums');
+
+function resolveApplicablePlan(zone, computer, now, rentalType) {
+    const rawPlans = (zone?.PricingPlans || [])
+        .slice()
+        .sort((a, b) => ((b.priority || 0) - (a.priority || 0)) || ((a.pricing_plan_id || 0) - (b.pricing_plan_id || 0)));
+
+    if (rawPlans.length === 0) return null;
+
+    const hasSequelizeFilter = rawPlans.some((p) => typeof p?.isApplicable === 'function');
+    if (!hasSequelizeFilter) {
+        return rawPlans[0];
+    }
+
+    const time = now.toTimeString().slice(0, 8);
+    const date = now.toISOString().slice(0, 10);
+    const targetType = rentalType || (computer?.is_remote_enabled ? 'REMOTE' : 'LOCAL');
+
+    const applicable = rawPlans.filter((plan) => {
+        if (typeof plan?.isApplicable !== 'function') return true;
+        if (!plan.isApplicable(targetType, time, zone?.zone_id)) {
+            if (targetType === 'REMOTE' && plan.isApplicable('LOCAL', time, zone?.zone_id)) {
+                return !plan.apply_date || String(plan.apply_date).slice(0, 10) === date;
+            }
+            return false;
+        }
+        return !plan.apply_date || String(plan.apply_date).slice(0, 10) === date;
+    });
+
+    return applicable[0] || null;
+}
+
 class ComputerSocketService {
     constructor() {
         this.io = null;
@@ -35,59 +67,84 @@ class ComputerSocketService {
             const parsedMemberId = parseInt(memberId, 10);
             if (isNaN(parsedMemberId)) return null;
 
+            const memberIncludes = [{
+                model: db.User,
+                as: 'userInfo',
+                attributes: ['user_id', 'username', 'full_name']
+            }];
+            if (db.MembershipRank) {
+                memberIncludes.push({ model: db.MembershipRank });
+            }
+
             const member = await db.Member.findByPk(parsedMemberId, {
-                include: [{
-                    model: db.User,
-                    as: 'userInfo',
-                    attributes: ['user_id', 'username', 'full_name']
-                }]
+                include: memberIncludes
             });
             if (!member) return null;
+
+            const sessionIncludes = [
+                {
+                    model: db.Computer,
+                    as: 'computer',
+                    include: [{
+                        model: db.ComputerZone,
+                        include: [{
+                            model: db.PricingPlan,
+                            where: { is_active: true },
+                            required: false
+                        }]
+                    }]
+                },
+                {
+                    model: db.ComboTime,
+                    as: 'comboTime'
+                }
+            ];
+            if (db.RemotePairing) {
+                sessionIncludes.push({
+                    model: db.RemotePairing,
+                    as: 'remotePairings',
+                    where: {
+                        status: { [db.Sequelize.Op.in]: [RemotePairingStatus.PENDING, RemotePairingStatus.CONFIRMING, RemotePairingStatus.PAIRED] }
+                    },
+                    required: false
+                });
+            }
 
             const activeSessions = await db.RentalSession.findAll({
                 where: {
                     member_id: parsedMemberId,
                     status: db.RentalSession.Status.ACTIVE
                 },
-                include: [
-                    {
-                        model: db.Computer,
-                        as: 'computer',
-                        include: [{
-                            model: db.ComputerZone,
-                            include: [{
-                                model: db.PricingPlan,
-                                where: { is_active: true },
-                                required: false
-                            }]
-                        }]
-                    },
-                    {
-                        model: db.ComboTime,
-                        as: 'comboTime'
-                    }
-                ]
+                include: sessionIncludes
             });
 
             const updatedSessions = [];
             const now = new Date();
             const realBal = Number(member.real_balance || 0);
-            const totalBal = realBal;
+            const bonusBal = Number(member.bonus_balance || 0);
+            const totalBal = realBal + bonusBal;
+            const billingService = require('./billingService');
 
             for (const session of activeSessions) {
                 const computer = session.computer;
                 if (!computer) continue;
 
                 const zone = computer.ComputerZone;
-                const pricingPlans = (zone?.PricingPlans || [])
-                    .slice()
-                    .sort((a, b) => (b.priority || 0) - (a.priority || 0));
-                const pricingPlan = pricingPlans[0];
-                const hourlyRate = pricingPlan?.price_per_hour != null ? Number(pricingPlan.price_per_hour) : null;
-
-                const comboEndTime = session.comboTime?.end_time
-                    ? new Date(session.comboTime.end_time)
+                const activePairings = session.remotePairings || [];
+                const isRemote = activePairings.length > 0 || computer.status === ComputerStatus.REMOTE;
+                const rentalType = isRemote ? 'REMOTE' : 'LOCAL';
+                const pricingPlan = resolveApplicablePlan(zone, computer, now, rentalType);
+                const hourlyRate = pricingPlan?.price_per_hour != null
+                    ? billingService.getEffectiveHourlyRate(pricingPlan)
                     : null;
+
+                const hasValidCombo = Boolean(
+                    session.comboTime
+                    && session.comboTime.status === ComboTimeStatus.ACTIVE
+                    && session.comboTime.end_time
+                    && new Date(session.comboTime.end_time) > now
+                );
+                const comboEndTime = hasValidCombo ? new Date(session.comboTime.end_time) : null;
 
                 const remainingMinutes = comboEndTime
                     ? Math.max(0, Math.ceil((comboEndTime.getTime() - now.getTime()) / 60000))
@@ -120,7 +177,7 @@ class ComputerSocketService {
                     memberId: member.member_id,
                     sessionStartedAt: session.started_at,
                     remainingMinutes,
-                    hasActiveCombo: Boolean(session.comboTime),
+                    hasActiveCombo: hasValidCombo,
                     realBalance: realBal,
                     totalBalance: totalBal,
                     hourlyRate
@@ -140,7 +197,7 @@ class ComputerSocketService {
                         remainingMinutes,
                         realBalance: realBal,
                         totalBalance: totalBal,
-                        hasActiveCombo: Boolean(session.comboTime)
+                        hasActiveCombo: hasValidCombo
                     });
                 }
 
