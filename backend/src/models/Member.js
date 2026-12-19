@@ -1,9 +1,8 @@
 const { Model, DataTypes } = require('sequelize');
 
 class Member extends Model {
-  topUp(amount, isBonus = false) {
-    if (isBonus) this.bonus_balance = parseFloat(this.bonus_balance || 0) + amount;
-    else this.real_balance = parseFloat(this.real_balance || 0) + amount;
+  topUp(amount) {
+    this.real_balance = parseFloat(this.real_balance || 0) + amount;
     return this.save();
   }
 
@@ -27,18 +26,13 @@ class Member extends Model {
     return this.save();
   }
 
-  deductBonusBalance(amount) {
-    this.bonus_balance = parseFloat(this.bonus_balance || 0) - amount;
-    return this.save();
-  }
-
   changeRank(newRank) {
     this.rank_id = typeof newRank === 'object' ? newRank.rank_id : newRank;
     return this.save();
   }
 
   canPay(amount) {
-    return (parseFloat(this.real_balance || 0) + parseFloat(this.bonus_balance || 0)) >= amount;
+    return parseFloat(this.real_balance || 0) >= amount;
   }
 
   updateProfile(profileData) {
@@ -57,7 +51,6 @@ module.exports = (sequelize) => {
     member_id: { type: DataTypes.INTEGER, primaryKey: true },
     phone: { type: DataTypes.STRING(20) },
     real_balance: { type: DataTypes.DECIMAL(15, 2), defaultValue: 0.00 },
-    bonus_balance: { type: DataTypes.DECIMAL(15, 2), defaultValue: 0.00 },
     point: { type: DataTypes.INTEGER, defaultValue: 0 },
     rank_id: { type: DataTypes.INTEGER }
   }, {

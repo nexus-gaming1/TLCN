@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import CustomerLayout from '../../widgets/layouts/customer/CustomerLayout';
 import {
@@ -37,7 +37,7 @@ export default function CustomerComboPage({ user, onLogout }) {
   // Modals state
   const [selectedComboForPurchase, setSelectedComboForPurchase] = useState(null);
   const [selectedComboForActivate, setSelectedComboForActivate] = useState(null);
-  const [isSwitchModalOpen, setIsSwitchModalOpen] = useState(false);
+  const [, setIsSwitchModalOpen] = useState(false);
 
   // Live timer state
   const [countdownText, setCountdownText] = useState('');
@@ -73,7 +73,7 @@ export default function CustomerComboPage({ user, onLogout }) {
   };
 
   useEffect(() => {
-    loadData();
+    void loadData();
   }, [memberId]);
 
   // Real-time countdown timer for active session
@@ -92,7 +92,7 @@ export default function CustomerComboPage({ user, onLogout }) {
         setCountdownText('Hết giờ');
         setProgressPercent(0);
         // Refresh to sync expired state with backend
-        loadData();
+        void loadData();
         return;
       }
 
@@ -530,7 +530,7 @@ export default function CustomerComboPage({ user, onLogout }) {
         userBalance={realBalance}
         onSuccess={(msg) => {
           showToast(msg);
-          loadData();
+          void loadData();
         }}
       />
 
@@ -541,10 +541,9 @@ export default function CustomerComboPage({ user, onLogout }) {
         memberId={memberId}
         onSuccess={(msg) => {
           showToast(msg);
-          loadData();
+          void loadData();
         }}
       />
-
      
     </CustomerLayout>
   );

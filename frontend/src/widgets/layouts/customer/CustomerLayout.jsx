@@ -3,6 +3,7 @@ import CustomerSidebar from './CustomerSidebar';
 import CustomerHeader from './CustomerHeader';
 import FloatingRentalWidget from '../../floating-rental-widget/FloatingRentalWidget';
 import AnnouncementBanner from './AnnouncementBanner';
+import { AiSupportChatWidget } from '../../../features/ai-support-chat';
 
 /**
  * CustomerLayout Widget
@@ -23,6 +24,7 @@ export default function CustomerLayout({ user, onLogout, activeTab = 'profile', 
       </div>
 
       <FloatingRentalWidget />
+      <AiSupportChatWidget positionClassName="bottom-5 right-5" />
     </div>
   );
 }

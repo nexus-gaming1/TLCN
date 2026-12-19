@@ -226,7 +226,7 @@ test('getMemberActiveSession handles missing relations and nullable pricing plan
   activeSession = {
     ...activeSession,
     computer: { computer_name: 'REMOTE-7', status: ComputerStatus.REMOTE },
-    member: { real_balance: 300, bonus_balance: 100 },
+    member: { real_balance: 400 },
     remotePairings: null,
     comboTime: { end_time: new Date(Date.now() - 60000) }
   };
@@ -372,7 +372,7 @@ test('startSession creates a PAYG or combo session, while endSession updates it'
   assert.equal(session.options, undefined);
 });
 
-test('billSession consumes a combo minute without charging, then bills bonus before real balance', async (t) => {
+test('billSession consumes a combo minute without charging, then bills real balance', async (t) => {
   const tx = transaction();
   const startedAt = new Date('2026-12-02T10:00:00.000Z');
   const session = {
@@ -384,8 +384,7 @@ test('billSession consumes a combo minute without charging, then bills bonus bef
     async save() { return this; }
   };
   const member = {
-    bonus_balance: 4,
-    real_balance: 6,
+    real_balance: 10,
     async save() { return this; }
   };
   t.mock.method(db.sequelize, 'transaction', async () => tx);
@@ -398,7 +397,6 @@ test('billSession consumes a combo minute without charging, then bills bonus bef
   const result = await billingService.billSession(50, new Date(startedAt.getTime() + 120000));
   assert.equal(result.charged, 10);
   assert.equal(result.ended, false);
-  assert.equal(member.bonus_balance, 0);
   assert.equal(member.real_balance, 0);
   assert.equal(session.total_amount, 10);
   assert.equal(session.combo_time_id, null);

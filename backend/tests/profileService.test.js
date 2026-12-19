@@ -13,7 +13,6 @@ class MockMemberRepository {
         member_id: 3,
         phone: '+84 912 849 201',
         real_balance: 1250000.00,
-        bonus_balance: 350000.00,
         point: 2850,
         rank_id: 3,
         userInfo: {
@@ -73,9 +72,9 @@ async function runTests() {
 
   // Test 2: Update Profile Info
   const updated = await profileService.updateProfileInfo(3, {
-    phone: '+84 999 888 777'
+    phone: '0999888777'
   });
-  assert.strictEqual(updated.phone, '+84 999 888 777');
+  assert.strictEqual(updated.phone, '0999888777');
   console.log('✅ Test 2 Passed: Update Profile Info modified member correctly.');
 
   // Test 3: ProfileDto.generateUid Edge Cases

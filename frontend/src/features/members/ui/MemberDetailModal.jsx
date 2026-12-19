@@ -94,17 +94,11 @@ export default function MemberDetailModal({ isOpen, onClose, member }) {
             <h4 className="font-extrabold text-slate-900 uppercase tracking-wider text-[11px] flex items-center gap-1.5 text-emerald-700">
               <Wallet className="w-3.5 h-3.5" /> Số dư tài khoản &amp; Điểm thưởng
             </h4>
-            <div className="grid grid-cols-3 gap-2.5 p-3 bg-emerald-50/40 border border-emerald-200/80 rounded-xl">
+            <div className="grid grid-cols-2 gap-2.5 p-3 bg-emerald-50/40 border border-emerald-200/80 rounded-xl">
               <div>
-                <span className="text-emerald-800 font-semibold block text-[10px]">Số dư chính:</span>
+                <span className="text-emerald-800 font-semibold block text-[10px]">Số dư tài khoản:</span>
                 <span className="font-mono font-black text-emerald-950 text-sm">
                   {(member.realBalance || member.balance || 0).toLocaleString()} đ
-                </span>
-              </div>
-              <div>
-                <span className="text-emerald-800 font-semibold block text-[10px]">Số dư khuyến mãi:</span>
-                <span className="font-mono font-bold text-emerald-800 text-sm">
-                  {(member.bonusBalance || 0).toLocaleString()} đ
                 </span>
               </div>
               <div>
