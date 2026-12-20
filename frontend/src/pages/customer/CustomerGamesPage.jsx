@@ -222,28 +222,32 @@ export default function CustomerGamesPage({ user, onLogout }) {
 
       <div className="max-w-7xl mx-auto space-y-6">
         {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-black text-slate-900 flex items-center gap-2.5">
-              <Gamepad2 className="w-6 h-6 text-cyan-600" />
-              <span>Kho Game NEXUS</span>
-            </h1>
-            <p className="text-sm text-slate-500 mt-1">
-              Khám phá kho trò chơi và khởi chạy trực tiếp trên máy trạm bạn đang thuê.
-            </p>
+        <div className="p-6 rounded-2xl bg-white border border-slate-200/80 shadow-xs items-center justify-between gap-4">
+
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h1 className="text-2xl font-black text-slate-900 flex items-center gap-2.5">
+                <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-cyan-600 to-sky-500 text-white flex items-center justify-center shadow-md shadow-cyan-500/20">
+                  <Gamepad2 className="w-6 h-6" />
+                </div>
+                <span>Kho Game NEXUS</span>
+              </h1>
+              <p className="text-sm text-slate-500 mt-1">
+                Khám phá kho trò chơi và khởi chạy trực tiếp trên máy trạm bạn đang thuê.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => loadCatalog(sessionContext.hasActiveSession ? (showOnlyAssignedGames ? 'assigned' : 'all') : undefined)}
+              disabled={loading}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer disabled:opacity-50 self-start sm:self-center"
+            >
+              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+              Làm mới
+            </button>
           </div>
-
-          <button
-            type="button"
-            onClick={() => loadCatalog(sessionContext.hasActiveSession ? (showOnlyAssignedGames ? 'assigned' : 'all') : undefined)}
-            disabled={loading}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer disabled:opacity-50 self-start sm:self-center"
-          >
-            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-            Làm mới
-          </button>
         </div>
-
         {/* Session Status Banner */}
         {sessionContext.hasActiveSession ? (
           <div

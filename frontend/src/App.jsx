@@ -234,7 +234,7 @@ function App() {
           <Route
             path="/admin/catalog"
             element={
-              <ProtectedRoute allowedRoles={['ADMIN']}>
+              <ProtectedRoute allowedRoles={['ADMIN', 'STAFF']}>
                 <ServiceCatalogWrapper />
               </ProtectedRoute>
             }

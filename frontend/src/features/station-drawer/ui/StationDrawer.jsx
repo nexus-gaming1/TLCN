@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { X, Power, Lock, Unlock, ArrowRightLeft, Clock, User, Gamepad2, Cpu, CheckCircle2, AlertCircle, MemoryStick, HardDrive, MonitorCog, RotateCw, LogOut, Wallet, Coins, Gift, CreditCard, ShoppingBag } from 'lucide-react';
+import { X, Power, Lock, Unlock, User, Cpu, CheckCircle2, AlertCircle, MemoryStick, HardDrive, MonitorCog, RotateCw, LogOut, Wallet, Coins, Gift, CreditCard, ShoppingBag } from 'lucide-react';
 import { STATION_TYPES } from '../../../shared/constants/stationConstants';
 import transactionService from '../../../shared/api/transaction.service';
 import CreateTopUpModal from '../../transactions/ui/CreateTopUpModal';
@@ -30,9 +30,7 @@ async function submitDrawerWalletTransaction(formData) {
     return handler.msg;
 }
 
-export default function StationDrawer({ station, isOpen, onClose, onAction, onCommand, onSwitchStation, onReload, availableStations, machines = [] }) {
-    const [isSwitchModalOpen, setIsSwitchModalOpen] = useState(false);
-    const [selectedTargetId, setSelectedTargetId] = useState('');
+export default function StationDrawer({ station, isOpen, onClose, onAction, onCommand, onReload, machines = [] }) {
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [toastMessage, setToastMessage] = useState(null);
     const [walletModalAction, setWalletModalAction] = useState(null);
@@ -47,7 +45,6 @@ export default function StationDrawer({ station, isOpen, onClose, onAction, onCo
 
     const currentStatusUpper = String(station.status || '').toUpperCase();
     const isOffline = currentStatusUpper === 'OFFLINE';
-    const isOnline = currentStatusUpper === 'ONLINE' || currentStatusUpper === 'READY';
     const isLocked = currentStatusUpper === 'LOCKED' || currentStatusUpper === 'PAUSE';
     const isRemote = currentStatusUpper === 'REMOTE' || station.type === 'cloud';
     const memberId = station.member_id || station.memberId;
@@ -92,26 +89,6 @@ export default function StationDrawer({ station, isOpen, onClose, onAction, onCo
         }
     };
 
-    const handleConfirmSwitch = async () => {
-        if (!selectedTargetId) {
-            showToast('Vui lòng chọn máy đích để chuyển!', true);
-            return;
-        }
-        if (!onSwitchStation) return;
-
-        setIsSubmitting(true);
-        try {
-            await onSwitchStation(station.computer_id || station.id, selectedTargetId, station.member_id);
-            showToast(`Đã chuyển khách từ ${station.id} sang máy ${selectedTargetId} thành công!`);
-            setIsSwitchModalOpen(false);
-            onClose();
-        } catch (error) {
-            showToast(error.message || 'Lỗi khi thực hiện chuyển trạm máy', true);
-        } finally {
-            setIsSubmitting(false);
-        }
-    };
-
     const handleCommand = async (command) => {
         if (!onCommand) return;
         setIsSubmitting(true);
@@ -125,10 +102,6 @@ export default function StationDrawer({ station, isOpen, onClose, onAction, onCo
         }
     };
 
-    const readyStations = availableStations.filter(
-        (s) => s.computer_id !== station.computer_id && (String(s.status).toUpperCase() === 'ONLINE' || s.type === 'ready')
-    );
-
     return (
         <div className="fixed inset-0 z-50 overflow-hidden bg-slate-900/40 backdrop-blur-xs flex justify-end transition-opacity duration-300">
             {/* Main Drawer Container */}
@@ -141,8 +114,8 @@ export default function StationDrawer({ station, isOpen, onClose, onAction, onCo
                 {toastMessage && (
                     <div
                         className={`absolute top-4 left-4 right-4 z-50 p-3 rounded-xl border font-semibold text-xs flex items-center gap-2 shadow-lg animate-in fade-in slide-in-from-top-2 duration-200 ${toastMessage.isError
-                                ? 'bg-rose-50 border-rose-200 text-rose-800'
-                                : 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                            ? 'bg-rose-50 border-rose-200 text-rose-800'
+                            : 'bg-emerald-50 border-emerald-200 text-emerald-800'
                             }`}
                     >
                         {toastMessage.isError ? (
@@ -176,64 +149,39 @@ export default function StationDrawer({ station, isOpen, onClose, onAction, onCo
                         </button>
                     </div>
 
-                    {/* Quick Control Action Buttons */}
-                    <div className="grid grid-cols-2 gap-2.5">
-                        <button
-                            disabled={isSubmitting || isOnline}
-                            onClick={() => handlePowerAction('ONLINE')}
-                            className="flex items-center justify-center gap-2 p-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 active:scale-95 text-emerald-700 border border-emerald-200/80 font-bold text-xs transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-                        >
-                            <Power className="w-4 h-4" /> Bật máy
-                        </button>
-                        <button
-                            disabled={isSubmitting || isOffline}
-                            onClick={() => handlePowerAction(isLocked ? 'ONLINE' : 'LOCKED')}
-                            className="flex items-center justify-center gap-2 p-3 rounded-xl bg-amber-50 hover:bg-amber-100 active:scale-95 text-amber-700 border border-amber-200/80 font-bold text-xs transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-                        >
-                            {isLocked ? <Unlock className="w-4 h-4" /> : <Lock className="w-4 h-4" />}
-                            {isLocked ? 'Mở khóa máy' : 'Tạm khóa máy'}
-                        </button>
-                        <button
-                            disabled={isSubmitting || isOffline}
-                            onClick={() => setIsSwitchModalOpen(true)}
-                            className="flex items-center justify-center gap-2 p-3 rounded-xl bg-sky-50 hover:bg-sky-100 active:scale-95 text-sky-700 border border-sky-200/80 font-bold text-xs transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-                        >
-                            <ArrowRightLeft className="w-4 h-4" /> Chuyển máy
-                        </button>
-                        <button
-                            disabled={isSubmitting || isOffline}
-                            onClick={() => handlePowerAction('OFFLINE')}
-                            className="flex items-center justify-center gap-2 p-3 rounded-xl bg-rose-50 hover:bg-rose-100 active:scale-95 text-rose-700 border border-rose-200/80 font-bold text-xs transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-                        >
-                            <Power className="w-4 h-4" /> Tắt máy
-                        </button>
-                    </div>
-
                     <div className="space-y-2">
                         <h4 className="text-xs font-extrabold uppercase text-slate-400 font-mono tracking-wider">
                             Lệnh máy trạm
                         </h4>
-                        <div className="grid grid-cols-3 gap-2">
+                        <div className="grid grid-cols-2 gap-2">
                             <button
                                 disabled={isSubmitting || isOffline}
                                 onClick={() => handleCommand('LOGOUT')}
-                                className="flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 p-2.5 text-[11px] font-bold text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
+                                className="flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 p-2.5 text-[11px] font-bold text-slate-700 transition hover:bg-slate-100 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
                             >
                                 <LogOut className="h-3.5 w-3.5" /> Đăng xuất
                             </button>
                             <button
                                 disabled={isSubmitting || isOffline}
                                 onClick={() => handleCommand('RESTART')}
-                                className="flex items-center justify-center gap-1.5 rounded-lg border border-sky-200 bg-sky-50 p-2.5 text-[11px] font-bold text-sky-700 transition hover:bg-sky-100 disabled:cursor-not-allowed disabled:opacity-40"
+                                className="flex items-center justify-center gap-1.5 rounded-lg border border-sky-200 bg-sky-50 p-2.5 text-[11px] font-bold text-sky-700 transition hover:bg-sky-100 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
                             >
                                 <RotateCw className="h-3.5 w-3.5" /> Khởi động lại
                             </button>
                             <button
                                 disabled={isSubmitting || isOffline}
                                 onClick={() => handleCommand('SHUTDOWN')}
-                                className="flex items-center justify-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 p-2.5 text-[11px] font-bold text-rose-700 transition hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-40"
+                                className="flex items-center justify-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 p-2.5 text-[11px] font-bold text-rose-700 transition hover:bg-rose-100 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
                             >
                                 <Power className="h-3.5 w-3.5" /> Tắt máy
+                            </button>
+                            <button
+                                disabled={isSubmitting || isOffline}
+                                onClick={() => handlePowerAction(isLocked ? 'ONLINE' : 'LOCKED')}
+                                className="flex items-center justify-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-[11px] font-bold text-amber-700 transition hover:bg-amber-100 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
+                            >
+                                {isLocked ? <Unlock className="h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />}
+                                {isLocked ? 'Mở khóa máy' : 'Tạm khóa máy'}
                             </button>
                         </div>
                     </div>
@@ -300,19 +248,7 @@ export default function StationDrawer({ station, isOpen, onClose, onAction, onCo
                             <span className="text-slate-500 flex items-center gap-1.5"><User className="w-3.5 h-3.5 text-slate-400" /> Tên người chơi:</span>
                             <span className="font-bold text-slate-800">{station.user || 'Chưa đăng nhập'}</span>
                         </div>
-                        <div className="flex items-center justify-between text-xs py-1 border-b border-slate-200/50">
-                            <span className="text-slate-500 flex items-center gap-1.5"><Gamepad2 className="w-3.5 h-3.5 text-slate-400" /> Tựa game / Ứng dụng:</span>
-                            <span className="font-bold text-slate-800">{station.game || 'N/A'}</span>
-                        </div>
-                        <div className="flex items-center justify-between text-xs py-1 border-b border-slate-200/50">
-                            <span className="text-slate-500 flex items-center gap-1.5"><Clock className="w-3.5 h-3.5 text-slate-400" /> Thời gian đã chơi:</span>
-                            <span className="font-mono font-bold text-emerald-600">{station.time || '00:00'}</span>
-                        </div>
                         <div className="flex items-center justify-between text-xs py-1">
-                            <span className="text-slate-500 flex items-center gap-1.5"><Cpu className="w-3.5 h-3.5 text-slate-400" /> Telemetry / Loại node:</span>
-                            <span className="font-mono text-slate-700">{station.telemetry || 'Standard Node'}</span>
-                        </div>
-                        <div className="flex items-center justify-between text-xs py-1 border-t border-slate-200/50">
                             <span className="text-slate-500">Thời gian bắt đầu:</span>
                             <span className="font-mono text-slate-700">
                                 {station.sessionStartedAt
@@ -400,69 +336,7 @@ export default function StationDrawer({ station, isOpen, onClose, onAction, onCo
                 </div>
             </div>
 
-            {/* Switch Station Modal */}
-            {isSwitchModalOpen && (
-                <div className="fixed inset-0 z-60 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-                    <div className="w-full max-w-sm bg-white rounded-2xl shadow-2xl border border-slate-200 p-5 space-y-4 animate-in zoom-in-95 duration-200">
-                        <div className="flex items-center justify-between border-b pb-3">
-                            <div className="flex items-center gap-2">
-                                <ArrowRightLeft className="w-5 h-5 text-sky-600" />
-                                <h4 className="font-bold text-slate-800 text-sm">Chuyển Trạm Máy</h4>
-                            </div>
-                            <button
-                                onClick={() => setIsSwitchModalOpen(false)}
-                                className="p-1 text-slate-400 hover:text-slate-600 rounded-lg cursor-pointer"
-                            >
-                                <X className="w-4 h-4" />
-                            </button>
-                        </div>
-
-                        <p className="text-xs text-slate-600">
-                            Chuyển phiên chơi hiện tại từ máy <span className="font-bold text-slate-800">{station.id}</span> sang máy rảnh khác:
-                        </p>
-
-                        <div className="space-y-1">
-                            <label
-                                htmlFor="switch-target-station"
-                                className="text-[11px] font-bold text-slate-500 uppercase font-mono"
-                            >
-                                Chọn máy đích (Đang Sẵn Sàng):
-                            </label>
-                            <select
-                                id="switch-target-station"
-                                value={selectedTargetId}
-                                onChange={(e) => setSelectedTargetId(e.target.value)}
-                                className="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-xs text-slate-800 font-bold focus:outline-none focus:ring-2 focus:ring-sky-500"
-                            >
-                                <option value="">-- Chọn máy sẵn sàng --</option>
-                                {readyStations.map((st) => (
-                                    <option key={st.computer_id || st.id} value={st.computer_id || st.id}>
-                                        {st.id} ({st.zone_name || 'Khu vực'} - {st.price_per_hour?.toLocaleString()}đ/h)
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
-
-                        <div className="flex gap-2 pt-2">
-                            <button
-                                onClick={() => setIsSwitchModalOpen(false)}
-                                className="flex-1 py-2 rounded-xl border border-slate-200 text-slate-600 text-xs font-bold hover:bg-slate-50 cursor-pointer"
-                            >
-                                Hủy
-                            </button>
-                            <button
-                                disabled={isSubmitting || !selectedTargetId}
-                                onClick={handleConfirmSwitch}
-                                className="flex-1 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold transition disabled:opacity-50 shadow-md cursor-pointer"
-                            >
-                                Xác nhận chuyển
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            )}
-
-             {/* Hộp thoại Giao dịch ví dùng chung */}
+            {/* Hộp thoại Giao dịch ví dùng chung */}
             <CreateTopUpModal
                 isOpen={Boolean(walletModalAction)}
                 initialAction={walletModalAction || 'TOPUP'}
