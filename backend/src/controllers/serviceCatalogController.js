@@ -104,7 +104,7 @@ class ServiceCatalogController {
 
   async createItem(req, res, next) {
     try {
-      const item = await serviceCatalogService.createItem(req.body);
+      const item = await serviceCatalogService.createItem(req.body, req.file || null);
       return res.status(201).json({
         status: 'success',
         data: item,
@@ -118,7 +118,7 @@ class ServiceCatalogController {
   async updateItem(req, res, next) {
     try {
       const { id } = req.params;
-      const updatedItem = await serviceCatalogService.updateItem(id, req.body);
+      const updatedItem = await serviceCatalogService.updateItem(id, req.body, req.file || null);
       return res.json({
         status: 'success',
         data: updatedItem,

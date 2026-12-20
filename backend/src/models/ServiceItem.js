@@ -21,7 +21,7 @@ class ServiceItem extends Model {
   }
 
   calculateFinalPrice(customerRank) {
-    const basePrice = parseFloat(this.price || 0);
+    const basePrice = Number.parseFloat(this.price || 0);
     if (customerRank && customerRank.rank_level >= this.min_discount_rank) {
       return basePrice - customerRank.calculateDiscount(basePrice);
     }
@@ -38,7 +38,9 @@ module.exports = (sequelize) => {
     is_available: { type: DataTypes.BOOLEAN, defaultValue: true },
     track_inventory: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true },
     min_discount_rank: { type: DataTypes.INTEGER },
-    category_id: { type: DataTypes.INTEGER, allowNull: false }
+    category_id: { type: DataTypes.INTEGER, allowNull: false },
+    image_url: { type: DataTypes.STRING(500), allowNull: true, defaultValue: null },
+    image_public_id: { type: DataTypes.STRING(255), allowNull: true, defaultValue: null }
   }, {
     sequelize,
     modelName: 'ServiceItem',

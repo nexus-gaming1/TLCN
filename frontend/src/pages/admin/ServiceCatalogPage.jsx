@@ -4,12 +4,16 @@ import Sidebar from '../../widgets/sidebar/Sidebar';
 import Footer from '../../widgets/footer/Footer';
 
 import catalogService from '../../shared/api/catalog.service';
+import { useAuth } from '../../shared/context/AuthContext';
 import CatalogTable from '../../features/catalog/ui/CatalogTable';
 import CreateItemModal from '../../features/catalog/ui/CreateItemModal';
 import ComboManagementSection from '../../features/catalog/ui/ComboManagementSection';
 import { Utensils, Plus, FolderPlus, RefreshCw, Clock } from 'lucide-react';
 
 export default function ServiceCatalogPage({ user, onLogout }) {
+  const { role } = useAuth();
+  const isReadOnly = role !== 'ADMIN';
+
   const [activeTab, setActiveTab] = useState('fnb'); // 'fnb' | 'combo'
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -35,7 +39,7 @@ export default function ServiceCatalogPage({ user, onLogout }) {
   };
 
   useEffect(() => {
-    fetchCatalog();
+    void fetchCatalog();
   }, []);
 
   //Hàm chuẩn hoá chuỗi đầu vào
@@ -89,18 +93,14 @@ export default function ServiceCatalogPage({ user, onLogout }) {
     }
   };
 
-  // Handler cho Món Dịch Vụ
+  // Handler cho Món Dịch Vụ (chuyển tiếp cả FormData lẫn JSON, giữ lỗi để CreateItemModal hiển thị inline)
   const handleSaveItem = async (payload, itemId) => {
-    try {
-      if (itemId) {
-        await catalogService.updateItem(itemId, payload);
-      } else {
-        await catalogService.createItem(payload);
-      }
-      await fetchCatalog();
-    } catch (err) {
-      alert(err.message || 'Lỗi khi lưu món dịch vụ');
+    if (itemId) {
+      await catalogService.updateItem(itemId, payload);
+    } else {
+      await catalogService.createItem(payload);
     }
+    await fetchCatalog();
   };
 
   const handleDeleteItem = async (itemId) => {
@@ -155,7 +155,7 @@ export default function ServiceCatalogPage({ user, onLogout }) {
       />
 
       {/* Shared sidebar */}
-      <Sidebar activeNav="catalog" role="ADMIN" />
+      <Sidebar activeNav="catalog" role={role || 'ADMIN'} />
 
       {/* Vùng nội dung chính */}
       <div className="lg:pl-[240px]">
@@ -165,10 +165,12 @@ export default function ServiceCatalogPage({ user, onLogout }) {
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
               <div className="flex flex-col">
                 <h1 className="text-2xl font-black text-slate-900 tracking-tight">
-                  Quản Lý Dịch Vụ &amp; Thực Đơn
+                  {isReadOnly ? 'Thực Đơn & Gói Combo' : 'Quản Lý Dịch Vụ & Thực Đơn'}
                 </h1>
                 <p className="text-xs text-slate-500 font-medium max-w-2xl mt-0.5">
-                  Thiết lập thực đơn F&amp;B, mặt hàng bán lẻ, tồn kho và các gói Combo giờ chơi tại phòng máy.
+                  {isReadOnly
+                    ? 'Tra cứu nhanh danh mục món F&B, tồn kho hiện tại và các gói Combo đang áp dụng tại phòng máy.'
+                    : 'Thiết lập thực đơn F&B, mặt hàng bán lẻ, tồn kho và các gói Combo giờ chơi tại phòng máy.'}
                 </p>
               </div>
 
@@ -176,32 +178,44 @@ export default function ServiceCatalogPage({ user, onLogout }) {
               {activeTab === 'fnb' && (
                 <div className="flex items-center gap-2.5 self-start lg:self-center">
                   <button
-                    onClick={fetchCatalog}
-                    className="bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs p-2.5 rounded-lg border border-slate-200 shadow-2xs transition-colors"
+                    type="button"
+                    onClick={() => {
+                      void fetchCatalog();
+                    }}
+                    className="bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs p-2.5 rounded-lg border border-slate-200 shadow-2xs transition-colors cursor-pointer"
                     title="Tải lại dữ liệu"
+                    aria-label="Tải lại dữ liệu thực đơn"
                   >
                     <RefreshCw className="w-4 h-4 text-slate-500" />
                   </button>
 
-                  <button
-                    onClick={handleCreateCategory}
-                    className="bg-white hover:bg-slate-50 text-slate-800 font-bold text-xs px-4 py-2.5 rounded-lg border border-slate-200 shadow-2xs flex items-center gap-2 transition-all cursor-pointer"
-                  >
-                    <FolderPlus className="w-4 h-4 text-sky-600" />
-                    <span>+ Thêm Danh Mục</span>
-                  </button>
+                  {!isReadOnly && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          void handleCreateCategory();
+                        }}
+                        className="bg-white hover:bg-slate-50 text-slate-800 font-bold text-xs px-4 py-2.5 rounded-lg border border-slate-200 shadow-2xs flex items-center gap-2 transition-all cursor-pointer"
+                      >
+                        <FolderPlus className="w-4 h-4 text-sky-600" />
+                        <span>+ Thêm Danh Mục</span>
+                      </button>
 
-                  <button
-                    onClick={() => {
-                      setEditingItem(null);
-                      setSelectedCategoryId('');
-                      setIsItemModalOpen(true);
-                    }}
-                    className="bg-sky-600 hover:bg-sky-700 text-white font-extrabold text-xs px-4 py-2.5 rounded-lg shadow-xs flex items-center gap-2 transition-all cursor-pointer"
-                  >
-                    <Plus className="w-4 h-4" />
-                    <span>+ Thêm Món Mới</span>
-                  </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingItem(null);
+                          setSelectedCategoryId('');
+                          setIsItemModalOpen(true);
+                        }}
+                        className="bg-sky-600 hover:bg-sky-700 text-white font-extrabold text-xs px-4 py-2.5 rounded-lg shadow-xs flex items-center gap-2 transition-all cursor-pointer"
+                      >
+                        <Plus className="w-4 h-4" />
+                        <span>+ Thêm Món Mới</span>
+                      </button>
+                    </>
+                  )}
                 </div>
               )}
             </div>
@@ -259,6 +273,7 @@ export default function ServiceCatalogPage({ user, onLogout }) {
               ) : (
                 <CatalogTable
                   categories={filteredCategories}
+                  readOnly={isReadOnly}
                   onEditCategory={handleEditCategory}
                   onDeleteCategory={handleDeleteCategory}
                   onEditItem={(item) => {
@@ -276,7 +291,7 @@ export default function ServiceCatalogPage({ user, onLogout }) {
                 />
               )
             ) : (
-              <ComboManagementSection />
+              <ComboManagementSection readOnly={isReadOnly} />
             )}
           </div>
 
@@ -286,17 +301,19 @@ export default function ServiceCatalogPage({ user, onLogout }) {
       </div>
 
       {/* Modal tạo/edit  */}
-      <CreateItemModal
-        isOpen={isItemModalOpen}
-        onClose={() => {
-          setIsItemModalOpen(false);
-          setEditingItem(null);
-        }}
-        item={editingItem}
-        categories={categories}
-        defaultCategoryId={selectedCategoryId}
-        onSubmit={handleSaveItem}
-      />
+      {!isReadOnly && (
+        <CreateItemModal
+          isOpen={isItemModalOpen}
+          onClose={() => {
+            setIsItemModalOpen(false);
+            setEditingItem(null);
+          }}
+          item={editingItem}
+          categories={categories}
+          defaultCategoryId={selectedCategoryId}
+          onSubmit={handleSaveItem}
+        />
+      )}
     </div>
   );
 }

@@ -227,8 +227,8 @@ class OrderRepository {
         }
       ],
       order: [['created_at', 'DESC']],
-      limit: parseInt(limit, 10),
-      offset: parseInt(offset, 10),
+      limit: Number.parseInt(limit, 10),
+      offset: Number.parseInt(offset, 10),
       distinct: true // Đảm bảo count chính xác khi có quan hệ 1-N (include items)
     });
   }

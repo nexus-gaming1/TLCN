@@ -6,6 +6,14 @@ let inMemoryAccessToken = null;
 // Biến quản lý Promise làm mới token tránh Race Condition khi nhiều request 401 cùng lúc
 let refreshPromise = null;
 
+function isFormDataBody(body) {
+  return typeof FormData !== 'undefined' && body instanceof FormData;
+}
+
+function serializeRequestBody(body) {
+  return isFormDataBody(body) ? body : JSON.stringify(body);
+}
+
 export const apiClient = {
   /**
    * Lấy Access Token từ Memory
@@ -60,8 +68,9 @@ export const apiClient = {
    */
   async request(endpoint, options = {}, isRetry = false) {
     const token = this.getToken();
+    const isFormData = isFormDataBody(options.body);
     const headers = {
-      'Content-Type': 'application/json',
+      ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...options.headers,
     };
@@ -186,7 +195,7 @@ export const apiClient = {
     return this.request(endpoint, {
       method: 'POST',
       headers,
-      body: JSON.stringify(body),
+      body: serializeRequestBody(body),
     });
   },
 
@@ -194,7 +203,7 @@ export const apiClient = {
     return this.request(endpoint, {
       method: 'PUT',
       headers,
-      body: JSON.stringify(body),
+      body: serializeRequestBody(body),
     });
   },
 
@@ -202,7 +211,7 @@ export const apiClient = {
     return this.request(endpoint, {
       method: 'PATCH',
       headers,
-      body: JSON.stringify(body),
+      body: serializeRequestBody(body),
     });
   },
 

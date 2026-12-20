@@ -1,4 +1,5 @@
 import { Plus, Minus, Monitor } from 'lucide-react';
+import MenuItemImage from '../../../../shared/ui/MenuItemImage';
 
 const COUNTER_PAYMENT_MODES = [
   { value: 'PAY_LATER', label: 'Thanh toán sau' },
@@ -60,6 +61,9 @@ function getMenuItemStatus(item, selectedQty) {
 /**
  * Thẻ món dọc gọn (sẵn sàng chèn khung ảnh aspect-[4/3] ở đầu thẻ ở nhánh sau)
  */
+/**
+ * Thẻ món dọc gọn kèm ảnh 4:3 ở đầu thẻ
+ */
 export function MenuItemButton({ item, selectedQty, onAdd }) {
   const { disabled, subtitle, subtitleCls } = getMenuItemStatus(item, selectedQty);
 
@@ -74,18 +78,29 @@ export function MenuItemButton({ item, selectedQty, onAdd }) {
           : 'border-slate-200 hover:border-cyan-700 hover:bg-slate-50/70 cursor-pointer'
       }`}
     >
-      <div className="space-y-1 min-w-0">
-        <div className="flex items-start justify-between gap-1.5">
-          <p className="text-xs font-semibold text-slate-900 line-clamp-2 leading-snug">
-            {item.name}
-          </p>
-          {selectedQty > 0 && (
-            <span className="px-1.5 py-0.5 rounded bg-cyan-700 text-white font-mono text-xs font-bold leading-none shrink-0">
-              {selectedQty}
-            </span>
-          )}
+      <div className="space-y-2 w-full min-w-0">
+        <MenuItemImage
+          src={item.image_url}
+          alt={item.name}
+          width={320}
+          height={240}
+          className="rounded-md border border-slate-100"
+          fallbackIconClassName="w-5 h-5"
+        />
+
+        <div className="space-y-1 min-w-0">
+          <div className="flex items-start justify-between gap-1.5">
+            <p className="text-xs font-semibold text-slate-900 line-clamp-2 leading-snug">
+              {item.name}
+            </p>
+            {selectedQty > 0 && (
+              <span className="px-1.5 py-0.5 rounded bg-cyan-700 text-white font-mono text-xs font-bold leading-none shrink-0">
+                {selectedQty}
+              </span>
+            )}
+          </div>
+          <p className={`text-xs font-mono ${subtitleCls}`}>{subtitle}</p>
         </div>
-        <p className={`text-xs font-mono ${subtitleCls}`}>{subtitle}</p>
       </div>
 
       <span className="font-mono text-sm font-bold text-slate-900">
