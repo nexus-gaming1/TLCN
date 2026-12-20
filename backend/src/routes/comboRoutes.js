@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const comboController = require('../controllers/comboController');
 const { authenticateToken, authorizeRoles } = require('../middleware/authMiddleware');
+const { UserRole } = require('../constants/enums');
 
 // Soft auth helper: if token provided, authenticates; otherwise req.user is null
 const optionalAuth = (req, res, next) => {
@@ -18,12 +19,12 @@ router.get('/active-time', authenticateToken, comboController.getActiveCombo);
 router.get('/history', authenticateToken, comboController.getComboHistory);
 router.get('/:id', optionalAuth, comboController.getComboById);
 
-// 2. Combo Package CRUD & Items Management (Admin / Employee)
-router.post('/', authenticateToken, authorizeRoles('ADMIN', 'EMPLOYEE'), comboController.createCombo);
-router.put('/:id', authenticateToken, authorizeRoles('ADMIN', 'EMPLOYEE'), comboController.updateCombo);
-router.patch('/:id/status', authenticateToken, authorizeRoles('ADMIN', 'EMPLOYEE'), comboController.toggleComboStatus);
-router.delete('/:id', authenticateToken, authorizeRoles('ADMIN', 'EMPLOYEE'), comboController.deleteCombo);
-router.put('/:id/items', authenticateToken, authorizeRoles('ADMIN', 'EMPLOYEE'), comboController.setComboItems);
+// 2. Combo Package CRUD & Items Management (Chỉ ADMIN; STAFF chỉ xem)
+router.post('/', authenticateToken, authorizeRoles(UserRole.ADMIN), comboController.createCombo);
+router.put('/:id', authenticateToken, authorizeRoles(UserRole.ADMIN), comboController.updateCombo);
+router.patch('/:id/status', authenticateToken, authorizeRoles(UserRole.ADMIN), comboController.toggleComboStatus);
+router.delete('/:id', authenticateToken, authorizeRoles(UserRole.ADMIN), comboController.deleteCombo);
+router.put('/:id/items', authenticateToken, authorizeRoles(UserRole.ADMIN), comboController.setComboItems);
 
 // 3. Purchase, Activation & Session Lifecycle (Member / Staff)
 router.post('/purchase', authenticateToken, comboController.purchaseCombo);
