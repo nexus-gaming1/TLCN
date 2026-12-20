@@ -63,6 +63,49 @@ class GameService {
     return game;
   }
 
+  async _persistCreatedGame(normalized, uploadedMedia, transaction) {
+    const newGame = await this.repository.create(
+      {
+        name: normalized.name,
+        category_id: normalized.category_id,
+        cover_image_url: uploadedMedia ? uploadedMedia.image_url : normalized.cover_image_url,
+        cover_image_public_id: uploadedMedia ? uploadedMedia.image_public_id : null,
+        executable_path: normalized.executable_path,
+        is_remote_supported: normalized.is_remote_supported,
+        is_available: normalized.is_available
+      },
+      { transaction }
+    );
+
+    if (Array.isArray(normalized.computer_ids) && normalized.computer_ids.length > 0) {
+      await this.repository.setComputersForGame(newGame.game_id, normalized.computer_ids, {
+        transaction
+      });
+    }
+
+    return await this.repository.findById(newGame.game_id, false, { transaction });
+  }
+
+  async _persistUpdatedGame(parsedId, options, transaction) {
+    const { data, parsedComputerIds, uploadedMedia, shouldRemoveCover } = options;
+    const game = await this.repository.findById(parsedId, false, { transaction });
+    if (!game) {
+      throw new NotFoundError(`Không tìm thấy game với ID: ${parsedId}`);
+    }
+
+    const oldPublicId = game.cover_image_public_id || null;
+    const built = buildUpdateGamePayload(data, game, uploadedMedia, shouldRemoveCover);
+
+    await this.repository.update(game, built.updatePayload, { transaction });
+
+    if (Array.isArray(parsedComputerIds)) {
+      await this.repository.setComputersForGame(parsedId, parsedComputerIds, { transaction });
+    }
+
+    const updatedGame = await this.repository.findById(parsedId, false, { transaction });
+    return { updatedGame, oldPublicId, shouldCleanupOld: built.shouldCleanupOld };
+  }
+
   /**
    * Tạo game mới (hỗ trợ cả JSON URL/Base64 cũ và multipart Cloudinary kèm rollback ảnh rác)
    */
@@ -83,28 +126,9 @@ class GameService {
         uploadedMedia = await this.mediaHelper.uploadGameCoverImage(imageFile.buffer);
       }
 
-      return await this.repository.runInTransaction(async (transaction) => {
-        const newGame = await this.repository.create(
-          {
-            name: normalized.name,
-            category_id: normalized.category_id,
-            cover_image_url: uploadedMedia ? uploadedMedia.image_url : normalized.cover_image_url,
-            cover_image_public_id: uploadedMedia ? uploadedMedia.image_public_id : null,
-            executable_path: normalized.executable_path,
-            is_remote_supported: normalized.is_remote_supported,
-            is_available: normalized.is_available
-          },
-          { transaction }
-        );
-
-        if (Array.isArray(normalized.computer_ids) && normalized.computer_ids.length > 0) {
-          await this.repository.setComputersForGame(newGame.game_id, normalized.computer_ids, {
-            transaction
-          });
-        }
-
-        return await this.repository.findById(newGame.game_id, false, { transaction });
-      });
+      return await this.repository.runInTransaction((transaction) =>
+        this._persistCreatedGame(normalized, uploadedMedia, transaction)
+      );
     } catch (error) {
       if (uploadedMedia?.image_public_id) {
         await safeDeleteGameCover(this.mediaHelper, uploadedMedia.image_public_id);
@@ -131,33 +155,20 @@ class GameService {
     }
 
     const shouldRemoveCover = parseBooleanField(data?.remove_cover_image, false);
-
     let uploadedMedia = null;
-    let shouldCleanupOld = false;
-    let oldPublicId = null;
     try {
       if (imageFile?.buffer) {
         uploadedMedia = await this.mediaHelper.uploadGameCoverImage(imageFile.buffer);
       }
 
-      const updatedGame = await this.repository.runInTransaction(async (transaction) => {
-        const game = await this.repository.findById(parsedId, false, { transaction });
-        if (!game) {
-          throw new NotFoundError(`Không tìm thấy game với ID: ${parsedId}`);
-        }
-
-        oldPublicId = game.cover_image_public_id || null;
-        const built = buildUpdateGamePayload(data, game, uploadedMedia, shouldRemoveCover);
-        shouldCleanupOld = built.shouldCleanupOld;
-
-        await this.repository.update(game, built.updatePayload, { transaction });
-
-        if (Array.isArray(parsedComputerIds)) {
-          await this.repository.setComputersForGame(parsedId, parsedComputerIds, { transaction });
-        }
-
-        return await this.repository.findById(parsedId, false, { transaction });
-      });
+      const { updatedGame, oldPublicId, shouldCleanupOld } = await this.repository.runInTransaction(
+        (transaction) =>
+          this._persistUpdatedGame(
+            parsedId,
+            { data, parsedComputerIds, uploadedMedia, shouldRemoveCover },
+            transaction
+          )
+      );
 
       if (shouldCleanupOld && oldPublicId) {
         await safeDeleteGameCover(this.mediaHelper, oldPublicId);
