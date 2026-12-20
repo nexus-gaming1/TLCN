@@ -10,6 +10,47 @@ function getCardThemeClass({ isPending, isUnpaid, isPreparing, isCompleted, isCa
   return 'bg-white border-slate-200';
 }
 
+function StaffOrderItemsList({ orderId, items, isComboOrder }) {
+  const list = Array.isArray(items) ? items : [];
+  if (list.length === 0 && isComboOrder) {
+    return (
+      <p className="text-xs italic text-slate-500 py-2">
+        Gói Combo giờ chơi (không kèm hàng hóa)
+      </p>
+    );
+  }
+
+  return list.map((it) => {
+    const isComboItem = Boolean(it.is_combo_item);
+    const itemKey =
+      it.order_item_id ?? `${orderId}-${it.service_item_id}-${isComboItem ? 'combo' : 'paid'}`;
+    return (
+      <div key={itemKey} className="flex items-center justify-between text-xs gap-2">
+        <div className="flex items-center gap-1.5 min-w-0 pr-1">
+          <span className="font-bold font-mono text-cyan-700 bg-cyan-50 px-1.5 py-0.5 rounded text-[11px] shrink-0 border border-cyan-200/60">
+            {it.quantity}x
+          </span>
+          <span className="text-slate-800 font-medium truncate" title={it.item_name}>
+            {it.item_name}
+          </span>
+          {isComboItem && (
+            <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 text-[10px] font-bold shrink-0">
+              Kèm gói Combo
+            </span>
+          )}
+        </div>
+        <span className="font-mono font-semibold text-slate-700 shrink-0 text-xs">
+          {(Number.parseFloat(it.price || 0) * it.quantity).toLocaleString('vi-VN')} đ
+        </span>
+      </div>
+    );
+  });
+}
+
+function getComboBadgeLabel(order) {
+  return order.combo_name ? `Kèm gói: ${order.combo_name}` : 'Kèm gói Combo';
+}
+
 export default function StaffOrderCard({
   order,
   actionLoadingId,
@@ -20,6 +61,7 @@ export default function StaffOrderCard({
   onOpenRefundModal,
   onOpenIncidentModal,
 }) {
+  const isComboOrder = Boolean(order.combo_id);
   const isUnpaid = order.payment_status === 'UNPAID';
   const isPending = order.status === 'PENDING';
   const isPreparing = order.status === 'PREPARING';
@@ -38,6 +80,7 @@ export default function StaffOrderCard({
   const cardThemeClass = getCardThemeClass({ isPending, isUnpaid, isPreparing, isCompleted, isCancelled });
   const statusMeta = getStaffOrderStatusMeta(order.status, order.payment_status);
   const StatusIcon = statusMeta.icon;
+  const comboBadgeLabel = isComboOrder ? getComboBadgeLabel(order) : '';
 
   return (
     <div className={`p-4 rounded-2xl border transition-all flex flex-col justify-between shadow-xs ${cardThemeClass}`}>
@@ -68,35 +111,26 @@ export default function StaffOrderCard({
               <span>{statusMeta.label}</span>
             </span>
           </div>
+
+          {isComboOrder && (
+            <div className="flex items-center">
+              <span
+                className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200 text-xs font-semibold truncate max-w-full"
+                title={comboBadgeLabel}
+              >
+                {comboBadgeLabel}
+              </span>
+            </div>
+          )}
         </div>
 
         {/* 2. Danh sách món dịch vụ */}
         <div className="py-2.5 space-y-1.5 min-h-[56px] max-h-[140px] overflow-y-auto">
-          {order.items?.map((it) => {
-            const isComboItem = Boolean(it.is_combo_item);
-            const itemKey =
-              it.order_item_id ?? `${order.order_id}-${it.service_item_id}-${isComboItem ? 'combo' : 'paid'}`;
-            return (
-              <div key={itemKey} className="flex items-center justify-between text-xs gap-2">
-                <div className="flex items-center gap-1.5 min-w-0 pr-1">
-                  <span className="font-bold font-mono text-cyan-700 bg-cyan-50 px-1.5 py-0.5 rounded text-[11px] shrink-0 border border-cyan-200/60">
-                    {it.quantity}x
-                  </span>
-                  <span className="text-slate-800 font-medium truncate" title={it.item_name}>
-                    {it.item_name}
-                  </span>
-                  {isComboItem && (
-                    <span className="px-1.5 py-0.5 rounded bg-purple-50 text-purple-700 border border-purple-200 text-[10px] font-bold shrink-0">
-                      Kèm gói Combo
-                    </span>
-                  )}
-                </div>
-                <span className="font-mono font-semibold text-slate-700 shrink-0 text-xs">
-                  {(Number.parseFloat(it.price || 0) * it.quantity).toLocaleString('vi-VN')} đ
-                </span>
-              </div>
-            );
-          })}
+          <StaffOrderItemsList
+            orderId={order.order_id}
+            items={order.items}
+            isComboOrder={isComboOrder}
+          />
         </div>
 
         {isCancelled && order.cancel_reason && (
@@ -111,8 +145,14 @@ export default function StaffOrderCard({
       <div className="pt-2.5 border-t border-slate-100 mt-2">
         <div className="flex items-center justify-between gap-2 mb-3">
           <span className="text-[10px] font-mono font-bold uppercase text-slate-400">Tổng thanh toán</span>
-          <span className="text-sm font-black text-slate-900 font-mono">
-            {orderTotal.toLocaleString('vi-VN')} đ
+          <span
+            className={
+              isComboOrder
+                ? 'text-xs font-semibold text-slate-700'
+                : 'text-sm font-black text-slate-900 font-mono'
+            }
+          >
+            {isComboOrder ? 'Đã gồm trong gói Combo' : `${orderTotal.toLocaleString('vi-VN')} đ`}
           </span>
         </div>
 

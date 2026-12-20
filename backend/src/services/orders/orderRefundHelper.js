@@ -162,9 +162,14 @@ function validateRefundPayload(orderId, payload = {}) {
   return { parsedOrderId, hasItemRefund, amount: manualAmount, cleanReason: reason.trim(), refundMethod: refund_method, items };
 }
 
-// Xác nhận đơn hàng đủ điều kiện hoàn tiền (COMPLETED & PAID, CC = 3)
+// Xác nhận đơn hàng đủ điều kiện hoàn tiền (COMPLETED & PAID, không áp dụng đơn Combo, CC = 4)
 function assertOrderRefundable(order, parsedOrderId) {
   if (!order) throw new NotFoundError(`Không tìm thấy đơn hàng #${parsedOrderId}`);
+  if (order.combo_id) {
+    throw new BusinessLogicError(
+      'Đơn hàng thuộc gói Combo không hỗ trợ hoàn tiền trực tiếp qua luồng F&B. Vui lòng dùng chức năng Ghi nhận sự cố để đổi bù món.'
+    );
+  }
   if (order.status !== OrderStatus.COMPLETED) {
     throw new BusinessLogicError('Chỉ có thể hoàn tiền sự cố cho đơn hàng đã hoàn tất (COMPLETED)');
   }

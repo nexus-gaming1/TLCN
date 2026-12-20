@@ -206,11 +206,16 @@ async function refundCancelledOrderIfPaid(
   return isWalletRefund;
 }
 
-// Kiểm tra điều kiện khách hàng tự hủy đơn (CC = 7)
+// Kiểm tra điều kiện khách hàng tự hủy đơn (CC = 8)
 function assertCustomerOrderCancellable(order, parsedOrderId, parsedMemberId) {
   if (!order) throw new NotFoundError(`Không tìm thấy đơn hàng #${parsedOrderId}`);
   if (order.used_by !== parsedMemberId) {
     throw new BusinessLogicError('Bạn không có quyền hủy đơn hàng của người khác');
+  }
+  if (order.combo_id) {
+    throw new BusinessLogicError(
+      'Đơn hàng thuộc gói Combo không thể tự hủy. Vui lòng liên hệ nhân viên quầy nếu cần hỗ trợ món tặng kèm.'
+    );
   }
   if (order.status !== OrderStatus.PENDING) {
     throw new BusinessLogicError(
@@ -277,9 +282,14 @@ const STAFF_CANCEL_METHOD_LABELS = Object.freeze({
   [PaymentMethodEnum.CASH]: 'Hoàn tiền mặt tại quầy'
 });
 
-// Kiểm tra điều kiện nhân viên hủy đơn trước khi giao (CC = 3)
+// Kiểm tra điều kiện nhân viên hủy đơn trước khi giao (CC = 4)
 function assertStaffOrderCancellable(order, parsedOrderId) {
   if (!order) throw new NotFoundError(`Không tìm thấy đơn hàng #${parsedOrderId}`);
+  if (order.combo_id) {
+    throw new BusinessLogicError(
+      'Không thể hủy đơn hàng thuộc gói Combo. Nếu hết hoặc lỗi món tặng kèm, vui lòng dùng chức năng Ghi nhận sự cố.'
+    );
+  }
   if (order.status === OrderStatus.COMPLETED) {
     throw new BusinessLogicError(
       'Đơn hàng đã hoàn thành phục vụ, không thể hủy. Nếu có sự cố cần đền bù, vui lòng sử dụng chức năng Hoàn tiền'

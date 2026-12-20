@@ -12,9 +12,17 @@ function getCollectPaymentToastTitle(paymentMethod, completeOrder) {
   return completeOrder ? `Đã thu ${methodText} & giao xong` : `Đã thu ${methodText}`;
 }
 
+const COMPLETED_LOOKBACK_MS = 24 * 60 * 60 * 1000;
 function getStaffOrdersQueryParams(tab) {
   if (tab === 'UNPAID') return { paymentStatus: 'UNPAID' };
   if (tab === 'TICKETS') return { status: 'PENDING' };
+  if (tab === 'COMPLETED') {
+    return {
+      status: 'COMPLETED',
+      startDate: new Date(Date.now() - COMPLETED_LOOKBACK_MS).toISOString(),
+      limit: 100,
+    };
+  }
   return { status: tab };
 }
 
@@ -176,6 +184,7 @@ async function runCollectPaymentTask({
   setToast,
   setCollectPaymentModal,
   fetchOrders,
+  bumpOrderHistoryRefresh,
 }) {
   if (!modalState?.order) return;
   const { order, completeOrder } = modalState;
@@ -189,7 +198,8 @@ async function runCollectPaymentTask({
       message: `Đơn #${order.order_id} đã được cập nhật thành công.`,
     });
     setCollectPaymentModal(null);
-    fetchOrders(true);
+    void fetchOrders(true);
+    bumpOrderHistoryRefresh();
   } catch (error) {
     setToast({ type: 'error', title: 'Thu tiền thất bại', message: error.message });
   } finally {
@@ -234,6 +244,7 @@ async function runRefundOrderTask({
   setToast,
   setRefundModalOrder,
   fetchOrders,
+  bumpOrderHistoryRefresh,
 }) {
   if (!refundModalOrder) return;
   setRefundSubmitting(true);
@@ -245,7 +256,8 @@ async function runRefundOrderTask({
       message: res?.message || 'Đã ghi nhận giao dịch hoàn tiền.',
     });
     setRefundModalOrder(null);
-    fetchOrders(true);
+    void fetchOrders(true);
+    bumpOrderHistoryRefresh();
   } catch (error) {
     setToast({
       type: 'error',
@@ -265,6 +277,7 @@ async function runReverseRefundTask({
   setToast,
   setRefundModalOrder,
   fetchOrders,
+  bumpOrderHistoryRefresh,
 }) {
   try {
     const res = await orderService.reverseOrderRefund(orderId, transactionId, reason, options);
@@ -274,7 +287,8 @@ async function runReverseRefundTask({
       message: res?.message || `Đã hủy giao dịch hoàn tiền #${transactionId}.`,
     });
     setRefundModalOrder(null);
-    fetchOrders(true);
+    void fetchOrders(true);
+    bumpOrderHistoryRefresh();
   } catch (error) {
     setToast({
       type: 'error',
@@ -290,6 +304,7 @@ async function runOrderIncidentTask({
   setToast,
   setIncidentModalOrder,
   fetchSupportTickets,
+  bumpOrderHistoryRefresh,
 }) {
   setIncidentSubmitting(true);
   try {
@@ -300,7 +315,8 @@ async function runOrderIncidentTask({
       message: `Đã lưu biên bản xử lý sự cố cho đơn #${payload.order_id} vào lịch sử Hỗ trợ & Khiếu nại.`,
     });
     setIncidentModalOrder(null);
-    fetchSupportTickets();
+    void fetchSupportTickets();
+    bumpOrderHistoryRefresh();
   } catch (error) {
     setToast({
       type: 'error',
@@ -337,6 +353,23 @@ async function runProcessTicketTask({
   }
 }
 
+function buildNewOrderCreatedToast(newOrder) {
+  if (newOrder?.combo_id) {
+    const comboSuffix = newOrder.combo_name ? ` (${newOrder.combo_name})` : '';
+    const locationText = newOrder.computer_name || 'Tại quầy / Chưa ngồi máy';
+    return {
+      type: 'success',
+      title: 'Có đơn quà kèm Combo cần chuẩn bị',
+      message: `Đơn #${newOrder.order_id}${comboSuffix} tại ${locationText} cần chuẩn bị món tặng kèm.`,
+    };
+  }
+  return {
+    type: 'success',
+    title: 'Có đơn dịch vụ mới',
+    message: `Đơn #${newOrder.order_id} tại ${newOrder.computer_name || 'Tại quầy'} vừa được tạo.`,
+  };
+}
+
 function useStaffSocketSync({ fetchOrders, fetchSupportTickets, setToast, setIsSocketConnected, audioCtxRef }) {
   useEffect(() => {
     let isActive = true;
@@ -353,14 +386,10 @@ function useStaffSocketSync({ fetchOrders, fetchSupportTickets, setToast, setIsS
     const handleOrderCreated = (newOrder) => {
       if (!isActive) return;
       playNotificationChime(audioCtxRef);
-      setToast({
-        type: 'success',
-        title: 'Có đơn dịch vụ mới',
-        message: `Đơn #${newOrder.order_id} tại ${newOrder.computer_name || 'Tại quầy'} vừa được tạo.`,
-      });
-      fetchOrders(true);
+      setToast(buildNewOrderCreatedToast(newOrder));
+      void fetchOrders(true);
     };
-
+    
     const handleOrderUpdated = () => {
       if (isActive) fetchOrders(true);
     };
@@ -430,6 +459,12 @@ export function useStaffOrdersBoard() {
   const [isCreateCounterModalOpen, setIsCreateCounterModalOpen] = useState(false);
   const [isTopUpModalOpen, setIsTopUpModalOpen] = useState(false);
   const [isTicketHistoryOpen, setIsTicketHistoryOpen] = useState(false);
+  const [isOrderHistoryOpen, setIsOrderHistoryOpen] = useState(false);
+  const [orderHistoryRefreshKey, setOrderHistoryRefreshKey] = useState(0);
+
+  const bumpOrderHistoryRefresh = useCallback(() => {
+    setOrderHistoryRefreshKey((k) => k + 1);
+  }, []);
 
   const [supportTickets, setSupportTickets] = useState([]);
   const [loadingTickets, setLoadingTickets] = useState(false);
@@ -529,6 +564,7 @@ export function useStaffOrdersBoard() {
       setToast,
       setCollectPaymentModal,
       fetchOrders,
+      bumpOrderHistoryRefresh,
     });
 
   const handleStartCooking = (orderId) =>
@@ -573,6 +609,7 @@ export function useStaffOrdersBoard() {
       setToast,
       setRefundModalOrder,
       fetchOrders,
+      bumpOrderHistoryRefresh,
     });
 
   const handleReverseRefund = (orderId, transactionId, reason, options = {}) =>
@@ -584,6 +621,7 @@ export function useStaffOrdersBoard() {
       setToast,
       setRefundModalOrder,
       fetchOrders,
+      bumpOrderHistoryRefresh,
     });
 
   const handleSubmitOrderIncident = (payload) =>
@@ -593,6 +631,7 @@ export function useStaffOrdersBoard() {
       setToast,
       setIncidentModalOrder,
       fetchSupportTickets,
+      bumpOrderHistoryRefresh,
     });
 
   const handleCreateTopUpSubmit = async (formData) => {
@@ -671,6 +710,9 @@ export function useStaffOrdersBoard() {
     setIsTopUpModalOpen,
     isTicketHistoryOpen,
     setIsTicketHistoryOpen,
+    isOrderHistoryOpen,
+    setIsOrderHistoryOpen,
+    orderHistoryRefreshKey,
     handleProcessTicket,
     handleConfirmCash,
     handleConfirmCollectPayment,

@@ -797,3 +797,161 @@ test('Phase 2.14 - Tạo đơn tại quầy (Thu ngay vs Thanh toán sau) và Th
     (err) => err.statusCode === 400 && err.message.includes('CASH') && err.message.includes('VIETQR')
   );
 });
+
+test('Combo Guard - Chặn khách tự hủy, nhân viên hủy và hoàn tiền F&B đối với đơn thuộc gói Combo', async () => {
+  const pendingComboOrder = {
+    order_id: 401,
+    used_by: 5,
+    combo_id: 2,
+    status: OrderStatus.PENDING,
+    payment_status: PaymentStatus.PAID,
+    orderItems: [{ service_item_id: 2, item_name: 'Sting Dâu Ướp Lạnh', quantity: 1, price: 0, is_combo_item: true }],
+    transactions: [{ type: TransactionType.INCOME, category: TransactionCategory.COMBO_PURCHASE, payment_method: PaymentMethodEnum.WALLET }]
+  };
+  const { service: pendingSvc } = createOrderHarness(pendingComboOrder);
+
+  await assert.rejects(
+    () => pendingSvc.customerCancelOrder(401, 5),
+    (err) => err.statusCode === 400 && err.message.includes('Đơn hàng thuộc gói Combo không thể tự hủy')
+  );
+
+  await assert.rejects(
+    () => pendingSvc.staffCancelOrder(401, 2, 'Hết Sting'),
+    (err) => err.statusCode === 400 && err.message.includes('Không thể hủy đơn hàng thuộc gói Combo')
+  );
+
+  const completedComboOrder = { ...pendingComboOrder, order_id: 402, status: OrderStatus.COMPLETED };
+  const { service: completedSvc } = createOrderHarness(completedComboOrder);
+
+  await assert.rejects(
+    () => completedSvc.refundCompletedOrder(402, 2, { amount: 15000, reason: 'Món hỏng' }),
+    (err) => err.statusCode === 400 && err.message.includes('Đơn hàng thuộc gói Combo không hỗ trợ hoàn tiền')
+  );
+});
+
+test('Combo DTO - Chuẩn hóa combo_id, combo_name, COMBO_PURCHASE payment_method và fallback vị trí máy', async () => {
+  const comboOrder = {
+    order_id: 403,
+    used_by: 5,
+    combo_id: 2,
+    comboPackage: { combo_id: 2, name: 'Combo Chiến Game 3H + Nước' },
+    status: OrderStatus.PENDING,
+    payment_status: PaymentStatus.PAID,
+    created_at: new Date('2026-12-19T00:00:00Z'),
+    member: { userInfo: { full_name: 'Nguyễn Văn Nam', username: 'nam.nv' } },
+    orderItems: [{ service_item_id: 2, item_name: 'Sting Dâu Ướp Lạnh', quantity: 1, price: 0, is_combo_item: true }],
+    transactions: [{ type: TransactionType.INCOME, category: TransactionCategory.COMBO_PURCHASE, payment_method: PaymentMethodEnum.WALLET }]
+  };
+
+  const mockRepo = {
+    findOrders: async () => ({ count: 1, rows: [comboOrder] })
+  };
+  const svc = new OrderService(mockRepo);
+
+  const staffDto = svc.formatStaffOrderDTO(comboOrder, new Map());
+  assert.strictEqual(staffDto.combo_id, 2);
+  assert.strictEqual(staffDto.combo_name, 'Combo Chiến Game 3H + Nước');
+  assert.strictEqual(staffDto.total_amount, 0);
+  assert.strictEqual(staffDto.payment_method, PaymentMethodEnum.WALLET);
+  assert.strictEqual(staffDto.computer_name, 'Tại quầy / Chưa ngồi máy');
+
+  const history = await svc.getOrderHistory({ memberId: 5 }, { limit: 10, offset: 0 });
+  assert.strictEqual(history.data[0].combo_id, 2);
+  assert.strictEqual(history.data[0].combo_name, 'Combo Chiến Game 3H + Nước');
+  assert.strictEqual(history.data[0].total_amount, 0);
+  assert.strictEqual(history.data[0].payment_method, PaymentMethodEnum.WALLET);
+});
+
+test('Staff History Filter - Hỗ trợ status phân cách dấu phẩy, search #123, lọc ngày VN +07:00, phân trang & cancel_reason', async () => {
+  let capturedFilter = null;
+  let capturedPagination = null;
+
+  const cancelledOrder = {
+    order_id: 123,
+    used_by: 5,
+    status: OrderStatus.CANCELLED,
+    payment_status: PaymentStatus.UNPAID,
+    cancel_reason: 'Hết mì trứng tại quầy',
+    created_at: new Date('2026-12-19T02:00:00.000Z'),
+    member: { userInfo: { full_name: 'Nguyễn Văn Nam', username: 'nam.nv' } },
+    orderItems: [{ service_item_id: 1, item_name: 'Mì Trứng', quantity: 1, price: 35000 }],
+    transactions: []
+  };
+
+  const mockRepo = {
+    findOrders: async (filter, pagination) => {
+      capturedFilter = filter;
+      capturedPagination = pagination;
+      return { count: 25, rows: [cancelledOrder] };
+    },
+    getStaffOrderCounts: async () => ({ pending: 3, preparing: 2, unpaid: 4 }),
+    models: {
+      RentalSession: {
+        Status: { ACTIVE: 'ACTIVE' },
+        findAll: async () => []
+      }
+    }
+  };
+
+  const svc = new OrderService(mockRepo);
+  const res = await svc.getStaffPendingOrders({
+    status: 'COMPLETED,CANCELLED,INVALID_STATUS',
+    search: ' #123 ',
+    startDate: '2026-12-19',
+    endDate: '2026-12-19',
+    limit: '10',
+    page: '2'
+  });
+
+  assert.deepStrictEqual(capturedFilter.status, [OrderStatus.COMPLETED, OrderStatus.CANCELLED]);
+  assert.strictEqual(capturedFilter.search, '#123');
+  assert.strictEqual(
+    capturedFilter.startDate.toISOString(),
+    new Date('2026-12-19T00:00:00.000+07:00').toISOString()
+  );
+  assert.strictEqual(
+    capturedFilter.endDate.toISOString(),
+    new Date('2026-12-19T23:59:59.999+07:00').toISOString()
+  );
+  assert.deepStrictEqual(capturedPagination, { limit: 10, offset: 10 });
+  assert.deepStrictEqual(res.counts, { pending: 3, preparing: 2, unpaid: 4 });
+  assert.strictEqual(res.total, 25);
+  assert.strictEqual(res.data[0].cancel_reason, 'Hết mì trứng tại quầy');
+
+  // Kiểm tra nhánh ISO timestamp đơn lẻ (tab Đã giao 24h gần nhất) & mặc định limit=50
+  const isoStart = '2026-12-18T10:00:00.000Z';
+  await svc.getStaffPendingOrders({ status: 'COMPLETED', startDate: isoStart });
+  assert.strictEqual(capturedFilter.status, OrderStatus.COMPLETED);
+  assert.strictEqual(capturedFilter.startDate.toISOString(), isoStart);
+  assert.strictEqual(capturedFilter.endDate, undefined);
+  assert.deepStrictEqual(capturedPagination, { limit: 50, offset: 0 });
+});
+
+test('OrderRepository.findOrders - Tìm #123 khớp order_id = 123 và lọc khoảng Date +07:00 đúng Op.gte/Op.lte', async () => {
+  const { Op } = require('sequelize');
+  const { OrderRepository } = require('../../../src/repositories/orderRepository');
+
+  let capturedQuery = null;
+  const repo = new OrderRepository({
+    ServiceOrder: {
+      findAndCountAll: async (query) => {
+        capturedQuery = query;
+        return { count: 0, rows: [] };
+      }
+    },
+    ServiceOrderItem: {},
+    ServiceItem: {},
+    Member: {},
+    User: {},
+    FinancialTransaction: {},
+    ComboPackage: {}
+  });
+
+  const startDate = new Date('2026-12-19T00:00:00.000+07:00');
+  const endDate = new Date('2026-12-19T23:59:59.999+07:00');
+  await repo.findOrders({ search: '#123', startDate, endDate }, { limit: 10, offset: 0 });
+
+  assert.strictEqual(capturedQuery.where[Op.or][0].order_id, 123);
+  assert.strictEqual(capturedQuery.where.created_at[Op.gte], startDate);
+  assert.strictEqual(capturedQuery.where.created_at[Op.lte], endDate);
+});

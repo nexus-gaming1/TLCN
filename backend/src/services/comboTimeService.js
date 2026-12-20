@@ -12,6 +12,7 @@ const {
 } = require('../constants/enums');
 const machineStore = require('../stores/machineStore');
 const computerSocketService = require('./computerSocketService');
+const orderSocketService = require('./orderSocketService');
 
 class ComboTimeService {
   /**
@@ -312,6 +313,41 @@ class ComboTimeService {
     return 'WALLET';
   }
 
+  _notifyComboOrderCreatedSafe({
+    serviceOrder,
+    comboPackage,
+    member,
+    memberId,
+    targetComputer,
+    createdOrderItems
+  }) {
+    try {
+      const customerName =
+        member?.userInfo?.full_name ||
+        member?.userInfo?.username ||
+        `Hội viên #${memberId}`;
+
+      orderSocketService.notifyOrderCreated({
+        order_id: serviceOrder.order_id,
+        status: OrderStatus.PENDING,
+        payment_status: PaymentStatus.PAID,
+        payment_method: 'WALLET',
+        combo_id: comboPackage.combo_id,
+        combo_name: comboPackage.name,
+        total_amount: 0,
+        computer_name: targetComputer?.computer_name || 'Tại quầy / Chưa ngồi máy',
+        customer_name: customerName,
+        items: createdOrderItems,
+        created_at: serviceOrder.created_at || new Date()
+      });
+    } catch (sockErr) {
+      console.warn(
+        `[Socket Warning] Order notify skipped for combo order #${serviceOrder.order_id}:`,
+        sockErr.message
+      );
+    }
+  }
+
   async purchaseCombo({ memberId, comboId, paymentMethod = 'WALLET', computerId = null, staffUserId = null }) {
     if (!memberId) {
       const err = new Error('Mã hội viên (memberId) là bắt buộc. Khách vãng lai không được mua Combo Time.');
@@ -436,28 +472,39 @@ class ComboTimeService {
         lock: transaction.LOCK.UPDATE
       });
 
+      const hasComboItems = Array.isArray(comboPackage.comboItems) && comboPackage.comboItems.length > 0;
+
       // 1. Create ServiceOrder
       const serviceOrder = await db.ServiceOrder.create({
         used_by: memberId,
         processed_by: staffUserId || null,
-        status: OrderStatus.COMPLETED,
+        status: hasComboItems ? OrderStatus.PENDING : OrderStatus.COMPLETED,
         payment_status: PaymentStatus.PAID,
         combo_id: comboPackage.combo_id,
         total_amount: comboPrice
       }, { transaction });
 
       // 2. Add included services as ServiceOrderItems (price: 0, is_combo_item: true)
-      if (comboPackage.comboItems && comboPackage.comboItems.length > 0) {
+      const createdOrderItems = [];
+      if (hasComboItems) {
         for (const cItem of comboPackage.comboItems) {
           const itemName = cItem.serviceItem ? cItem.serviceItem.name : `Dịch vụ #${cItem.service_item_id}`;
+          const quantity = cItem.quantity || 1;
           await db.ServiceOrderItem.create({
             order_id: serviceOrder.order_id,
             service_item_id: cItem.service_item_id,
-            quantity: cItem.quantity || 1,
+            quantity,
             item_name: itemName,
             price: 0.00,
             is_combo_item: true
           }, { transaction });
+          createdOrderItems.push({
+            service_item_id: cItem.service_item_id,
+            item_name: itemName,
+            quantity,
+            price: 0,
+            is_combo_item: true
+          });
         }
       }
 
@@ -530,6 +577,17 @@ class ComboTimeService {
         } catch (sockErr) {
           console.warn(`[Socket Warning] NetClient login signal skipped for ${targetComputer.computer_name}:`, sockErr.message);
         }
+      }
+
+      if (hasComboItems) {
+        this._notifyComboOrderCreatedSafe({
+          serviceOrder,
+          comboPackage,
+          member,
+          memberId,
+          targetComputer,
+          createdOrderItems
+        });
       }
 
       return {

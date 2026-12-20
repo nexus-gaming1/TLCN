@@ -5,6 +5,7 @@ import Footer from '../../widgets/footer/Footer';
 import { useAuth } from '../../shared/context/AuthContext';
 
 import catalogService from '../../shared/api/catalog.service';
+import { useAuth } from '../../shared/context/AuthContext';
 import CatalogTable from '../../features/catalog/ui/CatalogTable';
 import CreateItemModal from '../../features/catalog/ui/CreateItemModal';
 import ComboManagementSection from '../../features/catalog/ui/ComboManagementSection';
@@ -12,7 +13,7 @@ import { Utensils, Plus, FolderPlus, RefreshCw, Clock, Search, Tag, Filter, X } 
 
 export default function ServiceCatalogPage({ user, onLogout }) {
   const { role } = useAuth();
-  const isAdmin = role === 'ADMIN';
+  const isReadOnly = role !== 'ADMIN';
 
   const [activeTab, setActiveTab] = useState('fnb'); // 'fnb' | 'combo'
   const [categories, setCategories] = useState([]);
@@ -41,7 +42,7 @@ export default function ServiceCatalogPage({ user, onLogout }) {
   };
 
   useEffect(() => {
-    fetchCatalog();
+    void fetchCatalog();
   }, []);
 
   //Hàm chuẩn hoá chuỗi đầu vào
@@ -95,18 +96,14 @@ export default function ServiceCatalogPage({ user, onLogout }) {
     }
   };
 
-  // Handler cho Món Dịch Vụ
+  // Handler cho Món Dịch Vụ (chuyển tiếp cả FormData lẫn JSON, giữ lỗi để CreateItemModal hiển thị inline)
   const handleSaveItem = async (payload, itemId) => {
-    try {
-      if (itemId) {
-        await catalogService.updateItem(itemId, payload);
-      } else {
-        await catalogService.createItem(payload);
-      }
-      await fetchCatalog();
-    } catch (err) {
-      alert(err.message || 'Lỗi khi lưu món dịch vụ');
+    if (itemId) {
+      await catalogService.updateItem(itemId, payload);
+    } else {
+      await catalogService.createItem(payload);
     }
+    await fetchCatalog();
   };
 
   const handleDeleteItem = async (itemId) => {
@@ -193,20 +190,13 @@ export default function ServiceCatalogPage({ user, onLogout }) {
             {/* Page Header Strip */}
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
               <div className="flex flex-col">
-                <div className="flex items-center gap-2.5 flex-wrap">
-                  <h1 className="text-2xl font-black text-slate-900 tracking-tight">
-                    {isAdmin ? 'Quản Lý Dịch Vụ & Thực Đơn' : 'Danh Mục Dịch Vụ & Thực Đơn'}
-                  </h1>
-                  {!isAdmin && (
-                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
-                      Chỉ xem (Nhân viên)
-                    </span>
-                  )}
-                </div>
+                <h1 className="text-2xl font-black text-slate-900 tracking-tight">
+                  {isReadOnly ? 'Thực Đơn & Gói Combo' : 'Quản Lý Dịch Vụ & Thực Đơn'}
+                </h1>
                 <p className="text-xs text-slate-500 font-medium max-w-2xl mt-0.5">
-                  {isAdmin
-                    ? 'Thiết lập thực đơn F&B, mặt hàng bán lẻ, tồn kho và các gói Combo giờ chơi tại phòng máy.'
-                    : 'Tra cứu thực đơn F&B, tình trạng tồn kho và các gói Combo giờ chơi hiện có tại phòng máy.'}
+                  {isReadOnly
+                    ? 'Tra cứu nhanh danh mục món F&B, tồn kho hiện tại và các gói Combo đang áp dụng tại phòng máy.'
+                    : 'Thiết lập thực đơn F&B, mặt hàng bán lẻ, tồn kho và các gói Combo giờ chơi tại phòng máy.'}
                 </p>
               </div>
 
@@ -214,17 +204,24 @@ export default function ServiceCatalogPage({ user, onLogout }) {
               {activeTab === 'fnb' && (
                 <div className="flex items-center gap-2.5 self-start lg:self-center">
                   <button
-                    onClick={fetchCatalog}
+                    type="button"
+                    onClick={() => {
+                      void fetchCatalog();
+                    }}
                     className="bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs p-2.5 rounded-lg border border-slate-200 shadow-2xs transition-colors cursor-pointer"
                     title="Tải lại dữ liệu"
+                    aria-label="Tải lại dữ liệu thực đơn"
                   >
                     <RefreshCw className="w-4 h-4 text-slate-500" />
                   </button>
 
-                  {isAdmin && (
+                  {!isReadOnly && (
                     <>
                       <button
-                        onClick={handleCreateCategory}
+                        type="button"
+                        onClick={() => {
+                          void handleCreateCategory();
+                        }}
                         className="bg-white hover:bg-slate-50 text-slate-800 font-bold text-xs px-4 py-2.5 rounded-lg border border-slate-200 shadow-2xs flex items-center gap-2 transition-all cursor-pointer"
                       >
                         <FolderPlus className="w-4 h-4 text-sky-600" />
@@ -232,6 +229,7 @@ export default function ServiceCatalogPage({ user, onLogout }) {
                       </button>
 
                       <button
+                        type="button"
                         onClick={() => {
                           setEditingItem(null);
                           setSelectedCategoryId('');
@@ -356,35 +354,28 @@ export default function ServiceCatalogPage({ user, onLogout }) {
                     )}
                   </div>
                 </div>
-
-                {loading ? (
-                  <div className="w-full py-16 text-center text-slate-500 bg-white rounded-xl border border-slate-200">
-                    <div className="inline-block w-8 h-8 border-4 border-sky-600 border-t-transparent rounded-full animate-spin mb-2"></div>
-                    <p className="text-xs font-bold">Đang tải danh mục dịch vụ từ cơ sở dữ liệu...</p>
-                  </div>
-                ) : (
-                  <CatalogTable
-                    categories={filteredCategories}
-                    isAdmin={isAdmin}
-                    onEditCategory={handleEditCategory}
-                    onDeleteCategory={handleDeleteCategory}
-                    onEditItem={(item) => {
-                      setEditingItem(item);
-                      setIsItemModalOpen(true);
-                    }}
-                    onDeleteItem={handleDeleteItem}
-                    onAdjustStock={handleAdjustStock}
-                    onToggleAvailable={handleToggleAvailable}
-                    onAddNewItemToCategory={(catId) => {
-                      setEditingItem(null);
-                      setSelectedCategoryId(catId);
-                      setIsItemModalOpen(true);
-                    }}
-                  />
-                )}
-              </div>
+              ) : (
+                <CatalogTable
+                  categories={filteredCategories}
+                  readOnly={isReadOnly}
+                  onEditCategory={handleEditCategory}
+                  onDeleteCategory={handleDeleteCategory}
+                  onEditItem={(item) => {
+                    setEditingItem(item);
+                    setIsItemModalOpen(true);
+                  }}
+                  onDeleteItem={handleDeleteItem}
+                  onAdjustStock={handleAdjustStock}
+                  onToggleAvailable={handleToggleAvailable}
+                  onAddNewItemToCategory={(catId) => {
+                    setEditingItem(null);
+                    setSelectedCategoryId(catId);
+                    setIsItemModalOpen(true);
+                  }}
+                />
+              )
             ) : (
-              <ComboManagementSection isAdmin={isAdmin} />
+              <ComboManagementSection readOnly={isReadOnly} />
             )}
           </div>
 
@@ -393,8 +384,8 @@ export default function ServiceCatalogPage({ user, onLogout }) {
         </main>
       </div>
 
-      {/* Modal tạo/edit (Chỉ ADMIN) */}
-      {isAdmin && (
+      {/* Modal tạo/edit  */}
+      {!isReadOnly && (
         <CreateItemModal
           isOpen={isItemModalOpen}
           onClose={() => {
