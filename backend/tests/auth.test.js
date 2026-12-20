@@ -117,11 +117,26 @@ test('[AUTH-04] [AuthService.refreshToken] Refresh Token Rotation (RTR) and Revo
   assert.ok(refreshed.refreshToken, 'Phải xoay vòng (Rotate) sang Refresh Token mới');
   assert.notEqual(refreshed.refreshToken, validRefreshToken, 'Refresh token mới phải khác token cũ');
   assert.equal(refreshed.user.username, 'admin');
+  assert.equal(verifyAccessToken(refreshed.accessToken).member_id, null, 'ADMIN không được gán member_id');
 
   // 4. Token cũ vừa được refresh phải bị thu hồi ngay (chống Token Reuse)
   await assert.rejects(async () => {
     await authService.refreshToken(validRefreshToken);
   }, { message: 'Phát hiện cảnh báo bảo mật. Phiên làm việc đã bị vô hiệu hóa.' });
+
+  // 5. Hội viên (MEMBER) sau khi refresh token (vd F5 tải lại trang) phải giữ nguyên member_id trong JWT mới
+  const memberUser = await db.User.findOne({
+    where: { role: 'MEMBER', status: 'ACTIVE' },
+    include: [{ model: db.Member, as: 'memberProfile', required: true }]
+  });
+  assert.ok(memberUser?.memberProfile?.member_id, 'Cần có ít nhất 1 hội viên ACTIVE có memberProfile trong DB test');
+
+  const memberIssued = await authService.issueSessionTokens(memberUser);
+  const memberRefreshed = await authService.refreshToken(memberIssued.refreshToken);
+  const decodedMemberAccess = verifyAccessToken(memberRefreshed.accessToken);
+  const decodedMemberRefresh = verifyRefreshToken(memberRefreshed.refreshToken);
+  assert.equal(decodedMemberAccess.member_id, memberUser.memberProfile.member_id);
+  assert.equal(decodedMemberRefresh.member_id, memberUser.memberProfile.member_id);
 });
 
 test('[AUTH-05] [AuthService.verifyStepUp] Step-up password authentication after inactivity', async () => {

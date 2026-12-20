@@ -135,8 +135,8 @@ class TransactionRepository {
    */
   async findAndCountAllWithAssociations(filters = {}, pagination = {}) {
     const whereClause = this.buildSearchFilters(filters);
-    const safePage = Math.max(1, parseInt(pagination.page, 10) || 1);
-    const safeLimit = Math.min(100, Math.max(1, parseInt(pagination.limit, 10) || 10));
+    const safePage = Math.max(1, Number.parseInt(pagination.page, 10) || 1);
+    const safeLimit = Math.min(100, Math.max(1, Number.parseInt(pagination.limit, 10) || 10));
     const offset = (safePage - 1) * safeLimit;
 
     const includeQuery = [
