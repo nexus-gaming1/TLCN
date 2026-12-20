@@ -26,6 +26,15 @@ export default function MenuItemImagePicker({
   onSelectFile,
   onRemoveImage,
   onError,
+  label = 'Hình Ảnh Món Dịch Vụ',
+  hintText = '(Tùy chọn, JPG/PNG/WebP ≤ 5MB)',
+  inputId = 'catalog-item-image-input',
+  previewAlt = 'Xem trước hình ảnh món dịch vụ',
+  aspectClassName = 'aspect-[4/3]',
+  previewWidth = 480,
+  previewHeight = 360,
+  previewMaxWidthClass = 'max-w-[240px]',
+  fallbackIcon = null,
 }) {
   const fileInputRef = useRef(null);
   const [localPreviewUrl, setLocalPreviewUrl] = useState('');
@@ -61,12 +70,12 @@ export default function MenuItemImagePicker({
 
   return (
     <div className="space-y-2">
-      <label htmlFor="catalog-item-image-input" className="block font-bold text-slate-700 text-xs">
-        Hình Ảnh Món Dịch Vụ <span className="text-slate-400 font-normal">(Tùy chọn, JPG/PNG/WebP ≤ 5MB)</span>
+      <label htmlFor={inputId} className="block font-bold text-slate-700 text-xs">
+        {label} <span className="text-slate-400 font-normal">{hintText}</span>
       </label>
 
       <input
-        id="catalog-item-image-input"
+        id={inputId}
         ref={fileInputRef}
         type="file"
         accept="image/jpeg,image/png,image/webp"
@@ -76,13 +85,15 @@ export default function MenuItemImagePicker({
       />
 
       <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-        <div className="w-full max-w-[240px] shrink-0">
+        <div className={`w-full ${previewMaxWidthClass} shrink-0`}>
           <MenuItemImage
             src={activePreviewUrl}
-            alt="Xem trước hình ảnh món dịch vụ"
-            width={480}
-            height={360}
+            alt={previewAlt}
+            width={previewWidth}
+            height={previewHeight}
+            aspectClassName={aspectClassName}
             className="rounded-lg border border-slate-200"
+            fallbackIcon={fallbackIcon}
           />
         </div>
 

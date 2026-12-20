@@ -1,4 +1,3 @@
-import React from 'react';
 import {
   Gamepad2,
   Wifi,
@@ -9,6 +8,7 @@ import {
   Eye,
   Trash2
 } from 'lucide-react';
+import MenuItemImage from '../../../shared/ui/MenuItemImage';
 
 export default function GameTable({
   games = [],
@@ -57,37 +57,29 @@ export default function GameTable({
                   className="hover:bg-sky-50/50 transition-colors"
                 >
 
-                  {/* Trò chơi & Ảnh bìa */}
+                  {/* Trò chơi & Ảnh bìa (tỷ lệ chuẩn 16:9) */}
                   <td className="py-3 px-4">
                     <div className="flex items-center gap-3">
-                      <div className="w-12 h-12 rounded-lg bg-slate-100 border border-slate-200 overflow-hidden shrink-0 flex items-center justify-center relative group">
-                        {game.cover_image_url ? (
-                          <img
-                            src={game.cover_image_url}
-                            alt={game.name}
-                            className="w-full h-full object-cover transition-transform group-hover:scale-105"
-                            onError={(e) => {
-                              e.target.style.display = 'none';
-                              e.target.nextSibling.style.display = 'flex';
-                            }}
-                          />
-                        ) : null}
-                        <div
-                          className={`w-full h-full items-center justify-center text-slate-400 bg-slate-100 ${
-                            game.cover_image_url ? 'hidden' : 'flex'
-                          }`}
-                        >
-                          <Gamepad2 className="w-6 h-6" />
-                        </div>
+                      <div className="w-20 shrink-0">
+                        <MenuItemImage
+                          src={game.cover_image_url}
+                          alt={game.name}
+                          width={320}
+                          height={180}
+                          aspectClassName="aspect-video"
+                          className="rounded-lg border border-slate-200"
+                          fallbackIcon={<Gamepad2 aria-hidden="true" className="w-4 h-4 text-slate-400" />}
+                        />
                       </div>
 
                       <div className="flex flex-col min-w-0">
-                        <span
-                          className="font-extrabold text-slate-900 text-sm truncate hover:text-sky-600 cursor-pointer"
+                        <button
+                          type="button"
+                          className="font-extrabold text-slate-900 text-sm truncate hover:text-sky-600 cursor-pointer text-left"
                           onClick={() => (isAdmin ? onEditGame?.(game) : onViewGame?.(game))}
                         >
                           {game.name}
-                        </span>
+                        </button>
                         <div className="flex items-center gap-1.5 mt-0.5">
                           <span className="font-mono text-[10px] font-bold text-slate-500 bg-slate-100 px-1 rounded">
                             #GM-{String(game.game_id).padStart(3, '0')}

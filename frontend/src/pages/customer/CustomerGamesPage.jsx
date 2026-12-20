@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Gamepad2,
@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import CustomerLayout from '../../widgets/layouts/customer/CustomerLayout';
 import gameService from '../../shared/api/game.service';
+import MenuItemImage from '../../shared/ui/MenuItemImage';
 import MachineService from '../../shared/api/machine.service';
 import { findPricingPlan, formatCurrency } from '../../shared/utils/pricing';
 import FloatingToast from '../../shared/ui/FloatingToast';
@@ -70,13 +71,13 @@ export default function CustomerGamesPage({ user, onLogout }) {
   }, []);
 
   useEffect(() => {
-    loadCatalog();
+    void loadCatalog();
   }, [loadCatalog]);
 
   const handleToggleScope = (checked) => {
     setShowOnlyAssignedGames(checked);
     if (sessionContext.hasActiveSession) {
-      loadCatalog(checked ? 'assigned' : 'all');
+      void loadCatalog(checked ? 'assigned' : 'all');
     }
   };
 
@@ -93,7 +94,7 @@ export default function CustomerGamesPage({ user, onLogout }) {
     socket.emit('customer:join', memberId);
 
     const handleSessionChange = () => {
-      loadCatalog();
+      void loadCatalog();
     };
 
     socket.on('rental:session_ended', handleSessionChange);
@@ -386,16 +387,15 @@ export default function CustomerGamesPage({ user, onLogout }) {
                   key={game.game_id}
                   className="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden flex flex-col hover:shadow-md transition-shadow"
                 >
-                  <div className="aspect-video bg-slate-100 relative overflow-hidden flex items-center justify-center">
-                    {game.cover_image_url ? (
-                      <img
-                        src={game.cover_image_url}
-                        alt={game.name}
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <Gamepad2 className="w-10 h-10 text-slate-300" />
-                    )}
+                  <div className="relative overflow-hidden">
+                    <MenuItemImage
+                      src={game.cover_image_url}
+                      alt={game.name}
+                      width={640}
+                      height={360}
+                      aspectClassName="aspect-video"
+                      fallbackIcon={<Gamepad2 aria-hidden="true" className="w-10 h-10 text-slate-300" />}
+                    />
                     <span className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500/90 text-white shadow-xs">
                       Sẵn sàng
                     </span>
@@ -453,13 +453,18 @@ export default function CustomerGamesPage({ user, onLogout }) {
       {/* Modal chọn máy có thể chạy game khi chưa thuê máy */}
       {machinePickerState && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4"
-          onClick={() => setMachinePickerState(null)}
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Chọn máy chơi ${machinePickerState.game?.name || ''}`}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4"
         >
-          <div
-            className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-lg overflow-hidden"
-            onClick={(e) => e.stopPropagation()}
-          >
+          <button
+            type="button"
+            aria-label="Đóng hộp thoại chọn máy"
+            onClick={() => setMachinePickerState(null)}
+            className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs border-0 p-0 cursor-default"
+          />
+          <div className="relative z-10 bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-lg overflow-hidden">
             <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
               <div>
                 <h3 className="text-base font-black text-slate-900">
@@ -514,7 +519,7 @@ export default function CustomerGamesPage({ user, onLogout }) {
                     onClick={() => {
                       const targetId = m.computer_id;
                       setMachinePickerState(null);
-                      navigate('/customer/remote-rental', {
+                      void navigate('/customer/remote-rental', {
                         state: { preselectComputerId: targetId }
                       });
                     }}

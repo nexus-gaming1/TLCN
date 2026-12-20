@@ -1,4 +1,3 @@
-import React from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { User, Receipt, Gamepad2, Radio, Clock, UtensilsCrossed } from 'lucide-react';
 
@@ -13,6 +12,7 @@ export default function CustomerSidebar({ activeTab, onTabChange }) {
 
   const navItems = [
     { id: 'profile', label: 'Hồ sơ cá nhân', icon: User, path: '/customer/profile' },
+    { id: 'wallet-history', label: 'Lịch sử ví', icon: Receipt, path: '/customer/wallet-history' },
     { id: 'orders', label: 'Gọi món F&B', icon: UtensilsCrossed, path: '/customer/orders' },
     { id: 'games', label: 'Kho Game', icon: Gamepad2, path: '/customer/games' },
     { id: 'combos', label: 'Gói Combo Time', icon: Clock, path: '/customer/combos' },
@@ -22,7 +22,7 @@ export default function CustomerSidebar({ activeTab, onTabChange }) {
   const handleNavClick = (item) => {
     if (onTabChange) onTabChange(item.id);
     if (item.path && location.pathname !== item.path) {
-      navigate(item.path);
+      void navigate(item.path);
     }
   };
 
@@ -30,9 +30,12 @@ export default function CustomerSidebar({ activeTab, onTabChange }) {
     <aside className="fixed left-0 top-0 h-full w-[17.5rem] bg-[#F8FAFC] border-r border-slate-200/80 z-50 flex flex-col justify-between py-6 px-4 text-slate-800 shadow-xs">
       <div className="flex flex-col gap-6">
         {/* Brand Logo */}
-        <div
-          onClick={() => navigate('/customer')}
-          className="flex items-center gap-3 px-2 cursor-pointer hover:opacity-90 transition-opacity"
+        <button
+          type="button"
+          onClick={() => {
+            void navigate('/customer');
+          }}
+          className="flex items-center gap-3 px-2 cursor-pointer hover:opacity-90 transition-opacity text-left bg-transparent border-0"
         >
           <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-cyan-600 via-sky-500 to-blue-600 flex items-center justify-center text-white shadow-md shadow-cyan-500/20">
             <Gamepad2 className="w-5 h-5" />
@@ -43,7 +46,7 @@ export default function CustomerSidebar({ activeTab, onTabChange }) {
               Cloud Gaming
             </span>
           </div>
-        </div>
+        </button>
 
         {/* Navigation Links */}
         <nav className="flex flex-col gap-1.5">
