@@ -8,7 +8,7 @@ export default function MenuItemImage({
   width = 480,
   height = 360,
   className = '',
-  fallbackIconClassName = 'w-6 h-6',
+  fallbackIconClassName = 'w-5 h-5',
 }) {
   const [failedSrc, setFailedSrc] = useState(null);
   const hasValidImage = Boolean(src) && failedSrc !== src;

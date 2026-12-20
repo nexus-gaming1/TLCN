@@ -1,6 +1,6 @@
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
-const serviceCatalogService = require('../src/services/serviceCatalogService');
+const serviceCatalogService = require('../../../src/services/serviceCatalogService');
 
 const ServiceCatalogService = serviceCatalogService.constructor;
 
@@ -531,7 +531,7 @@ describe('ServiceCatalogService & OrderService - Quản lý hình ảnh Cloudina
 
   it('OrderService.getAvailableMenu trả image_url và không làm lộ image_public_id', async () => {
     const { Op } = require('sequelize');
-    const { OrderService } = require('../src/services/orderService');
+    const { OrderService } = require('../../../src/services/orderService');
     const orderSvc = new OrderService({
       models: {
         Sequelize: { Op },
