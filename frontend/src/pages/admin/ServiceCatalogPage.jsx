@@ -5,7 +5,6 @@ import Footer from '../../widgets/footer/Footer';
 import { useAuth } from '../../shared/context/AuthContext';
 
 import catalogService from '../../shared/api/catalog.service';
-import { useAuth } from '../../shared/context/AuthContext';
 import CatalogTable from '../../features/catalog/ui/CatalogTable';
 import CreateItemModal from '../../features/catalog/ui/CreateItemModal';
 import ComboManagementSection from '../../features/catalog/ui/ComboManagementSection';
@@ -27,6 +26,8 @@ export default function ServiceCatalogPage({ user, onLogout }) {
   const [isItemModalOpen, setIsItemModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState(null);
   const [selectedCategoryId, setSelectedCategoryId] = useState('');
+  const [comboRefreshKey, setComboRefreshKey] = useState(0);
+  const [comboCreateKey, setComboCreateKey] = useState(0);
 
   // Tải danh sách Danh mục & Món ăn từ CSDL
   const fetchCatalog = async () => {
@@ -126,7 +127,7 @@ export default function ServiceCatalogPage({ user, onLogout }) {
     }
   };
 
-    const handleToggleAvailable = async (item) => {
+  const handleToggleAvailable = async (item) => {
     setActionError('');
     try {
       await catalogService.updateItem(item.service_item_id, {
@@ -185,30 +186,47 @@ export default function ServiceCatalogPage({ user, onLogout }) {
 
       {/* Vùng nội dung chính */}
       <div className="lg:pl-[240px]">
-        <main className="relative pt-16 pb-20 min-h-screen bg-background w-full px-6 py-6 flex flex-col justify-between">
+        <main className="relative pt-20 sm:pt-[88px] pb-20 min-h-screen bg-background w-full px-4 sm:px-6 lg:px-8 flex flex-col justify-between">
           <div className="flex flex-col w-full gap-6">
-            {/* Page Header Strip */}
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-              <div className="flex flex-col">
-                <h1 className="text-2xl font-black text-slate-900 tracking-tight">
-                  {isReadOnly ? 'Thực Đơn & Gói Combo' : 'Quản Lý Dịch Vụ & Thực Đơn'}
-                </h1>
-                <p className="text-xs text-slate-500 font-medium max-w-2xl mt-0.5">
-                  {isReadOnly
-                    ? 'Tra cứu nhanh danh mục món F&B, tồn kho hiện tại và các gói Combo đang áp dụng tại phòng máy.'
-                    : 'Thiết lập thực đơn F&B, mặt hàng bán lẻ, tồn kho và các gói Combo giờ chơi tại phòng máy.'}
-                </p>
+            {/* TAB SELECTOR & ACTIONS */}
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-slate-200 pb-3 min-h-[54px]">
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('fnb')}
+                  className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${activeTab === 'fnb'
+                    ? 'bg-sky-50 text-sky-700 border border-sky-200 shadow-2xs'
+                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                    }`}
+                >
+                  <Utensils className="w-4 h-4" />
+                  <span>Món Ăn &amp; Đồ Uống (F&amp;B)</span>
+                  <span className="ml-1 px-1.5 py-0.2 rounded-full text-[10px] bg-slate-200 text-slate-700">
+                    {categories.reduce((acc, cat) => acc + (cat.ServiceItems?.length || 0), 0)}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('combo')}
+                  className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${activeTab === 'combo'
+                    ? 'bg-amber-50 text-amber-800 border border-amber-200 shadow-2xs'
+                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                    }`}
+                >
+                  <Clock className="w-4 h-4 text-amber-600" />
+                  <span>Gói Combo Time &amp; Giờ Chơi</span>
+                </button>
               </div>
 
-              {/* Action Buttons for F&B Tab */}
-              {activeTab === 'fnb' && (
-                <div className="flex items-center gap-2.5 self-start lg:self-center">
+              {activeTab === 'fnb' ? (
+                <div className="flex flex-wrap items-center gap-2.5 shrink-0">
                   <button
                     type="button"
                     onClick={() => {
                       void fetchCatalog();
                     }}
-                    className="bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs p-2.5 rounded-lg border border-slate-200 shadow-2xs transition-colors cursor-pointer"
+                    className="bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs p-2.5 rounded-lg border border-slate-200 shadow-2xs transition-colors cursor-pointer shrink-0"
                     title="Tải lại dữ liệu"
                     aria-label="Tải lại dữ liệu thực đơn"
                   >
@@ -222,10 +240,10 @@ export default function ServiceCatalogPage({ user, onLogout }) {
                         onClick={() => {
                           void handleCreateCategory();
                         }}
-                        className="bg-white hover:bg-slate-50 text-slate-800 font-bold text-xs px-4 py-2.5 rounded-lg border border-slate-200 shadow-2xs flex items-center gap-2 transition-all cursor-pointer"
+                        className="bg-white hover:bg-slate-50 text-slate-800 font-bold text-xs px-4 py-2.5 rounded-lg border border-slate-200 shadow-2xs flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap shrink-0"
                       >
-                        <FolderPlus className="w-4 h-4 text-sky-600" />
-                        <span>+ Thêm Danh Mục</span>
+                        <FolderPlus className="w-4 h-4 text-sky-600 shrink-0" />
+                        <span> Thêm Danh Mục</span>
                       </button>
 
                       <button
@@ -235,47 +253,40 @@ export default function ServiceCatalogPage({ user, onLogout }) {
                           setSelectedCategoryId('');
                           setIsItemModalOpen(true);
                         }}
-                        className="bg-sky-600 hover:bg-sky-700 text-white font-extrabold text-xs px-4 py-2.5 rounded-lg shadow-xs flex items-center gap-2 transition-all cursor-pointer"
+                        className="bg-sky-600 hover:bg-sky-700 text-white font-extrabold text-xs px-4 py-2.5 rounded-lg shadow-xs flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap shrink-0"
                       >
-                        <Plus className="w-4 h-4" />
-                        <span>+ Thêm Món Mới</span>
+                        <Plus className="w-4 h-4 shrink-0" />
+                        <span> Thêm Món Mới</span>
                       </button>
                     </>
+                  )}
+                </div>
+              ) : (
+                <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setComboRefreshKey((prev) => prev + 1)}
+                    className="bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs p-2.5 rounded-lg border border-slate-200 shadow-2xs transition-colors cursor-pointer shrink-0"
+                    title="Tải lại danh sách"
+                    aria-label="Tải lại danh sách gói Combo"
+                  >
+                    <RefreshCw className="w-4 h-4 text-slate-500" />
+                  </button>
+
+                  {!isReadOnly && (
+                    <button
+                      type="button"
+                      onClick={() => setComboCreateKey((prev) => prev + 1)}
+                      className="bg-amber-600 hover:bg-amber-700 text-white font-extrabold text-xs px-4 py-2.5 rounded-lg shadow-xs flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap shrink-0"
+                    >
+                      <Plus className="w-4 h-4 shrink-0" />
+                      <span> Tạo Gói Combo Mới</span>
+                    </button>
                   )}
                 </div>
               )}
             </div>
 
-            {/* TAB SELECTOR */}
-            <div className="flex items-center gap-2 border-b border-slate-200 pb-2">
-              <button
-                type="button"
-                onClick={() => setActiveTab('fnb')}
-                className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${activeTab === 'fnb'
-                  ? 'bg-sky-50 text-sky-700 border border-sky-200 shadow-2xs'
-                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-                  }`}
-              >
-                <Utensils className="w-4 h-4" />
-                <span>Món Ăn &amp; Đồ Uống (F&amp;B)</span>
-                <span className="ml-1 px-1.5 py-0.2 rounded-full text-[10px] bg-slate-200 text-slate-700">
-                  {categories.reduce((acc, cat) => acc + (cat.ServiceItems?.length || 0), 0)}
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setActiveTab('combo')}
-                className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${activeTab === 'combo'
-                  ? 'bg-amber-50 text-amber-800 border border-amber-200 shadow-2xs'
-                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-                  }`}
-              >
-                <Clock className="w-4 h-4 text-amber-600" />
-                <span>Gói Combo Time &amp; Giờ Chơi</span>
-              </button>
-            </div>
-            
             {actionError && (
               <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold flex items-center justify-between gap-2">
                 <span>{actionError}</span>
@@ -354,9 +365,9 @@ export default function ServiceCatalogPage({ user, onLogout }) {
                     )}
                   </div>
                 </div>
-              ) : (
                 <CatalogTable
                   categories={filteredCategories}
+                  isAdmin={!isReadOnly}
                   readOnly={isReadOnly}
                   onEditCategory={handleEditCategory}
                   onDeleteCategory={handleDeleteCategory}
@@ -373,31 +384,39 @@ export default function ServiceCatalogPage({ user, onLogout }) {
                     setIsItemModalOpen(true);
                   }}
                 />
-              )
+              </div>
             ) : (
-              <ComboManagementSection readOnly={isReadOnly} />
+              <ComboManagementSection
+                isAdmin={!isReadOnly}
+                readOnly={isReadOnly}
+                refreshTrigger={comboRefreshKey}
+                createTrigger={comboCreateKey}
+                hideToolbarActions
+              />
             )}
           </div>
 
           {/* Footer */}
           <Footer />
         </main>
-      </div>
+      </div >
 
       {/* Modal tạo/edit  */}
-      {!isReadOnly && (
-        <CreateItemModal
-          isOpen={isItemModalOpen}
-          onClose={() => {
-            setIsItemModalOpen(false);
-            setEditingItem(null);
-          }}
-          item={editingItem}
-          categories={categories}
-          defaultCategoryId={selectedCategoryId}
-          onSubmit={handleSaveItem}
-        />
-      )}
-    </div>
+      {
+        !isReadOnly && (
+          <CreateItemModal
+            isOpen={isItemModalOpen}
+            onClose={() => {
+              setIsItemModalOpen(false);
+              setEditingItem(null);
+            }}
+            item={editingItem}
+            categories={categories}
+            defaultCategoryId={selectedCategoryId}
+            onSubmit={handleSaveItem}
+          />
+        )
+      }
+    </div >
   );
 }
