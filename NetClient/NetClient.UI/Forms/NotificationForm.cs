@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
@@ -58,14 +58,14 @@ namespace NetClient.UI
         }
 
 
-        private void OnNotificationsChanged()
+        public void ShowNotifications()
         {
-            if (IsDisposed || !IsHandleCreated)
+            if (IsDisposed)
                 return;
 
             if (InvokeRequired)
             {
-                BeginInvoke(new Action(LoadNotification));
+                BeginInvoke(new Action(ShowNotifications));
                 return;
             }
 
@@ -75,13 +75,51 @@ namespace NetClient.UI
                 Show();
             }
 
+            if (WindowState == FormWindowState.Minimized)
+            {
+                WindowState = FormWindowState.Normal;
+            }
+
+            BringToFront();
+            _taskbarNotifier.Update(_notificationStore.TotalUnread);
+        }
+
+        private void OnNotificationsChanged()
+        {
+            if (IsDisposed)
+                return;
+
+            if (!IsHandleCreated)
+            {
+                return;
+            }
+
+            if (InvokeRequired)
+            {
+                BeginInvoke(new Action(OnNotificationsChanged));
+                return;
+            }
+
+            LoadNotification();
+            if (!Visible && _notificationStore.TotalUnread > 0)
+            {
+                Show();
+                BringToFront();
+            }
+
             _taskbarNotifier.Update(_notificationStore.TotalUnread);
         }
 
         private void NotificationForm_FormClosing(object sender, FormClosingEventArgs e)
         {
-            _notificationStore.NotificationsChanged -= OnNotificationsChanged;
+            if (e.CloseReason == CloseReason.UserClosing)
+            {
+                e.Cancel = true;
+                Hide();
+                return;
+            }
 
+            _notificationStore.NotificationsChanged -= OnNotificationsChanged;
         }
 
         private void NotificationForm_Activated(object sender, EventArgs e)

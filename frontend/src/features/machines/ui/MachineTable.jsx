@@ -1,4 +1,4 @@
-import { Monitor, Eye, Edit, Cpu, CheckCircle, PowerOff, Wrench } from 'lucide-react';
+import { Monitor, Edit, Cpu, CheckCircle, PowerOff, Wrench } from 'lucide-react';
 
 const STATUS_DOT_CLASS = {
   ONLINE: 'bg-emerald-500',
@@ -78,7 +78,6 @@ export default function MachineTable({
   selectedIds = [],
   onToggleSelect,
   onToggleSelectAll,
-  onLiveMirror,
   onEdit,
   onToggleStatus
 }) {
@@ -276,15 +275,6 @@ export default function MachineTable({
                   {/* Thao Tác */}
                   <td className="py-3.5 px-4 text-right pr-6 min-w-[130px] whitespace-nowrap">
                     <div className="flex items-center justify-end gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => onLiveMirror?.(m.id)}
-                        className="w-8 h-8 rounded-lg bg-slate-100 text-sky-600 hover:bg-sky-600 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
-                        title="Xem màn hình từ xa (Live Mirror)"
-                      >
-                        <Eye className="w-4 h-4" />
-                      </button>
-
                       <button
                         type="button"
                         onClick={() => onEdit?.(m)}

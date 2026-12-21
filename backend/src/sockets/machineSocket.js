@@ -90,9 +90,13 @@ function registerMachineSocket(io) {
         const previousStatus = computer.status;
         if (previousStatus === status) return;
 
-        computer.status = status;
-        await computer.save();
-        await recordStatusChange(computer, previousStatus, status, memberId);
+        try {
+            computer.status = status;
+            await computer.save();
+            await recordStatusChange(computer, previousStatus, status, memberId);
+        } catch (err) {
+            console.warn(`[Socket.IO] Failed to sync computer status for ${computer.computer_name || computer.computer_id}:`, err.message);
+        }
     }
 
     async function closeActiveSessions(computerId, reason = 'Máy trạm offline hoặc mất kết nối') {
@@ -273,108 +277,112 @@ function registerMachineSocket(io) {
                 return;
             }
 
-            console.log(
-                `[Socket.IO] Register received from machine: ` +
-                `${data.machineId} (IP: ${data.localIp}, MAC: ${data.macAddress})`
-            );
-
-            const machine =
-                machineStore.register(
-                    socket.id,
-                    data
+            try {
+                console.log(
+                    `[Socket.IO] Register received from machine: ` +
+                    `${data.machineId} (IP: ${data.localIp}, MAC: ${data.macAddress})`
                 );
 
-            if (!machine) {
-                return;
-            }
-            const computer = await findComputer(machine);
-            if (computer) {
-                let activeSession = await db.RentalSession.findOne({
-                    where: {
-                        computer_id: computer.computer_id,
-                        status: db.RentalSession.Status.ACTIVE
-                    },
-                    include: [{
-                        model: db.Member,
-                        as: 'member',
-                        include: [{ model: db.User, as: 'userInfo', attributes: ['username'] }]
-                    }]
-                });
+                const machine =
+                    machineStore.register(
+                        socket.id,
+                        data
+                    );
 
-                const hasActiveLocalSession = data.status === ComputerStatus.IN_USE;
-                if (!activeSession && hasActiveLocalSession && data.memberId) {
-                    const member = await db.Member.findByPk(data.memberId);
-                    if (member) {
-                        await billingService.startSession({
-                            memberId: data.memberId,
-                            computerId: computer.computer_id,
-                            startedAt: data.sessionStartedAt
-                                ? new Date(data.sessionStartedAt)
-                                : new Date()
-                        });
-                        activeSession = await db.RentalSession.findOne({
-                            where: {
-                                computer_id: computer.computer_id,
-                                status: db.RentalSession.Status.ACTIVE
-                            },
-                            include: [{
-                                model: db.Member,
-                                as: 'member',
-                                include: [{ model: db.User, as: 'userInfo', attributes: ['username'] }]
-                            }]
-                        });
+                if (!machine) {
+                    return;
+                }
+                const computer = await findComputer(machine);
+                if (computer) {
+                    let activeSession = await db.RentalSession.findOne({
+                        where: {
+                            computer_id: computer.computer_id,
+                            status: db.RentalSession.Status.ACTIVE
+                        },
+                        include: [{
+                            model: db.Member,
+                            as: 'member',
+                            include: [{ model: db.User, as: 'userInfo', attributes: ['username'] }]
+                        }]
+                    });
+
+                    const hasActiveLocalSession = data.status === ComputerStatus.IN_USE;
+                    if (!activeSession && hasActiveLocalSession && data.memberId) {
+                        const member = await db.Member.findByPk(data.memberId);
+                        if (member) {
+                            await billingService.startSession({
+                                memberId: data.memberId,
+                                computerId: computer.computer_id,
+                                startedAt: data.sessionStartedAt
+                                    ? new Date(data.sessionStartedAt)
+                                    : new Date()
+                            });
+                            activeSession = await db.RentalSession.findOne({
+                                where: {
+                                    computer_id: computer.computer_id,
+                                    status: db.RentalSession.Status.ACTIVE
+                                },
+                                include: [{
+                                    model: db.Member,
+                                    as: 'member',
+                                    include: [{ model: db.User, as: 'userInfo', attributes: ['username'] }]
+                                }]
+                            });
+                        }
+                    }
+                    const previousStatus = computer.status;
+                    if (activeSession && hasActiveLocalSession) {
+                        computer.status = ComputerStatus.IN_USE;
+                    } else if (computer.status !== ComputerStatus.MAINTENANCE) {
+                        if (activeSession) {
+                            await closeActiveSessions(computer.computer_id);
+                        }
+                        computer.status = data.status || ComputerStatus.ONLINE;
+                    }
+
+                    await computer.save();
+                    await recordStatusChange(
+                        computer,
+                        previousStatus,
+                        computer.status,
+                        null
+                    );
+                    machine.currentUser = hasActiveLocalSession
+                        ? activeSession?.member?.userInfo?.username || null
+                        : null;
+                    machine.memberId = hasActiveLocalSession
+                        ? activeSession?.member_id || null
+                        : null;
+                    machine.sessionStartedAt = hasActiveLocalSession
+                        ? activeSession?.started_at || null
+                        : null;
+
+                    // Fail-closed security: if no active session, ensure overlay lock is maintained on agent
+                    if (!hasActiveLocalSession) {
+                        try {
+                            const computerSocketService = require('../services/computerSocketService');
+                            computerSocketService.logout(data.machineId);
+                        } catch (sockErr) {
+                            // socket error ignored during initial register
+                        }
                     }
                 }
-                const previousStatus = computer.status;
-                if (activeSession && hasActiveLocalSession) {
-                    computer.status = ComputerStatus.IN_USE;
-                } else if (computer.status !== ComputerStatus.MAINTENANCE) {
-                    if (activeSession) {
-                        await closeActiveSessions(computer.computer_id);
-                    }
-                    computer.status = data.status || ComputerStatus.ONLINE;
-                }
-
-                await computer.save();
-                await recordStatusChange(
-                    computer,
-                    previousStatus,
-                    computer.status,
-                    null
+                socket.join(
+                    `machine:${data.machineId}`
                 );
-                machine.currentUser = hasActiveLocalSession
-                    ? activeSession?.member?.userInfo?.username || null
-                    : null;
-                machine.memberId = hasActiveLocalSession
-                    ? activeSession?.member_id || null
-                    : null;
-                machine.sessionStartedAt = hasActiveLocalSession
-                    ? activeSession?.started_at || null
-                    : null;
 
-                // Fail-closed security: if no active session, ensure overlay lock is maintained on agent
-                if (!hasActiveLocalSession) {
+                broadcastMachineUpdate(machine);
+
+                if (data.status === ComputerStatus.IN_USE && data.memberId) {
                     try {
                         const computerSocketService = require('../services/computerSocketService');
-                        computerSocketService.logout(data.machineId);
-                    } catch (sockErr) {
+                        computerSocketService.syncMemberSessionTime(data.memberId).catch(() => { });
+                    } catch (syncErr) {
                         // socket error ignored during initial register
                     }
                 }
-            }
-            socket.join(
-                `machine:${data.machineId}`
-            );
-
-            broadcastMachineUpdate(machine);
-
-            if (data.status === ComputerStatus.IN_USE && data.memberId) {
-                try {
-                    const computerSocketService = require('../services/computerSocketService');
-                    computerSocketService.syncMemberSessionTime(data.memberId).catch(() => {});
-                } catch (syncErr) {
-                    // socket error ignored during initial register
-                }
+            } catch (err) {
+                console.error(`[Socket.IO] Error handling register for ${data.machineId}:`, err);
             }
         });
 
@@ -386,13 +394,14 @@ function registerMachineSocket(io) {
         socket.on('heartbeat', async (data) => {
             if (!data) return;
 
-            const machine =
-                machineStore.updateHeartbeat(
-                    socket.id,
-                    data
-                );
+            try {
+                const machine =
+                    machineStore.updateHeartbeat(
+                        socket.id,
+                        data
+                    );
 
-            if (machine) {
+                if (machine) {
                     if (machine.currentUser && !machine.memberId) {
                         const user = await db.User.findOne({
                             where: { username: machine.currentUser },
@@ -414,16 +423,19 @@ function registerMachineSocket(io) {
                         await syncComputerStatus(computer, data.status);
                     }
                     io.emit(
-                    'machine:heartbeat',
-                    {
-                        machineId: machine.machineId,
-                        localIp: machine.localIp,
-                        ipv6: machine.ipv6,
-                        macAddress: machine.macAddress,
-                        performance: machine.performance
-                    }
-                );
+                        'machine:heartbeat',
+                        {
+                            machineId: machine.machineId,
+                            localIp: machine.localIp,
+                            ipv6: machine.ipv6,
+                            macAddress: machine.macAddress,
+                            performance: machine.performance
+                        }
+                    );
                     broadcastMachineUpdate(machine);
+                }
+            } catch (err) {
+                console.error(`[Socket.IO] Error handling heartbeat for ${data.machineId || socket.id}:`, err);
             }
         });
 
@@ -435,52 +447,56 @@ function registerMachineSocket(io) {
         socket.on('status:update', async (data) => {
             if (!data || !data.machineId) return;
 
-            console.log(
-                `[Socket.IO] Status update for ` +
-                `${data.machineId}: ` +
-                `${data.previousStatus} -> ${data.status}`
-            );
-
-            const currentMachine = machineStore.get(data.machineId);
-            const computer = await findComputer(currentMachine);
-            const activeSession = computer
-                ? await db.RentalSession.findOne({
-                    where: {
-                        computer_id: computer.computer_id,
-                        status: db.RentalSession.Status.ACTIVE
-                    }
-                })
-                : null;
-
-            if (
-                data.status === ComputerStatus.ONLINE &&
-                currentMachine?.status === ComputerStatus.IN_USE &&
-                activeSession
-            ) {
-                console.warn(
-                    `[Socket.IO] Ignoring stale ONLINE status for ${data.machineId}; ` +
-                    `an active rental session still exists.`
+            try {
+                console.log(
+                    `[Socket.IO] Status update for ` +
+                    `${data.machineId}: ` +
+                    `${data.previousStatus} -> ${data.status}`
                 );
-                return;
-            }
 
-            const updated = machineStore.updateStatus(
-                socket.id,
-                data
-            );
-            const updatedComputer = await findComputer(updated);
-            if (updatedComputer) {
-                if (data.status === ComputerStatus.OFFLINE) {
-                    await closeActiveSessions(updatedComputer.computer_id);
+                const currentMachine = machineStore.get(data.machineId);
+                const computer = await findComputer(currentMachine);
+                const activeSession = computer
+                    ? await db.RentalSession.findOne({
+                        where: {
+                            computer_id: computer.computer_id,
+                            status: db.RentalSession.Status.ACTIVE
+                        }
+                    })
+                    : null;
+
+                if (
+                    data.status === ComputerStatus.ONLINE &&
+                    currentMachine?.status === ComputerStatus.IN_USE &&
+                    activeSession
+                ) {
+                    console.warn(
+                        `[Socket.IO] Ignoring stale ONLINE status for ${data.machineId}; ` +
+                        `an active rental session still exists.`
+                    );
+                    return;
                 }
-                await syncComputerStatus(
-                    updatedComputer,
-                    data.status || ComputerStatus.ONLINE
-                );
-            }
 
-            if (updated) {
-                broadcastMachineUpdate(updated);
+                const updated = machineStore.updateStatus(
+                    socket.id,
+                    data
+                );
+                const updatedComputer = await findComputer(updated);
+                if (updatedComputer) {
+                    if (data.status === ComputerStatus.OFFLINE) {
+                        await closeActiveSessions(updatedComputer.computer_id);
+                    }
+                    await syncComputerStatus(
+                        updatedComputer,
+                        data.status || ComputerStatus.ONLINE
+                    );
+                }
+
+                if (updated) {
+                    broadcastMachineUpdate(updated);
+                }
+            } catch (err) {
+                console.error(`[Socket.IO] Error handling status:update for ${data.machineId}:`, err);
             }
         });
 
@@ -537,11 +553,11 @@ function registerMachineSocket(io) {
                         return;
                     }
                     const transaction = await db.sequelize.transaction();
-                    try{
+                    try {
                         const authorization = await billingService.authorizeLogin({
                             username: data.username,
                             computerId: computer.computer_id
-                        },transaction);
+                        }, transaction);
                         if (!authorization.allowed) {
                             socket.emit('session:reject', {
                                 code: authorization.code,
@@ -554,7 +570,7 @@ function registerMachineSocket(io) {
                             memberId,
                             computerId: computer.computer_id,
                             combo: authorization.combo
-                        },transaction);
+                        }, transaction);
                         machine.status = 'IN_USE';
                         machine.currentUser =
                             data.username;
@@ -577,7 +593,7 @@ function registerMachineSocket(io) {
                         broadcastMachineUpdate(machine);
                         try {
                             const computerSocketService = require('../services/computerSocketService');
-                            computerSocketService.syncMemberSessionTime(memberId).catch(() => {});
+                            computerSocketService.syncMemberSessionTime(memberId).catch(() => { });
                         } catch (syncErr) {
                             // ignored
                         }
@@ -740,34 +756,37 @@ function registerMachineSocket(io) {
         // ========================================
 
         socket.on('disconnect', async (reason) => {
-
-            console.log(
-                `[Socket.IO] Connection closed: ${socket.id} (Reason: ${reason})`
-            );
-
-            const disconnected =
-                machineStore.handleDisconnect(
-                    socket.id
-                );
-
-            if (disconnected) {
-                if (disconnected.deferred && disconnected.machine?.status !== ComputerStatus.OFFLINE) {
-                    console.log(
-                        `[Socket.IO] Machine ${disconnected.machineId} disconnected; waiting ${HEARTBEAT_TIMEOUT_MS / 1000}s grace period before marking OFFLINE.`
-                    );
-                    return;
-                }
-
+            try {
                 console.log(
-                    `[Socket.IO] Machine marked OFFLINE: ` +
-                    `${disconnected.machineId}`
+                    `[Socket.IO] Connection closed: ${socket.id} (Reason: ${reason})`
                 );
-                const computer = await findComputer(disconnected.machine);
-                if (computer) {
-                    await closeActiveSessions(computer.computer_id);
-                    await syncComputerStatus(computer, ComputerStatus.OFFLINE);
+
+                const disconnected =
+                    machineStore.handleDisconnect(
+                        socket.id
+                    );
+
+                if (disconnected) {
+                    if (disconnected.deferred && disconnected.machine?.status !== ComputerStatus.OFFLINE) {
+                        console.log(
+                            `[Socket.IO] Machine ${disconnected.machineId} disconnected; waiting ${HEARTBEAT_TIMEOUT_MS / 1000}s grace period before marking OFFLINE.`
+                        );
+                        return;
+                    }
+
+                    console.log(
+                        `[Socket.IO] Machine marked OFFLINE: ` +
+                        `${disconnected.machineId}`
+                    );
+                    const computer = await findComputer(disconnected.machine);
+                    if (computer) {
+                        await closeActiveSessions(computer.computer_id);
+                        await syncComputerStatus(computer, ComputerStatus.OFFLINE);
+                    }
+                    broadcastMachineUpdate(disconnected.machine);
                 }
-                broadcastMachineUpdate(disconnected.machine);
+            } catch (err) {
+                console.error(`[Socket.IO] Error handling disconnect for socket ${socket.id}:`, err);
             }
         });
 

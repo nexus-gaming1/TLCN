@@ -170,3 +170,99 @@ test('confirmSunshinePairing resolves ACK, ignores malformed ACKs, and rejects a
     computerSocketService.init(previousIo);
   }
 });
+
+test('syncMemberSessionTime resolves applicable REMOTE/LOCAL plans, apply_date, rank discount, and expired combos', async (t) => {
+  const previousIo = computerSocketService.io;
+  const events = [];
+  computerSocketService.init({ emit: (event, payload) => events.push({ event, payload }) });
+  const todayStr = new Date().toISOString().slice(0, 10);
+
+  t.mock.method(db.Member, 'findByPk', async () => ({
+    member_id: 18,
+    real_balance: 900,
+    bonus_balance: 0,
+    MembershipRank: { discount_percent: 10 },
+    userInfo: { username: 'vip-user' }
+  }));
+
+  t.mock.method(db.RentalSession, 'findAll', async () => [
+    // 1. Remote session with REMOTE plan rejected, LOCAL same-day fallback accepted + expired comboTime
+    {
+      computer: {
+        computer_id: 18,
+        computer_name: 'PC-18',
+        ip_address: '10.0.0.18',
+        status: ComputerStatus.IN_USE,
+        is_remote_enabled: true,
+        ComputerZone: {
+          zone_id: 2,
+          PricingPlans: [
+            {
+              pricing_plan_id: 1,
+              priority: 10,
+              price_per_hour: 1000,
+              apply_date: todayStr,
+              isApplicable: (type) => type === 'LOCAL'
+            },
+            {
+              pricing_plan_id: 2,
+              priority: 20,
+              price_per_hour: 500,
+              apply_date: '2020-01-01',
+              isApplicable: () => false
+            }
+          ]
+        }
+      },
+      remotePairings: [{ id: 1, status: 'PAIRED' }],
+      started_at: new Date(),
+      comboTime: {
+        status: 'EXPIRED',
+        end_time: new Date(Date.now() - 60000)
+      }
+    },
+    // 2. Local session where no plan matches (non-applicable) + active future combo
+    {
+      computer: {
+        computer_id: 19,
+        computer_name: 'PC-19',
+        ip_address: '10.0.0.19',
+        status: ComputerStatus.IN_USE,
+        is_remote_enabled: false,
+        ComputerZone: {
+          zone_id: 1,
+          PricingPlans: [
+            {
+              pricing_plan_id: 3,
+              priority: 1,
+              price_per_hour: 1000,
+              isApplicable: () => false
+            }
+          ]
+        }
+      },
+      remotePairings: [],
+      started_at: new Date(),
+      comboTime: {
+        status: 'ACTIVE',
+        end_time: new Date(Date.now() + 180000)
+      }
+    }
+  ]);
+
+  try {
+    const result = await computerSocketService.syncMemberSessionTime(18);
+    assert.equal(result.length, 2);
+    // Date-specific plan does not stack rank discount -> 1000/hr -> 900 balance = 54 min; expired combo ignored
+    assert.equal(result[0].hourlyRate, 1000);
+    assert.equal(result[0].hasActiveCombo, false);
+    assert.equal(result[0].remainingMinutes, 54);
+
+    // No applicable plan -> hourlyRate null, but active combo gives ~3 mins
+    assert.equal(result[1].hourlyRate, null);
+    assert.equal(result[1].hasActiveCombo, true);
+    assert.ok(result[1].remainingMinutes >= 2 && result[1].remainingMinutes <= 3);
+  } finally {
+    computerSocketService.init(previousIo);
+  }
+});

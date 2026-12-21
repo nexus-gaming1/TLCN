@@ -8,6 +8,7 @@ const { UserRole } = require('../constants/enums');
 const requireAdmin = [authenticateToken, authorizeRoles(UserRole.ADMIN)];
 
 // ------------ Service Category Endpoints  -------------
+// STAFF/EMPLOYEE được phép đọc (GET); chỉ ADMIN được tạo/sửa/xóa
 router.get('/categories', serviceCatalogController.getCategories);
 router.get('/categories/:id', serviceCatalogController.getCategoryById);
 router.post('/categories', ...requireAdmin, serviceCatalogController.createCategory);

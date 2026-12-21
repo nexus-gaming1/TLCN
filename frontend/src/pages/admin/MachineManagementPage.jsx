@@ -529,7 +529,6 @@ export default function MachineManagementPage({ user, onLogout }) {
                   selectedIds={selectedIds}
                   onToggleSelect={handleToggleSelect}
                   onToggleSelectAll={handleToggleSelectAll}
-                  onLiveMirror={(id) => alert(`Đang kết nối Live Mirror xem màn hình máy ${id}...`)}
                   onEdit={(machineObj) => setEditingMachine(machineObj)}
                   onToggleStatus={handleToggleStatus}
                 />

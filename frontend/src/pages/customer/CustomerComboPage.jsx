@@ -146,13 +146,12 @@ export default function CustomerComboPage({ user, onLogout }) {
 
   return (
     <CustomerLayout user={user} onLogout={onLogout} activeTab="combos">
-      <div className="max-w-6xl mx-auto space-y-8">
+      <div className="max-w-7xl mx-auto space-y-6">
         {/* Toast */}
         {toast && (
           <div
-            className={`fixed bottom-6 right-6 z-50 p-4 rounded-2xl shadow-xl border flex items-center gap-3 animate-in fade-in slide-in-from-bottom-3 duration-200 ${
-              toast.isError ? 'bg-rose-50 border-rose-200 text-rose-800' : 'bg-emerald-50 border-emerald-200 text-emerald-800'
-            }`}
+            className={`fixed bottom-6 right-6 z-50 p-4 rounded-2xl shadow-xl border flex items-center gap-3 animate-in fade-in slide-in-from-bottom-3 duration-200 ${toast.isError ? 'bg-rose-50 border-rose-200 text-rose-800' : 'bg-emerald-50 border-emerald-200 text-emerald-800'
+              }`}
           >
             {toast.isError ? (
               <AlertCircle className="w-5 h-5 text-rose-600 shrink-0" />
@@ -164,30 +163,34 @@ export default function CustomerComboPage({ user, onLogout }) {
         )}
 
         {/* Page Header Strip */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2 text-xs">
-              <span className="font-mono text-[10px] font-black uppercase text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
-                PREPAID TIME PACKAGES
-              </span>
-              <span className="text-slate-400 font-bold">•</span>
-              <span className="text-slate-500 font-semibold">NEXUS Cyber Engine</span>
-            </div>
-            <h1 className="text-2xl font-black text-slate-900 tracking-tight mt-1">
-              Gói Combo Time &amp; Giờ Chơi Ưu Đãi
-            </h1>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Mua gói trả trước trọn gói, miễn phí đồ uống và chơi game mượt mà không phụ thu tiền giờ.
-            </p>
-          </div>
+        <div className="p-6 rounded-2xl bg-white border border-slate-200/80 shadow-xs items-center justify-between gap-4">
 
-          <button
-            onClick={loadData}
-            className="self-start sm:self-center px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold border border-slate-200 shadow-2xs flex items-center gap-1.5 transition-colors cursor-pointer"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-            <span>Làm Mới</span>
-          </button>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-cyan-600 to-sky-500 text-white flex items-center justify-center shadow-md shadow-cyan-500/20">
+                  <Clock className="w-6 h-6" />
+                </div>
+
+                <div>
+                  <h1 className="text-2xl font-black text-slate-900 tracking-tight">
+                    Gói Combo Time &amp; Giờ Chơi Ưu Đãi
+                  </h1>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Mua gói trả trước trọn gói, miễn phí đồ uống và chơi game mượt mà không phụ thu tiền giờ.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <button
+              onClick={loadData}
+              className="self-start sm:self-center px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold border border-slate-200 shadow-2xs flex items-center gap-1.5 transition-colors cursor-pointer"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+              <span>Làm Mới</span>
+            </button>
+          </div>
         </div>
 
         {/* SECTION 1: ACTIVE COMBO TIME CARD (IF ANY) */}
@@ -340,17 +343,6 @@ export default function CustomerComboPage({ user, onLogout }) {
 
         {/* SECTION 3: AVAILABLE PACKAGES TO PURCHASE */}
         <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-lg font-black text-slate-900 flex items-center gap-2">
-                <Sparkles className="w-5 h-5 text-amber-500" />
-                Danh Sách Gói Combo Đang Mở Bán
-              </h2>
-              <p className="text-xs text-slate-500">
-                Chọn gói phù hợp và bấm "Mua Combo" để nhận ngay thời gian chơi kèm đồ uống
-              </p>
-            </div>
-          </div>
 
           {availableCombos.length === 0 ? (
             <div className="py-12 text-center bg-white rounded-2xl border border-dashed border-slate-300 p-6 text-slate-400 text-xs">
@@ -498,15 +490,14 @@ export default function CustomerComboPage({ user, onLogout }) {
                         </td>
                         <td className="py-3 px-4 text-right">
                           <span
-                            className={`px-2 py-0.5 rounded text-[10px] font-extrabold uppercase border ${
-                              item.status === 'ACTIVE'
-                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                                : item.status === 'PENDING'
+                            className={`px-2 py-0.5 rounded text-[10px] font-extrabold uppercase border ${item.status === 'ACTIVE'
+                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                              : item.status === 'PENDING'
                                 ? 'bg-amber-50 text-amber-700 border-amber-200'
                                 : item.status === 'CANCELLED'
-                                ? 'bg-rose-50 text-rose-700 border-rose-200'
-                                : 'bg-slate-100 text-slate-500 border-slate-200'
-                            }`}
+                                  ? 'bg-rose-50 text-rose-700 border-rose-200'
+                                  : 'bg-slate-100 text-slate-500 border-slate-200'
+                              }`}
                           >
                             {item.status}
                           </span>
@@ -544,7 +535,7 @@ export default function CustomerComboPage({ user, onLogout }) {
           void loadData();
         }}
       />
-     
+
     </CustomerLayout>
   );
 }

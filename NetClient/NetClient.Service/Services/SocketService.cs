@@ -260,7 +260,7 @@ public class SocketService : BackgroundService
                 _logger.LogInformation("Received 'command' event: {Command}", payload.Command);
                 var ack = await _commandService.ExecuteCommandAsync(payload);
                 await _client.EmitAsync("command:ack", [ack]);
-                if(ack.Command.ToUpperInvariant() == LOGOUT)
+                if (ack.Command.ToUpperInvariant() == "LOGOUT")
                 {
                     var psi = new ProcessStartInfo
             {
@@ -369,25 +369,22 @@ public class SocketService : BackgroundService
                 await _ipcServerService.ShowOverlayAsync();
 
                 // Unpair toàn bộ Sunshine clients khi kết thúc phiên thuê / đăng xuất
-                _ = Task.Run(async () =>
+                try
                 {
-                    try
-                    {
-                        await _sunshineService.UnpairAllAsync();
-                    }
-                    catch (Exception unpairEx)
-                    {
-                        _logger.LogWarning(unpairEx, "Failed to unpair Sunshine clients on session:logout");
-                    }
-                });
+                    await _sunshineService.UnpairAllAsync();
+                }
+                catch (Exception unpairEx)
+                {
+                    _logger.LogWarning(unpairEx, "Failed to unpair Sunshine clients on session:logout");
+                }
 
                 await _client.EmitAsync("logout:ack", [new LogoutAck
                 {
                     MachineId = _sessionService.MachineId,
                     Success = true
                 }]);
-            _sessionService.Logout    (); 
-            _commandService.RestartMachine();
+
+                _commandService.RestartMachine();
             }
             catch (Exception ex)
             {
