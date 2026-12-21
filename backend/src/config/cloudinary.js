@@ -2,14 +2,20 @@ const { v2: cloudinary } = require('cloudinary');
 const { AppError, ValidationError } = require('../utils/errors');
 
 const DEFAULT_MENU_FOLDER = 'nexus-cyber/menu-items';
+const DEFAULT_GAME_FOLDER = 'nexus-cyber/games';
+
+function resolveUploadFolder(customFolder, envKey, defaultFolder) {
+  const candidate = customFolder || process.env[envKey] || defaultFolder;
+  const trimmed = String(candidate).trim();
+  return trimmed || defaultFolder;
+}
 
 function getCloudinaryCredentials() {
-  const folder = String(process.env.CLOUDINARY_FOLDER || DEFAULT_MENU_FOLDER).trim();
   return {
     cloudName: String(process.env.CLOUDINARY_CLOUD_NAME || '').trim(),
     apiKey: String(process.env.CLOUDINARY_API_KEY || '').trim(),
     apiSecret: String(process.env.CLOUDINARY_API_SECRET || '').trim(),
-    folder: folder || DEFAULT_MENU_FOLDER
+    folder: resolveUploadFolder(null, 'CLOUDINARY_FOLDER', DEFAULT_MENU_FOLDER)
   };
 }
 
@@ -61,7 +67,7 @@ function isValidImageMagicBytes(fileBuffer) {
   return isJpegBuffer(fileBuffer) || isPngBuffer(fileBuffer) || isWebpBuffer(fileBuffer);
 }
 
-async function uploadMenuItemImage(fileBuffer) {
+async function uploadImage(fileBuffer, folder = DEFAULT_MENU_FOLDER) {
   if (!configureCloudinary()) {
     throw new AppError(
       'Dịch vụ lưu trữ hình ảnh (Cloudinary) chưa được cấu hình trên máy chủ',
@@ -76,12 +82,12 @@ async function uploadMenuItemImage(fileBuffer) {
     );
   }
 
-  const { folder } = getCloudinaryCredentials();
+  const targetFolder = String(folder || DEFAULT_MENU_FOLDER).trim() || DEFAULT_MENU_FOLDER;
 
   return new Promise((resolve, reject) => {
     const uploadStream = cloudinary.uploader.upload_stream(
       {
-        asset_folder: folder,
+        asset_folder: targetFolder,
         use_asset_folder_as_public_id_prefix: true,
         resource_type: 'image',
         unique_filename: true,
@@ -89,7 +95,10 @@ async function uploadMenuItemImage(fileBuffer) {
       },
       (error, result) => {
         if (error || !result?.secure_url || !result?.public_id) {
-          console.warn('[Cloudinary] Upload thất bại:', error?.message || 'Thiếu secure_url/public_id');
+          console.warn(
+            '[Cloudinary] Upload thất bại:',
+            error?.message || 'Thiếu secure_url/public_id'
+          );
           reject(
             new AppError(
               'Không thể tải hình ảnh lên Cloudinary. Vui lòng thử lại sau.',
@@ -110,7 +119,7 @@ async function uploadMenuItemImage(fileBuffer) {
   });
 }
 
-async function deleteMenuItemImage(publicId) {
+async function deleteImage(publicId) {
   if (!publicId || !configureCloudinary()) {
     return false;
   }
@@ -123,10 +132,32 @@ async function deleteMenuItemImage(publicId) {
   }
 }
 
+function uploadMenuItemImage(fileBuffer) {
+  const folder = resolveUploadFolder(null, 'CLOUDINARY_FOLDER', DEFAULT_MENU_FOLDER);
+  return uploadImage(fileBuffer, folder);
+}
+
+function deleteMenuItemImage(publicId) {
+  return deleteImage(publicId);
+}
+
+function uploadGameCoverImage(fileBuffer) {
+  const folder = resolveUploadFolder(null, 'CLOUDINARY_GAME_FOLDER', DEFAULT_GAME_FOLDER);
+  return uploadImage(fileBuffer, folder);
+}
+
+function deleteGameCoverImage(publicId) {
+  return deleteImage(publicId);
+}
+
 module.exports = {
   isCloudinaryConfigured,
   configureCloudinary,
   isValidImageMagicBytes,
+  uploadImage,
+  deleteImage,
   uploadMenuItemImage,
-  deleteMenuItemImage
+  deleteMenuItemImage,
+  uploadGameCoverImage,
+  deleteGameCoverImage
 };

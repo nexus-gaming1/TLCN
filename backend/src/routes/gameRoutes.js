@@ -4,6 +4,7 @@ const router = express.Router();
 const gameController = require('../controllers/gameController');
 const categoryController = require('../controllers/categoryController');
 const { authenticateToken, authorizeRoles } = require('../middleware/authMiddleware');
+const { optionalGameCoverUpload } = require('../middleware/uploadImageMiddleware');
 const { UserRole } = require('../constants/enums');
 
 // Thống kê KPIs
@@ -26,8 +27,8 @@ router.delete('/:id/computers', authenticateToken, authorizeRoles(UserRole.ADMIN
 // CRUD Trò chơi (STAFF chỉ có quyền đọc GET / và GET /:id)
 router.get('/', gameController.getGames);
 router.get('/:id', gameController.getGameById);
-router.post('/', authenticateToken, authorizeRoles(UserRole.ADMIN), gameController.createGame);
-router.put('/:id', authenticateToken, authorizeRoles(UserRole.ADMIN), gameController.updateGame);
+router.post('/', authenticateToken, authorizeRoles(UserRole.ADMIN), optionalGameCoverUpload, gameController.createGame);
+router.put('/:id', authenticateToken, authorizeRoles(UserRole.ADMIN), optionalGameCoverUpload, gameController.updateGame);
 router.patch('/:id/toggle', authenticateToken, authorizeRoles(UserRole.ADMIN), gameController.toggleAvailability);
 router.patch('/:id/restore', authenticateToken, authorizeRoles(UserRole.ADMIN), gameController.restoreGame);
 router.delete('/:id', authenticateToken, authorizeRoles(UserRole.ADMIN), gameController.deleteGame);

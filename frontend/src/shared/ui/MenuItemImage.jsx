@@ -7,15 +7,17 @@ export default function MenuItemImage({
   alt,
   width = 480,
   height = 360,
+  aspectClassName = 'aspect-[4/3]',
   className = '',
   fallbackIconClassName = 'w-5 h-5',
+  fallbackIcon = null,
 }) {
   const [failedSrc, setFailedSrc] = useState(null);
   const hasValidImage = Boolean(src) && failedSrc !== src;
 
   return (
     <div
-      className={`relative aspect-[4/3] w-full overflow-hidden bg-slate-100 flex items-center justify-center ${className}`}
+      className={`relative ${aspectClassName} w-full overflow-hidden bg-slate-100 flex items-center justify-center ${className}`}
     >
       {hasValidImage ? (
         <img
@@ -26,10 +28,12 @@ export default function MenuItemImage({
           className="w-full h-full object-cover"
         />
       ) : (
-        <ImageOff
-          aria-hidden="true"
-          className={`text-slate-400 ${fallbackIconClassName}`}
-        />
+        fallbackIcon || (
+          <ImageOff
+            aria-hidden="true"
+            className={`text-slate-400 ${fallbackIconClassName}`}
+          />
+        )
       )}
     </div>
   );

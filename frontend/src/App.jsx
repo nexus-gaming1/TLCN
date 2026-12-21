@@ -21,6 +21,7 @@ import RevenueReportPage from './pages/admin/RevenueReportPage';
 import GameManagementPage from './pages/admin/GameManagementPage';
 import CustomerRemoteRentalPage from './pages/customer/CustomerRemoteRentalPage';
 import CustomerGamesPage from './pages/customer/CustomerGamesPage';
+import CustomerWalletHistoryPage from './pages/customer/CustomerWalletHistoryPage';
 // Protected Route Wrapper
 const ProtectedRoute = ({ children, allowedRoles }) => {
   const { currentUser, role, loading } = useAuth();
@@ -80,9 +81,9 @@ const LoginWrapper = () => {
 
   const handleLoginSuccess = async (user) => {
     const userRole = user?.role === 'EMPLOYEE' ? 'STAFF' : user?.role === 'MEMBER' ? 'CUSTOMER' : user?.role;
-    if (userRole === 'ADMIN') navigate('/admin');
-    else if (userRole === 'STAFF') navigate('/staff');
-    else navigate('/customer');
+    if (userRole === 'ADMIN') void navigate('/admin');
+    else if (userRole === 'STAFF') void navigate('/staff');
+    else void navigate('/customer');
   };
 
   return <LoginPage onLoginSuccess={handleLoginSuccess} />;
@@ -150,6 +151,10 @@ const CustomerGamesWrapper = () => {
 const CustomerFoodWrapper = () => {
   const { currentUser, logout } = useAuth();
   return <CustomerFoodPage user={currentUser} onLogout={logout} />;
+};
+const CustomerWalletHistoryWrapper = () => {
+  const { currentUser, logout } = useAuth();
+  return <CustomerWalletHistoryPage user={currentUser} onLogout={logout} />;
 };
 
 const ServiceCatalogWrapper = () => {
@@ -316,6 +321,15 @@ function App() {
             element={
               <ProtectedRoute allowedRoles={['CUSTOMER', 'MEMBER']}>
                 <CustomerFoodWrapper />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/customer/wallet-history"
+            element={
+              <ProtectedRoute allowedRoles={['CUSTOMER', 'MEMBER']}>
+                <CustomerWalletHistoryWrapper />
               </ProtectedRoute>
             }
           />

@@ -28,10 +28,59 @@ async function syncMemberSessionSafe(txn, payload) {
 }
 
 /**
+ * Trích xuất cứng mã hội viên từ JWT để chống IDOR (không bao giờ tin tham số từ client)
+ */
+function resolveAuthenticatedMemberId(req) {
+  const rawId = req.user?.member_id;
+  const rawText = rawId === undefined || rawId === null ? '' : String(rawId).trim();
+  const parsedId = rawText ? Number(rawText) : Number.NaN;
+  if (!Number.isSafeInteger(parsedId) || parsedId <= 0) {
+    const err = new Error('Không xác định được mã hội viên hợp lệ từ phiên đăng nhập.');
+    err.statusCode = 401;
+    throw err;
+  }
+  return parsedId;
+}
+
+/**
+ * Chỉ whitelist các bộ lọc an toàn cho khách hàng (loại bỏ hoàn toàn memberId / used_by / search)
+ */
+function extractCustomerTransactionQuery(query = {}) {
+  const source = query && typeof query === 'object' ? query : {};
+  return {
+    page: source.page,
+    limit: source.limit,
+    category: source.category,
+    type: source.type,
+    paymentMethod: source.paymentMethod,
+    status: source.status,
+    startDate: source.startDate,
+    endDate: source.endDate
+  };
+}
+
+/**
  * TransactionController
- * Quản lý HTTP RESTful endpoints cho Sổ cái giao dịch tại quầy
+ * Quản lý HTTP RESTful endpoints cho Sổ cái giao dịch tại quầy & Lịch sử ví hội viên
  */
 class TransactionController {
+  async getMyTransactions(req, res, next) {
+    try {
+      const memberId = resolveAuthenticatedMemberId(req);
+      const safeQuery = extractCustomerTransactionQuery(req.query);
+      const data = await transactionService.getMemberTransactions(memberId, safeQuery);
+      return res.json({
+        status: 'success',
+        data: data.items,
+        pagination: data.pagination,
+        summary: data.summary,
+        message: 'Lấy lịch sử nạp tiền và biến động ví thành công'
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
   async getTransactions(req, res, next) {
     try {
       const data = await transactionService.getAllTransactions(req.query);

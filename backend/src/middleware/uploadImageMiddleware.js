@@ -15,16 +15,7 @@ function imageFileFilter(_req, file, cb) {
   return cb(null, true);
 }
 
-const uploadSingleMenuImage = multer({
-  storage: multer.memoryStorage(),
-  limits: {
-    fileSize: MAX_IMAGE_SIZE_BYTES,
-    files: 1
-  },
-  fileFilter: imageFileFilter
-}).single('image');
-
-function normalizeMulterUploadError(err) {
+function normalizeMulterUploadError(err, entityLabel = 'món dịch vụ') {
   if (err instanceof ValidationError) {
     return err;
   }
@@ -33,28 +24,51 @@ function normalizeMulterUploadError(err) {
       return new ValidationError('Kích thước ảnh vượt quá giới hạn tối đa 5MB');
     }
     if (err.code === 'LIMIT_FILE_COUNT' || err.code === 'LIMIT_UNEXPECTED_FILE') {
-      return new ValidationError('Chỉ được tải lên tối đa 1 tệp hình ảnh cho mỗi món');
+      return new ValidationError(`Chỉ được tải lên tối đa 1 tệp hình ảnh cho mỗi ${entityLabel}`);
     }
     return new ValidationError('Tệp hình ảnh tải lên không hợp lệ');
   }
   return err;
 }
 
-function optionalMenuItemImageUpload(req, res, next) {
-  const contentType = String(req.headers['content-type'] || '').toLowerCase();
-  if (!contentType.includes('multipart/form-data')) {
-    return next();
-  }
+function createOptionalImageUpload({ fieldName = 'image', entityLabel = 'món dịch vụ' } = {}) {
+  const uploadSingle = multer({
+    storage: multer.memoryStorage(),
+    limits: {
+      fileSize: MAX_IMAGE_SIZE_BYTES,
+      files: 1
+    },
+    fileFilter: imageFileFilter
+  }).single(fieldName);
 
-  return uploadSingleMenuImage(req, res, (err) => {
-    if (err) {
-      return next(normalizeMulterUploadError(err));
+  return function optionalImageUploadMiddleware(req, res, next) {
+    const contentType = String(req.headers['content-type'] || '').toLowerCase();
+    if (!contentType.includes('multipart/form-data')) {
+      return next();
     }
-    return next();
-  });
+
+    return uploadSingle(req, res, (err) => {
+      if (err) {
+        return next(normalizeMulterUploadError(err, entityLabel));
+      }
+      return next();
+    });
+  };
 }
+
+const optionalMenuItemImageUpload = createOptionalImageUpload({
+  fieldName: 'image',
+  entityLabel: 'món dịch vụ'
+});
+
+const optionalGameCoverUpload = createOptionalImageUpload({
+  fieldName: 'cover_image',
+  entityLabel: 'game'
+});
 
 module.exports = {
   MAX_IMAGE_SIZE_BYTES,
-  optionalMenuItemImageUpload
+  createOptionalImageUpload,
+  optionalMenuItemImageUpload,
+  optionalGameCoverUpload
 };

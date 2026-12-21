@@ -42,6 +42,7 @@ module.exports = function initGameModel(sequelize) {
     game_id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
     name: { type: DataTypes.STRING(100), allowNull: false },
     cover_image_url: { type: DataTypes.TEXT('long') },
+    cover_image_public_id: { type: DataTypes.STRING(255), allowNull: true, defaultValue: null },
     executable_path: { type: DataTypes.STRING(255) },
     is_remote_supported: { type: DataTypes.BOOLEAN, defaultValue: false },
     is_available: { type: DataTypes.BOOLEAN, defaultValue: true },

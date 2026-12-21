@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
-import { Wallet, PlusCircle } from 'lucide-react';
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Wallet, PlusCircle, Receipt } from 'lucide-react';
 import TopUpModal from './TopUpModal';
-
 /**
  * WalletBalanceWidget Component
  * Renders Customer Wallet Balance, Bonus Balance, Rewards Points, and Quick Action Buttons
@@ -10,13 +10,12 @@ export default function WalletBalanceWidget({ balances, memberId  }) {
   const [isTopUpModalOpen, setIsTopUpModalOpen] = useState(false);  //state quản lý Modal
 
   const formatVnd = (amount) => {
-    const val = amount !== undefined && amount !== null && !isNaN(Number(amount)) ? Math.round(Number(amount)) : 0;
+    const val = amount !== undefined && amount !== null && !Number.isNaN(Number(amount)) ? Math.round(Number(amount)) : 0;
     return new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 }).format(val) + ' đ';
   };
 
   const realBalanceStr = formatVnd(balances?.real_balance);
-  const points = balances?.points !== undefined && balances?.points !== null && !isNaN(Number(balances.points)) ? Number(balances.points) : 0;
-
+  const points = balances?.points !== undefined && balances?.points !== null && !Number.isNaN(Number(balances.points)) ? Number(balances.points) : 0;
   return (
     <div className="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 flex flex-col gap-4">
       {/* Header */}
@@ -50,7 +49,7 @@ export default function WalletBalanceWidget({ balances, memberId  }) {
       </div>
 
       {/* Bottom Action Buttons */}
-      <div className="flex items-center gap-3 pt-1">
+      <div className="flex flex-col gap-2 pt-1">
         <button
           type="button"
           onClick={() => setIsTopUpModalOpen(true)}
@@ -59,6 +58,14 @@ export default function WalletBalanceWidget({ balances, memberId  }) {
           <PlusCircle className="w-4 h-4" />
           <span>+ Nạp Giờ Chơi</span>
         </button>
+
+        <Link
+          to="/customer/wallet-history"
+          className="w-full h-9 px-3 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 font-bold text-xs flex items-center justify-center gap-1.5 transition-all"
+        >
+          <Receipt className="w-3.5 h-3.5 text-cyan-600" />
+          <span>Xem lịch sử ví</span>
+        </Link>
       </div>
 
       {/* TopUp Modal */}
