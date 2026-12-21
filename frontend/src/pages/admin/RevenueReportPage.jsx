@@ -169,7 +169,7 @@ export default function RevenueReportPage({ user, onLogout }) {
                   onClick={report.handleOpenExportModal}
                   disabled={Boolean(report.filterError)}
                   aria-label="Mở hộp thoại xem trước và xuất Excel"
-                  className="bg-emerald-700 hover:bg-emerald-800 disabled:bg-emerald-400 text-white font-bold text-xs px-3.5 py-2.5 rounded-xl shadow-2xs transition-colors flex items-center gap-1.5 cursor-pointer disabled:cursor-not-allowed"
+                  className="bg-cyan-600 hover:bg-cyan-700 disabled:bg-cyan-300 text-white font-bold text-xs px-3.5 py-2.5 rounded-xl shadow-2xs transition-colors flex items-center gap-1.5 cursor-pointer disabled:cursor-not-allowed"
                 >
                   <FileSpreadsheet className="w-4 h-4 text-white" />
                   <span>Xem trước &amp; Xuất Excel</span>

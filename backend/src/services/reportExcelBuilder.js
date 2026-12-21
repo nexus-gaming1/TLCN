@@ -1,6 +1,7 @@
 const ExcelJS = require('exceljs');
 const {
   ALLOWED_SECTIONS,
+  EXCEL_COLORS,
   CATEGORY_LABELS,
   TRANSACTION_TYPE_LABELS,
   PAYMENT_METHOD_LABELS,
@@ -56,11 +57,11 @@ function resolvePrevRangeLabel(comparison) {
 
 function writeOverviewKpiTable(sheet, summary, comparison) {
   sheet.getCell('A6').value = '1. TỔNG HỢP DÒNG TIỀN THỰC THU VÀ SO SÁNH KỲ TRƯỚC';
-  sheet.getCell('A6').font = { bold: true, color: { argb: 'FF059669' } };
+  sheet.getCell('A6').font = { bold: true, color: { argb: EXCEL_COLORS.PRIMARY } };
 
   const headerRow = sheet.getRow(7);
   headerRow.values = ['STT', 'Chỉ Tiêu', 'Kỳ Hiện Tại (VNĐ)', resolvePrevRangeLabel(comparison), 'Tăng / Giảm'];
-  styleHeaderRow(headerRow, 'FF059669');
+  styleHeaderRow(headerRow, EXCEL_COLORS.PRIMARY);
 
   const prev = comparison?.previous || {};
   const pct = comparison?.changePercent || {};
@@ -82,11 +83,11 @@ function writeOverviewKpiTable(sheet, summary, comparison) {
 
 function writeSessionBreakdownTable(sheet, startRow, sessionBreakdown) {
   sheet.getCell(`A${startRow}`).value = '2. THỐNG KÊ GIỜ CHƠI TẠI QUÁN VÀ THUÊ MÁY TỪ XA';
-  sheet.getCell(`A${startRow}`).font = { bold: true, color: { argb: 'FF0284C7' } };
+  sheet.getCell(`A${startRow}`).font = { bold: true, color: { argb: EXCEL_COLORS.PRIMARY } };
 
   const headerRow = sheet.getRow(startRow + 1);
   headerRow.values = ['STT', 'Hình Thức Chơi', 'Số Phiên', 'Tổng Giờ Chơi', 'Tỷ Trọng Giờ', 'Doanh Thu Giờ Chơi (VNĐ)'];
-  styleHeaderRow(headerRow, 'FF0284C7');
+  styleHeaderRow(headerRow, EXCEL_COLORS.PRIMARY);
 
   const local = sessionBreakdown?.local || { sessionCount: 0, totalHours: 0, hoursSharePercent: 0, revenue: 0 };
   const remote = sessionBreakdown?.remote || { sessionCount: 0, totalHours: 0, hoursSharePercent: 0, revenue: 0 };
@@ -121,7 +122,7 @@ function writeSessionBreakdownTable(sheet, startRow, sessionBreakdown) {
     '100%',
     { formula: `SUM(F${firstDataRow}:F${lastDataRow})` }
   ];
-  styleTotalRow(totalRow, [6], [1, 3, 4, 5], 'FF0284C7');
+  styleTotalRow(totalRow, [6], [1, 3, 4, 5], EXCEL_COLORS.PRIMARY);
 
   return lastDataRow + 3;
 }
@@ -131,7 +132,7 @@ function buildDailyHeaderLabels(isHourly) {
     'STT',
     isHourly ? 'Khung Giờ' : 'Ngày',
     'Tiền Nạp Tài Khoản (VNĐ)',
-    'Tiền Trả Trực Tiếp Đơn Hàng (VNĐ)',
+    'Đơn Hàng Thu Trực Tiếp (VNĐ)',
     'Tổng Dòng Tiền Thực Thu (VNĐ)',
     'Tiền Sử Dụng Máy Qua Ví (VNĐ)',
     'Tiền Mua Hàng Qua Ví (VNĐ)',
@@ -145,12 +146,12 @@ function writeDailyRevenueTable(sheet, startRow, chartData, chartGranularity = '
   sheet.getCell(`A${startRow}`).value = isHourly
     ? '3. DOANH THU TIỀN THẬT VÀ TIÊU THỤ QUA VÍ THEO KHUNG GIỜ'
     : '3. DOANH THU TIỀN THẬT VÀ TIÊU THỤ QUA VÍ THEO NGÀY';
-  sheet.getCell(`A${startRow}`).font = { bold: true, color: { argb: 'FF059669' } };
+  sheet.getCell(`A${startRow}`).font = { bold: true, color: { argb: EXCEL_COLORS.PRIMARY } };
 
   const headerRowIdx = startRow + 1;
   const headerRow = sheet.getRow(headerRowIdx);
   headerRow.values = buildDailyHeaderLabels(isHourly);
-  styleHeaderRow(headerRow, 'FF059669');
+  styleHeaderRow(headerRow, EXCEL_COLORS.PRIMARY);
 
   const startDataRow = headerRowIdx + 1;
   const rows = chartData || [];
@@ -185,7 +186,7 @@ function writeDailyRevenueTable(sheet, startRow, chartData, chartGranularity = '
       { formula: `SUM(H${startDataRow}:H${endDataRow})` },
       { formula: `SUM(I${startDataRow}:I${endDataRow})` }
     ];
-    styleTotalRow(totalRow, [3, 4, 5, 6, 7, 8, 9], [1, 2], 'FF059669');
+    styleTotalRow(totalRow, [3, 4, 5, 6, 7, 8, 9], [1, 2], EXCEL_COLORS.PRIMARY);
   }
 }
 
@@ -211,11 +212,11 @@ function buildOverviewSheet(workbook, overview, periodText) {
 
 function writeGoodsComboPaymentTable(sheet, methods) {
   sheet.getCell('A6').value = '1. CƠ CẤU THANH TOÁN HÀNG HÓA VÀ COMBO';
-  sheet.getCell('A6').font = { bold: true, color: { argb: 'FF0284C7' } };
+  sheet.getCell('A6').font = { bold: true, color: { argb: EXCEL_COLORS.PRIMARY } };
 
   const pmHeader = sheet.getRow(7);
   pmHeader.values = ['STT', 'Phương Thức Thanh Toán', 'Tỷ Trọng', 'Tổng Tiền (VNĐ)'];
-  styleHeaderRow(pmHeader, 'FF0284C7');
+  styleHeaderRow(pmHeader, EXCEL_COLORS.PRIMARY);
 
   const startDataRow = 8;
   methods.forEach((pm, idx) => {
@@ -238,7 +239,7 @@ function writeGoodsComboPaymentTable(sheet, methods) {
       '100%',
       { formula: `SUM(D${startDataRow}:D${totalRowIdx - 1})` }
     ];
-    styleTotalRow(totalRow, [4], [1, 3], 'FF0284C7');
+    styleTotalRow(totalRow, [4], [1, 3], EXCEL_COLORS.PRIMARY);
     return totalRowIdx + 2;
   }
 
@@ -247,7 +248,7 @@ function writeGoodsComboPaymentTable(sheet, methods) {
 
 function writeServiceOrdersTable(sheet, orderTitleRow, orders) {
   sheet.getCell(`A${orderTitleRow}`).value = '2. CHI TIẾT ĐƠN HÀNG HÓA, DỊCH VỤ VÀ COMBO TRONG KỲ';
-  sheet.getCell(`A${orderTitleRow}`).font = { bold: true, color: { argb: 'FF059669' } };
+  sheet.getCell(`A${orderTitleRow}`).font = { bold: true, color: { argb: EXCEL_COLORS.PRIMARY } };
 
   const orderHeader = sheet.getRow(orderTitleRow + 1);
   orderHeader.values = [
@@ -260,7 +261,7 @@ function writeServiceOrdersTable(sheet, orderTitleRow, orders) {
     'Tổng Tiền (VNĐ)',
     'Nhân Viên'
   ];
-  styleHeaderRow(orderHeader, 'FF059669');
+  styleHeaderRow(orderHeader, EXCEL_COLORS.PRIMARY);
 
   const startDataRow = orderTitleRow + 2;
   orders.forEach((order, idx) => {
@@ -298,7 +299,7 @@ function writeServiceOrdersTable(sheet, orderTitleRow, orders) {
       { formula: `SUM(G${startDataRow}:G${totalRowIdx - 1})` },
       ''
     ];
-    styleTotalRow(totalRow, [7], [1, 2, 3], 'FF059669');
+    styleTotalRow(totalRow, [7], [1, 2, 3], EXCEL_COLORS.PRIMARY);
   }
 }
 
@@ -324,11 +325,11 @@ function buildRevenueSheet(workbook, overview, revenueTab, periodText) {
 
 function writeLowStockSection(sheet, startRow, lowStockItems) {
   sheet.getCell(`A${startRow}`).value = '2. CẢNH BÁO HÀNG TỒN KHO THẤP (CẦN NHẬP THÊM)';
-  sheet.getCell(`A${startRow}`).font = { bold: true, color: { argb: 'FFDC2626' } };
+  sheet.getCell(`A${startRow}`).font = { bold: true, color: { argb: EXCEL_COLORS.ALERT } };
 
   const headerRow = sheet.getRow(startRow + 1);
   headerRow.values = ['STT', 'Tên Mặt Hàng', 'Danh Mục', 'Tồn Kho Hiện Tại', 'Đơn Giá (VNĐ)'];
-  styleHeaderRow(headerRow, 'FFDC2626');
+  styleHeaderRow(headerRow, EXCEL_COLORS.ALERT);
 
   lowStockItems.forEach((item, idx) => {
     const row = sheet.getRow(startRow + 2 + idx);
@@ -355,7 +356,7 @@ function writeSoldItemsTotalRow(sheet, startDataRow, rowCount) {
     '100%',
     { formula: `SUM(M${startDataRow}:M${totalRowIdx - 1})` }
   ];
-  styleTotalRow(totalRow, [13], [1, 4, 5, 6, 7, 8, 9, 10, 11, 12], 'FFD97706');
+  styleTotalRow(totalRow, [13], [1, 4, 5, 6, 7, 8, 9, 10, 11, 12], EXCEL_COLORS.PRIMARY);
   return totalRowIdx + 2;
 }
 
@@ -380,7 +381,7 @@ function buildSoldItemsSheet(workbook, soldItems, lowStockItems, periodText) {
   applyBanner(sheet, 'DANH SÁCH HÀNG HÓA ĐÃ BÁN & KIỂM SOÁT TỒN KHO', periodText, 'A1:M1', 'A2:M2');
 
   sheet.getCell('A6').value = '1. TỔNG HỢP HÀNG HÓA BÁN RA & HOÀN KHO';
-  sheet.getCell('A6').font = { bold: true, color: { argb: 'FFD97706' } };
+  sheet.getCell('A6').font = { bold: true, color: { argb: EXCEL_COLORS.PRIMARY } };
 
   const headerRow = sheet.getRow(7);
   headerRow.values = [
@@ -398,7 +399,7 @@ function buildSoldItemsSheet(workbook, soldItems, lowStockItems, periodText) {
     'Tỷ Trọng DT',
     'Doanh Thu Thực (VNĐ)'
   ];
-  styleHeaderRow(headerRow, 'FFD97706');
+  styleHeaderRow(headerRow, EXCEL_COLORS.PRIMARY);
 
   const startDataRow = 8;
   const rows = soldItems || [];
@@ -509,26 +510,26 @@ function buildWalletLedgerSheet(workbook, walletsTab, periodText) {
   const realSummary = walletsTab?.realWallet?.summary || {};
   const bonusSummary = walletsTab?.bonusWallet?.summary || {};
   writeKpiRows(sheet, 6, [
-    { label: 'Chênh lệch nạp - chi trong kỳ (Ví hội viên):', value: numOrZero(realSummary.netWalletFlow), color: 'FF0284C7' },
-    { label: 'Tiền khuyến mãi đã tặng trong kỳ:', value: numOrZero(bonusSummary.totalBonusIssued), color: 'FF0F766E' },
-    { label: 'Tiền khuyến mãi đã thu hồi trong kỳ:', value: numOrZero(bonusSummary.totalBonusRevoked), color: 'FFDC2626' }
+    { label: 'Chênh lệch nạp - chi trong kỳ (Ví hội viên):', value: numOrZero(realSummary.netWalletFlow), color: EXCEL_COLORS.PRIMARY },
+    { label: 'Tiền khuyến mãi đã tặng trong kỳ:', value: numOrZero(bonusSummary.totalBonusIssued), color: EXCEL_COLORS.BANNER },
+    { label: 'Tiền khuyến mãi đã thu hồi trong kỳ:', value: numOrZero(bonusSummary.totalBonusRevoked), color: EXCEL_COLORS.ALERT }
   ]);
 
   const realRows = walletsTab?.realWallet?.transactions?.rows || [];
   const bonusRows = walletsTab?.bonusWallet?.transactions?.rows || [];
-  const nextRow = writeWalletTable(sheet, 10, '1. BIẾN ĐỘNG VÍ HỘI VIÊN', 'FF0284C7', realRows);
+  const nextRow = writeWalletTable(sheet, 10, '1. BIẾN ĐỘNG VÍ HỘI VIÊN', EXCEL_COLORS.PRIMARY, realRows);
   writeWalletTable(
     sheet,
     nextRow + 1,
     '2. BIẾN ĐỘNG TIỀN KHUYẾN MÃI (Không tính vào doanh thu)',
-    'FF0F766E',
+    EXCEL_COLORS.PRIMARY,
     bonusRows
   );
 }
 
 function writeSupportRequestsTable(sheet, startRow, supRows) {
   sheet.getCell(`A${startRow}`).value = '1. TỔNG HỢP KHIẾU NẠI, HỖ TRỢ VÀ ĐÁNH GIÁ TRONG KỲ';
-  sheet.getCell(`A${startRow}`).font = { bold: true, color: { argb: 'FF0284C7' } };
+  sheet.getCell(`A${startRow}`).font = { bold: true, color: { argb: EXCEL_COLORS.PRIMARY } };
 
   const supHeader = sheet.getRow(startRow + 1);
   supHeader.values = [
@@ -540,7 +541,7 @@ function writeSupportRequestsTable(sheet, startRow, supRows) {
     'Người Xử Lý',
     'Nội Dung & Kết Quả Xử Lý'
   ];
-  styleHeaderRow(supHeader, 'FF0284C7');
+  styleHeaderRow(supHeader, EXCEL_COLORS.PRIMARY);
 
   const startDataRow = startRow + 2;
   supRows.forEach((req, idx) => {
@@ -563,7 +564,7 @@ function writeSupportRequestsTable(sheet, startRow, supRows) {
 
 function writeRefundTransactionsTable(sheet, refundTitleRow, refRows) {
   sheet.getCell(`A${refundTitleRow}`).value = '2. ĐỐI SOÁT HOÀN TIỀN VÀ HỦY HOÀN TIỀN';
-  sheet.getCell(`A${refundTitleRow}`).font = { bold: true, color: { argb: 'FFDC2626' } };
+  sheet.getCell(`A${refundTitleRow}`).font = { bold: true, color: { argb: EXCEL_COLORS.ALERT } };
 
   const refHeader = sheet.getRow(refundTitleRow + 1);
   refHeader.values = [
@@ -576,7 +577,7 @@ function writeRefundTransactionsTable(sheet, refundTitleRow, refRows) {
     'Nhân Viên Duyệt',
     'Lý Do Hoàn Tiền'
   ];
-  styleHeaderRow(refHeader, 'FFDC2626');
+  styleHeaderRow(refHeader, EXCEL_COLORS.ALERT);
 
   const startDataRow = refundTitleRow + 2;
   refRows.forEach((tx, idx) => {
@@ -610,7 +611,7 @@ function writeRefundTransactionsTable(sheet, refundTitleRow, refRows) {
       '',
       ''
     ];
-    styleTotalRow(totalRow, [5], [1, 2, 6], 'FFDC2626');
+    styleTotalRow(totalRow, [5], [1, 2, 6], EXCEL_COLORS.ALERT);
   }
 }
 
@@ -631,9 +632,9 @@ function buildOperationsSheet(workbook, operationsTab, periodText) {
 
   const supSum = operationsTab?.supportSummary || operationsTab?.support?.summary || {};
   writeKpiRows(sheet, 6, [
-    { label: 'Điểm hài lòng (CSAT) trong kỳ:', value: `${supSum.averageRating || '0.0'} / 5.0 (${numOrZero(supSum.totalReviews)} lượt)`, isCurrency: false, color: 'FFD97706' },
-    { label: 'Số ca & tổng tiền hoàn từ khiếu nại:', value: `${numOrZero(supSum.complaintRefundCount)} ca — ${numOrZero(supSum.complaintRefundAmount).toLocaleString('vi-VN')} ₫`, isCurrency: false, color: 'FFDC2626' },
-    { label: 'Hoàn tiền mặt / Hoàn về Ví hội viên:', value: `${numOrZero(supSum.cashRefundTotal).toLocaleString('vi-VN')} ₫ / ${numOrZero(supSum.walletRefundTotal).toLocaleString('vi-VN')} ₫`, isCurrency: false, color: 'FF0284C7' }
+    { label: 'Điểm hài lòng (CSAT) trong kỳ:', value: `${supSum.averageRating || '0.0'} / 5.0 (${numOrZero(supSum.totalReviews)} lượt)`, isCurrency: false, color: EXCEL_COLORS.BANNER },
+    { label: 'Số ca & tổng tiền hoàn từ khiếu nại:', value: `${numOrZero(supSum.complaintRefundCount)} ca — ${numOrZero(supSum.complaintRefundAmount).toLocaleString('vi-VN')} ₫`, isCurrency: false, color: EXCEL_COLORS.ALERT },
+    { label: 'Hoàn tiền mặt / Hoàn về Ví hội viên:', value: `${numOrZero(supSum.cashRefundTotal).toLocaleString('vi-VN')} ₫ / ${numOrZero(supSum.walletRefundTotal).toLocaleString('vi-VN')} ₫`, isCurrency: false, color: EXCEL_COLORS.PRIMARY }
   ]);
 
   const supRows = operationsTab?.support?.requests?.rows || [];

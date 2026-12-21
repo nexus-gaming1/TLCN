@@ -8,6 +8,12 @@ const ALLOWED_SECTIONS = Object.freeze([
 
 const CURRENCY_FMT = '#,##0 "₫"';
 
+const EXCEL_COLORS = Object.freeze({
+  BANNER: 'FF0F172A',
+  PRIMARY: 'FF0284C7',
+  ALERT: 'FFBE123C'
+});
+
 const THIN_CELL_BORDER = Object.freeze({
   top: { style: 'thin', color: { argb: 'FFE2E8F0' } },
   left: { style: 'thin', color: { argb: 'FFE2E8F0' } },
@@ -21,7 +27,7 @@ const CATEGORY_LABELS = Object.freeze({
   COMBO_PURCHASE: 'Mua gói Combo',
   MEMBER_WITHDRAW: 'Trừ Ví hội viên',
   REFUND: 'Hoàn tiền sự cố',
-  REFUND_REVERSAL: 'Thu hồi hủy hoàn',
+  REFUND_REVERSAL: 'Thu hồi tiền hoàn',
   OTHER: 'Khác (dữ liệu cũ)'
 });
 
@@ -86,14 +92,14 @@ function applyBanner(sheet, title, periodText, mergeRange1, mergeRange2) {
   const titleCell = sheet.getCell(mergeRange1.split(':')[0]);
   titleCell.value = 'HỆ THỐNG QUẢN LÝ PHÒNG MÁY NEXUS CLOUD CYBER OS';
   titleCell.font = { name: 'Arial', size: 13, bold: true, color: { argb: 'FFFFFFFF' } };
-  titleCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F172A' } };
+  titleCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: EXCEL_COLORS.BANNER } };
   titleCell.alignment = { vertical: 'middle', horizontal: 'center' };
   sheet.getRow(1).height = 30;
 
   sheet.mergeCells(mergeRange2);
   const subCell = sheet.getCell(mergeRange2.split(':')[0]);
   subCell.value = title;
-  subCell.font = { name: 'Arial', size: 11, bold: true, color: { argb: 'FF059669' } };
+  subCell.font = { name: 'Arial', size: 11, bold: true, color: { argb: EXCEL_COLORS.PRIMARY } };
   subCell.alignment = { vertical: 'middle', horizontal: 'center' };
   sheet.getRow(2).height = 22;
 
@@ -171,6 +177,7 @@ function formatRefundOriginRef(tx) {
 
 module.exports = {
   ALLOWED_SECTIONS,
+  EXCEL_COLORS,
   CATEGORY_LABELS,
   TRANSACTION_TYPE_LABELS,
   PAYMENT_METHOD_LABELS,

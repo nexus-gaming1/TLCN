@@ -282,7 +282,7 @@ describe('reportExcelStyles & reportExcelBuilder - Xuất Excel 5 sheet chuẩn 
     assert.equal(sheet1.getRow(21).getCell(5).value, '100%');
     assert.deepEqual(sheet1.getRow(21).getCell(6).value, { formula: 'SUM(F19:F20)' });
     assert.equal(sheet1.getRow(24).getCell(3).value, 'Tiền Nạp Tài Khoản (VNĐ)');
-    assert.equal(sheet1.getRow(24).getCell(4).value, 'Tiền Trả Trực Tiếp Đơn Hàng (VNĐ)');
+    assert.equal(sheet1.getRow(24).getCell(4).value, 'Đơn Hàng Thu Trực Tiếp (VNĐ)');
     assert.equal(sheet1.getRow(24).getCell(5).value, 'Tổng Dòng Tiền Thực Thu (VNĐ)');
     assert.equal(sheet1.getRow(24).getCell(6).value, 'Tiền Sử Dụng Máy Qua Ví (VNĐ)');
     assert.equal(sheet1.getRow(24).getCell(7).value, 'Tiền Mua Hàng Qua Ví (VNĐ)');

@@ -12,10 +12,14 @@ const EXCEL_SECTIONS = [
   { id: 'operations', sheetTab: '5. Khiếu Nại & Hoàn Tiền' }
 ];
 
+const DEFAULT_SELECTED_SECTIONS = EXCEL_SECTIONS
+  .map((section) => section.id)
+  .filter((id) => id !== 'wallets');
+
 function SheetSelectorChip({ section, checked, onToggle }) {
   const inputId = `excel-section-${section.id}`;
   const chipClass = checked
-    ? 'bg-emerald-50 border-emerald-400 text-emerald-950'
+    ? 'bg-cyan-50 border-cyan-400 text-cyan-900'
     : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50';
 
   return (
@@ -28,7 +32,7 @@ function SheetSelectorChip({ section, checked, onToggle }) {
         type="checkbox"
         checked={checked}
         onChange={() => onToggle(section.id)}
-        className="rounded border-slate-400 text-emerald-700 focus:ring-emerald-700 cursor-pointer"
+        className="rounded border-slate-400 text-cyan-600 focus:ring-cyan-600 cursor-pointer"
       />
       <span>{section.sheetTab}</span>
     </label>
@@ -39,7 +43,7 @@ function ExcelPreviewBody({ loadingPreview, selectedCount, activeSheet, previewD
   if (loadingPreview) {
     return (
       <div className="py-16 flex flex-col items-center justify-center gap-2.5 text-slate-700">
-        <Loader2 className="w-6 h-6 animate-spin text-emerald-700" />
+        <Loader2 className="w-6 h-6 animate-spin text-cyan-600" />
         <p className="text-xs font-bold">Đang đồng bộ dữ liệu xem trước định dạng bảng tính Excel...</p>
       </div>
     );
@@ -82,7 +86,7 @@ export default function ExportExcelPreviewModal({
   isExporting,
   onConfirmExport
 }) {
-  const [selectedSections, setSelectedSections] = useState(() => EXCEL_SECTIONS.map((s) => s.id));
+  const [selectedSections, setSelectedSections] = useState(() => [...DEFAULT_SELECTED_SECTIONS]);
   const [activeSheet, setActiveSheet] = useState('overview');
 
   useEffect(() => {
@@ -90,8 +94,8 @@ export default function ExportExcelPreviewModal({
     const handleKeyDown = (e) => {
       if (e.key === 'Escape' && !isExporting) onClose();
     };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    globalThis.addEventListener('keydown', handleKeyDown);
+    return () => globalThis.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, isExporting, onClose]);
 
   if (!isOpen) return null;
@@ -152,7 +156,7 @@ export default function ExportExcelPreviewModal({
       <div className="relative z-10 bg-white rounded-3xl border border-slate-200 shadow-2xl w-full max-w-5xl max-h-[88vh] flex flex-col overflow-hidden">
         <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-3 bg-slate-50">
           <div className="flex items-center gap-2.5">
-            <div className="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-cyan-600 to-sky-500 text-white flex items-center justify-center shrink-0">
               <FileSpreadsheet className="w-5 h-5" />
             </div>
             <div>
@@ -182,7 +186,7 @@ export default function ExportExcelPreviewModal({
             <button
               type="button"
               onClick={handleToggleAll}
-              className="text-xs font-bold text-emerald-800 hover:text-emerald-950 inline-flex items-center gap-1 cursor-pointer"
+              className="text-xs font-bold text-cyan-700 hover:text-cyan-900 inline-flex items-center gap-1 cursor-pointer"
             >
               <CheckSquare className="w-4 h-4" />
               <span>{allSelected ? 'Bỏ chọn tất cả' : 'Chọn tất cả'}</span>
@@ -206,7 +210,7 @@ export default function ExportExcelPreviewModal({
             {visibleTabs.map((sec) => {
               const isActive = sec.id === resolvedSheet;
               const tabClass = isActive
-                ? 'bg-white text-emerald-800 border-slate-300 border-b-white -mb-px font-black'
+                ? 'bg-white text-cyan-700 border-slate-300 border-b-white -mb-px font-black'
                 : 'bg-slate-200/80 text-slate-700 border-transparent hover:bg-slate-200 font-bold';
               return (
                 <button
@@ -259,7 +263,7 @@ export default function ExportExcelPreviewModal({
               onClick={() => {
                 void onConfirmExport(selectedSections);
               }}
-              className="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:bg-slate-300 disabled:text-slate-600 text-white font-bold text-xs flex items-center gap-1.5 cursor-pointer disabled:cursor-not-allowed transition-colors"
+              className="px-4 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-700 disabled:bg-slate-300 disabled:text-slate-600 text-white font-bold text-xs flex items-center gap-1.5 cursor-pointer disabled:cursor-not-allowed transition-colors"
             >
               {isExporting ? (
                 <>
