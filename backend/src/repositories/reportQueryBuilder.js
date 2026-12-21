@@ -17,7 +17,10 @@ const REVENUE_CATEGORIES = [
   TransactionCategory.REFUND_REVERSAL
 ];
 
-const BONUS_CATEGORIES = [];
+const BONUS_CATEGORIES = [
+  TransactionCategory.BONUS_TOPUP,
+  TransactionCategory.BONUS_WITHDRAW
+];
 
 const WALLET_ACTIVITY_CATEGORIES = [
   TransactionCategory.SERVICE_SALE,
@@ -137,12 +140,27 @@ function buildRealWalletMovementCondition(movementType) {
 function buildBonusWalletMovementCondition(movementType) {
   const keywordOr = buildBonusKeywordConditions();
   if (movementType === 'TOPUP') {
-    return { category: TransactionCategory.OTHER, type: TransactionType.INCOME, [Op.or]: keywordOr };
+    return {
+      [Op.or]: [
+        { category: TransactionCategory.BONUS_TOPUP },
+        { category: TransactionCategory.OTHER, type: TransactionType.INCOME, [Op.or]: keywordOr }
+      ]
+    };
   }
   if (movementType === 'ADJUSTMENT') {
-    return { category: TransactionCategory.OTHER, type: TransactionType.EXPENSE, [Op.or]: keywordOr };
+    return {
+      [Op.or]: [
+        { category: TransactionCategory.BONUS_WITHDRAW },
+        { category: TransactionCategory.OTHER, type: TransactionType.EXPENSE, [Op.or]: keywordOr }
+      ]
+    };
   }
-  return { category: TransactionCategory.OTHER, [Op.or]: keywordOr };
+  return {
+    [Op.or]: [
+      { category: { [Op.in]: BONUS_CATEGORIES } },
+      { category: TransactionCategory.OTHER, [Op.or]: keywordOr }
+    ]
+  };
 }
 
 function buildWalletSearchCondition(search) {

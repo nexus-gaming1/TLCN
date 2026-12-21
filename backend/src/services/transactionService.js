@@ -28,6 +28,8 @@ const CATEGORY_ALIAS = Object.freeze({
   COMBO_PURCHASE: TransactionCategory.COMBO_PURCHASE,
   MEMBER_WITHDRAW: TransactionCategory.MEMBER_WITHDRAW,
   REFUND: TransactionCategory.REFUND,
+  BONUS_TOPUP: TransactionCategory.BONUS_TOPUP,
+  BONUS_WITHDRAW: TransactionCategory.BONUS_WITHDRAW,
   REFUND_REVERSAL: TransactionCategory.REFUND_REVERSAL,
   OTHER: TransactionCategory.OTHER,
   'NẠP GIỜ CHƠI': TransactionCategory.MEMBER_TOPUP,
@@ -557,6 +559,95 @@ class TransactionService {
 
   createWithdrawTransaction(data) {
     return this._executeCounterTransaction(data, false);
+  }
+
+  createBonusTopUpTransaction(data) {
+    return this.createBonusBalanceTransaction(data, true);
+  }
+
+  createBonusWithdrawTransaction(data) {
+    return this.createBonusBalanceTransaction(data, false);
+  }
+
+  // Helper kiểm tra hợp lệ đầu vào cho giao dịch tiền khuyến mãi (Tặng và Thu hồi) (CC = 4)
+  _validateBonusInput(data) {
+    if (!data || typeof data !== 'object' || Array.isArray(data)) {
+      throw new ValidationError('Dữ liệu giao dịch tiền khuyến mãi không hợp lệ');
+    }
+
+    const { member_id, customer_identifier, amount, description, notes, processed_by } = data;
+    const bonusAmount = validateTransactionAmount(amount, {
+      minAmount: MIN_ADJUST_AMOUNT,
+      zeroMsg: 'Số tiền miễn phí không hợp lệ (phải lớn hơn 0)',
+      minLabel: 'khuyến mãi',
+      maxLabel: 'miễn phí'
+    });
+
+    const identifier = extractMemberIdentifier(
+      member_id,
+      customer_identifier,
+      'Thiếu thông tin mã hội viên cần cập nhật tiền miễn phí'
+    );
+
+    if (!processed_by) {
+      throw new ValidationError('Thiếu thông tin nhân viên thực hiện giao dịch tiền miễn phí (processed_by)');
+    }
+
+    const safeDescription = validateSafeText(description, 'Mô tả giao dịch');
+    const safeNotes = validateSafeText(notes, 'Lý do giao dịch');
+    // Bắt buộc có lý do rõ ràng cho cả Tặng lẫn Thu hồi tiền khuyến mãi
+    if (!safeNotes) {
+      throw new ValidationError('Vui lòng nhập lý do rõ ràng khi điều chỉnh tiền khuyến mãi');
+    }
+
+    return { member_id, identifier, bonusAmount, processed_by, safeDescription, safeNotes };
+  }
+
+  // Giao dịch Tặng / Thu hồi tiền khuyến mãi (Không chặn hội viên đang chơi phiên REMOTE) (CC = 6)
+  async createBonusBalanceTransaction(data, isTopUp) {
+    const validated = this._validateBonusInput(data);
+    const actionMeta = isTopUp
+      ? {
+          label: 'Tặng',
+          type: TransactionType.INCOME,
+          category: TransactionCategory.BONUS_TOPUP,
+          deltaSign: 1
+        }
+      : {
+          label: 'Thu hồi',
+          type: TransactionType.EXPENSE,
+          category: TransactionCategory.BONUS_WITHDRAW,
+          deltaSign: -1
+        };
+
+    return this.transactionRepo.runInTransaction(async (t) => {
+      const member = await this._findLockedMember(validated.member_id, validated.identifier, t);
+      assertMemberAccountActive(member);
+
+      const currentBonusBalance = Number.parseFloat(member.bonus_balance || 0);
+      if (!isTopUp && currentBonusBalance < validated.bonusAmount) {
+        throw new BusinessLogicError('Số dư miễn phí không đủ để trừ');
+      }
+
+      member.bonus_balance =
+        Math.round((currentBonusBalance + (validated.bonusAmount * actionMeta.deltaSign)) * 100) / 100;
+      await this.memberRepo.saveMember(member, t);
+
+      const memberName = member.userInfo?.full_name || 'hội viên';
+
+      return this.transactionRepo.create({
+        type: actionMeta.type,
+        category: actionMeta.category,
+        amount: validated.bonusAmount,
+        payment_method: PaymentMethodEnum.WALLET,
+        status: TransactionStatusEnum.COMPLETED,
+        description: validated.safeDescription || `${actionMeta.label} tiền khuyến mãi cho ${memberName}`,
+        notes: validated.safeNotes,
+        used_by: member.member_id,
+        processed_by: validated.processed_by,
+        created_at: new Date()
+      }, { transaction: t });
+    });
   }
 
   /**

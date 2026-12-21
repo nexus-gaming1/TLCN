@@ -15,7 +15,7 @@ const CUSTOMER_SAFE_ATTRIBUTES = [
   'created_at'
 ];
 
-// Chỉ các danh mục doanh thu thực mới được cộng vào Tổng Doanh Thu (loại trừ OTHER)
+// Chỉ các danh mục doanh thu thực mới được cộng vào Tổng Doanh Thu (loại trừ BONUS_TOPUP / OTHER)
 const REVENUE_AMOUNT_CASE_SQL = `
   CASE
     WHEN \`type\` = 'INCOME'

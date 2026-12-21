@@ -13,6 +13,7 @@ class MockMemberRepository {
         member_id: 3,
         phone: '+84 912 849 201',
         real_balance: 1250000.00,
+        bonus_balance: 350000.00,
         point: 2850,
         rank_id: 3,
         userInfo: {
@@ -68,8 +69,9 @@ async function runTests() {
   const profile = await profileService.getProfile(3);
   assert.strictEqual(profile.phone, '+84 912 849 201');
   assert.strictEqual(profile.rank.name, 'VIP Gold');
+  assert.strictEqual(profile.balances.bonus_balance, 350000);
   console.log('✅ Test 1 Passed: Fetch Profile DTO returned correct fields.');
-
+  
   // Test 2: Update Profile Info
   const updated = await profileService.updateProfileInfo(3, {
     phone: '0999888777'

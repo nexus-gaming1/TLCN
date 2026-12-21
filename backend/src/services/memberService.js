@@ -65,6 +65,7 @@ class MemberService {
           rank_level: m.MembershipRank ? m.MembershipRank.rank_level : 1,
           discount_percent: m.MembershipRank ? parseFloat(m.MembershipRank.discount_percent || 0) : 0,
           real_balance: parseFloat(m.real_balance || 0),
+          bonus_balance: parseFloat(m.bonus_balance || 0),
           points: m.point || 0,
           station_name: comp ? comp.computer_name : null,
           station_status: comp ? comp.status : null,
@@ -159,6 +160,7 @@ class MemberService {
         phone: m.phone || null,
         status: m.userInfo?.status || UserStatus.ACTIVE,
         real_balance: Number.parseFloat(m.real_balance || 0),
+        bonus_balance: Number.parseFloat(m.bonus_balance || 0),
         active_session: activeComputer
           ? {
               computer_id: activeComputer.computer_id,
@@ -344,6 +346,7 @@ class MemberService {
         member_id: newUser.user_id,
         phone: phone && phone.trim() ? phone.trim() : null,
         real_balance: depositAmount,
+        bonus_balance: 0,
         point: points,
         rank_id: rank.rank_id
       });
@@ -377,6 +380,7 @@ class MemberService {
         rank_id: newMember.rank_id,
         rank_name: rank.name,
         real_balance: parseFloat(newMember.real_balance || 0),
+        bonus_balance: parseFloat(newMember.bonus_balance || 0),
         points: newMember.point || 0,
         station_name: null,
         station_status: null,

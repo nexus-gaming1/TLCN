@@ -179,6 +179,7 @@ class ComputerSocketService {
                     remainingMinutes,
                     hasActiveCombo: hasValidCombo,
                     realBalance: realBal,
+                    bonusBalance: bonusBal,
                     totalBalance: totalBal,
                     hourlyRate
                 };
@@ -196,6 +197,7 @@ class ComputerSocketService {
                         memberId: member.member_id,
                         remainingMinutes,
                         realBalance: realBal,
+                        bonusBalance: bonusBal,
                         totalBalance: totalBal,
                         hasActiveCombo: hasValidCombo
                     });
@@ -208,6 +210,7 @@ class ComputerSocketService {
                 this.io.emit('member:balance_updated', {
                     memberId: member.member_id,
                     realBalance: realBal,
+                    bonusBalance: bonusBal,
                     totalBalance: totalBal
                 });
             }

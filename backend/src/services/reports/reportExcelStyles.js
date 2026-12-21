@@ -22,6 +22,8 @@ const CATEGORY_LABELS = Object.freeze({
   MEMBER_WITHDRAW: 'Trừ Ví hội viên',
   REFUND: 'Hoàn tiền sự cố',
   REFUND_REVERSAL: 'Thu hồi hủy hoàn',
+  BONUS_TOPUP: 'Tặng tiền khuyến mãi',
+  BONUS_WITHDRAW: 'Thu hồi tiền khuyến mãi',
   OTHER: 'Khác (dữ liệu cũ)'
 });
 
