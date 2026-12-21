@@ -247,9 +247,23 @@ test('getMemberActiveSession handles missing relations and nullable pricing plan
   planResult = { price_per_hour: 1200 };
   const remotePairingSession = await billingService.getMemberActiveSession(7);
   assert.equal(remotePairingSession.session.rental_type, 'REMOTE');
+  assert.equal(remotePairingSession.session.hourly_rate, 1200);
   assert.equal(remotePairingSession.session.remaining_minutes, 20);
   assert.equal(requestedRentalTypes[0], 'REMOTE');
   assert.equal(requestedRentalTypes[1], 'REMOTE');
+
+  // Base zone plan applies MembershipRank discount_percent to hourly_rate and remaining_minutes
+  activeSession = {
+    ...activeSession,
+    member: {
+      real_balance: 300,
+      bonus_balance: 180,
+      MembershipRank: { discount_percent: 20 }
+    }
+  };
+  const discountedSession = await billingService.getMemberActiveSession(7);
+  assert.equal(discountedSession.session.hourly_rate, 960);
+  assert.equal(discountedSession.session.remaining_minutes, 30);
 
   activeSession.computer = { computer_name: 'PC-7', status: ComputerStatus.IN_USE };
   planResult = new Error('pricing unavailable');

@@ -135,7 +135,7 @@ class ComputerSocketService {
                 const rentalType = isRemote ? 'REMOTE' : 'LOCAL';
                 const pricingPlan = resolveApplicablePlan(zone, computer, now, rentalType);
                 const hourlyRate = pricingPlan?.price_per_hour != null
-                    ? billingService.getEffectiveHourlyRate(pricingPlan)
+                    ? billingService.getEffectiveHourlyRate(pricingPlan, member.MembershipRank?.discount_percent)
                     : null;
 
                 const hasValidCombo = Boolean(
