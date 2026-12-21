@@ -4,7 +4,7 @@ import { formatVnd } from './reportUiHelpers';
 const TOP_RANK_STYLES = Object.freeze({
   1: 'bg-amber-200 text-amber-950 border-amber-400',
   2: 'bg-slate-200 text-slate-800 border-slate-300',
-  3: 'bg-orange-100 text-orange-900 border-orange-300'
+  3: 'bg-slate-200 text-slate-800 border-slate-300'
 });
 
 function TopRankBadge({ rank }) {
@@ -32,7 +32,7 @@ export default function ReportComboSalesTable({ soldCombos = [] }) {
     <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
         <div className="flex items-center gap-2">
-          <Package className="w-4 h-4 text-indigo-800 shrink-0" />
+          <Package className="w-4 h-4 text-cyan-700 shrink-0" />
           <h3 className="text-sm font-black text-slate-900">
             Thống Kê Doanh Số Theo Gói Combo ({soldCombos.length} gói)
           </h3>
@@ -74,7 +74,7 @@ export default function ReportComboSalesTable({ soldCombos = [] }) {
                     <td className="py-2.5 px-3 text-right font-mono text-slate-800 whitespace-nowrap">
                       {formatVnd(combo.unitPrice)} ₫
                     </td>
-                    <td className="py-2.5 px-2.5 text-center font-mono font-bold text-indigo-800">
+                    <td className="py-2.5 px-2.5 text-center font-mono font-bold text-sky-800">
                       {combo.soldCount}
                     </td>
                     <td className="py-2.5 px-2.5 text-center font-mono text-slate-700">
@@ -90,7 +90,7 @@ export default function ReportComboSalesTable({ soldCombos = [] }) {
             <tfoot>
               <tr className="bg-slate-100 border-t-2 border-slate-300 font-black text-slate-900">
                 <td className="py-3 px-3" colSpan={3}>TỔNG CỘNG</td>
-                <td className="py-3 px-2.5 text-center font-mono text-indigo-800">{sums.soldCount}</td>
+                <td className="py-3 px-2.5 text-center font-mono text-sky-800">{sums.soldCount}</td>
                 <td className="py-3 px-2.5 text-center font-mono">100%</td>
                 <td className="py-3 px-3 text-right font-mono whitespace-nowrap">{formatVnd(sums.totalRevenue)} ₫</td>
               </tr>

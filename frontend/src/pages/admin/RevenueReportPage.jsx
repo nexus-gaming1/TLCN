@@ -1,10 +1,11 @@
+import { useEffect } from 'react';
 import Header from '../../widgets/header/Header';
 import Sidebar from '../../widgets/sidebar/Sidebar';
 import Footer from '../../widgets/footer/Footer';
 import useRevenueReport from '../../features/reports/model/useRevenueReport';
 import ReportTimeFilterBar from '../../features/reports/ui/ReportTimeFilterBar';
 import ReportTier1Financials from '../../features/reports/ui/ReportTier1Financials';
-import ReportTier2Trends from '../../features/reports/ui/ReportTier2Trends';
+import ReportTier2Trends, { ReportSessionsTabPanel } from '../../features/reports/ui/ReportTier2Trends';
 import ReportTier3ServicesInventory from '../../features/reports/ui/ReportTier3ServicesInventory';
 import ReportTier4QualityRefunds from '../../features/reports/ui/ReportTier4QualityRefunds';
 import ExportExcelPreviewModal from '../../features/reports/ui/ExportExcelPreviewModal';
@@ -12,49 +13,127 @@ import {
   RefreshCw,
   FileSpreadsheet,
   BarChart3,
-  TrendingUp,
+  Monitor,
   PackageCheck,
   ShieldCheck
 } from 'lucide-react';
 
-const TIER_NAV_ITEMS = [
-  { id: 'tier-1', label: 'Tầng 1: Chốt Tài Chính', icon: BarChart3 },
-  { id: 'tier-2', label: 'Tầng 2: Xu Hướng Và Cơ Cấu', icon: TrendingUp },
-  { id: 'tier-3', label: 'Tầng 3: Hàng Hóa, Dịch Vụ & Kho', icon: PackageCheck },
-  { id: 'tier-4', label: 'Tầng 4: Chất Lượng Và Hoàn Tiền', icon: ShieldCheck }
+const REPORT_TABS = [
+  { id: 'overview', label: 'Tổng quan & Dòng tiền', icon: BarChart3 },
+  { id: 'sessions', label: 'Hoạt động phòng máy', icon: Monitor },
+  { id: 'inventory', label: 'Sản phẩm, Combo & Tồn kho', icon: PackageCheck },
+  { id: 'quality', label: 'Chất lượng & Hoàn tiền', icon: ShieldCheck }
 ];
 
-function StickyTierNav({ activeTier, onNavigateTier }) {
+function ReportTabBar({ activeTab, onSelectTab }) {
   return (
-    <nav
-      aria-label="Điều hướng nhanh 4 tầng báo cáo"
-      className="sticky top-16 z-20 bg-white/95 backdrop-blur-xs p-1.5 rounded-2xl border border-slate-200 shadow-xs flex flex-wrap gap-1.5"
+    <div
+      role="tablist"
+      aria-label="Phân mục báo cáo thống kê"
+      className="bg-white p-1.5 rounded-2xl border border-slate-200/80 shadow-xs flex flex-wrap gap-1.5"
     >
-      {TIER_NAV_ITEMS.map((item) => {
-        const Icon = item.icon;
-        const isActive = activeTier === item.id;
+      {REPORT_TABS.map((tab) => {
+        const Icon = tab.icon;
+        const isActive = activeTab === tab.id;
         return (
           <button
-            key={item.id}
+            key={tab.id}
+            id={`report-tab-${tab.id}`}
             type="button"
-            onClick={() => onNavigateTier(item.id)}
-            className={`flex-1 min-w-[170px] px-3 py-2 rounded-xl text-xs font-extrabold transition-colors flex items-center justify-center gap-2 cursor-pointer ${
+            role="tab"
+            aria-selected={isActive}
+            aria-controls={isActive ? `report-panel-${tab.id}` : undefined}
+            onClick={() => onSelectTab(tab.id)}
+            className={`flex-1 min-w-[170px] px-3.5 py-2.5 rounded-xl text-xs font-extrabold transition-all flex items-center justify-center gap-2 cursor-pointer ${
               isActive
-                ? 'bg-slate-900 text-white shadow-xs'
-                : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
+                ? 'bg-gradient-to-r from-cyan-600 to-sky-600 text-white shadow-xs'
+                : 'bg-slate-50/80 text-slate-600 hover:bg-slate-100 hover:text-slate-900'
             }`}
           >
             <Icon className="w-4 h-4 shrink-0" />
-            <span>{item.label}</span>
+            <span>{tab.label}</span>
           </button>
         );
       })}
-    </nav>
+    </div>
+  );
+}
+
+function ReportTabContent({ activeTab, report }) {
+  if (activeTab === 'sessions') {
+    return (
+      <div id="report-panel-sessions" role="tabpanel" aria-labelledby="report-tab-sessions">
+        <ReportSessionsTabPanel overview={report.overviewData} loading={report.loadingOverview} />
+      </div>
+    );
+  }
+
+  if (activeTab === 'inventory') {
+    return (
+      <div
+        id="report-panel-inventory"
+        role="tabpanel"
+        aria-labelledby="report-tab-inventory"
+        ref={report.tier3TriggerRef}
+      >
+        <ReportTier3ServicesInventory
+          revenue={report.revenueData}
+          activated={report.tier3Activated}
+          loading={report.loadingTier3}
+        />
+      </div>
+    );
+  }
+
+  if (activeTab === 'quality') {
+    return (
+      <div
+        id="report-panel-quality"
+        role="tabpanel"
+        aria-labelledby="report-tab-quality"
+        ref={report.tier4TriggerRef}
+      >
+        <ReportTier4QualityRefunds
+          operations={report.operationsData}
+          activated={report.tier4Activated}
+          loading={report.loadingTier4}
+          startDate={report.startDate}
+          endDate={report.endDate}
+          supportType={report.filters.supportType}
+          onChangeSupportType={(val) => report.handleUpdateSupportFilter('supportType', val)}
+          onSupportPageChange={(nextPage) => report.handleUpdatePage('supportPage', nextPage)}
+          onFeedbackPageChange={(nextPage) => report.handleUpdatePage('feedbackPage', nextPage)}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div
+      id="report-panel-overview"
+      role="tabpanel"
+      aria-labelledby="report-tab-overview"
+      className="space-y-5"
+    >
+      <ReportTier1Financials overview={report.overviewData} loading={report.loadingOverview} />
+      <ReportTier2Trends overview={report.overviewData} loading={report.loadingOverview} />
+    </div>
   );
 }
 
 export default function RevenueReportPage({ user, onLogout }) {
   const report = useRevenueReport();
+  const { activeTab, setActiveTab, tier3Activated, tier4Activated, handleNavigateTier } = report;
+
+  useEffect(() => {
+    if (activeTab === 'inventory' && !tier3Activated) {
+      handleNavigateTier('tier-3');
+    } else if (activeTab === 'quality' && !tier4Activated) {
+      handleNavigateTier('tier-4');
+    }
+  }, [activeTab, tier3Activated, tier4Activated, handleNavigateTier]);
+
+  const isRefreshing = report.loadingOverview || report.loadingTier3 || report.loadingTier4;
 
   return (
     <div className="bg-background font-sans text-on-surface antialiased min-h-screen">
@@ -66,7 +145,7 @@ export default function RevenueReportPage({ user, onLogout }) {
           <div className="flex flex-col w-full gap-5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-cyan-600 to-sky-500 text-white flex items-center justify-center shrink-0 shadow-xs">
                   <BarChart3 className="w-5 h-5" />
                 </div>
                 <h1 className="text-2xl font-black text-slate-900 tracking-tight">
@@ -82,7 +161,7 @@ export default function RevenueReportPage({ user, onLogout }) {
                   title="Làm mới dữ liệu báo cáo"
                   aria-label="Làm mới dữ liệu báo cáo"
                 >
-                  <RefreshCw className={`w-4 h-4 text-slate-700 ${report.loadingOverview ? 'animate-spin' : ''}`} />
+                  <RefreshCw className={`w-4 h-4 text-slate-700 ${isRefreshing ? 'animate-spin' : ''}`} />
                 </button>
 
                 <button
@@ -109,46 +188,9 @@ export default function RevenueReportPage({ user, onLogout }) {
               onChangeEndDate={report.handleEndDateChange}
             />
 
-            <StickyTierNav activeTier={report.activeTier} onNavigateTier={report.handleNavigateTier} />
+            <ReportTabBar activeTab={activeTab} onSelectTab={setActiveTab} />
 
-            <ReportTier1Financials overview={report.overviewData} loading={report.loadingOverview} />
-            <ReportTier2Trends overview={report.overviewData} loading={report.loadingOverview} />
-
-            <div ref={report.tier3TriggerRef}>
-              <ReportTier3ServicesInventory
-                overview={report.overviewData}
-                revenue={report.revenueData}
-                realWallet={report.realWalletData}
-                bonusWallet={report.bonusWalletData}
-                activated={report.tier3Activated}
-                loading={report.loadingTier3}
-                realMovementType={report.filters.realMovementType}
-                realSearchKeyword={report.realSearch}
-                bonusMovementType={report.filters.bonusMovementType}
-                bonusSearchKeyword={report.bonusSearch}
-                onOrdersPageChange={(nextPage) => report.handleUpdatePage('ordersPage', nextPage)}
-                onComboOrdersPageChange={(nextPage) => report.handleUpdatePage('comboOrdersPage', nextPage)}
-                onChangeRealMovementType={report.handleChangeRealMovementType}
-                onChangeRealSearch={report.handleChangeRealSearch}
-                onChangeBonusMovementType={report.handleChangeBonusMovementType}
-                onChangeBonusSearch={report.handleChangeBonusSearch}
-                onRealPageChange={(nextPage) => report.handleUpdatePage('realPage', nextPage)}
-                onBonusPageChange={(nextPage) => report.handleUpdatePage('bonusPage', nextPage)}
-              />
-            </div>
-
-            <div ref={report.tier4TriggerRef}>
-              <ReportTier4QualityRefunds
-                operations={report.operationsData}
-                activated={report.tier4Activated}
-                loading={report.loadingTier4}
-                supportType={report.filters.supportType}
-                onChangeSupportType={(val) => report.handleUpdateSupportFilter('supportType', val)}
-                onSupportPageChange={(nextPage) => report.handleUpdatePage('supportPage', nextPage)}
-                onFeedbackPageChange={(nextPage) => report.handleUpdatePage('feedbackPage', nextPage)}
-                onRefundPageChange={(nextPage) => report.handleUpdatePage('refundPage', nextPage)}
-              />
-            </div>
+            <ReportTabContent activeTab={activeTab} report={report} />
           </div>
 
           <ExportExcelPreviewModal

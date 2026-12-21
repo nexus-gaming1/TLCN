@@ -1,6 +1,8 @@
+import { useRef } from 'react';
 import {
   ArrowDownLeft,
-  ArrowUpRight,
+  Banknote,
+  Calendar,
   RotateCcw,
   Wallet,
   RefreshCw,
@@ -17,41 +19,47 @@ import {
   WALLET_STATUS_META,
   formatWalletCurrency,
   formatWalletDateTime,
+  formatIsoToVnDate,
+  resolveCustomerAmountDisplay,
 } from './walletHistoryHelpers';
 
 export function WalletSummaryCards({ summary }) {
   const cards = [
     {
       id: 'topup',
-      label: 'Tổng đã nạp',
+      label: 'Tổng nạp vào ví',
+      subtitle: 'Tiền mặt & VietQR',
       value: formatWalletCurrency(summary?.totalTopUp),
       icon: ArrowDownLeft,
       iconCls: 'bg-emerald-50 text-emerald-600 border-emerald-100',
       valueCls: 'text-emerald-700',
     },
     {
-      id: 'spent',
-      label: 'Tổng chi tiêu',
-      value: formatWalletCurrency(summary?.totalSpent),
-      icon: ArrowUpRight,
+      id: 'wallet-spent',
+      label: 'Chi tiêu qua ví',
+      subtitle: 'Trừ từ số dư ví',
+      value: formatWalletCurrency(summary?.totalWalletSpent),
+      icon: Wallet,
       iconCls: 'bg-sky-50 text-sky-600 border-sky-100',
       valueCls: 'text-slate-900',
     },
     {
+      id: 'direct-spent',
+      label: 'Trả trực tiếp',
+      subtitle: 'Tiền mặt & VietQR',
+      value: formatWalletCurrency(summary?.totalDirectSpent),
+      icon: Banknote,
+      iconCls: 'bg-amber-50 text-amber-600 border-amber-100',
+      valueCls: 'text-slate-800',
+    },
+    {
       id: 'refunded',
-      label: 'Hoàn tiền thực tế',
+      label: 'Tổng được hoàn',
+      subtitle: 'Ví & tiền mặt (sau thu hồi)',
       value: formatWalletCurrency(summary?.totalRefunded),
       icon: RotateCcw,
       iconCls: 'bg-cyan-50 text-cyan-600 border-cyan-100',
       valueCls: 'text-cyan-700',
-    },
-    {
-      id: 'withdrawn',
-      label: 'Rút / Điều chỉnh',
-      value: formatWalletCurrency(summary?.totalWithdrawn),
-      icon: Wallet,
-      iconCls: 'bg-amber-50 text-amber-600 border-amber-100',
-      valueCls: 'text-slate-800',
     },
   ];
 
@@ -76,10 +84,76 @@ export function WalletSummaryCards({ summary }) {
               <p className={`text-lg font-extrabold font-mono mt-0.5 truncate ${card.valueCls}`}>
                 {card.value}
               </p>
+              <p className="text-[11px] text-slate-500 font-medium mt-0.5 leading-snug">
+                {card.subtitle}
+              </p>
             </div>
           </div>
         );
       })}
+    </div>
+  );
+}
+
+function VnDatePickerField({ id, label, value, onChange }) {
+  const inputRef = useRef(null);
+  const displayText = formatIsoToVnDate(value);
+
+  const handleOpenPicker = () => {
+    const inputEl = inputRef.current;
+    if (!inputEl) return;
+    if (typeof inputEl.showPicker === 'function') {
+      try {
+        inputEl.showPicker();
+        return;
+      } catch {
+        // Fallback bên dưới nếu trình duyệt chặn showPicker
+      }
+    }
+    inputEl.focus();
+    inputEl.click();
+  };
+
+  return (
+    <div>
+      <label
+        htmlFor={id}
+        className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1"
+      >
+        {label}
+      </label>
+      <div className="relative flex items-center rounded-xl border border-slate-200 bg-slate-50 focus-within:bg-white focus-within:ring-2 focus-within:ring-cyan-500/30">
+        <input
+          ref={inputRef}
+          id={id}
+          type="date"
+          value={value}
+          tabIndex={-1}
+          onChange={(e) => onChange(e.target.value)}
+          className="absolute inset-0 w-full h-full opacity-0 pointer-events-none"
+        />
+        <button
+          type="button"
+          onClick={handleOpenPicker}
+          aria-label={`Chọn ${label.toLowerCase()}`}
+          className="flex-1 min-w-0 px-3 py-2 flex items-center justify-between gap-2 text-left text-xs font-mono font-semibold cursor-pointer focus:outline-none"
+        >
+          <span className={displayText ? 'text-slate-800' : 'text-slate-400'}>
+            {displayText || 'dd/mm/yyyy'}
+          </span>
+          <Calendar className="w-4 h-4 text-slate-500 shrink-0" />
+        </button>
+        {value && (
+          <button
+            type="button"
+            onClick={() => onChange('')}
+            aria-label={`Xóa ${label.toLowerCase()}`}
+            className="pr-2.5 pl-1 py-2 text-slate-400 hover:text-slate-700 cursor-pointer focus:outline-none"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        )}
+      </div>
     </div>
   );
 }
@@ -138,37 +212,19 @@ export function WalletFilterBar({
           </select>
         </div>
 
-        <div>
-          <label
-            htmlFor="wallet-start-date"
-            className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1"
-          >
-            Từ ngày
-          </label>
-          <input
-            id="wallet-start-date"
-            type="date"
-            value={filters.startDate}
-            onChange={(e) => onFilterChange('startDate', e.target.value)}
-            className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-mono font-semibold text-slate-800 focus:outline-none focus:bg-white focus:ring-2 focus:ring-cyan-500/30"
-          />
-        </div>
+        <VnDatePickerField
+          id="wallet-start-date"
+          label="Từ ngày"
+          value={filters.startDate}
+          onChange={(val) => onFilterChange('startDate', val)}
+        />
 
-        <div>
-          <label
-            htmlFor="wallet-end-date"
-            className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1"
-          >
-            Đến ngày
-          </label>
-          <input
-            id="wallet-end-date"
-            type="date"
-            value={filters.endDate}
-            onChange={(e) => onFilterChange('endDate', e.target.value)}
-            className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-mono font-semibold text-slate-800 focus:outline-none focus:bg-white focus:ring-2 focus:ring-cyan-500/30"
-          />
-        </div>
+        <VnDatePickerField
+          id="wallet-end-date"
+          label="Đến ngày"
+          value={filters.endDate}
+          onChange={(val) => onFilterChange('endDate', val)}
+        />
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
@@ -215,14 +271,13 @@ function WalletTransactionRow({ item }) {
     label: item.category || 'Không phân loại',
     cls: 'bg-slate-100 text-slate-700 border-slate-200',
   };
+  const showStatusBadge = Boolean(item.status && item.status !== 'COMPLETED');
   const statusMeta = WALLET_STATUS_META[item.status] || {
     label: item.status || '—',
     cls: 'bg-slate-100 text-slate-700 border-slate-200',
   };
   const paymentLabel = WALLET_PAYMENT_LABELS[item.payment_method] || item.payment_method || '—';
-  const isIncome = item.type === 'INCOME';
-  const amountPrefix = isIncome ? '+' : '-';
-  const amountCls = isIncome ? 'text-emerald-600' : 'text-rose-600';
+  const amountDisplay = resolveCustomerAmountDisplay(item);
 
   return (
     <tr className="hover:bg-slate-50/80 transition-colors">
@@ -247,6 +302,13 @@ function WalletTransactionRow({ item }) {
                 Đơn #{item.order_id}
               </span>
             )}
+            {showStatusBadge && (
+              <span
+                className={`inline-flex items-center px-2 py-0.5 rounded-md border text-[11px] font-bold ${statusMeta.cls}`}
+              >
+                {statusMeta.label}
+              </span>
+            )}
           </div>
           {item.description && (
             <p className="text-xs text-slate-600 line-clamp-2">{item.description}</p>
@@ -258,17 +320,16 @@ function WalletTransactionRow({ item }) {
         {paymentLabel}
       </td>
 
-      <td className={`py-3.5 px-4 text-right font-mono text-sm font-extrabold whitespace-nowrap ${amountCls}`}>
-        {amountPrefix}
-        {formatWalletCurrency(item.amount)}
-      </td>
-
-      <td className="py-3.5 px-4 text-center whitespace-nowrap">
-        <span
-          className={`inline-flex items-center px-2.5 py-0.5 rounded-full border text-[11px] font-bold ${statusMeta.cls}`}
-        >
-          {statusMeta.label}
-        </span>
+      <td className="py-3.5 px-4 text-right whitespace-nowrap">
+        <div className={`font-mono text-sm font-extrabold ${amountDisplay.colorCls}`}>
+          {amountDisplay.prefix}
+          {formatWalletCurrency(item.amount)}
+        </div>
+        {amountDisplay.subNote && (
+          <p className="text-[11px] font-medium text-slate-500 mt-0.5">
+            {amountDisplay.subNote}
+          </p>
+        )}
       </td>
     </tr>
   );
@@ -333,7 +394,7 @@ export function WalletTransactionsTable({
 
   return (
     <div className="w-full overflow-x-auto">
-      <table className="w-full text-left border-collapse min-w-[760px]">
+      <table className="w-full text-left border-collapse min-w-[680px]">
         <thead>
           <tr className="bg-slate-50/90 border-b border-slate-200 text-[11px] font-extrabold uppercase tracking-wider text-slate-600">
             <th className="py-3 px-4">Mã GD</th>
@@ -341,7 +402,6 @@ export function WalletTransactionsTable({
             <th className="py-3 px-4">Loại &amp; Mô tả</th>
             <th className="py-3 px-4">Phương thức</th>
             <th className="py-3 px-4 text-right">Số tiền</th>
-            <th className="py-3 px-4 text-center">Trạng thái</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100">

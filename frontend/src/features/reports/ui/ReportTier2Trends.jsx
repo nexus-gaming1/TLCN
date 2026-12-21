@@ -1,9 +1,10 @@
-import { Monitor, Utensils, Package, Loader2 } from 'lucide-react';
+import { Monitor, Loader2, Info } from 'lucide-react';
 import WalletConsumptionChart from './WalletConsumptionChart';
 import RevenueChart from './RevenueChart';
 import PaymentMethodChart from './PaymentMethodChart';
 import GoodsComboPaymentChart from './GoodsComboPaymentChart';
 import SessionHourlyChart from './SessionHourlyChart';
+import MemberRankingCard from './MemberRankingCard';
 import { formatVnd, formatShortDateVN } from './reportUiHelpers';
 
 function BusinessRevenueStrip({ summary, sessionBreakdown }) {
@@ -19,54 +20,39 @@ function BusinessRevenueStrip({ summary, sessionBreakdown }) {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-slate-200">
-        <div className="p-4 flex items-start justify-between gap-3">
-          <div className="space-y-1">
-            <span className="text-xs font-bold text-slate-700 block">
-              Doanh Thu Hàng Hóa Và Dịch Vụ Thực Tế
-            </span>
-            <p className="text-lg font-black font-mono text-emerald-800">
-              {formatVnd(summary.netServiceRevenue)} ₫
-            </p>
-            <ul className="space-y-0.5 text-xs text-slate-600 list-disc pl-4 pt-1">
-              <li>Tổng giá trị hàng hóa &amp; dịch vụ bán ra: {formatVnd(summary.totalServiceSales)} ₫</li>
-              <li>Trừ hoàn tiền sự cố thực tế: -{formatVnd(summary.netRefundAmount)} ₫</li>
-            </ul>
-          </div>
-          <div className="w-9 h-9 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 flex items-center justify-center shrink-0">
-            <Utensils className="w-4 h-4" />
-          </div>
+        <div className="p-4 space-y-1">
+          <span className="text-xs font-bold text-slate-700 block">
+            Doanh Thu Hàng Hóa Và Dịch Vụ Thực Tế
+          </span>
+          <p className="text-lg font-black font-mono text-slate-900">
+            {formatVnd(summary.netServiceRevenue)} ₫
+          </p>
+          <ul className="space-y-0.5 text-xs text-slate-600 list-disc pl-4 pt-1">
+            <li>Tổng giá trị hàng hóa &amp; dịch vụ bán ra: {formatVnd(summary.totalServiceSales)} ₫</li>
+            <li>Trừ hoàn tiền sự cố thực tế: -{formatVnd(summary.netRefundAmount)} ₫</li>
+          </ul>
         </div>
 
-        <div className="p-4 flex items-start justify-between gap-3">
-          <div className="space-y-1">
-            <span className="text-xs font-bold text-slate-700 block">Doanh Số Gói Combo</span>
-            <p className="text-lg font-black font-mono text-indigo-800">
-              {formatVnd(summary.totalComboSales)} ₫
-            </p>
-            <ul className="space-y-0.5 text-xs text-slate-600 list-disc pl-4 pt-1">
-              <li>Thanh toán bằng Ví hội viên: {formatVnd(summary.walletComboRevenue)} ₫</li>
-              <li>Không tính trùng vào dòng tiền thu trực tiếp</li>
-            </ul>
-          </div>
-          <div className="w-9 h-9 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-800 flex items-center justify-center shrink-0">
-            <Package className="w-4 h-4" />
-          </div>
+        <div className="p-4 space-y-1">
+          <span className="text-xs font-bold text-slate-700 block">Doanh Số Gói Combo</span>
+          <p className="text-lg font-black font-mono text-cyan-800">
+            {formatVnd(summary.totalComboSales)} ₫
+          </p>
+          <ul className="space-y-0.5 text-xs text-slate-600 list-disc pl-4 pt-1">
+            <li>Thanh toán bằng Ví hội viên: {formatVnd(summary.walletComboRevenue)} ₫</li>
+            <li>Không tính trùng vào dòng tiền thu trực tiếp</li>
+          </ul>
         </div>
 
-        <div className="p-4 flex items-start justify-between gap-3">
-          <div className="space-y-1">
-            <span className="text-xs font-bold text-slate-700 block">Doanh Thu Giờ Chơi Phòng Máy</span>
-            <p className="text-lg font-black font-mono text-sky-800">
-              {formatVnd(sessionBreakdown.totalRevenue)} ₫
-            </p>
-            <ul className="space-y-0.5 text-xs text-slate-600 list-disc pl-4 pt-1">
-              <li>Tổng số phiên sử dụng: {sessionBreakdown.totalSessions || 0} phiên</li>
-              <li>Tổng thời lượng phòng máy: {sessionBreakdown.totalHours || 0} giờ</li>
-            </ul>
-          </div>
-          <div className="w-9 h-9 rounded-xl bg-sky-50 border border-sky-200 text-sky-800 flex items-center justify-center shrink-0">
-            <Monitor className="w-4 h-4" />
-          </div>
+        <div className="p-4 space-y-1">
+          <span className="text-xs font-bold text-slate-700 block">Doanh Thu Giờ Chơi Phòng Máy</span>
+          <p className="text-lg font-black font-mono text-sky-800">
+            {formatVnd(sessionBreakdown.totalRevenue)} ₫
+          </p>
+          <ul className="space-y-0.5 text-xs text-slate-600 list-disc pl-4 pt-1">
+            <li>Tổng số phiên sử dụng: {sessionBreakdown.totalSessions || 0} phiên</li>
+            <li>Tổng thời lượng phòng máy: {sessionBreakdown.totalHours || 0} giờ</li>
+          </ul>
         </div>
       </div>
     </div>
@@ -107,8 +93,8 @@ function SessionComparisonBlock({ sessionBreakdown }) {
       <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-slate-200">
         <div className="p-5 space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-extrabold text-sky-900">Chơi Trực Tiếp Tại Quán (LOCAL)</span>
-            <span className="px-2 py-0.5 rounded-md bg-sky-50 border border-sky-200 text-sky-800 text-xs font-bold">
+            <span className="text-xs font-extrabold text-slate-900">Chơi Trực Tiếp Tại Quán (LOCAL)</span>
+            <span className="px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-slate-800 text-xs font-bold">
               {local.hoursSharePercent}% tổng giờ
             </span>
           </div>
@@ -122,8 +108,8 @@ function SessionComparisonBlock({ sessionBreakdown }) {
 
         <div className="p-5 space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-extrabold text-emerald-900">Thuê Máy Từ Xa (REMOTE)</span>
-            <span className="px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold">
+            <span className="text-xs font-extrabold text-sky-900">Thuê Máy Từ Xa (REMOTE)</span>
+            <span className="px-2 py-0.5 rounded-md bg-sky-50 border border-sky-200 text-sky-800 text-xs font-bold">
               {remote.hoursSharePercent}% tổng giờ
             </span>
           </div>
@@ -153,19 +139,27 @@ export default function ReportTier2Trends({ overview, loading }) {
   const isInitialLoading = loading && !overview;
 
   return (
-    <section id="tier-2" className="scroll-mt-32 space-y-5">
+    <section className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-sm font-black text-slate-900">
-          Tầng 2 — Xu Hướng Và Cơ Cấu Hoạt Động
+          Xu Hướng Dòng Tiền Và Cơ Cấu Thanh Toán
         </h2>
         <span className="text-xs font-medium text-slate-600">
           {chartGranularity === 'hourly'
             ? 'Tự động chia 6 khung giờ Việt Nam khi lọc 1 ngày'
-            : 'Tách bạch doanh thu tiêu thụ qua Ví hội viên và dòng tiền thực thu theo ngày'}
+            : 'Hiển thị diễn biến theo ngày trong khoảng thời gian đã chọn'}
         </span>
       </div>
 
-      {/* 2 biểu đồ xu hướng tách bạch song song 50/50 ngay đầu Tầng 2 */}
+      <div className="px-4 py-2.5 rounded-xl bg-sky-50/80 border border-sky-200/80 text-xs text-sky-900 flex items-center gap-2">
+        <Info className="w-4 h-4 text-sky-700 shrink-0" />
+        <p className="font-medium leading-snug">
+          <strong className="font-bold">Dòng tiền thực thu (Tiền mặt/VietQR)</strong> là dòng tiền thực nhận vào quầy;{' '}
+          <strong className="font-bold">Chi tiêu qua ví</strong> trừ từ số dư khách đã nạp trước — hai chỉ số được tách riêng để không cộng trùng.
+        </p>
+      </div>
+
+      {/* 2 biểu đồ xu hướng tách bạch song song 50/50 */}
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-5 items-stretch">
         <WalletConsumptionChart
           data={chartData}
@@ -188,10 +182,10 @@ export default function ReportTier2Trends({ overview, loading }) {
         {isInitialLoading ? (
           <>
             <div className="bg-white p-6 rounded-2xl shadow-xs border border-slate-200 flex items-center justify-center min-h-[260px]">
-              <Loader2 className="w-6 h-6 text-emerald-700 animate-spin" />
+              <Loader2 className="w-6 h-6 text-cyan-600 animate-spin" />
             </div>
             <div className="bg-white p-6 rounded-2xl shadow-xs border border-slate-200 flex items-center justify-center min-h-[260px]">
-              <Loader2 className="w-6 h-6 text-indigo-700 animate-spin" />
+              <Loader2 className="w-6 h-6 text-sky-600 animate-spin" />
             </div>
           </>
         ) : (
@@ -201,9 +195,44 @@ export default function ReportTier2Trends({ overview, loading }) {
           </>
         )}
       </div>
+    </section>
+  );
+}
+
+export function ReportSessionsTabPanel({ overview, loading }) {
+  const sessionBreakdown = overview?.sessionBreakdown || {};
+  const analytics = overview?.analytics || {};
+  const isInitialLoading = loading && !overview;
+
+  if (isInitialLoading) {
+    return (
+      <section className="bg-white p-10 rounded-2xl border border-slate-200 flex items-center justify-center gap-2 text-slate-700 text-xs">
+        <Loader2 className="w-5 h-5 text-cyan-600 animate-spin" />
+        <span>Đang tải thống kê hoạt động phòng máy và hội viên...</span>
+      </section>
+    );
+  }
+
+  return (
+    <section className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-sm font-black text-slate-900">
+          Hoạt Động Phòng Máy Và Xếp Hạng Hội Viên
+        </h2>
+        <span className="text-xs font-medium text-slate-600">
+          So sánh phiên chơi tại quán (LOCAL), thuê máy từ xa (REMOTE) và nhóm khách nổi bật
+        </span>
+      </div>
 
       <SessionComparisonBlock sessionBreakdown={sessionBreakdown} />
-      <SessionHourlyChart data={sessionBreakdown?.hourlyBreakdown} loading={isInitialLoading} />
+      <SessionHourlyChart data={sessionBreakdown?.hourlyBreakdown} loading={false} />
+
+      <MemberRankingCard
+        topMembers={analytics.topMembers || []}
+        allMembers={analytics.allMembers || analytics.topMembers || []}
+        topSpendingMembers={analytics.topSpendingMembers || []}
+        allSpendingMembers={analytics.allSpendingMembers || analytics.topSpendingMembers || []}
+      />
     </section>
   );
 }

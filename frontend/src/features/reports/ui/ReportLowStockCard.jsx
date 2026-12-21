@@ -5,7 +5,7 @@ export default function ReportLowStockCard({ lowStockItems = [] }) {
   if (lowStockItems.length === 0) {
     return (
       <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs flex items-start gap-3 h-full">
-        <div className="w-8 h-8 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-700 shrink-0">
+        <div className="w-8 h-8 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-700 shrink-0">
           <CheckCircle2 className="w-4 h-4" />
         </div>
         <div>
@@ -48,7 +48,7 @@ export default function ReportLowStockCard({ lowStockItems = [] }) {
                     Hết hàng
                   </span>
                 ) : (
-                  <span className="font-mono font-black text-amber-800">
+                  <span className="font-mono font-black text-rose-700">
                     Còn {stockQty}
                   </span>
                 )}

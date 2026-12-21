@@ -46,9 +46,9 @@ class TransactionService {
         },
         summary: response?.summary || {
           totalTopUp: 0,
-          totalSpent: 0,
+          totalWalletSpent: 0,
+          totalDirectSpent: 0,
           totalRefunded: 0,
-          totalWithdrawn: 0,
           totalCount: 0
         }
       };

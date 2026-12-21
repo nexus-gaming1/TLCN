@@ -22,8 +22,8 @@ const SERIES_META = [
   },
   {
     key: 'serviceRevenue',
-    label: 'Tiền trả trực tiếp',
-    desc: 'Khách thanh toán đơn hàng bằng tiền mặt hoặc chuyển khoản tại quầy',
+    label: 'Đơn hàng thu trực tiếp',
+    desc: 'Khách thanh toán đơn sản phẩm & dịch vụ bằng tiền mặt hoặc VietQR (không trừ ví)',
     color: '#0284c7',
     dotClass: 'bg-sky-600',
     textClass: 'text-sky-300',
@@ -33,7 +33,7 @@ const SERIES_META = [
 
 const LEGEND_MAP = Object.freeze({
   topupRevenue: 'Tiền nạp tài khoản',
-  serviceRevenue: 'Tiền trả trực tiếp'
+  serviceRevenue: 'Đơn hàng thu trực tiếp'
 });
 
 const formatCompactVND = (value) => {
@@ -90,7 +90,7 @@ function CashInflowChartBody({ data, granularity, loading }) {
   if (loading) {
     return (
       <div className="w-full h-72 flex flex-col items-center justify-center gap-2 text-slate-700">
-        <Loader2 className="w-6 h-6 text-emerald-700 animate-spin" />
+        <Loader2 className="w-6 h-6 text-cyan-600 animate-spin" />
         <span className="font-mono text-xs">Đang tổng hợp dòng tiền thực thu...</span>
       </div>
     );

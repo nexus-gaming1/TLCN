@@ -108,10 +108,10 @@ export default function CustomerWalletHistoryPage({ user, onLogout }) {
             </div>
             <div>
               <h2 className="text-xl font-extrabold text-slate-900 tracking-tight">
-                Lịch Sử Nạp Tiền &amp; Biến Động Ví
+                Lịch Sử Giao Dịch &amp; Biến Động Ví
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
-                Theo dõi chi tiết các khoản nạp tiền, chi tiêu dịch vụ, gói Combo và hoàn tiền của bạn
+                Theo dõi chi tiết nạp ví, chi tiêu qua ví, đơn thanh toán trực tiếp và hoàn tiền của bạn
               </p>
             </div>
           </div>
@@ -126,9 +126,6 @@ export default function CustomerWalletHistoryPage({ user, onLogout }) {
           </button>
         </div>
 
-        {/* 4 thẻ tóm tắt theo bộ lọc hiện tại */}
-        <WalletSummaryCards summary={summary} />
-
         {/* Thanh bộ lọc */}
         <WalletFilterBar
           filters={filters}
@@ -139,6 +136,9 @@ export default function CustomerWalletHistoryPage({ user, onLogout }) {
           onReset={handleResetFilters}
           onRefresh={handleRefresh}
         />
+
+        {/* 4 thẻ tóm tắt theo bộ lọc hiện tại */}
+        <WalletSummaryCards summary={summary} />
 
         {/* Bảng lịch sử giao dịch + phân trang */}
         <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">

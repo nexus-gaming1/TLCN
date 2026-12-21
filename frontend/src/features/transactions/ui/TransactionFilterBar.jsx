@@ -33,7 +33,8 @@ const FILTER_DROPDOWNS = [
       { value: 'MEMBER_WITHDRAW', label: 'Rút Tiền Quầy' },
       { value: 'SERVICE_SALE', label: 'Dịch Vụ F&B' },
       { value: 'COMBO_PURCHASE', label: 'Mua Combo' },
-      { value: 'REFUND', label: 'Hoàn Tiền' }
+      { value: 'REFUND', label: 'Hoàn Tiền' },
+      { value: 'REFUND_REVERSAL', label: 'Thu hồi tiền hoàn' }
     ]
   },
   {

@@ -2,6 +2,19 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import reportService from '../../../shared/api/report.service';
 import { getPresetDateTimeRange } from '../ui/ReportTimeFilterBar';
 
+const REPORT_FILTER_STORAGE_KEY = 'nexus_report_filters_v1';
+const VALID_REPORT_TABS = new Set(['overview', 'sessions', 'inventory', 'quality']);
+const VALID_DATE_PRESETS = new Set([
+  'today',
+  'yesterday',
+  'this_week',
+  'this_month',
+  '7d',
+  '30d',
+  'custom'
+]);
+const ISO_DATE_OR_DATETIME_RE = /^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2})?)?$/;
+
 const INITIAL_PAGINATION = Object.freeze({
   ordersPage: 1,
   comboOrdersPage: 1,
@@ -17,6 +30,65 @@ const INITIAL_FILTERS = Object.freeze({
   bonusMovementType: 'ALL',
   supportType: 'INCIDENTS'
 });
+
+function isValidReportDateString(val) {
+  if (typeof val !== 'string') return false;
+  const trimmed = val.trim();
+  if (!ISO_DATE_OR_DATETIME_RE.test(trimmed)) return false;
+  const [y, m, d] = trimmed
+    .slice(0, 10)
+    .split('-')
+    .map((part) => Number.parseInt(part, 10));
+  const check = new Date(Date.UTC(y, m - 1, d));
+  return check.getUTCFullYear() === y && check.getUTCMonth() === m - 1 && check.getUTCDate() === d;
+}
+
+function parseSavedReportState(parsed, fallback) {
+  if (!parsed || typeof parsed !== 'object') return fallback;
+  const activeTab = VALID_REPORT_TABS.has(parsed.activeTab) ? parsed.activeTab : fallback.activeTab;
+  const hasValidDates =
+    isValidReportDateString(parsed.startDate) &&
+    isValidReportDateString(parsed.endDate) &&
+    parsed.startDate <= parsed.endDate;
+
+  if (!hasValidDates) {
+    return { ...fallback, activeTab };
+  }
+
+  const activePreset = VALID_DATE_PRESETS.has(parsed.activePreset) ? parsed.activePreset : 'custom';
+  return {
+    activeTab,
+    activePreset,
+    startDate: parsed.startDate.trim(),
+    endDate: parsed.endDate.trim()
+  };
+}
+
+function loadSavedReportState() {
+  const defaultRange = getPresetDateTimeRange('today');
+  const fallback = {
+    activeTab: 'overview',
+    activePreset: 'today',
+    startDate: defaultRange.startDate,
+    endDate: defaultRange.endDate
+  };
+
+  try {
+    const raw = globalThis.sessionStorage?.getItem(REPORT_FILTER_STORAGE_KEY);
+    if (!raw) return fallback;
+    return parseSavedReportState(JSON.parse(raw), fallback);
+  } catch {
+    return fallback;
+  }
+}
+
+function saveReportStateToSession(state) {
+  try {
+    globalThis.sessionStorage?.setItem(REPORT_FILTER_STORAGE_KEY, JSON.stringify(state));
+  } catch {
+    // Bỏ qua nếu trình duyệt chặn sessionStorage
+  }
+}
 
 function useDebouncedValue(value, delayMs = 300) {
   const [debounced, setDebounced] = useState('');
@@ -101,13 +173,19 @@ function buildWalletQueryParams(walletType, startDate, endDate, movementType, pa
 }
 
 export default function useRevenueReport() {
-  const [activePreset, setActivePreset] = useState('today');
-  const [startDate, setStartDate] = useState(() => getPresetDateTimeRange('today').startDate);
-  const [endDate, setEndDate] = useState(() => getPresetDateTimeRange('today').endDate);
+  const [initialState] = useState(loadSavedReportState);
+  const [activeTab, setActiveTab] = useState(initialState.activeTab);
+  const [activePreset, setActivePreset] = useState(initialState.activePreset);
+  const [startDate, setStartDate] = useState(initialState.startDate);
+  const [endDate, setEndDate] = useState(initialState.endDate);
   const [periodMeta, setPeriodMeta] = useState(null);
   const [filterError, setFilterError] = useState('');
   const [refreshKey, setRefreshKey] = useState(0);
   const [activeTier, setActiveTier] = useState('tier-1');
+
+  useEffect(() => {
+    saveReportStateToSession({ activeTab, activePreset, startDate, endDate });
+  }, [activeTab, activePreset, startDate, endDate]);
 
   const [overviewData, setOverviewData] = useState(null);
   const [revenueData, setRevenueData] = useState(null);
@@ -413,6 +491,8 @@ export default function useRevenueReport() {
   };
 
   return {
+    activeTab,
+    setActiveTab,
     activePreset,
     startDate,
     endDate,

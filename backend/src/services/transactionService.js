@@ -8,6 +8,7 @@ const {
   UserStatus
 } = require('../constants/enums');
 const { ValidationError, NotFoundError, BusinessLogicError } = require('../utils/errors');
+const { extractTicketId, extractRefundHandlingDetails } = require('./reports/reportFormatter');
 
 const MAX_TRANSACTION_AMOUNT = 100_000_000;
 const MIN_TOPUP_AMOUNT = 10_000;
@@ -236,9 +237,9 @@ function parseSummaryAmount(rawValue) {
 function formatMemberSummary(summaryRow) {
   return {
     totalTopUp: parseSummaryAmount(summaryRow?.totalTopUp),
-    totalSpent: parseSummaryAmount(summaryRow?.totalSpent),
+    totalWalletSpent: parseSummaryAmount(summaryRow?.totalWalletSpent),
+    totalDirectSpent: parseSummaryAmount(summaryRow?.totalDirectSpent),
     totalRefunded: Math.max(0, parseSummaryAmount(summaryRow?.totalRefunded)),
-    totalWithdrawn: parseSummaryAmount(summaryRow?.totalWithdrawn),
     totalCount: Number.parseInt(summaryRow?.totalCount || 0, 10) || 0
   };
 }
@@ -323,11 +324,39 @@ class TransactionService {
     };
   }
 
-  formatTransactionDTO(rows) {
+  _buildRefundMetadata(t, reversedCodeSet) {
+    const isRefund = t.category === TransactionCategory.REFUND;
+    const isReversal = t.category === TransactionCategory.REFUND_REVERSAL;
+    if (!isRefund && !isReversal) {
+      return {
+        ticketId: null,
+        refundSource: null,
+        cleanReason: null,
+        inventoryHandling: null,
+        isReversed: false
+      };
+    }
+
+    const ticketId = extractTicketId(t);
+    const rawReason = t.notes || t.description || '';
+    const { cleanReason, inventoryHandling } = extractRefundHandlingDetails(rawReason);
+    const isReversed = isRefund && Boolean(reversedCodeSet?.has(`REV-${t.transaction_id}`));
+
+    return {
+      ticketId,
+      refundSource: ticketId ? 'COMPLAINT' : 'COUNTER',
+      cleanReason,
+      inventoryHandling,
+      isReversed
+    };
+  }
+
+  formatTransactionDTO(rows, reversedCodeSet = null) {
     return rows.map((t) => {
       const userObj = t.memberInfo && t.memberInfo.userInfo ? t.memberInfo.userInfo : null;
       const rankObj = t.memberInfo && t.memberInfo.MembershipRank ? t.memberInfo.MembershipRank : null;
       const staffObj = t.processedBy;
+      const refundMeta = this._buildRefundMetadata(t, reversedCodeSet);
 
       return {
         id: t.transaction_id,
@@ -344,7 +373,10 @@ class TransactionService {
         rankName: rankObj ? rankObj.name : 'Đồng',
         computerName: t.computer_name || '—',
         staffName: staffObj ? staffObj.full_name : (t.staff_name || 'Thu Ngân Quầy'),
+        orderId: t.order_id ?? null,
+        description: t.description || '',
         notes: t.notes || t.description || '',
+        ...refundMeta,
         createdAt: t.created_at
       };
     });
@@ -363,8 +395,16 @@ class TransactionService {
         this.calculateFinancialKPIs(filterParams)
       ]);
 
+      const refundIds = (rows || [])
+        .filter((item) => item.category === TransactionCategory.REFUND)
+        .map((item) => item.transaction_id);
+      const reversedCodeSet =
+        refundIds.length > 0 && typeof this.transactionRepo.findReversedTxnCodes === 'function'
+          ? await this.transactionRepo.findReversedTxnCodes(refundIds)
+          : null;
+
       return {
-        transactions: this.formatTransactionDTO(rows),
+        transactions: this.formatTransactionDTO(rows, reversedCodeSet),
         total: count,
         page: safePage,
         totalPages: Math.ceil(count / safeLimit),
