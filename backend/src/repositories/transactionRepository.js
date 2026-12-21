@@ -1,5 +1,20 @@
 const db = require('../models');
 const { Op } = require('sequelize');
+
+const DATE_ONLY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+const CUSTOMER_SAFE_ATTRIBUTES = [
+  'transaction_id',
+  'txn_code',
+  'type',
+  'category',
+  'amount',
+  'payment_method',
+  'status',
+  'description',
+  'order_id',
+  'created_at'
+];
+
 // Chỉ các danh mục doanh thu thực mới được cộng vào Tổng Doanh Thu (loại trừ OTHER)
 const REVENUE_AMOUNT_CASE_SQL = `
   CASE
@@ -10,6 +25,74 @@ const REVENUE_AMOUNT_CASE_SQL = `
     ELSE 0
   END
 `;
+
+function parseBoundaryDate(rawDate, isEndOfDay) {
+  if (!rawDate) return null;
+  if (rawDate instanceof Date) {
+    return Number.isNaN(rawDate.getTime()) ? null : rawDate;
+  }
+  const text = String(rawDate).trim();
+  if (!text) return null;
+  const isoString = DATE_ONLY_PATTERN.test(text)
+    ? `${text}${isEndOfDay ? 'T23:59:59.999+07:00' : 'T00:00:00.000+07:00'}`
+    : text;
+  const parsed = new Date(isoString);
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
+}
+
+function applyDateFilter(whereClause, { dateRange, startDate, endDate }) {
+  const startBound = parseBoundaryDate(startDate, false);
+  const endBound = parseBoundaryDate(endDate, true);
+
+  if (startBound || endBound) {
+    const createdAtFilter = {};
+    if (startBound) createdAtFilter[Op.gte] = startBound;
+    if (endBound) createdAtFilter[Op.lte] = endBound;
+    whereClause.created_at = createdAtFilter;
+    return;
+  }
+
+  if (!dateRange || dateRange === 'all') return;
+  const now = new Date();
+  const start = new Date();
+  if (dateRange === 'today') {
+    start.setHours(0, 0, 0, 0);
+  } else if (dateRange === '7days') {
+    start.setDate(now.getDate() - 7);
+  } else if (dateRange === '30days') {
+    start.setDate(now.getDate() - 30);
+  }
+  whereClause.created_at = { [Op.gte]: start };
+}
+
+function parseStrictPositiveInt(rawValue) {
+  if (rawValue === undefined || rawValue === null) return null;
+  const text = String(rawValue).trim();
+  if (!text) return null;
+  const parsed = Number(text);
+  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
+}
+
+function applySearchFilter(whereClause, search) {
+  if (!search || !String(search).trim()) return;
+  const trimmedSearch = String(search).trim();
+  const q = `%${trimmedSearch}%`;
+  const searchOr = [];
+
+  // Phân tích mã giao dịch TXN-XXXXX hoặc số ID (tuyến tính, tránh backtracking S5852)
+  const matchTxn = /txn-(\d+)/i.exec(trimmedSearch);
+  if (matchTxn) {
+    searchOr.push({ transaction_id: Number.parseInt(matchTxn[1], 10) });
+  } else if (/^\d+$/.test(trimmedSearch)) {
+    searchOr.push({ transaction_id: Number.parseInt(trimmedSearch, 10) });
+  }
+
+  searchOr.push({ txn_code: { [Op.like]: q } });
+  searchOr.push({ '$memberInfo.phone$': { [Op.like]: q } });
+  searchOr.push({ '$memberInfo.userInfo.full_name$': { [Op.like]: q } });
+
+  whereClause[Op.or] = searchOr;
+}
 
 /**
  * TransactionRepository
@@ -25,45 +108,24 @@ class TransactionRepository {
    * Xây dựng mệnh đề WHERE từ params nghiệp vụ (Ẩn giấu chi tiết Sequelize Op khỏi tầng Service)
    */
   buildSearchFilters(filters = {}) {
-    const { category, paymentMethod, status, dateRange, search } = filters;
+    const { memberId, usedBy, type, category, paymentMethod, status, dateRange, startDate, endDate, search } =
+      filters;
     const whereClause = {};
 
+    const parsedMemberId = parseStrictPositiveInt(memberId ?? usedBy);
+    if (parsedMemberId !== null) {
+      whereClause.used_by = parsedMemberId;
+    }
+
+    if (type && type !== 'all') whereClause.type = String(type).toUpperCase().trim();
     if (category && category !== 'all') whereClause.category = String(category).toUpperCase().trim();
-    if (paymentMethod && paymentMethod !== 'all') whereClause.payment_method = String(paymentMethod).toUpperCase().trim();
+    if (paymentMethod && paymentMethod !== 'all') {
+      whereClause.payment_method = String(paymentMethod).toUpperCase().trim();
+    }
     if (status && status !== 'all') whereClause.status = String(status).toUpperCase().trim();
 
-    if (dateRange && dateRange !== 'all') {
-      const now = new Date();
-      const start = new Date();
-      if (dateRange === 'today') {
-        start.setHours(0, 0, 0, 0);
-      } else if (dateRange === '7days') {
-        start.setDate(now.getDate() - 7);
-      } else if (dateRange === '30days') {
-        start.setDate(now.getDate() - 30);
-      }
-      whereClause.created_at = { [Op.gte]: start };
-    }
-
-    if (search && String(search).trim()) {
-      const trimmedSearch = String(search).trim();
-      const q = `%${trimmedSearch}%`;
-      const searchOr = [];
-
-      // Phân tích mã giao dịch TXN-XXXXX hoặc số ID
-      const matchTxn = trimmedSearch.match(/txn-0*(\d+)/i);
-      if (matchTxn) {
-        searchOr.push({ transaction_id: parseInt(matchTxn[1], 10) });
-      } else if (/^\d+$/.test(trimmedSearch)) {
-        searchOr.push({ transaction_id: parseInt(trimmedSearch, 10) });
-      }
-
-      searchOr.push({ txn_code: { [Op.like]: q } });
-      searchOr.push({ '$memberInfo.phone$': { [Op.like]: q } });
-      searchOr.push({ '$memberInfo.userInfo.full_name$': { [Op.like]: q } });
-
-      whereClause[Op.or] = searchOr;
-    }
+    applyDateFilter(whereClause, { dateRange, startDate, endDate });
+    applySearchFilter(whereClause, search);
 
     return whereClause;
   }
@@ -73,8 +135,8 @@ class TransactionRepository {
    */
   async findAndCountAllWithAssociations(filters = {}, pagination = {}) {
     const whereClause = this.buildSearchFilters(filters);
-    const safePage = Math.max(1, parseInt(pagination.page, 10) || 1);
-    const safeLimit = Math.min(100, Math.max(1, parseInt(pagination.limit, 10) || 10));
+    const safePage = Math.max(1, Number.parseInt(pagination.page, 10) || 1);
+    const safeLimit = Math.min(100, Math.max(1, Number.parseInt(pagination.limit, 10) || 10));
     const offset = (safePage - 1) * safeLimit;
 
     const includeQuery = [
@@ -107,6 +169,83 @@ class TransactionRepository {
       limit: safeLimit,
       offset,
       subQuery: false
+    });
+  }
+
+ /**
+   * Truy vấn lịch sử giao dịch ví của riêng 1 hội viên (luôn khóa cứng used_by, chỉ chọn cột an toàn)
+   */
+  async findMemberTransactions(memberId, filters = {}, pagination = {}) {
+    const safeMemberId = parseStrictPositiveInt(memberId);
+    const whereClause = this.buildSearchFilters({ ...filters, search: undefined, memberId: safeMemberId });
+    whereClause.used_by = safeMemberId;
+
+    const safePage = Math.max(1, Number.parseInt(pagination.page, 10) || 1);
+    const safeLimit = Math.min(50, Math.max(1, Number.parseInt(pagination.limit, 10) || 10));
+    const offset = (safePage - 1) * safeLimit;
+
+    return await this.models.FinancialTransaction.findAndCountAll({
+      where: whereClause,
+      attributes: CUSTOMER_SAFE_ATTRIBUTES,
+      order: [
+        ['created_at', 'DESC'],
+        ['transaction_id', 'DESC']
+      ],
+      limit: safeLimit,
+      offset
+    });
+  }
+
+  /**
+   * Thống kê tổng hợp biến động ví của riêng 1 hội viên (luôn khóa cứng used_by = memberId)
+   */
+  async getMemberTransactionSummary(memberId, filters = {}) {
+    const safeMemberId = parseStrictPositiveInt(memberId);
+    const whereClause = this.buildSearchFilters({ ...filters, search: undefined, memberId: safeMemberId });
+    whereClause.used_by = safeMemberId;
+
+    return await this.models.FinancialTransaction.findOne({
+      attributes: [
+        [this.sequelize.fn('COUNT', this.sequelize.col('transaction_id')), 'totalCount'],
+        [
+          this.sequelize.fn(
+            'SUM',
+            this.sequelize.literal(
+              "CASE WHEN `category` = 'MEMBER_TOPUP' AND `status` = 'COMPLETED' THEN `amount` ELSE 0 END"
+            )
+          ),
+          'totalTopUp'
+        ],
+        [
+          this.sequelize.fn(
+            'SUM',
+            this.sequelize.literal(
+              "CASE WHEN `category` IN ('SERVICE_SALE', 'COMBO_PURCHASE') AND `status` = 'COMPLETED' THEN `amount` ELSE 0 END"
+            )
+          ),
+          'totalSpent'
+        ],
+        [
+          this.sequelize.fn(
+            'SUM',
+            this.sequelize.literal(
+              "CASE WHEN `category` = 'REFUND' AND `status` = 'COMPLETED' THEN `amount` WHEN `category` = 'REFUND_REVERSAL' AND `status` = 'COMPLETED' THEN -`amount` ELSE 0 END"
+            )
+          ),
+          'totalRefunded'
+        ],
+        [
+          this.sequelize.fn(
+            'SUM',
+            this.sequelize.literal(
+              "CASE WHEN `category` = 'MEMBER_WITHDRAW' AND `status` = 'COMPLETED' THEN `amount` ELSE 0 END"
+            )
+          ),
+          'totalWithdrawn'
+        ]
+      ],
+      where: whereClause,
+      raw: true
     });
   }
 

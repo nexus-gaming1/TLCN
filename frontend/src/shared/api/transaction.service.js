@@ -1,10 +1,63 @@
 import { apiClient } from './client';
 
+const CUSTOMER_TXN_QUERY_KEYS = [
+  'page',
+  'limit',
+  'category',
+  'type',
+  'paymentMethod',
+  'status',
+  'startDate',
+  'endDate'
+];
+
 /**
  * TransactionService (Frontend API Client)
  * Connects frontend features STRICTLY to /api/transactions backend endpoint.
  */
 class TransactionService {
+  /**
+   * Lấy lịch sử nạp tiền & biến động ví của chính hội viên đang đăng nhập (chống IDOR: không gửi memberId/used_by/search)
+   */
+  async getMyTransactions(params = {}) {
+    try {
+      const searchParams = new URLSearchParams();
+      for (const key of CUSTOMER_TXN_QUERY_KEYS) {
+        const value = params[key];
+        if (value !== undefined && value !== null) {
+          const text = String(value).trim();
+          if (text && text.toLowerCase() !== 'all') {
+            searchParams.append(key, text);
+          }
+        }
+      }
+
+      const qs = searchParams.toString();
+      const endpoint = qs ? `/transactions/my-transactions?${qs}` : '/transactions/my-transactions';
+      const response = await apiClient.get(endpoint);
+
+      return {
+        items: Array.isArray(response?.data) ? response.data : [],
+        pagination: response?.pagination || {
+          page: 1,
+          limit: 10,
+          totalItems: 0,
+          totalPages: 0
+        },
+        summary: response?.summary || {
+          totalTopUp: 0,
+          totalSpent: 0,
+          totalRefunded: 0,
+          totalWithdrawn: 0,
+          totalCount: 0
+        }
+      };
+    } catch (error) {
+      console.error('Lỗi khi tải lịch sử ví từ /api/transactions/my-transactions:', error);
+      throw error;
+    }
+  }
+
   /**
    * Lấy tất cả giao dịch tài chính & metrics từ CSDL MySQL
    */

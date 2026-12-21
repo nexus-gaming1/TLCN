@@ -58,12 +58,12 @@ test('[AC-01] [Router Stack & RBAC] gameRoutes - Xác minh cấu trúc Layer và
 
   // 2. Tuyến ghi dữ liệu (Protected Admin): POST, PUT, PATCH, DELETE
   const protectedRoutes = [
-    { path: '/', method: 'post', desc: 'Tạo game mới' },
-    { path: '/:id', method: 'put', desc: 'Cập nhật game' },
-    { path: '/:id/toggle', method: 'patch', desc: 'Bật/tắt trạng thái phục vụ' },
-    { path: '/:id/restore', method: 'patch', desc: 'Khôi phục game đã xóa' },
-    { path: '/:id', method: 'delete', desc: 'Xóa mềm game' },
-    { path: '/categories', method: 'post', desc: 'Tạo thể loại game' }
+    { path: '/', method: 'post', desc: 'Tạo game mới', expectedLength: 4 },
+    { path: '/:id', method: 'put', desc: 'Cập nhật game', expectedLength: 4 },
+    { path: '/:id/toggle', method: 'patch', desc: 'Bật/tắt trạng thái phục vụ', expectedLength: 3 },
+    { path: '/:id/restore', method: 'patch', desc: 'Khôi phục game đã xóa', expectedLength: 3 },
+    { path: '/:id', method: 'delete', desc: 'Xóa mềm game', expectedLength: 3 },
+    { path: '/categories', method: 'post', desc: 'Tạo thể loại game', expectedLength: 3 }
   ];
 
   for (const def of protectedRoutes) {
@@ -71,8 +71,8 @@ test('[AC-01] [Router Stack & RBAC] gameRoutes - Xác minh cấu trúc Layer và
     assert.ok(route, `Tuyến bảo vệ ${def.method.toUpperCase()} ${def.path} (${def.desc}) bắt buộc phải tồn tại`);
     assert.strictEqual(
       route.stackLength,
-      3,
-      `Tuyến bảo vệ ${def.method.toUpperCase()} ${def.path} bắt buộc phải có đủ 3 layers (Auth -> Role -> Controller)`
+      def.expectedLength,
+      `Tuyến bảo vệ ${def.method.toUpperCase()} ${def.path} bắt buộc phải có đủ ${def.expectedLength} layers`
     );
     assert.ok(
       route.stackNames.includes('authenticateToken'),

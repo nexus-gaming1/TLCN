@@ -148,6 +148,100 @@ function extractMemberIdentifier(memberId, customerIdentifier, missingMsg) {
   return identifier;
 }
 
+const MAX_CUSTOMER_PAGE_LIMIT = 50;
+const ALLOWED_TXN_TYPES = new Set(Object.values(TransactionType));
+const ALLOWED_TXN_CATEGORIES = new Set(Object.values(TransactionCategory));
+const ALLOWED_PAYMENT_METHODS = new Set(Object.values(PaymentMethodEnum));
+const ALLOWED_TXN_STATUSES = new Set(Object.values(TransactionStatusEnum));
+
+function validateOptionalEnumFilter(rawValue, allowedSet, fieldLabel) {
+  if (rawValue === undefined || rawValue === null) return undefined;
+  const trimmed = String(rawValue).trim();
+  if (!trimmed || trimmed.toLowerCase() === 'all') return undefined;
+  const upper = trimmed.toUpperCase();
+  if (!allowedSet.has(upper)) {
+    throw new ValidationError(`Bộ lọc ${fieldLabel} không hợp lệ: '${rawValue}'`);
+  }
+  return upper;
+}
+
+const CUSTOMER_DATE_ONLY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+function parseStrictPositiveInt(rawValue) {
+  if (rawValue === undefined || rawValue === null) return null;
+  const text = String(rawValue).trim();
+  if (!text) return null;
+  const parsed = Number(text);
+  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
+}
+
+function validateOptionalDateFilter(rawValue, isEndOfDay, fieldLabel) {
+  if (rawValue === undefined || rawValue === null) return undefined;
+  const text = String(rawValue).trim();
+  if (!text) return undefined;
+
+  const isoString = CUSTOMER_DATE_ONLY_PATTERN.test(text)
+    ? `${text}${isEndOfDay ? 'T23:59:59.999+07:00' : 'T00:00:00.000+07:00'}`
+    : text;
+  const parsed = new Date(isoString);
+  if (Number.isNaN(parsed.getTime())) {
+    throw new ValidationError(`${fieldLabel} không đúng định dạng hợp lệ`);
+  }
+  return parsed;
+}
+
+function normalizeCustomerTransactionQuery(query = {}) {
+  const safePage = Math.max(1, Number.parseInt(query.page, 10) || 1);
+  const safeLimit = Math.min(MAX_CUSTOMER_PAGE_LIMIT, Math.max(1, Number.parseInt(query.limit, 10) || 10));
+
+  const startDate = validateOptionalDateFilter(query.startDate, false, 'Ngày bắt đầu');
+  const endDate = validateOptionalDateFilter(query.endDate, true, 'Ngày kết thúc');
+  if (startDate && endDate && startDate > endDate) {
+    throw new ValidationError('Ngày bắt đầu không được lớn hơn ngày kết thúc');
+  }
+
+  const filters = {
+    category: validateOptionalEnumFilter(query.category, ALLOWED_TXN_CATEGORIES, 'danh mục giao dịch'),
+    type: validateOptionalEnumFilter(query.type, ALLOWED_TXN_TYPES, 'loại giao dịch'),
+    paymentMethod: validateOptionalEnumFilter(query.paymentMethod, ALLOWED_PAYMENT_METHODS, 'phương thức thanh toán'),
+    status: validateOptionalEnumFilter(query.status, ALLOWED_TXN_STATUSES, 'trạng thái giao dịch'),
+    startDate,
+    endDate
+  };
+
+  return { filters, page: safePage, limit: safeLimit };
+}
+
+function formatCustomerTransactionDTO(row) {
+  const parsedAmount = Number.parseFloat(row.amount || 0);
+  return {
+    transaction_id: row.transaction_id,
+    txn_code: row.txn_code || `TXN-${String(row.transaction_id).padStart(5, '0')}`,
+    type: row.type || null,
+    category: row.category || null,
+    amount: Number.isNaN(parsedAmount) ? 0 : parsedAmount,
+    payment_method: row.payment_method || null,
+    status: row.status || null,
+    description: row.description || '',
+    order_id: row.order_id ?? null,
+    created_at: row.created_at
+  };
+}
+
+function parseSummaryAmount(rawValue) {
+  const parsed = Number.parseFloat(rawValue || 0);
+  return Number.isNaN(parsed) ? 0 : Math.round(parsed);
+}
+
+function formatMemberSummary(summaryRow) {
+  return {
+    totalTopUp: parseSummaryAmount(summaryRow?.totalTopUp),
+    totalSpent: parseSummaryAmount(summaryRow?.totalSpent),
+    totalRefunded: Math.max(0, parseSummaryAmount(summaryRow?.totalRefunded)),
+    totalWithdrawn: parseSummaryAmount(summaryRow?.totalWithdrawn),
+    totalCount: Number.parseInt(summaryRow?.totalCount || 0, 10) || 0
+  };
+}
 /**
  * TransactionService
  * Quản lý nghiệp vụ Sổ Cái & Giao Dịch Tài Chính (SOLID & Clean Architecture)
@@ -189,18 +283,18 @@ class TransactionService {
       this.transactionRepo.getYesterdayRevenue(yesterdayStart, todayStart)
     ]);
 
-    const totalRevenueToday = parseFloat(kpiRow?.totalRevenue || 0);
-    const yesterdayRevenue = parseFloat(yesterdayKpiRow?.yesterdayRevenue || 0);
-    const pcTimeRevenue = parseFloat(kpiRow?.pcTimeRevenue || 0);
-    const foodServiceRevenue = parseFloat(kpiRow?.foodServiceRevenue || 0);
+    const totalRevenueToday = Number.parseFloat(kpiRow?.totalRevenue || 0);
+    const yesterdayRevenue = Number.parseFloat(yesterdayKpiRow?.yesterdayRevenue || 0);
+    const pcTimeRevenue = Number.parseFloat(kpiRow?.pcTimeRevenue || 0);
+    const foodServiceRevenue = Number.parseFloat(kpiRow?.foodServiceRevenue || 0);
     const rawSuccessCount = kpiRow?.successCount !== undefined && kpiRow?.successCount !== null
       ? kpiRow.successCount
       : (kpiRow?.totalTxnCount ?? 0);
-    const successCount = parseInt(rawSuccessCount, 10) || 0;
-    const pendingCount = parseInt(kpiRow?.pendingCount || 0, 10) || 0;
-    const refundedCount = parseInt(kpiRow?.refundedCount || 0, 10) || 0;
-    const failedCount = parseInt(kpiRow?.failedCount || 0, 10) || 0;
-    const totalTxnCount = parseInt(kpiRow?.totalTxnCount || 0, 10) || 0;
+    const successCount = Number.parseInt(rawSuccessCount, 10) || 0;
+    const pendingCount = Number.parseInt(kpiRow?.pendingCount || 0, 10) || 0;
+    const refundedCount = Number.parseInt(kpiRow?.refundedCount || 0, 10) || 0;
+    const failedCount = Number.parseInt(kpiRow?.failedCount || 0, 10) || 0;
+    const totalTxnCount = Number.parseInt(kpiRow?.totalTxnCount || 0, 10) || 0;
 
     let vsYesterdayPercent = 0;
     if (yesterdayRevenue > 0) {
@@ -240,7 +334,7 @@ class TransactionService {
         txnCode: t.txn_code || `TXN-${String(t.transaction_id).padStart(5, '0')}`,
         type: t.type || TransactionType.INCOME,
         category: t.category || TransactionCategory.MEMBER_TOPUP,
-        amount: parseFloat(t.amount || 0),
+        amount: Number.parseFloat(t.amount || 0),
         paymentMethod: t.payment_method || PaymentMethodEnum.CASH,
         status: t.status || TransactionStatusEnum.COMPLETED,
         memberId: t.used_by,
@@ -258,8 +352,8 @@ class TransactionService {
 
   async getAllTransactions(params = {}) {
     try {
-      const safePage = Math.max(1, parseInt(params.page, 10) || 1);
-      const safeLimit = Math.min(100, Math.max(1, parseInt(params.limit, 10) || 10));
+      const safePage = Math.max(1, Number.parseInt(params.page, 10) || 1);
+      const safeLimit = Math.min(100, Math.max(1, Number.parseInt(params.limit, 10) || 10));
       const filterParams = { ...params };
       delete filterParams.page;
       delete filterParams.limit;
@@ -282,7 +376,41 @@ class TransactionService {
     }
   }
 
-  
+  /**
+   * Lấy lịch sử nạp tiền & biến động ví của riêng 1 hội viên (DTO sạch, không lộ notes/processed_by)
+   */
+  async getMemberTransactions(memberId, query = {}) {
+    const parsedMemberId = parseStrictPositiveInt(memberId);
+    if (parsedMemberId === null) {
+      throw new ValidationError('Mã hội viên không hợp lệ');
+    }
+
+    const { filters, page, limit } = normalizeCustomerTransactionQuery(query);
+    const summaryPromise =
+      typeof this.transactionRepo.getMemberTransactionSummary === 'function'
+        ? this.transactionRepo.getMemberTransactionSummary(parsedMemberId, filters)
+        : Promise.resolve(null);
+
+    const [{ count, rows }, summaryRow] = await Promise.all([
+      this.transactionRepo.findMemberTransactions(parsedMemberId, filters, { page, limit }),
+      summaryPromise
+    ]);
+
+    const totalItems = Number.parseInt(count, 10) || 0;
+    const totalPages = totalItems > 0 ? Math.ceil(totalItems / limit) : 0;
+
+    return {
+      items: (rows || []).map(formatCustomerTransactionDTO),
+      pagination: {
+        page,
+        limit,
+        totalItems,
+        totalPages
+      },
+      summary: formatMemberSummary(summaryRow)
+    };
+  }
+
   //Helper dùng chung: Tìm và khóa bi quan (FOR UPDATE) bản ghi hội viên trong transaction
   _findLockedMember(memberId, identifier, transaction) {
     if (memberId) {
@@ -457,8 +585,8 @@ class TransactionService {
       notes
     } = payload;
 
-    const parsedMemberId = parseInt(memberId, 10);
-    if (!memberId || isNaN(parsedMemberId) || parsedMemberId <= 0) {
+    const parsedMemberId = Number.parseInt(memberId, 10);
+    if (!memberId || Number.isNaN(parsedMemberId) || parsedMemberId <= 0) {
       throw new ValidationError('Mã hội viên nạp tiền không hợp lệ');
     }
 
@@ -499,7 +627,7 @@ class TransactionService {
         }
 
         const pointsAdded = Math.floor(parsedAmount / this.config.BONUS_POINT_RATE);
-        member.real_balance = parseFloat(member.real_balance || 0) + parsedAmount;
+        member.real_balance = Number.parseFloat(member.real_balance || 0) + parsedAmount;
         member.point = (member.point || 0) + pointsAdded;
         await this._syncMemberRankByPoints(member, t);
         await this.memberRepo.saveMember(member, t);
@@ -525,7 +653,7 @@ class TransactionService {
           username: member.userInfo ? member.userInfo.username : '',
           full_name: member.userInfo ? member.userInfo.full_name : '',
           amount_added: parsedAmount,
-          new_real_balance: parseFloat(member.real_balance),
+          new_real_balance: Number.parseFloat(member.real_balance),
           points_added: pointsAdded
         };
       });
@@ -536,7 +664,7 @@ class TransactionService {
   }
 
   async refundTransaction(transactionId, reason) {
-    if (transactionId === undefined || transactionId === null || String(transactionId).trim() === '' || isNaN(Number(transactionId)) || Number(transactionId) <= 0) {
+    if (transactionId === undefined || transactionId === null || String(transactionId).trim() === '' || Number.isNaN(Number(transactionId)) || Number(transactionId) <= 0) {
       throw new ValidationError('Mã giao dịch hoàn tiền không hợp lệ');
     }
     if (!reason || typeof reason !== 'string' || !reason.trim()) {
@@ -560,8 +688,8 @@ class TransactionService {
           const member = await this.memberRepo.findMemberWithLock(txn.used_by, t);
 
           if (member) {
-            const currentBal = parseFloat(member.real_balance || 0);
-            const refundAmt = parseFloat(txn.amount || 0);
+            const currentBal = Number.parseFloat(member.real_balance || 0);
+            const refundAmt = Number.parseFloat(txn.amount || 0);
 
             if (currentBal < refundAmt) {
               throw new BusinessLogicError(

@@ -106,8 +106,8 @@ export default function GameManagementPage({ user, onLogout }) {
   };
 
   useEffect(() => {
-    fetchCategories();
-    fetchGamesData(true);
+    void fetchCategories();
+    void fetchGamesData(true);
   }, []);
 
   // Bộ lọc thay đổi
@@ -149,7 +149,7 @@ export default function GameManagementPage({ user, onLogout }) {
 
       // 3. Lọc theo Remote Play
       if (filters.is_remote_supported !== undefined && filters.is_remote_supported !== 'all') {
-        const isRemote = filters.is_remote_supported === true || filters.is_remote_supported === 'true';
+        const isRemote = String(filters.is_remote_supported) === 'true';
         if (Boolean(game.is_remote_supported) !== isRemote) {
           return false;
         }
@@ -157,7 +157,7 @@ export default function GameManagementPage({ user, onLogout }) {
 
       // 4. Lọc theo Trạng thái phục vụ
       if (filters.is_available !== undefined && filters.is_available !== 'all') {
-        const isAvail = filters.is_available === true || filters.is_available === 'true';
+        const isAvail = String(filters.is_available) === 'true';
         if (Boolean(game.is_available) !== isAvail) {
           return false;
         }
@@ -174,18 +174,20 @@ export default function GameManagementPage({ user, onLogout }) {
   }, [filteredGames, currentPage, pageSize]);
 
 
-  // Thao tác Tạo Game Mới
+  // Thao tác Tạo Game Mới (hỗ trợ cả JSON lẫn FormData khi tải ảnh bìa)
   const handleCreateGame = async (gameData) => {
-    await gameService.createGame(gameData);
+    const created = await gameService.createGame(gameData);
+    const createdName =
+      created?.name || (gameData instanceof FormData ? gameData.get('name') : gameData?.name) || '';
     showToast({
       type: 'success',
       title: 'Thêm trò chơi thành công',
-      message: `Đã thêm "${gameData.name}" vào kho game.`
+      message: `Đã thêm "${createdName}" vào kho game.`
     });
-    fetchGamesData();
+    void fetchGamesData();
   };
 
-  // Thao tác Chỉnh Sửa Game
+  // Thao tác Chỉnh Sửa Game (ưu tiên dữ liệu server trả về để cập nhật ngay URL ảnh Cloudinary)
   const handleUpdateGame = async (gameId, updateData) => {
     const updated = await gameService.updateGame(gameId, updateData);
     showToast({
@@ -193,13 +195,14 @@ export default function GameManagementPage({ user, onLogout }) {
       title: 'Cập nhật thành công',
       message: 'Thông tin trò chơi đã được cập nhật thành công!'
     });
+    const mergedPatch = updated || (updateData instanceof FormData ? {} : updateData);
     setAllGames((prev) =>
-      prev.map((g) => (g.game_id === gameId ? { ...g, ...updateData } : g))
+      prev.map((g) => (g.game_id === gameId ? { ...g, ...mergedPatch } : g))
     );
     if (editingGame && editingGame.game_id === gameId) {
-      setEditingGame((prev) => (prev ? { ...prev, ...updateData } : null));
+      setEditingGame((prev) => (prev ? { ...prev, ...mergedPatch } : null));
     }
-    fetchGamesData();
+    void fetchGamesData();
     return updated;
   };
 
@@ -229,14 +232,14 @@ export default function GameManagementPage({ user, onLogout }) {
         });
       }
       // Đồng bộ lại metrics tổng thể
-      fetchGamesData();
+      void fetchGamesData();
     } catch (err) {
       showToast({
         type: 'error',
         title: 'Lỗi cập nhật trạng thái',
         message: err?.message || 'Không thể thay đổi trạng thái trò chơi'
       });
-      fetchGamesData();
+      void fetchGamesData();
     }
   };
 
@@ -252,7 +255,7 @@ export default function GameManagementPage({ user, onLogout }) {
         title: 'Đã xóa trò chơi',
         message: `Đã chuyển trò chơi "${game.name}" vào thùng rác thành công!`
       });
-      fetchGamesData();
+      void fetchGamesData();
     } catch (err) {
       showToast({
         type: 'error',

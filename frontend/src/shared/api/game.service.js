@@ -1,5 +1,49 @@
 import { apiClient } from './client';
 
+/**
+ * Chuẩn hóa payload tạo/cập nhật Game:
+ * - Có tệp ảnh mới -> FormData (field 'cover_image', boolean dạng chuỗi, computer_ids dạng JSON string).
+ * - Đánh dấu gỡ ảnh cũ -> JSON gửi remove_cover_image: 'true' và không gửi đè cover_image_url.
+ * - Trường hợp còn lại -> JSON thuần giữ tương thích URL ngoài/ảnh cũ.
+ */
+export function buildGameSubmitPayload(
+  formData,
+  { coverImageFile = null, removeCoverImage = false } = {}
+) {
+  const baseFields = {
+    name: String(formData.name || '').trim(),
+    category_id: Number(formData.category_id),
+    executable_path: String(formData.executable_path || '').trim(),
+    is_remote_supported: Boolean(formData.is_remote_supported),
+    is_available: Boolean(formData.is_available),
+  };
+
+  if (coverImageFile) {
+    const fd = new FormData();
+    fd.append('name', baseFields.name);
+    fd.append('category_id', String(baseFields.category_id));
+    fd.append('executable_path', baseFields.executable_path);
+    fd.append('is_remote_supported', String(baseFields.is_remote_supported));
+    fd.append('is_available', String(baseFields.is_available));
+    if (Array.isArray(formData.computer_ids)) {
+      fd.append('computer_ids', JSON.stringify(formData.computer_ids));
+    }
+    fd.append('cover_image', coverImageFile);
+    return fd;
+  }
+
+  const jsonPayload = { ...baseFields };
+  if (Array.isArray(formData.computer_ids)) {
+    jsonPayload.computer_ids = formData.computer_ids;
+  }
+  if (removeCoverImage) {
+    jsonPayload.remove_cover_image = 'true';
+  } else {
+    jsonPayload.cover_image_url = String(formData.cover_image_url || '').trim();
+  }
+  return jsonPayload;
+}
+
 class GameService {
   /**
    * Lấy danh sách game và số liệu KPI

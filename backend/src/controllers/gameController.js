@@ -4,6 +4,12 @@ const gameAssignmentService = require('../services/gameAssignmentService');
 const categoryController = require('./categoryController');
 const asyncHandler = require('../utils/asyncHandler');
 
+function sanitizeGameOutput(game) {
+  if (!game || typeof game !== 'object') return game;
+  const plain = typeof game.toJSON === 'function' ? game.toJSON() : { ...game };
+  delete plain.cover_image_public_id;
+  return plain;
+}
 
 class GameController {
   constructor(service = gameService, assignmentService = gameAssignmentService) {
@@ -30,7 +36,7 @@ class GameController {
 
     return res.json({
       status: 'success',
-      data: result.games,
+      data: Array.isArray(result.games) ? result.games.map(sanitizeGameOutput) : result.games,
       metrics: result.metrics,
       message: 'Lấy danh sách trò chơi thành công'
     });
@@ -44,41 +50,39 @@ class GameController {
     const game = await this.service.getGameById(id);
     return res.json({
       status: 'success',
-      data: game,
+      data: sanitizeGameOutput(game),
       message: 'Lấy thông tin trò chơi thành công'
     });
   });
 
   /**
-   * Thêm trò chơi mới
+   * Thêm trò chơi mới (hỗ trợ cả JSON thuần lẫn multipart kèm ảnh bìa)
    */
   createGame = asyncHandler(async (req, res) => {
-    const newGame = await this.service.createGame(req.body);
+    const newGame = await this.service.createGame(req.body, req.file || null);
     return res.status(201).json({
       status: 'success',
-      data: newGame,
+      data: sanitizeGameOutput(newGame),
       message: 'Thêm trò chơi mới thành công'
     });
   });
 
-
   updateGame = asyncHandler(async (req, res) => {
     const { id } = req.params;
-    const updatedGame = await this.service.updateGame(id, req.body);
+    const updatedGame = await this.service.updateGame(id, req.body, req.file || null);
     return res.json({
       status: 'success',
-      data: updatedGame,
+      data: sanitizeGameOutput(updatedGame),
       message: 'Cập nhật trò chơi thành công'
     });
   });
-
 
   toggleAvailability = asyncHandler(async (req, res) => {
     const { id } = req.params;
     const updatedGame = await this.service.toggleAvailability(id);
     return res.json({
       status: 'success',
-      data: updatedGame,
+      data: sanitizeGameOutput(updatedGame),
       message: `Đã ${updatedGame.is_available ? 'kích hoạt' : 'tạm ngưng'} trò chơi thành công`
     });
   });

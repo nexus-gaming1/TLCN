@@ -1,4 +1,3 @@
-import React from 'react';
 import CustomerLayout from '../../widgets/layouts/customer/CustomerLayout';
 import CustomerProfileView from '../../features/customer-profile/CustomerProfileView';
 
