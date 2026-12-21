@@ -1,7 +1,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Monitor, RefreshCw, Search, Layers } from 'lucide-react';
+import { Monitor, RefreshCw, Search, Layers, Radio } from 'lucide-react';
 
 import { useStations } from '../../shared/hooks/useRemoteMachine';
 import { findPricingPlan } from '../../shared/utils/pricing';
