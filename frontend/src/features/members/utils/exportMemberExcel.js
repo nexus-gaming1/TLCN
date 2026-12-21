@@ -106,7 +106,8 @@ export async function exportMemberExcel({
     targetMembers.forEach((m, idx) => {
       const row = sheet.getRow(startDataRow + idx);
       const realBal = Number(m.realBalance || m.balance || 0);
-      const totalBal = realBal;
+      const bonusBal = Number(m.bonusBalance || 0);
+      const totalBal = realBal + bonusBal;
       const pts = Number(m.pts || 0);
       const sUpper = (m.status || '').toUpperCase();
       const statusText = USER_STATUS_LABELS[sUpper]?.label || m.status || 'Chưa rõ';
@@ -122,7 +123,7 @@ export async function exportMemberExcel({
         m.email || 'Chưa cập nhật',
         rankName,
         realBal,
-        0,
+        bonusBal,
         totalBal,
         pts,
         statusText,

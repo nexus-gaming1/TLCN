@@ -27,7 +27,9 @@ const CATEGORY_LABELS = Object.freeze({
   COMBO_PURCHASE: 'Mua gói Combo',
   MEMBER_WITHDRAW: 'Trừ Ví hội viên',
   REFUND: 'Hoàn tiền sự cố',
-  REFUND_REVERSAL: 'Thu hồi tiền hoàn',
+  REFUND_REVERSAL: 'Thu hồi hủy hoàn',
+  BONUS_TOPUP: 'Tặng tiền khuyến mãi',
+  BONUS_WITHDRAW: 'Thu hồi tiền khuyến mãi',
   OTHER: 'Khác (dữ liệu cũ)'
 });
 

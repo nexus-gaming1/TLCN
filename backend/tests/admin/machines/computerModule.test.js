@@ -417,3 +417,92 @@ test('[Unit TC-12] [Zone CRUD] createZone & deleteZone - Kiểm tra tính toàn 
   assert.strictEqual(delSuccess, true);
   assert.strictEqual(zoneSoftDeleted, true);
 });
+
+test('[Unit TC-13] [Service] getAllMachinesOverview - Áp dụng isApplicable, fallback LOCAL cho REMOTE và giảm giá rank', async () => {
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const mockModels = {
+    Computer: {
+      findAll: async () => [
+        {
+          computer_id: 201,
+          computer_name: 'PC-OV-1',
+          ip_address: '10.0.2.1',
+          mac_address: 'AA:BB:CC:DD:02:01',
+          status: ComputerStatus.IN_USE,
+          is_remote_enabled: true,
+          ComputerZone: {
+            zone_id: 3,
+            zone_name: 'Cloud Zone',
+            PricingPlans: [
+              {
+                pricing_plan_id: 1,
+                priority: 10,
+                price_per_hour: 1000,
+                apply_date: todayStr,
+                isApplicable: (type) => type === 'LOCAL'
+              },
+              {
+                pricing_plan_id: 2,
+                priority: 20,
+                price_per_hour: 500,
+                apply_date: '2020-01-01',
+                isApplicable: () => false
+              }
+            ]
+          },
+          rentalSessions: [
+            {
+              rental_session_id: 1,
+              started_at: new Date(),
+              member_id: 5,
+              remotePairings: [{ id: 1, status: 'PAIRED' }],
+              member: {
+                member_id: 5,
+                real_balance: 900,
+                bonus_balance: 0,
+                MembershipRank: { discount_percent: 10 },
+                userInfo: { username: 'tester' }
+              },
+              comboTime: null
+            }
+          ]
+        },
+        {
+          computer_id: 202,
+          computer_name: 'PC-OV-2',
+          ip_address: '10.0.2.2',
+          mac_address: 'AA:BB:CC:DD:02:02',
+          status: ComputerStatus.ONLINE,
+          is_remote_enabled: false,
+          ComputerZone: {
+            zone_id: 1,
+            zone_name: 'Standard',
+            PricingPlans: [
+              {
+                pricing_plan_id: 3,
+                priority: 1,
+                price_per_hour: 1000,
+                isApplicable: () => false
+              }
+            ]
+          },
+          rentalSessions: []
+        }
+      ]
+    },
+    ComputerZone: {},
+    PricingPlan: {},
+    RentalSession: {},
+    Member: {},
+    User: {},
+    ComboTime: {}
+  };
+
+  const service = new ComputerService(mockModels);
+  const overview = await service.getComputerOverview();
+  assert.strictEqual(overview.length, 2);
+  assert.strictEqual(overview[0].hourlyRate, 1000);
+  assert.strictEqual(overview[0].remainingMinutes, 54);
+  assert.strictEqual(overview[1].hourlyRate, null);
+  assert.strictEqual(overview[1].remainingMinutes, null);
+});

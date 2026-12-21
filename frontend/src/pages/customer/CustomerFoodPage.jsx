@@ -168,11 +168,10 @@ export default function CustomerFoodPage({ user, onLogout }) {
                     key={cat}
                     type="button"
                     onClick={() => setSelectedCategory(cat)}
-                    className={`px-3 py-1.5 rounded-xl font-bold text-xs transition-all whitespace-nowrap cursor-pointer ${
-                      selectedCategory === cat
+                    className={`px-3 py-1.5 rounded-xl font-bold text-xs transition-all whitespace-nowrap cursor-pointer ${selectedCategory === cat
                         ? 'bg-cyan-600 text-white shadow-xs'
                         : 'bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900'
-                    }`}
+                      }`}
                   >
                     {cat === 'ALL' ? 'Tất Cả Món' : cat}
                   </button>

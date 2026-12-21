@@ -25,6 +25,7 @@ test('[TC-01] [Model] Member Model - Các phương thức nghiệp vụ tài ch�
     member_id: 100,
     phone: '0901234567',
     real_balance: 100000.00,
+    bonus_balance: 20000.00,
     point: 50,
     rank_id: 1
   });
@@ -33,13 +34,16 @@ test('[TC-01] [Model] Member Model - Các phương thức nghiệp vụ tài ch�
   member.save = async function () { return this; };
 
   // 1. Nghiệp vụ nạp tiền (topUp)
-  await member.topUp(50000);
+  await member.topUp(50000, false);
   assert.strictEqual(parseFloat(member.real_balance), 150000, 'Nạp tiền chính xác vào real_balance');
 
+  await member.topUp(10000, true);
+  assert.strictEqual(parseFloat(member.bonus_balance), 30000, 'Nạp tiền chính xác vào bonus_balance');
+
   // [Biên]: Nạp số 0 hoặc số thực thập phân
-  await member.topUp(0);
+  await member.topUp(0, false);
   assert.strictEqual(parseFloat(member.real_balance), 150000);
-  await member.topUp(500.50);
+  await member.topUp(500.50, false);
   assert.strictEqual(parseFloat(member.real_balance), 150500.50);
 
   // 2. Nghiệp vụ rút tiền (withdraw)
@@ -59,15 +63,18 @@ test('[TC-01] [Model] Member Model - Các phương thức nghiệp vụ tài ch�
   await member.deductPoint(0);
   assert.strictEqual(member.point, 120);
 
-  // 4. Khấu trừ trực tiếp quỹ (deductRealBalance)
+  // 4. Khấu trừ trực tiếp từng quỹ (deductRealBalance & deductBonusBalance)
   await member.deductRealBalance(30500);
   assert.strictEqual(parseFloat(member.real_balance), 100000);
 
-  // 5. Kiểm tra khả năng thanh toán (canPay) - Số dư = 100,000
-  assert.strictEqual(member.canPay(100000), true, 'Thanh toán đúng bằng tổng số dư');
+  await member.deductBonusBalance(10000);
+  assert.strictEqual(parseFloat(member.bonus_balance), 20000);
+
+  // 5. Kiểm tra khả năng thanh toán (canPay) - Tổng quỹ = 100,000 + 20,000 = 120,000
+  assert.strictEqual(member.canPay(120000), true, 'Thanh toán đúng bằng tổng số dư');
   assert.strictEqual(member.canPay(50000), true, 'Thanh toán nhỏ hơn tổng số dư');
   assert.strictEqual(member.canPay(0), true, 'Thanh toán 0 đồng');
-  assert.strictEqual(member.canPay(100000.01), false, 'Vượt quá tổng số dư 1 xu');
+  assert.strictEqual(member.canPay(120000.01), false, 'Vượt quá tổng số dư 1 xu');
   assert.strictEqual(member.canPay(999999), false, 'Vượt xa tổng số dư');
 
   // 6. Nâng / Hạ hạng (changeRank) - Xử lý cả kiểu số nguyên và object
@@ -198,6 +205,7 @@ test('[TC-02] [Service] getAllMembers - Chất lượng Stub Sequelize, liên k�
     // Member 3: Các giá trị null/rỗng
     assert.strictEqual(result[2].name, 'Hội Viên');
     assert.strictEqual(result[2].real_balance, 0);
+    assert.strictEqual(result[2].bonus_balance, 0);
     assert.strictEqual(result[2].points, 0);
     assert.strictEqual(result[2].station_name, null);
 
@@ -623,6 +631,7 @@ test('[TC-08] [Service] MemberService.createMember - Nghiệp vụ tạo hội v
     assert.strictEqual(resultDiamond.id, 888);
     assert.strictEqual(resultDiamond.rank_name, 'Kim Cương');
     assert.strictEqual(resultDiamond.real_balance, 1000000);
+    assert.strictEqual(resultDiamond.bonus_balance, 0);
     assert.strictEqual(resultDiamond.points, 1000);
     assert.strictEqual(resultDiamond.phone, '0912345678');
 
@@ -634,6 +643,7 @@ test('[TC-08] [Service] MemberService.createMember - Nghiệp vụ tạo hội v
       deposit: 500000
     });
     assert.strictEqual(resultGold.rank_name, 'Vàng');
+    assert.strictEqual(resultGold.bonus_balance, 0);
 
     // Case Silver
     const resultSilver = await memberService.createMember({
@@ -643,8 +653,9 @@ test('[TC-08] [Service] MemberService.createMember - Nghiệp vụ tạo hội v
       deposit: 200000
     });
     assert.strictEqual(resultSilver.rank_name, 'Bạc');
+    assert.strictEqual(resultSilver.bonus_balance, 0);
 
-    // Case Normal default (không có phone)
+    // Case Normal default (0% bonus, không có phone)
     const resultNormal = await memberService.createMember({
       username: 'gamer_normal',
       fullName: 'Đồng Hội Viên',
@@ -652,11 +663,14 @@ test('[TC-08] [Service] MemberService.createMember - Nghiệp vụ tạo hội v
       deposit: 50000
     });
     assert.strictEqual(resultNormal.rank_name, 'Đồng');
+    assert.strictEqual(resultNormal.bonus_balance, 0);
     assert.strictEqual(resultNormal.phone, 'Chưa cập nhật');
 
-    // Kiểm chứng ghi sổ cái cho tiền nạp khởi tạo (4 case có deposit > 0)
+    // Kiểm chứng ghi sổ cái cho tiền nạp khởi tạo (4 case có deposit > 0) và không tự động tạo BONUS_TOPUP
     const topupTxns = createdTxns.filter((t) => t.category === 'MEMBER_TOPUP');
+    const bonusTxns = createdTxns.filter((t) => t.category === 'BONUS_TOPUP');
     assert.strictEqual(topupTxns.length, 4);
+    assert.strictEqual(bonusTxns.length, 0);
     assert.strictEqual(topupTxns[0].amount, 1000000);
   } finally {
     db.User.findOne = origFindOne;

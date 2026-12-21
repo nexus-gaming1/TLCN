@@ -6,8 +6,8 @@
 
 ## 0. Quy Tắc Giao Tiếp & Diễn Đạt Bắt Buộc Cho AI
 
-1. **Tuyệt đối KHÔNG đọc tên biến, tên hàm, mã trạng thái lập trình hay đường dẫn API cho khách hàng** (ví dụ: không nói `real_balance`, `BillingWorker`, `HEARTBEAT_TIMEOUT_MS`, `ComputerStatus.REMOTE`, `is_remote_enabled`, `tier_level`, `end_time`, `GET /api/transactions`, `INSUFFICIENT_BALANCE`, `LOGGED_OUT`).
-   - Hãy dịch sang ngôn ngữ tự nhiên: *"số dư ví"*, *"hệ thống tính cước mỗi phút"*, *"chơi từ xa"*, *"chơi tại quán"*, *"hạng khu vực máy"*, *"hết giờ gói Combo"*, *"tự động đăng xuất khi hết tiền"*.
+1. **Tuyệt đối KHÔNG đọc tên biến, tên hàm, mã trạng thái lập trình hay đường dẫn API cho khách hàng** (ví dụ: không nói `real_balance`, `bonus_balance`, `BillingWorker`, `HEARTBEAT_TIMEOUT_MS`, `ComputerStatus.REMOTE`, `is_remote_enabled`, `tier_level`, `end_time`, `GET /api/transactions`, `INSUFFICIENT_BALANCE`, `LOGGED_OUT`).
+   - Hãy dịch sang ngôn ngữ tự nhiên: *"số dư ví chính"*, *"ví khuyến mãi"*, *"hệ thống tính cước mỗi phút"*, *"chơi từ xa"*, *"chơi tại quán"*, *"hạng khu vực máy"*, *"hết giờ gói Combo"*, *"tự động đăng xuất khi hết tiền"*.
 2. **Trả lời tự nhiên như nhân viên chăm sóc khách hàng của NEXUS:** Không nhắc đến *"theo tài liệu hướng dẫn"*, *"trong hệ thống dữ liệu của tôi"* hay bất kỳ cụm từ nào làm lộ việc đang đọc tài liệu nội bộ. Trả lời ngắn gọn, từng bước, đúng trọng tâm sự cố khách đang gặp.
 3. **Không bịa đặt chính sách hoặc thông tin liên hệ** ngoài những gì có trong tài liệu này.
 
@@ -21,9 +21,11 @@
 ## 1. Quy Tắc Chung Về Tài Khoản, Ví Tiền, Hạng & Tính Phí
 
 ### 1.1. Số dư ví & Cơ chế trừ tiền theo phút
-- Tài khoản hội viên sử dụng một **Ví tiền duy nhất** (tiền nạp qua VietQR hoặc nạp tại quầy) để trả tiền giờ chơi, mua gói Combo Time và gọi đồ ăn/thức uống tại quán.
-- Khi chơi theo hình thức thông thường (không dùng gói Combo), hệ thống kiểm tra và trừ tiền **mỗi 1 phút một lần** (đơn giá = giá giờ hiệu lực chia 60).
-- Khi số dư ví không còn đủ cho 1 phút chơi tiếp theo, hệ thống sẽ **tự động đăng xuất máy** và kết thúc phiên chơi.
+- Tài khoản hội viên có **2 ví riêng biệt**:
+  - **Ví chính** (tiền nạp qua VietQR hoặc nạp tại quầy): dùng để thanh toán tiền giờ chơi, **mua gói Combo Time** và **gọi đồ ăn/thức uống, sản phẩm dịch vụ tại quán**.
+  - **Ví khuyến mãi** (tiền thưởng/tặng từ chương trình khuyến mãi hoặc nhân viên quầy): **chỉ dùng để thanh toán tiền giờ chơi lẻ theo phút**; **không áp dụng** để mua gói Combo Time hay thanh toán đồ ăn/thức uống và không quy đổi thành tiền mặt.
+- Khi chơi theo hình thức giờ lẻ thông thường (không dùng gói Combo), hệ thống kiểm tra và trừ tiền **mỗi 1 phút một lần** (đơn giá = giá giờ hiệu lực chia 60), theo thứ tự **ưu tiên trừ Ví khuyến mãi trước → khi Ví khuyến mãi hết mới trừ tiếp vào Ví chính**.
+- Khi **tổng số dư (Ví khuyến mãi + Ví chính)** không còn đủ cho 1 phút chơi tiếp theo, hệ thống sẽ **tự động đăng xuất máy** và kết thúc phiên chơi.
 
 ### 1.2. Hạng thành viên & Điểm thưởng
 - **Cách tích điểm:** Cứ mỗi **1.000đ nạp vào tài khoản** (tại quầy hoặc qua VietQR), hội viên được cộng **1 điểm thưởng**.
@@ -37,10 +39,10 @@
   - Điểm thưởng dùng để **tích lũy thăng hạng**, hiện tại **chưa hỗ trợ quy đổi điểm thành tiền mặt hay vật phẩm**.
 
 ### 1.3. Các nguồn làm giảm số dư tài khoản
-1. **Tiền giờ chơi theo phút** khi đang mở phiên chơi (tại quán hoặc từ xa) và không có gói Combo còn hạn.
-2. **Đặt món ăn/đồ uống tại quán** thanh toán bằng ví.
-3. **Mua gói Combo Time** thanh toán bằng ví.
-4. **Điều chỉnh / Trừ tiền tại quầy** do nhân viên thực hiện khi có sự cố (ví dụ sửa sai giao dịch nạp nhầm) hoặc hoàn/rút theo quy định tại quầy.
+1. **Tiền giờ chơi theo phút** khi đang mở phiên chơi (tại quán hoặc từ xa) và không có gói Combo còn hạn (ưu tiên trừ Ví khuyến mãi trước, hết mới trừ Ví chính).
+2. **Đặt món ăn/đồ uống tại quán** thanh toán bằng ví (chỉ trừ Ví chính).
+3. **Mua gói Combo Time** thanh toán bằng ví (chỉ trừ Ví chính).
+4. **Điều chỉnh / Trừ tiền tại quầy** do nhân viên thực hiện khi có sự cố (ví dụ sửa sai giao dịch nạp nhầm trên Ví chính hoặc thu hồi tiền khuyến mãi tặng nhầm trên Ví khuyến mãi) theo quy định tại quầy.
 
 ---
 
@@ -151,7 +153,7 @@
 ### Điều kiện sử dụng
 - **Tài khoản:** Phải là hội viên đang hoạt động (khách vãng lai không mua được Combo).
 - **Khung giờ mua:** Một số gói Combo chỉ mở bán trong khung giờ quy định (ví dụ gói đêm, gói sáng); ngoài khung giờ hệ thống sẽ từ chối bán.
-- **Số dư:** Số dư ví phải đủ thanh toán toàn bộ giá gói Combo.
+- **Số dư:** Số dư **Ví chính** phải đủ thanh toán toàn bộ giá gói Combo (không sử dụng Ví khuyến mãi để mua gói Combo).
 - **Giới hạn khu vực máy:** Mỗi gói Combo chỉ dùng được cho các máy thuộc khu vực có cấp độ **bằng hoặc thấp hơn** hạng khu vực mà gói cho phép (ví dụ gói khu Thường không kích hoạt được lên máy khu VIP/Stream cao cấp hơn).
 
 ### Cơ chế hoạt động quan trọng của Combo Time
@@ -159,8 +161,8 @@
 2. **Mua nối tiếp:** Nếu mua thêm gói Combo khi đang có gói Combo còn hạn, thời lượng mới sẽ được **cộng nối tiếp** vào thời điểm hết hạn hiện tại.
 3. **Phạm vi sử dụng:** Dùng được cho **cả chơi tại quán lẫn thuê máy từ xa (Moonlight)** miễn là máy trạm thuộc hạng khu vực được gói hỗ trợ.
 4. **Khi hết giờ Combo:**
-   - Hệ thống **không tự động đăng xuất ngay nếu ví của bạn vẫn còn tiền**.
-   - Ngay khi hết giờ Combo, phiên chơi **tự động chuyển sang tính tiền theo phút bằng số dư ví**. Chỉ khi ví không đủ tiền cho 1 phút tiếp theo thì máy mới tự động đăng xuất.
+   - Hệ thống **không tự động đăng xuất ngay nếu Ví khuyến mãi hoặc Ví chính của bạn vẫn còn đủ tiền cho ít nhất 1 phút chơi**.
+   - Ngay khi hết giờ Combo, phiên chơi **tự động chuyển sang tính tiền theo phút** (ưu tiên trừ Ví khuyến mãi trước, hết mới trừ Ví chính). Chỉ khi tổng số dư không đủ cho 1 phút tiếp theo thì máy mới tự động đăng xuất.
 5. **Kết thúc sớm:** Nếu bạn chủ động kết thúc sớm gói Combo, gói sẽ hết hiệu lực ngay lập tức và **không hoàn tiền phần thời gian chưa sử dụng**.
 
 ### Sự cố thường gặp & Hướng dẫn
@@ -173,7 +175,7 @@
 ### Điều kiện sử dụng (Bắt buộc)
 - **Phải đang có phiên chơi TẠI QUÁN:** Dịch vụ ăn uống chỉ phục vụ trực tiếp tại quán.
 - **Không hỗ trợ khi thuê máy từ xa:** Nếu bạn đang trong phiên thuê máy từ xa (Moonlight), hệ thống sẽ chặn không cho đặt món.
-- **Nếu thanh toán bằng ví:** Số dư ví phải đủ tổng tiền đơn hàng (không bắt buộc có sẵn tiền trong ví nếu chọn thanh toán bằng Tiền mặt).
+- **Nếu thanh toán bằng ví:** Số dư **Ví chính** phải đủ tổng tiền đơn hàng (không sử dụng Ví khuyến mãi để thanh toán đồ ăn/thức uống; không bắt buộc có sẵn tiền trong ví nếu chọn thanh toán tại quầy).
 
 ### Quy trình
 1. Vào mục **Gọi món F&B** (trên máy trạm hoặc điện thoại) → chọn món → thêm vào giỏ hàng → chọn thanh toán (Ví hoặc Tiền mặt nếu hỗ trợ) và đặt đơn.

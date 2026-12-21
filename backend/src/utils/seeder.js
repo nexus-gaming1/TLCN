@@ -144,6 +144,7 @@ const seedData = async (db) => {
           member_id: 2,
           phone: '+84 900 000 002',
           real_balance: 500000.00,
+          bonus_balance: 50000.00,
           point: 1800, // Vàng (1500-2999)
           rank_id: 3
         },
@@ -151,6 +152,7 @@ const seedData = async (db) => {
           member_id: 5,
           phone: '+84 977 111 222',
           real_balance: 3200000.00,
+          bonus_balance: 800000.00,
           point: 4500, // Kim Cương (>= 3000)
           rank_id: 4
         },
@@ -158,6 +160,7 @@ const seedData = async (db) => {
           member_id: 6,
           phone: '+84 933 444 555',
           real_balance: 150000.00,
+          bonus_balance: 20000.00,
           point: 350, // Đồng (0-499)
           rank_id: 1
         },
@@ -165,6 +168,7 @@ const seedData = async (db) => {
           member_id: 7,
           phone: '+84 905 666 777',
           real_balance: 850000.00,
+          bonus_balance: 150000.00,
           point: 1600, // Vàng (1500-2999)
           rank_id: 3
         },
@@ -172,6 +176,7 @@ const seedData = async (db) => {
           member_id: 8,
           phone: '+84 912 849 201',
           real_balance: 1250000.00,
+          bonus_balance: 350000.00,
           point: 2850, // Vàng (1500-2999)
           rank_id: 3
         },
@@ -179,6 +184,7 @@ const seedData = async (db) => {
           member_id: 9,
           phone: '+84 988 777 666',
           real_balance: 500000.00,
+          bonus_balance: 100000.00,
           point: 1200, // Bạc (500-1499)
           rank_id: 2
         },
@@ -186,6 +192,7 @@ const seedData = async (db) => {
           member_id: 10,
           phone: '+84 944 888 999',
           real_balance: 950000.00,
+          bonus_balance: 200000.00,
           point: 2100, // Vàng (1500-2999)
           rank_id: 3
         },
@@ -193,10 +200,11 @@ const seedData = async (db) => {
           member_id: 11,
           phone: '+84 966 333 111',
           real_balance: 300000.00,
+          bonus_balance: 50000.00,
           point: 650, // Bạc (500-1499)
           rank_id: 2
         }
-      ], ['phone', 'real_balance', 'point', 'rank_id']);
+      ], ['phone', 'real_balance', 'bonus_balance', 'point', 'rank_id']);
     }
 
     // 2. Seed Pricing Plans (Định nghĩa bảng giá máy & Giờ vàng duy nhất, không ghi đè)

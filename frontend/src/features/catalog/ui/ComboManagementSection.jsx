@@ -11,6 +11,8 @@ import {
   AlertCircle,
   RefreshCw,
   Search,
+  Filter,
+  X,
 } from 'lucide-react';
 import comboService from '../../../shared/api/combo.service';
 import CreateEditComboModal from './CreateEditComboModal';
@@ -56,60 +58,118 @@ async function runSaveCombo(payload, comboId) {
   }
 }
 
-function ComboToolbar({ searchQuery, onSearchChange, onRefresh, readOnly, onCreate }) {
+function ComboToolbar({
+  searchQuery,
+  onSearchChange,
+  statusFilter,
+  onStatusChange,
+  zoneFilter,
+  onZoneChange,
+  hasActiveFilters,
+  onResetFilters,
+  onRefresh,
+  readOnly,
+  onCreate,
+  hideActions = false,
+}) {
   return (
-    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs">
-      <div className="flex items-center gap-3 flex-1 max-w-md">
-        <div className="relative w-full">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
+    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs">
+      <div className="flex flex-wrap items-center gap-2.5 flex-1">
+        <div className="relative flex-1 min-w-[220px] max-w-sm">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
             aria-label="Tìm kiếm gói Combo Time"
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder="Tìm kiếm gói Combo Time..."
-            className="w-full pl-9 pr-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-800 placeholder-slate-400 focus:outline-none focus:border-amber-500"
+            className="w-full h-[38px] pl-9 pr-4 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-800 placeholder-slate-400 focus:outline-none focus:border-amber-500"
           />
         </div>
-      </div>
 
-      <div className="flex items-center gap-2.5">
-        <button
-          type="button"
-          onClick={onRefresh}
-          className="p-2 bg-slate-50 hover:bg-slate-100 text-slate-600 rounded-xl border border-slate-200 transition-colors cursor-pointer"
-          title="Tải lại danh sách"
-          aria-label="Tải lại danh sách gói Combo"
-        >
-          <RefreshCw className="w-4 h-4" />
-        </button>
+        <div className="h-[38px] flex items-center gap-2 px-3 rounded-xl border border-slate-200 bg-white focus-within:border-amber-500">
+          <Layers className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+          <select
+            value={zoneFilter}
+            onChange={(e) => onZoneChange(e.target.value)}
+            aria-label="Lọc theo cấp Zone"
+            className="h-full text-xs font-bold text-slate-700 bg-transparent border-0 outline-none focus:outline-none cursor-pointer"
+          >
+            <option value="all">Tất cả Zone</option>
+            <option value="1">Zone Tier ≤ 1 (Phổ thông)</option>
+            <option value="2">Zone Tier ≤ 2 (Thi đấu / VIP)</option>
+            <option value="3">Zone Tier ≤ 3 (Streamer)</option>
+            <option value="4">Zone Tier ≤ 4 (Siêu VIP)</option>
+          </select>
+        </div>
 
-        {!readOnly && (
+        <div className="h-[38px] flex items-center gap-2 px-3 rounded-xl border border-slate-200 bg-white focus-within:border-amber-500">
+          <Filter className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+          <select
+            value={statusFilter}
+            onChange={(e) => onStatusChange(e.target.value)}
+            aria-label="Lọc theo trạng thái gói Combo"
+            className="h-full text-xs font-bold text-slate-700 bg-transparent border-0 outline-none focus:outline-none cursor-pointer"
+          >
+            <option value="all">Tất cả trạng thái</option>
+            <option value="active">Đang bán</option>
+            <option value="inactive">Tạm ngưng</option>
+          </select>
+        </div>
+
+        {hasActiveFilters && (
           <button
             type="button"
-            onClick={onCreate}
-            className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-extrabold text-xs flex items-center gap-2 shadow-xs transition-all cursor-pointer"
+            onClick={onResetFilters}
+            className="h-[38px] px-3 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-bold text-slate-600 inline-flex items-center gap-1.5 cursor-pointer"
           >
-            <Plus className="w-4 h-4" />
-            <span>+ Tạo Gói Combo Mới</span>
+            <X className="w-3.5 h-3.5" />
+            <span>Xóa lọc</span>
           </button>
         )}
       </div>
+
+      {!hideActions && (
+        <div className="flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={onRefresh}
+            className="p-2 bg-slate-50 hover:bg-slate-100 text-slate-600 rounded-xl border border-slate-200 transition-colors cursor-pointer"
+            title="Tải lại danh sách"
+            aria-label="Tải lại danh sách gói Combo"
+          >
+            <RefreshCw className="w-4 h-4" />
+          </button>
+
+          {!readOnly && (
+            <button
+              type="button"
+              onClick={onCreate}
+              className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-extrabold text-xs flex items-center gap-2 shadow-xs transition-all cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span>+ Tạo Gói Combo Mới</span>
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }
 
-function ComboEmptyState({ readOnly, onCreate }) {
+function ComboEmptyState({ readOnly, hasActiveFilters, onCreate }) {
   return (
     <div className="py-16 text-center bg-white rounded-2xl border border-dashed border-slate-300 p-8">
       <Clock className="w-12 h-12 text-slate-300 mx-auto mb-3" />
-      <h3 className="text-sm font-extrabold text-slate-700">Chưa có gói Combo Time nào</h3>
+      <h3 className="text-sm font-extrabold text-slate-700">
+        {hasActiveFilters ? 'Không có gói Combo nào khớp bộ lọc' : 'Chưa có gói Combo Time nào'}
+      </h3>
       <p className="text-xs text-slate-400 mt-1 max-w-sm mx-auto">
-        {readOnly
-          ? 'Hiện chưa có gói Combo nào phù hợp với từ khóa tìm kiếm.'
+        {hasActiveFilters || readOnly
+          ? 'Thử thay đổi từ khóa tìm kiếm, cấp Zone hoặc trạng thái để xem các gói Combo khác.'
           : 'Tạo các gói Combo trả trước tích hợp F&B để thu hút game thủ cày rank và tối ưu doanh thu phòng máy.'}
       </p>
-      {!readOnly && (
+      {!readOnly && !hasActiveFilters && (
         <button
           type="button"
           onClick={onCreate}
@@ -284,7 +344,7 @@ function ComboCard({ combo, readOnly, onToggleStatus, onEdit, onDelete }) {
   );
 }
 
-function ComboGridContent({ loading, combos, readOnly, onCreate, onToggleStatus, onEdit, onDelete }) {
+function ComboGridContent({ loading, combos, readOnly, hasActiveFilters, onCreate, onToggleStatus, onEdit, onDelete }) {
   if (loading) {
     return (
       <div className="py-20 text-center bg-white rounded-2xl border border-slate-200">
@@ -295,7 +355,7 @@ function ComboGridContent({ loading, combos, readOnly, onCreate, onToggleStatus,
   }
 
   if (combos.length === 0) {
-    return <ComboEmptyState readOnly={readOnly} onCreate={onCreate} />;
+    return <ComboEmptyState readOnly={readOnly} hasActiveFilters={hasActiveFilters} onCreate={onCreate} />;
   }
 
   return (
@@ -314,11 +374,18 @@ function ComboGridContent({ loading, combos, readOnly, onCreate, onToggleStatus,
   );
 }
 
-export default function ComboManagementSection({ readOnly = false }) {
+export default function ComboManagementSection({
+  readOnly = false,
+  refreshTrigger = 0,
+  createTrigger = 0,
+  hideToolbarActions = false,
+}) {
   const [combos, setCombos] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [zoneFilter, setZoneFilter] = useState('all');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingCombo, setEditingCombo] = useState(null);
 
@@ -337,7 +404,14 @@ export default function ComboManagementSection({ readOnly = false }) {
 
   useEffect(() => {
     void fetchCombos();
-  }, []);
+  }, [refreshTrigger]);
+
+  useEffect(() => {
+    if (createTrigger > 0 && !readOnly) {
+      setEditingCombo(null);
+      setIsModalOpen(true);
+    }
+  }, [createTrigger, readOnly]);
 
   const handleToggleStatus = async (combo) => {
     const ok = await runToggleComboStatus(combo);
@@ -365,20 +439,44 @@ export default function ComboManagementSection({ readOnly = false }) {
   };
 
   const normalizedSearch = searchQuery.toLowerCase().trim();
-  const filteredCombos = combos.filter((c) =>
-    (c.name || '').toLowerCase().includes(normalizedSearch)
-  );
+  const hasActiveFilters = Boolean(normalizedSearch) || statusFilter !== 'all' || zoneFilter !== 'all';
+
+  const filteredCombos = combos.filter((c) => {
+    const matchesSearch =
+      !normalizedSearch ||
+      (c.name || '').toLowerCase().includes(normalizedSearch) ||
+      (c.description || '').toLowerCase().includes(normalizedSearch);
+    const matchesStatus =
+      statusFilter === 'all' ||
+      (statusFilter === 'active' && Boolean(c.is_active)) ||
+      (statusFilter === 'inactive' && !c.is_active);
+    const matchesZone =
+      zoneFilter === 'all' || Number(c.allowed_tier || 1) === Number(zoneFilter);
+
+    return matchesSearch && matchesStatus && matchesZone;
+  });
 
   return (
     <div className="space-y-6">
       <ComboToolbar
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
+        statusFilter={statusFilter}
+        onStatusChange={setStatusFilter}
+        zoneFilter={zoneFilter}
+        onZoneChange={setZoneFilter}
+        hasActiveFilters={hasActiveFilters}
+        onResetFilters={() => {
+          setSearchQuery('');
+          setStatusFilter('all');
+          setZoneFilter('all');
+        }}
         onRefresh={() => {
           void fetchCombos();
         }}
         readOnly={readOnly}
         onCreate={openCreateModal}
+        hideActions={hideToolbarActions}
       />
 
       {error && (
@@ -392,6 +490,7 @@ export default function ComboManagementSection({ readOnly = false }) {
         loading={loading}
         combos={filteredCombos}
         readOnly={readOnly}
+        hasActiveFilters={hasActiveFilters}
         onCreate={openCreateModal}
         onToggleStatus={(combo) => {
           void handleToggleStatus(combo);

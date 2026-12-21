@@ -132,6 +132,7 @@ class BillingService {
       }
 
       const combo = await this.getActiveCombo(member.member_id, computer, transaction);
+      console.log(combo)
       if (combo) {
         if (shouldManageTransaction) await transaction.commit();
         return { allowed: true, memberId: member.member_id, combo, computer };
@@ -144,7 +145,7 @@ class BillingService {
       }
       const effectiveHourly = this.getEffectiveHourlyRate(plan, member.MembershipRank?.discount_percent);
       const minutePrice = money(effectiveHourly / 60);
-      const balance = Number(member.real_balance || 0);
+      const balance = money(Number(member.bonus_balance || 0) + Number(member.real_balance || 0));
       if (shouldManageTransaction) await transaction.commit();
       if (balance < minutePrice) {
         return {
@@ -206,6 +207,7 @@ class BillingService {
       });
       computer = session.computer;
       let cursor = new Date(session.last_billed_at);
+      const initialCursorMs = cursor.getTime();
       let charged = 0;
       while (cursor.getTime() + 60000 <= now.getTime()) {
         const nextMinute = new Date(cursor.getTime() + 60000);
@@ -221,8 +223,9 @@ class BillingService {
         if (!plan) throw new Error(`Không tìm thấy bảng giá cho máy ${computer.computer_id}`);
         const effectiveHourly = this.getEffectiveHourlyRate(plan, member.MembershipRank?.discount_percent);
         const minutePrice = money(effectiveHourly / 60);
+        const bonus = Number(member.bonus_balance || 0);
         const real = Number(member.real_balance || 0);
-        if (real < minutePrice) {
+        if (money(bonus + real) < minutePrice) {
           session.billing_mode = BillingMode.PAY_AS_YOU_GO;
           session.last_billed_at = cursor;
           await this.endSession(session, Status.INSUFFICIENT_BALANCE, now, transaction);
@@ -230,7 +233,9 @@ class BillingService {
           break;
         }
 
-        member.real_balance = money(real - minutePrice);
+        const fromBonus = Math.min(bonus, minutePrice);
+        member.bonus_balance = money(bonus - fromBonus);
+        member.real_balance = money(real - (minutePrice - fromBonus));
         session.billing_mode = BillingMode.PAY_AS_YOU_GO;
         session.combo_time_id = null;
         session.total_amount = money(Number(session.total_amount) + minutePrice);
@@ -266,6 +271,11 @@ class BillingService {
         } catch (error) {
           console.warn(`[Billing] Không thể khóa máy ${computer.computer_name}:`, error.message);
         }
+      }
+      if (!shouldLogout && cursor.getTime() > initialCursorMs) {
+        computerSocketService.syncMemberSessionTime(session.member_id).catch((syncErr) => {
+          console.warn('[Billing] Không thể đồng bộ thời gian phiên qua Socket.IO:', syncErr.message);
+        });
       }
       return { charged, ended: shouldLogout, session };
     } catch (error) {
@@ -357,7 +367,8 @@ class BillingService {
     const member = activeSession.member;
     const now = new Date();
     const realBal = Number(member?.real_balance || 0);
-    const totalBal = money(realBal);
+    const bonusBal = Number(member?.bonus_balance || 0);
+    const totalBal = money(realBal + bonusBal);
 
     const activePairings = activeSession.remotePairings || [];
     const isRemote = activePairings.length > 0 || computer?.status === ComputerStatus.REMOTE;
@@ -400,6 +411,7 @@ class BillingService {
         has_active_combo: Boolean(activeSession.comboTime),
         hourly_rate: hourlyRate,
         real_balance: realBal,
+        bonus_balance: bonusBal,
         total_balance: totalBal
       }
     };

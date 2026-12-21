@@ -1,3 +1,18 @@
+function normalizeIp(value) {
+    const normalized = String(value || '').trim().toLowerCase();
+    return normalized.startsWith('::ffff:')
+        ? normalized.slice('::ffff:'.length)
+        : normalized;
+}
+
+function normalizeMac(value) {
+    return String(value || '')
+        .replace(/[:-]/g, '')
+        .replace(/\./g, '')
+        .trim()
+        .toUpperCase();
+}
+
 class MachineStore {
     constructor() {
         // machineId -> MachineData
@@ -98,7 +113,6 @@ class MachineStore {
         machine.lastHeartbeat = new Date().toISOString();
         machine.connectionState = 'CONNECTED';
         machine.disconnectedAt = null;
-        console.log(`[MachineStore] Heartbeat updated for machine ${machineId}:`, machine);
         this.machines.set(machineId, machine);
 
         return machine;
@@ -220,13 +234,20 @@ class MachineStore {
 
     findByComputer(computer) {
         if (!computer) return null;
-        const byName = computer.computer_name ? this.machines.get(computer.computer_name) : null;
-        if (byName) return byName;
+
+        const targetIp = normalizeIp(computer.ip_address);
+        const targetMac = normalizeMac(computer.mac_address);
 
         for (const machine of this.machines.values()) {
             if (!machine) continue;
-            if (computer.ip_address && machine.localIp === computer.ip_address) return machine;
-            if (computer.mac_address && machine.macAddress === computer.mac_address) return machine;
+            if (
+                targetIp &&
+                targetMac &&
+                normalizeIp(machine.localIp) === targetIp &&
+                normalizeMac(machine.macAddress) === targetMac
+            ) {
+                return machine;
+            }
             if (String(machine.machineId) === String(computer.computer_id)) return machine;
         }
         return null;

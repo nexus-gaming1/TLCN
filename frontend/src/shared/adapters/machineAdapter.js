@@ -104,6 +104,7 @@ export function mapComputerToMachineDTO(c) {
     member_id: c.memberId || c.member_id || memberObj?.member_id || null,
     memberId: c.memberId || c.member_id || memberObj?.member_id || null,
     real_balance: c.realBalance ?? c.real_balance ?? memberObj?.real_balance ?? null,
+    bonus_balance: c.bonusBalance ?? c.bonus_balance ?? memberObj?.bonus_balance ?? null,
     sessionStartedAt: c.sessionStartedAt || null,
     remainingMinutes: c.remainingMinutes ?? null,
     hasActiveCombo: Boolean(c.hasActiveCombo),

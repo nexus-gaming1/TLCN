@@ -188,11 +188,13 @@ test('FinancialTransaction Model Unit - record() and cancel() persist helpers', 
 // 3. TRANSACTION CONTROLLER FULL COVERAGE (INCLUDING WITHDRAW & NEXT(ERR))
 // ============================================================================
 
-test('TransactionController Unit - createWithdraw & error propagation to next()', async () => {
+test('TransactionController Unit - createWithdraw, bonus handlers & error propagation to next()', async () => {
   const originals = {
     getAllTransactions: transactionService.getAllTransactions,
     createTopUpTransaction: transactionService.createTopUpTransaction,
     createWithdrawTransaction: transactionService.createWithdrawTransaction,
+    createBonusTopUpTransaction: transactionService.createBonusTopUpTransaction,
+    createBonusWithdrawTransaction: transactionService.createBonusWithdrawTransaction,
     refundTransaction: transactionService.refundTransaction
   };
   const origSyncSession = computerSocketService.syncMemberSessionTime;
@@ -211,11 +213,39 @@ test('TransactionController Unit - createWithdraw & error propagation to next()'
     assert.strictEqual(resWithdraw.statusCode, 201);
     assert.strictEqual(resWithdraw.body.data.transaction_id, 88);
 
-    // Error forwarding across all 4 controller methods
+    transactionService.createBonusTopUpTransaction = async (payload) => {
+      assert.strictEqual(payload.processed_by, 7);
+      return { transaction_id: 89, used_by: 1, amount: payload.amount };
+    };
+    const resBonusTopUp = createMockRes();
+    await transactionController.createBonusTopUp(
+      { body: { member_id: 1, amount: 20000, notes: 'Thưởng sự kiện' }, user: { user_id: 7 } },
+      resBonusTopUp,
+      () => {}
+    );
+    assert.strictEqual(resBonusTopUp.statusCode, 201);
+    assert.strictEqual(resBonusTopUp.body.data.transaction_id, 89);
+
+    transactionService.createBonusWithdrawTransaction = async (payload) => {
+      assert.strictEqual(payload.processed_by, 7);
+      return { transaction_id: 90, used_by: 1, amount: payload.amount };
+    };
+    const resBonusWithdraw = createMockRes();
+    await transactionController.createBonusWithdraw(
+      { body: { member_id: 1, amount: 5000, notes: 'Thu hồi nhầm' }, user: { user_id: 7 } },
+      resBonusWithdraw,
+      () => {}
+    );
+    assert.strictEqual(resBonusWithdraw.statusCode, 201);
+    assert.strictEqual(resBonusWithdraw.body.data.transaction_id, 90);
+
+    // Error forwarding across all 6 controller methods
     for (const [ctrlMethod, svcMethod] of Object.entries({
       getTransactions: 'getAllTransactions',
       createTopUp: 'createTopUpTransaction',
       createWithdraw: 'createWithdrawTransaction',
+      createBonusTopUp: 'createBonusTopUpTransaction',
+      createBonusWithdraw: 'createBonusWithdrawTransaction',
       refundTransaction: 'refundTransaction'
     })) {
       transactionService[svcMethod] = async () => {
@@ -238,7 +268,102 @@ test('TransactionController Unit - createWithdraw & error propagation to next()'
 });
 
 
-test('TransactionRepository Unit - SQL KPI query strictly counts real revenue categories', async () => {
+// ============================================================================
+// 4. BONUS WALLET TRANSACTIONS & REVENUE EXCLUSION (PHASE 1)
+// ============================================================================
+
+test('TransactionService Unit - createBonusTopUpTransaction & createBonusWithdrawTransaction', async () => {
+  const createdRecords = [];
+  const mockMember = {
+    member_id: 15,
+    real_balance: 50000,
+    bonus_balance: 20000,
+    userInfo: { full_name: 'Hội Viên Bonus', status: 'ACTIVE', is_deleted: false }
+  };
+  const lockedMember = {
+    member_id: 16,
+    real_balance: 50000,
+    bonus_balance: 20000,
+    userInfo: { full_name: 'Hội Viên Bị Khóa', status: 'LOCKED', is_deleted: false }
+  };
+
+  const svc = new TransactionService(
+    {
+      runInTransaction: async (cb) => cb({}),
+      create: async (d) => {
+        const record = { transaction_id: 300 + createdRecords.length, ...d };
+        createdRecords.push(record);
+        return record;
+      }
+    },
+    {
+      findMemberWithLock: async (id) => {
+        if (id === 15) return mockMember;
+        if (id === 16) return lockedMember;
+        return null;
+      },
+      findMemberByIdentifierWithLock: async () => mockMember,
+      saveMember: async () => {}
+    }
+  );
+
+  // Ca âm: payload sai, số tiền <= 0, < 1000đ, vượt hạn mức, thiếu member, thiếu processed_by, thiếu notes, XSS notes
+  for (const badPayload of [
+    null,
+    [],
+    { member_id: 15, amount: 0, notes: 'Test', processed_by: 1 },
+    { member_id: 15, amount: -5000, notes: 'Test', processed_by: 1 },
+    { member_id: 15, amount: 500, notes: 'Test', processed_by: 1 },
+    { member_id: 15, amount: 200_000_000, notes: 'Test', processed_by: 1 },
+    { amount: 10000, notes: 'Test', processed_by: 1 },
+    { member_id: 15, amount: 10000, notes: 'Test' },
+    { member_id: 15, amount: 10000, processed_by: 1 },
+    { member_id: 15, amount: 10000, processed_by: 1, notes: '<script>alert(1)</script>' }
+  ]) {
+    await assert.rejects(() => svc.createBonusTopUpTransaction(badPayload), (err) => err.statusCode === 400);
+  }
+
+  // Ca âm: Tài khoản không tồn tại (404) & Tài khoản bị khóa LOCKED (400)
+  await assert.rejects(
+    () => svc.createBonusTopUpTransaction({ member_id: 999, amount: 10000, notes: 'Thưởng test', processed_by: 1 }),
+    (err) => err.statusCode === 404
+  );
+  await assert.rejects(
+    () => svc.createBonusTopUpTransaction({ member_id: 16, amount: 10000, notes: 'Thưởng test', processed_by: 1 }),
+    (err) => err.statusCode === 400 && err.message.includes('LOCKED')
+  );
+
+  // Ca dương: Tặng 30,000đ Bonus -> bonus_balance = 50,000, ghi BONUS_TOPUP + lưu notes
+  const topupRes = await svc.createBonusTopUpTransaction({
+    member_id: 15,
+    amount: 30000,
+    notes: 'Khuyến mãi khai trương',
+    processed_by: 2
+  });
+  assert.strictEqual(topupRes.category, TransactionCategory.BONUS_TOPUP);
+  assert.strictEqual(topupRes.payment_method, 'WALLET');
+  assert.strictEqual(topupRes.notes, 'Khuyến mãi khai trương');
+  assert.strictEqual(mockMember.bonus_balance, 50000);
+
+  // Ca âm: Rút Bonus vượt số dư hiện có
+  await assert.rejects(
+    () => svc.createBonusWithdrawTransaction({ member_id: 15, amount: 90000, notes: 'Thu hồi vượt số dư', processed_by: 2 }),
+    (err) => err.statusCode === 400 && err.message.includes('không đủ')
+  );
+
+  // Ca dương: Thu hồi 15,000đ Bonus tặng nhầm -> bonus_balance = 35,000, ghi BONUS_WITHDRAW
+  const withdrawRes = await svc.createBonusWithdrawTransaction({
+    member_id: 15,
+    amount: 15000,
+    notes: 'Thu hồi do nhập nhầm số tiền tặng',
+    processed_by: 2
+  });
+  assert.strictEqual(withdrawRes.category, TransactionCategory.BONUS_WITHDRAW);
+  assert.strictEqual(withdrawRes.notes, 'Thu hồi do nhập nhầm số tiền tặng');
+  assert.strictEqual(mockMember.bonus_balance, 35000);
+});
+
+test('TransactionRepository Unit - SQL KPI query strictly excludes BONUS_TOPUP from revenue', async () => {
   let capturedSql = '';
   const repo = new TransactionRepository({
     FinancialTransaction: {
@@ -253,7 +378,7 @@ test('TransactionRepository Unit - SQL KPI query strictly counts real revenue ca
 
   await repo.getTodayKpiMetrics({});
   assert.ok(capturedSql.includes("`type` = 'INCOME'"), 'SQL phải kiểm tra type = INCOME');
-  assert.ok(capturedSql.includes("AND `category` IN ('MEMBER_TOPUP', 'SERVICE_SALE', 'COMBO_PURCHASE')"), 'SQL phải dùng AND category IN (...)');
+  assert.ok(capturedSql.includes("AND `category` IN ('MEMBER_TOPUP', 'SERVICE_SALE', 'COMBO_PURCHASE')"), 'SQL phải dùng AND category IN (...) để loại trừ BONUS_TOPUP');
 });
 
 test('TransactionRepository Unit - findReversedTxnCodes xử lý mảng rỗng/không hợp lệ và truy vấn Op.in chuẩn', async () => {
