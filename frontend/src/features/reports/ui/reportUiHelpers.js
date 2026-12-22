@@ -2,9 +2,9 @@ export const CATEGORY_META = Object.freeze({
   MEMBER_TOPUP: { label: 'Nạp Ví hội viên', badgeClass: 'bg-sky-50 text-sky-800 border-sky-200' },
   SERVICE_SALE: { label: 'Bán hàng hóa và dịch vụ', badgeClass: 'bg-amber-50 text-amber-800 border-amber-200' },
   COMBO_PURCHASE: { label: 'Mua gói Combo', badgeClass: 'bg-indigo-50 text-indigo-800 border-indigo-200' },
-  MEMBER_WITHDRAW: { label: 'Trừ ví do nạp nhầm', badgeClass: 'bg-orange-50 text-orange-800 border-orange-200' },
+  MEMBER_WITHDRAW: { label: 'Điều chỉnh giảm số dư', badgeClass: 'bg-orange-50 text-orange-800 border-orange-200' },
   REFUND: { label: 'Hoàn tiền sự cố', badgeClass: 'bg-rose-50 text-rose-800 border-rose-200' },
-  REFUND_REVERSAL: { label: 'Thu hồi hủy hoàn', badgeClass: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
+  REFUND_REVERSAL: { label: 'Thu hồi tiền hoàn', badgeClass: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
   BONUS_TOPUP: { label: 'Tặng khuyến mãi', badgeClass: 'bg-teal-50 text-teal-800 border-teal-200' },
   BONUS_WITHDRAW: { label: 'Thu hồi khuyến mãi', badgeClass: 'bg-rose-50 text-rose-800 border-rose-200' }
 });

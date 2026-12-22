@@ -29,20 +29,20 @@ function KpiCell({ title, valueText, badge, bullets = [], valueClass = 'text-sla
 
 function buildOutflowBullets(summary, totalWithdraw, totalReversalReal) {
   const bullets = [
-    { id: 'out-cash', text: `Chi hoàn tiền mặt cho khách: ${formatVnd(summary.cashRefundAmount)} ₫` }
+    { id: 'out-cash', text: `Hoàn tiền mặt cho khách: ${formatVnd(summary.cashRefundAmount)} ₫` }
   ];
   if (Number(summary.vietqrRefundAmount || 0) > 0) {
     bullets.push({
       id: 'out-qr',
-      text: `Chi hoàn VietQR cho khách: ${formatVnd(summary.vietqrRefundAmount)} ₫`
+      text: `Hoàn tiền qua VietQR: ${formatVnd(summary.vietqrRefundAmount)} ₫`
     });
   }
   bullets.push(
     {
       id: 'out-wd',
-      text: `Trừ ví do nạp nhầm (hoàn trả tiền mặt hoặc VietQR): ${formatVnd(totalWithdraw)} ₫`
+      text: `Điều chỉnh giảm ví & trả lại tiền (Tiền mặt / VietQR): ${formatVnd(totalWithdraw)} ₫`
     },
-    { id: 'out-rev', text: `Thu hồi lại từ các giao dịch hủy hoàn: -${formatVnd(totalReversalReal)} ₫` }
+    { id: 'out-rev', text: `Thu hồi lại từ ca hoàn nhầm: -${formatVnd(totalReversalReal)} ₫` }
   );
   return bullets;
 }
@@ -50,18 +50,18 @@ function buildOutflowBullets(summary, totalWithdraw, totalReversalReal) {
 function buildVietqrBullets(summary) {
   const bullets = [
     { id: 'vq-in', text: `Thu VietQR trong kỳ: +${formatVnd(summary.vietqrCollected)} ₫` },
-    { id: 'vq-wd', text: `Chi trả VietQR do nạp nhầm ví: -${formatVnd(summary.vietqrWithdrawAmount)} ₫` }
+    { id: 'vq-wd', text: `Điều chỉnh giảm trả qua VietQR: -${formatVnd(summary.vietqrWithdrawAmount)} ₫` }
   ];
   if (Number(summary.vietqrRefundAmount || 0) > 0) {
     bullets.push({
       id: 'vq-ref',
-      text: `Chi hoàn VietQR cho khách: -${formatVnd(summary.vietqrRefundAmount)} ₫`
+      text: `Hoàn tiền qua VietQR: -${formatVnd(summary.vietqrRefundAmount)} ₫`
     });
   }
   if (Number(summary.vietqrReversalAmount || 0) > 0) {
     bullets.push({
       id: 'vq-rev',
-      text: `Thu hồi VietQR do hủy hoàn: +${formatVnd(summary.vietqrReversalAmount)} ₫`
+      text: `Thu hồi VietQR từ ca hoàn nhầm: +${formatVnd(summary.vietqrReversalAmount)} ₫`
     });
   }
   return bullets;
@@ -89,7 +89,7 @@ export default function ReportTier1Financials({ overview, loading }) {
   const bonusNetVal = Number.parseFloat(summary.netBonusChange || 0);
 
   const drawerClass = drawerVal < 0 ? 'text-rose-700' : 'text-slate-900';
-  const vietqrClass = vietqrVal < 0 ? 'text-rose-700' : 'text-sky-800';
+  const vietqrClass = vietqrVal < 0 ? 'text-rose-700' : 'text-slate-900';
   const netCashClass = netCashVal < 0 ? 'text-rose-700' : 'text-slate-900';
 
   const totalWithdraw = (summary.cashWithdrawAmount || 0) + (summary.vietqrWithdrawAmount || 0);
@@ -149,9 +149,9 @@ export default function ReportTier1Financials({ overview, loading }) {
           valueClass={drawerClass}
           bullets={[
             { id: 'dr-in', text: `Thu tiền mặt trong kỳ: +${formatVnd(summary.cashCollected)} ₫` },
-            { id: 'dr-ref', text: `Chi hoàn tiền mặt cho khách: -${formatVnd(summary.cashRefundAmount)} ₫` },
-            { id: 'dr-wd', text: `Chi trả tiền mặt do nạp nhầm ví: -${formatVnd(summary.cashWithdrawAmount)} ₫` },
-            { id: 'dr-rev', text: `Thu hồi tiền mặt do hủy hoàn: +${formatVnd(summary.cashReversalAmount)} ₫` }
+            { id: 'dr-ref', text: `Hoàn tiền mặt cho khách: -${formatVnd(summary.cashRefundAmount)} ₫` },
+            { id: 'dr-wd', text: `Điều chỉnh giảm trả tiền mặt: -${formatVnd(summary.cashWithdrawAmount)} ₫` },
+            { id: 'dr-rev', text: `Thu hồi tiền mặt từ ca hoàn nhầm: +${formatVnd(summary.cashReversalAmount)} ₫` }
           ]}
         />
 

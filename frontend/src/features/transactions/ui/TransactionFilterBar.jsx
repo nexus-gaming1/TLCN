@@ -30,9 +30,11 @@ const FILTER_DROPDOWNS = [
     options: [
       { value: 'all', label: 'Tất cả' },
       { value: 'MEMBER_TOPUP', label: 'Nạp Giờ Chơi' },
-      { value: 'MEMBER_WITHDRAW', label: 'Rút Tiền Quầy' },
+      { value: 'MEMBER_WITHDRAW', label: 'Điều chỉnh giảm số dư' },
       { value: 'SERVICE_SALE', label: 'Dịch Vụ F&B' },
       { value: 'COMBO_PURCHASE', label: 'Mua Combo' },
+      { value: 'BONUS_TOPUP', label: 'Tặng tiền khuyến mãi' },
+      { value: 'BONUS_WITHDRAW', label: 'Thu hồi tiền khuyến mãi' },
       { value: 'REFUND', label: 'Hoàn Tiền' },
       { value: 'REFUND_REVERSAL', label: 'Thu hồi tiền hoàn' }
     ]

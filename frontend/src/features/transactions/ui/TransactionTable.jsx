@@ -2,7 +2,7 @@ import { useState } from 'react';
 import {
   Copy, Check, Receipt, Printer, RotateCcw, AlertCircle,
   Clock, XCircle, Gamepad2, Utensils, Moon,
-  CreditCard, QrCode, Banknote, Wallet
+  CreditCard, QrCode, Banknote, Wallet, Gift
 } from 'lucide-react';
 import Pagination from '../../../shared/ui/Pagination';
 import { printTransactionReceipt } from '../utils/receiptPrinter';
@@ -10,13 +10,16 @@ import { printTransactionReceipt } from '../utils/receiptPrinter';
 const CATEGORY_MAP = {
   TOPUP: { label: 'Nạp Giờ Chơi', cls: 'bg-indigo-100 text-indigo-700', icon: Gamepad2 },
   MEMBER_TOPUP: { label: 'Nạp Giờ Chơi', cls: 'bg-indigo-100 text-indigo-700', icon: Gamepad2 },
-  MEMBER_WITHDRAW: { label: 'Rút Tiền Quầy', cls: 'bg-orange-100 text-orange-700', icon: Banknote },
+  MEMBER_WITHDRAW: { label: 'Điều chỉnh giảm số dư', cls: 'bg-orange-100 text-orange-700', icon: Banknote },
   SERVICE_FOOD: { label: 'Dịch Vụ F&B', cls: 'bg-amber-100 text-amber-800', icon: Utensils },
   SERVICE_SALE: { label: 'Dịch Vụ F&B', cls: 'bg-amber-100 text-amber-800', icon: Utensils },
   COMBO_PURCHASE: { label: 'Mua Combo', cls: 'bg-purple-100 text-purple-700', icon: Moon },
   NIGHT_COMBO: { label: 'Mua Combo', cls: 'bg-purple-100 text-purple-700', icon: Moon },
   COMBINED: { label: 'Giờ + F&B', cls: 'bg-sky-100 text-sky-800', icon: Gamepad2 },
-  REFUND: { label: 'Hoàn Tiền', cls: 'bg-rose-100 text-rose-700', icon: RotateCcw }
+  BONUS_TOPUP: { label: 'Tặng tiền khuyến mãi', cls: 'bg-cyan-100 text-cyan-800', icon: Gift },
+  BONUS_WITHDRAW: { label: 'Thu hồi tiền khuyến mãi', cls: 'bg-rose-100 text-rose-700', icon: Gift },
+  REFUND: { label: 'Hoàn Tiền', cls: 'bg-rose-100 text-rose-700', icon: RotateCcw },
+  REFUND_REVERSAL: { label: 'Thu hồi tiền hoàn', cls: 'bg-slate-200 text-slate-700', icon: RotateCcw }
 };
 
 function CategoryBadge({ category }) {
@@ -87,8 +90,7 @@ function StatusBadge({ status }) {
 function RowActions({ txn, onSelectReceipt, onRefundTransaction }) {
   const statusUpper = String(txn.status || '').toUpperCase();
   const catUpper = String(txn.category || '').toUpperCase();
-  const typeUpper = String(txn.type || '').toUpperCase();
-  const canRefund = statusUpper === 'COMPLETED' && catUpper !== 'REFUND' && typeUpper !== 'EXPENSE' && onRefundTransaction;
+  const canRefund = statusUpper === 'COMPLETED' && catUpper === 'MEMBER_TOPUP' && Boolean(onRefundTransaction);
 
   return (
     <div className="flex items-center justify-center gap-1.5">
@@ -134,33 +136,42 @@ const formatDateTime = (dateStr) => {
   };
 };
 
+const REFUNDED_STATUSES = new Set(['REFUNDED', 'HOÀN TIỀN']);
+const FAILED_STATUSES = new Set(['FAILED', 'THẤT BẠI']);
+
+function normalizeUpperText(value) {
+  return String(value ?? '').toUpperCase();
+}
+
 function getAmountMeta(txn) {
-  const catUpper = String(txn.category || '').toUpperCase();
-  const typeUpper = String(txn.type || '').toUpperCase();
-  const statusUpper = String(txn.status || '').toUpperCase();
+  const catUpper = normalizeUpperText(txn.category);
+  const typeUpper = normalizeUpperText(txn.type);
+  const statusUpper = normalizeUpperText(txn.status);
 
-  const isRefunded = statusUpper === 'REFUNDED' || statusUpper === 'HOÀN TIỀN' || catUpper === 'REFUND';
-  const isFailed = statusUpper === 'FAILED' || statusUpper === 'THẤT BẠI';
-  const isExpense = typeUpper === 'EXPENSE' || catUpper === 'MEMBER_WITHDRAW';
-
-  if (isRefunded) {
+  if (catUpper === 'REFUND') {
     return {
       prefix: '-',
       colorClass: 'text-rose-600 font-bold'
     };
   }
 
-  if (isFailed) {
+  if (REFUNDED_STATUSES.has(statusUpper) || FAILED_STATUSES.has(statusUpper)) {
     return {
       prefix: '',
       colorClass: 'text-slate-400 line-through'
     };
   }
 
-  const isNegative = isExpense;
+  if (typeUpper === 'EXPENSE' || catUpper === 'MEMBER_WITHDRAW') {
+    return {
+      prefix: '-',
+      colorClass: 'text-rose-600'
+    };
+  }
+
   return {
-    prefix: isNegative ? '-' : '+',
-    colorClass: isNegative ? 'text-rose-600' : 'text-emerald-700'
+    prefix: '+',
+    colorClass: 'text-emerald-700'
   };
 }
 

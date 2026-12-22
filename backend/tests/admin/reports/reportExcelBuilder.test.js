@@ -69,8 +69,8 @@ describe('reportExcelStyles & reportExcelBuilder - Xuất Excel 5 sheet chuẩn 
     );
     assert.equal(formatSupportDetailText({ title: 'Lỗi chuột' }), 'Lỗi chuột');
     assert.equal(formatRefundStatusLabel({ category: 'REFUND', isReversed: false }), 'Đã hoàn tiền');
-    assert.equal(formatRefundStatusLabel({ category: 'REFUND', isReversed: true }), 'Đã bị hủy hoàn');
-    assert.equal(formatRefundStatusLabel({ category: 'REFUND_REVERSAL' }), 'Giao dịch thu hồi hủy hoàn');
+    assert.equal(formatRefundStatusLabel({ category: 'REFUND', isReversed: true }), 'Đã bị thu hồi hoàn');
+    assert.equal(formatRefundStatusLabel({ category: 'REFUND_REVERSAL' }), 'Thu hồi tiền hoàn');
     assert.equal(formatRefundOriginRef({ ticketId: 12, orderId: 45 }), 'Phiếu #12 • Đơn #45');
     assert.equal(formatRefundOriginRef({}), '—');
   });
@@ -201,6 +201,22 @@ describe('reportExcelStyles & reportExcelBuilder - Xuất Excel 5 sheet chuẩn 
           serviceItem: { track_inventory: 0, ServiceCategory: { name: 'Món chế biến' } }
         }
       ],
+      getSoldCombosRaw: async () => [
+        {
+          order_id: 47,
+          combo_id: 3,
+          total_amount: '40000',
+          comboPackage: {
+            combo_id: 3,
+            name: 'Combo Đêm 3H',
+            price: '40000',
+            duration_minutes: 180,
+            comboItems: [
+              { service_item_id: 10, quantity: 1, serviceItem: { service_item_id: 10, name: 'Sting Dâu' } }
+            ]
+          }
+        }
+      ],
       getServiceOrdersPaginated: async () => ({
         count: 2,
         rows: [
@@ -273,81 +289,113 @@ describe('reportExcelStyles & reportExcelBuilder - Xuất Excel 5 sheet chuẩn 
     const fullRes = await service.exportRevenueExcel(7, '2026-12-01', '2026-12-02', null);
     assert.equal(fullRes.workbook.worksheets.length, 5);
 
-    // Sheet 1: KPI, TỔNG CỘNG bảng giờ chơi (dòng 21) và tiêu đề tham chiếu bảng 3 (dòng 24)
+    // Sheet 1: KPI, TỔNG CỘNG bảng giờ chơi (dòng 21), ghi chú (dòng 22) và bảng 3 (dòng 24)
     const sheet1 = fullRes.workbook.worksheets[0];
+    assert.equal(sheet1.getRow(9).getCell(2).value, 'Tổng hoàn và điều chỉnh giảm');
     assert.equal(sheet1.getRow(13).getCell(2).value, 'Doanh thu hàng hóa và dịch vụ thực tế');
     assert.equal(sheet1.getRow(21).getCell(2).value, 'TỔNG CỘNG');
     assert.deepEqual(sheet1.getRow(21).getCell(3).value, { formula: 'SUM(C19:C20)' });
     assert.equal(sheet1.getRow(21).getCell(4).value, '2 giờ');
     assert.equal(sheet1.getRow(21).getCell(5).value, '100%');
     assert.deepEqual(sheet1.getRow(21).getCell(6).value, { formula: 'SUM(F19:F20)' });
-    assert.equal(sheet1.getRow(24).getCell(3).value, 'Tiền Nạp Tài Khoản (VNĐ)');
-    assert.equal(sheet1.getRow(24).getCell(4).value, 'Đơn Hàng Thu Trực Tiếp (VNĐ)');
-    assert.equal(sheet1.getRow(24).getCell(5).value, 'Tổng Dòng Tiền Thực Thu (VNĐ)');
-    assert.equal(sheet1.getRow(24).getCell(6).value, 'Tiền Sử Dụng Máy Qua Ví (VNĐ)');
-    assert.equal(sheet1.getRow(24).getCell(7).value, 'Tiền Mua Hàng Qua Ví (VNĐ)');
-    assert.equal(sheet1.getRow(24).getCell(8).value, 'Tiền Mua Combo Qua Ví (VNĐ)');
-    assert.equal(sheet1.getRow(24).getCell(9).value, 'Tổng Tiêu Thụ Qua Ví (VNĐ)');
-    assert.equal(sheet1.getRow(26).getCell(6).value, 24000);
-    assert.equal(sheet1.getRow(26).getCell(8).value, 40000);
-    assert.equal(sheet1.getRow(26).getCell(9).value, 64000);
-    assert.deepEqual(sheet1.getRow(27).getCell(5).value, { formula: 'SUM(E25:E26)' });
-    assert.deepEqual(sheet1.getRow(27).getCell(9).value, { formula: 'SUM(I25:I26)' });
+    assert.ok(String(sheet1.getRow(22).getCell(1).value).includes('Ví chính và Ví khuyến mãi'));
+    assert.equal(sheet1.getRow(25).getCell(3).value, 'Tiền Nạp Tài Khoản (VNĐ)');
+    assert.equal(sheet1.getRow(25).getCell(4).value, 'Đơn Hàng Thu Trực Tiếp (VNĐ)');
+    assert.equal(sheet1.getRow(25).getCell(5).value, 'Tổng Dòng Tiền Thực Thu (VNĐ)');
+    assert.equal(sheet1.getRow(25).getCell(6).value, 'Tiền Sử Dụng Máy Qua Ví (VNĐ)');
+    assert.equal(sheet1.getRow(25).getCell(7).value, 'Tiền Mua Hàng Qua Ví (VNĐ)');
+    assert.equal(sheet1.getRow(25).getCell(8).value, 'Tiền Mua Combo Qua Ví (VNĐ)');
+    assert.equal(sheet1.getRow(25).getCell(9).value, 'Tổng Tiêu Thụ Qua Ví (VNĐ)');
+    assert.equal(sheet1.getRow(27).getCell(6).value, 24000);
+    assert.equal(sheet1.getRow(27).getCell(8).value, 40000);
+    assert.equal(sheet1.getRow(27).getCell(9).value, 64000);
+    assert.deepEqual(sheet1.getRow(28).getCell(5).value, { formula: 'SUM(E26:E27)' });
+    assert.deepEqual(sheet1.getRow(28).getCell(9).value, { formula: 'SUM(I26:I27)' });
 
-    // Sheet 2: Cơ cấu thanh toán Hàng hóa & Combo (kèm TỔNG CỘNG) + Đơn hàng (kèm TỔNG CỘNG)
+    // Sheet 2: KPI đầu sheet (dòng 6–9) + Cơ cấu thanh toán (dòng 11–15) + Đơn hàng (dòng 17–21)
     const sheet2 = fullRes.workbook.worksheets[1];
     assert.equal(sheet2.name, '2. Đơn Hàng Hóa & Combo');
-    assert.equal(sheet2.getCell('A6').value, '1. CƠ CẤU THANH TOÁN HÀNG HÓA VÀ COMBO');
-    assert.equal(sheet2.getRow(8).getCell(2).value, 'Tiền mặt tại quầy');
-    assert.equal(sheet2.getRow(9).getCell(2).value, 'Ví hội viên');
-    assert.equal(sheet2.getRow(10).getCell(2).value, 'TỔNG CỘNG');
-    assert.equal(sheet2.getRow(10).getCell(3).value, '100%');
-    assert.deepEqual(sheet2.getRow(10).getCell(4).value, { formula: 'SUM(D8:D9)' });
-    assert.equal(sheet2.getRow(14).getCell(5).value, '2 Sting Dâu + 1 Cơm Chiên Dương Châu');
-    assert.equal(sheet2.getRow(15).getCell(6).value, 'Tiền mặt tại quầy (Chưa thu tiền)');
-    assert.equal(sheet2.getRow(16).getCell(2).value, 'TỔNG CỘNG');
-    assert.deepEqual(sheet2.getRow(16).getCell(7).value, { formula: 'SUM(G14:G15)' });
+    assert.equal(sheet2.getRow(6).getCell(3).value, '2 đơn');
+    assert.equal(sheet2.getRow(7).getCell(3).value, 105000);
+    assert.equal(sheet2.getRow(8).getCell(3).value, 65000);
+    assert.equal(sheet2.getRow(9).getCell(3).value, 40000);
+    assert.equal(sheet2.getCell('A11').value, '1. CƠ CẤU THANH TOÁN HÀNG HÓA VÀ COMBO');
+    assert.equal(sheet2.getRow(13).getCell(2).value, 'Tiền mặt tại quầy');
+    assert.equal(sheet2.getRow(14).getCell(2).value, 'Ví hội viên');
+    assert.equal(sheet2.getRow(15).getCell(2).value, 'TỔNG CỘNG');
+    assert.equal(sheet2.getRow(15).getCell(3).value, '100%');
+    assert.deepEqual(sheet2.getRow(15).getCell(4).value, { formula: 'SUM(D13:D14)' });
+    assert.equal(sheet2.getRow(19).getCell(5).value, '2 Sting Dâu + 1 Cơm Chiên Dương Châu');
+    assert.equal(sheet2.getRow(20).getCell(6).value, 'Tiền mặt tại quầy (Chưa thu tiền)');
+    assert.equal(sheet2.getRow(21).getCell(2).value, 'TỔNG CỘNG');
+    assert.deepEqual(sheet2.getRow(21).getCell(7).value, { formula: 'SUM(G19:G20)' });
 
-    // Sheet 3: Bảng 1 TỔNG CỘNG + Bảng 2 tồn kho thấp 5 cột (hiển thị "0 (Hết hàng)" và "4")
+    // Sheet 3: KPI đầu sheet (dòng 6–9) + Hàng hóa (dòng 11–15) + Doanh số Combo (dòng 17–20) + Tồn kho thấp (dòng 22–25)
     const sheet3 = fullRes.workbook.worksheets[2];
-    assert.equal(sheet3.getRow(8).getCell(10).value, '-');
-    assert.equal(sheet3.getRow(10).getCell(2).value, 'TỔNG CỘNG');
-    assert.equal(sheet3.getRow(13).getCell(5).value, 'Đơn Giá (VNĐ)');
-    assert.equal(sheet3.getRow(13).getCell(6).value, null);
-    assert.equal(sheet3.getRow(14).getCell(4).value, '0 (Hết hàng)');
-    assert.equal(sheet3.getRow(15).getCell(4).value, '4');
+    assert.equal(sheet3.getRow(6).getCell(3).value, '3 món');
+    assert.equal(sheet3.getRow(7).getCell(3).value, 65000);
+    assert.equal(sheet3.getRow(8).getCell(3).value, 40000);
+    assert.equal(sheet3.getRow(9).getCell(3).value, '2 mặt hàng');
+    assert.equal(sheet3.getRow(13).getCell(10).value, '-');
+    assert.equal(sheet3.getRow(15).getCell(2).value, 'TỔNG CỘNG');
+    assert.equal(sheet3.getCell('A17').value, '2. DOANH SỐ THEO TỪNG GÓI COMBO');
+    assert.equal(sheet3.getRow(19).getCell(2).value, 'Combo Đêm 3H');
+    assert.equal(sheet3.getRow(19).getCell(3).value, '3 giờ chơi + 1 Sting Dâu');
+    assert.equal(sheet3.getRow(19).getCell(7).value, 40000);
+    assert.equal(sheet3.getRow(20).getCell(2).value, 'TỔNG CỘNG');
+    assert.deepEqual(sheet3.getRow(20).getCell(7).value, { formula: 'SUM(G19:G19)' });
+    assert.equal(sheet3.getCell('A22').value, '3. CẢNH BÁO HÀNG TỒN KHO THẤP (CẦN NHẬP THÊM)');
+    assert.equal(sheet3.getRow(23).getCell(5).value, 'Đơn Giá (VNĐ)');
+    assert.equal(sheet3.getRow(23).getCell(6).value, null);
+    assert.equal(sheet3.getRow(24).getCell(4).value, '0 (Hết hàng)');
+    assert.equal(sheet3.getRow(25).getCell(4).value, '4');
 
-    // Sheet 4: CHÊNH LỆCH THU - CHI bằng SUMIF ở cả 2 bảng Ví hội viên & Tiền khuyến mãi
+    // Sheet 4: Tổng hợp Ví chính (dòng 7–14) + Ví khuyến mãi (dòng 17–19) + 2 bảng bản ghi SUMIF
     const sheet4 = fullRes.workbook.worksheets[3];
     assert.equal(sheet4.name, '4. Ví Hội Viên & Khuyến Mãi');
-    assert.equal(sheet4.getRow(13).getCell(2).value, 'CHÊNH LỆCH THU - CHI');
-    assert.deepEqual(sheet4.getRow(13).getCell(6).value, {
-      formula: 'SUMIF(D12:D12,"Thu",F12:F12)-SUMIF(D12:D12,"Chi",F12:F12)'
+    assert.equal(sheet4.getRow(7).getCell(3).value, 50000);
+    assert.equal(sheet4.getRow(8).getCell(3).value, 24000);
+    assert.equal(sheet4.getRow(10).getCell(3).value, 40000);
+    assert.equal(sheet4.getRow(17).getCell(3).value, 10000);
+    assert.equal(sheet4.getRow(19).getCell(3).value, 10000);
+    assert.equal(sheet4.getRow(24).getCell(2).value, 'CHÊNH LỆCH THU - CHI');
+    assert.deepEqual(sheet4.getRow(24).getCell(6).value, {
+      formula: 'SUMIF(D23:D23,"Thu",F23:F23)-SUMIF(D23:D23,"Chi",F23:F23)'
     });
-    assert.equal(sheet4.getRow(18).getCell(2).value, 'CHÊNH LỆCH THU - CHI');
-    assert.deepEqual(sheet4.getRow(18).getCell(6).value, {
-      formula: 'SUMIF(D17:D17,"Thu",F17:F17)-SUMIF(D17:D17,"Chi",F17:F17)'
+    assert.equal(sheet4.getRow(29).getCell(2).value, 'CHÊNH LỆCH THU - CHI');
+    assert.deepEqual(sheet4.getRow(29).getCell(6).value, {
+      formula: 'SUMIF(D28:D28,"Thu",F28:F28)-SUMIF(D28:D28,"Chi",F28:F28)'
     });
 
-    // Sheet 5: Bảng 1 gỡ cột Trạng Thái (7 cột) + Bảng 2 TỔNG HOÀN THỰC TẾ bằng SUMIF
+    // Sheet 5: KPI đầu sheet (dòng 6–10) + Bảng 1 (dòng 12–14) + Bảng 2 TỔNG HOÀN THỰC TẾ bằng SUMIF (dòng 16–20)
     const sheet5 = fullRes.workbook.worksheets[4];
-    assert.equal(sheet5.getRow(11).getCell(4).value, 'Hội Viên');
-    assert.equal(sheet5.getRow(11).getCell(8).value, null);
-    assert.equal(sheet5.getRow(12).getCell(4).value, 'Nguyễn Minh Quân');
-    assert.equal(sheet5.getRow(16).getCell(3).value, 'Phiếu #12 • Đơn #45');
-    assert.equal(sheet5.getRow(16).getCell(6).value, 'Đã bị hủy hoàn');
-    assert.equal(sheet5.getRow(17).getCell(6).value, 'Giao dịch thu hồi hủy hoàn');
-    assert.equal(sheet5.getRow(18).getCell(2).value, 'TỔNG HOÀN THỰC TẾ');
-    assert.deepEqual(sheet5.getRow(18).getCell(5).value, {
-      formula: 'SUMIF(F16:F17,"<>Giao dịch thu hồi hủy hoàn",E16:E17)-SUMIF(F16:F17,"Giao dịch thu hồi hủy hoàn",E16:E17)'
+    assert.equal(sheet5.getRow(8).getCell(3).value, 0);
+    assert.equal(sheet5.getRow(9).getCell(3).value, 35000);
+    assert.equal(sheet5.getRow(13).getCell(4).value, 'Hội Viên');
+    assert.equal(sheet5.getRow(13).getCell(8).value, null);
+    assert.equal(sheet5.getRow(14).getCell(4).value, 'Nguyễn Minh Quân');
+    assert.equal(sheet5.getCell('A16').value, '2. ĐỐI SOÁT HOÀN TIỀN VÀ THU HỒI TIỀN HOÀN');
+    assert.equal(sheet5.getRow(18).getCell(3).value, 'Phiếu #12 • Đơn #45');
+    assert.equal(sheet5.getRow(18).getCell(6).value, 'Đã bị thu hồi hoàn');
+    assert.equal(sheet5.getRow(19).getCell(6).value, 'Thu hồi tiền hoàn');
+    assert.equal(sheet5.getRow(20).getCell(2).value, 'TỔNG HOÀN THỰC TẾ');
+    assert.deepEqual(sheet5.getRow(20).getCell(5).value, {
+      formula: 'SUMIF(F18:F19,"<>Thu hồi tiền hoàn",E18:E19)-SUMIF(F18:F19,"Thu hồi tiền hoàn",E18:E19)'
     });
 
-    const partialRes = await service.exportRevenueExcel(7, '2026-12-01', '2026-12-02', 'overview,items');
-    assert.equal(partialRes.workbook.worksheets.length, 2);
+    // Kiểm chứng xuất riêng lẻ từng sheet: 'wallets' vẫn có đủ chi giờ chơi & chi Combo; 'items' vẫn có đủ bảng soldCombos
+    const walletsOnlyRes = await service.exportRevenueExcel(7, '2026-12-01', '2026-12-02', 'wallets');
+    assert.equal(walletsOnlyRes.workbook.worksheets.length, 1);
+    assert.equal(walletsOnlyRes.workbook.worksheets[0].getRow(8).getCell(3).value, 24000);
+    assert.equal(walletsOnlyRes.workbook.worksheets[0].getRow(10).getCell(3).value, 40000);
+
+    const itemsOnlyRes = await service.exportRevenueExcel(7, '2026-12-01', '2026-12-02', 'items');
+    assert.equal(itemsOnlyRes.workbook.worksheets.length, 1);
+    assert.equal(itemsOnlyRes.workbook.worksheets[0].getRow(19).getCell(2).value, 'Combo Đêm 3H');
 
     const hourlyRes = await service.exportRevenueExcel(1, '2026-12-02', '2026-12-02', 'overview');
     assert.equal(
-      hourlyRes.workbook.worksheets[0].getRow(23).getCell(1).value,
+      hourlyRes.workbook.worksheets[0].getRow(24).getCell(1).value,
       '3. DOANH THU TIỀN THẬT VÀ TIÊU THỤ QUA VÍ THEO KHUNG GIỜ'
     );
   });
@@ -362,14 +410,14 @@ describe('reportExcelStyles & reportExcelBuilder - Xuất Excel 5 sheet chuẩn 
         chartData: [],
         analytics: { goodsComboPaymentMethods: [] }
       },
-      revenue: { serviceOrders: { rows: [] }, soldItems: [], lowStockItems: [] },
+      revenue: { serviceOrders: { rows: [] }, soldItems: [], soldCombos: [], lowStockItems: [] },
       wallets: {
         realWallet: { summary: {}, transactions: { rows: [] } },
         bonusWallet: { summary: {}, transactions: { rows: [] } }
       },
       operations: {
         support: { summary: {}, requests: { rows: [] } },
-        refunds: { transactions: { rows: [] } }
+        refunds: { summary: {}, transactions: { rows: [] } }
       }
     };
 
@@ -377,9 +425,10 @@ describe('reportExcelStyles & reportExcelBuilder - Xuất Excel 5 sheet chuẩn 
     assert.equal(sections.length, 5);
     assert.equal(workbook.worksheets.length, 5);
     assert.equal(workbook.worksheets[0].getRow(7).getCell(4).value, 'Kỳ Trước (VNĐ)');
-    assert.equal(workbook.worksheets[1].getCell('A10').value, '2. CHI TIẾT ĐƠN HÀNG HÓA, DỊCH VỤ VÀ COMBO TRONG KỲ');
-    assert.equal(workbook.worksheets[2].getRow(10).getCell(2).value, null);
-    assert.equal(workbook.worksheets[3].getCell('A14').value, '2. BIẾN ĐỘNG TIỀN KHUYẾN MÃI (Không tính vào doanh thu)');
-    assert.equal(workbook.worksheets[4].getCell('A13').value, '2. ĐỐI SOÁT HOÀN TIỀN VÀ HỦY HOÀN TIỀN');
+    assert.equal(workbook.worksheets[1].getCell('A15').value, '2. CHI TIẾT ĐƠN HÀNG HÓA, DỊCH VỤ VÀ COMBO TRONG KỲ');
+    assert.equal(workbook.worksheets[2].getRow(13).getCell(2).value, null);
+    assert.equal(workbook.worksheets[2].getCell('A15').value, '2. DOANH SỐ THEO TỪNG GÓI COMBO');
+    assert.equal(workbook.worksheets[3].getCell('A25').value, '2. BIẾN ĐỘNG TIỀN KHUYẾN MÃI (Không tính vào doanh thu)');
+    assert.equal(workbook.worksheets[4].getCell('A15').value, '2. ĐỐI SOÁT HOÀN TIỀN VÀ THU HỒI TIỀN HOÀN');
   });
 });

@@ -461,6 +461,15 @@ export default function CreateTopUpModal({
           </div>
         )}
 
+        {actionType === 'WITHDRAW' && (
+          <div className="p-2.5 rounded-xl bg-rose-50/70 border border-rose-200 text-rose-800 text-xs font-semibold flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+            <span>
+              Chỉ dùng để điều chỉnh sửa sai (ví dụ: nạp nhầm số tiền) — quán không hỗ trợ rút tiền tự do từ ví.
+            </span>
+          </div>
+        )}
+
         {errorMsg && (
           <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold rounded-xl flex items-center gap-2">
             <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />

@@ -25,12 +25,12 @@ const CATEGORY_LABELS = Object.freeze({
   MEMBER_TOPUP: 'Nạp Ví hội viên',
   SERVICE_SALE: 'Bán hàng hóa và dịch vụ',
   COMBO_PURCHASE: 'Mua gói Combo',
-  MEMBER_WITHDRAW: 'Trừ Ví hội viên',
+  MEMBER_WITHDRAW: 'Điều chỉnh giảm số dư',
   REFUND: 'Hoàn tiền sự cố',
-  REFUND_REVERSAL: 'Thu hồi hủy hoàn',
+  REFUND_REVERSAL: 'Thu hồi tiền hoàn',
   BONUS_TOPUP: 'Tặng tiền khuyến mãi',
   BONUS_WITHDRAW: 'Thu hồi tiền khuyến mãi',
-  OTHER: 'Khác (dữ liệu cũ)'
+  OTHER: 'Giao dịch khác'
 });
 
 const TRANSACTION_TYPE_LABELS = Object.freeze({
@@ -165,9 +165,9 @@ function formatSupportDetailText(req) {
 
 function formatRefundStatusLabel(tx) {
   if (tx.category !== 'REFUND') {
-    return 'Giao dịch thu hồi hủy hoàn';
+    return 'Thu hồi tiền hoàn';
   }
-  return tx.isReversed ? 'Đã bị hủy hoàn' : 'Đã hoàn tiền';
+  return tx.isReversed ? 'Đã bị thu hồi hoàn' : 'Đã hoàn tiền';
 }
 
 function formatRefundOriginRef(tx) {

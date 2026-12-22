@@ -19,9 +19,11 @@ const CATEGORY_LABELS = Object.freeze({
   MEMBER_WITHDRAW: 'Điều chỉnh giảm số dư',
   SERVICE_SALE: 'Mua hàng hóa & dịch vụ',
   COMBO_PURCHASE: 'Mua gói Combo',
+  BONUS_TOPUP: 'Tặng tiền khuyến mãi',
+  BONUS_WITHDRAW: 'Thu hồi tiền khuyến mãi',
   REFUND: 'Hoàn tiền',
   REFUND_REVERSAL: 'Thu hồi tiền hoàn',
-  OTHER: 'Khác'
+  OTHER: 'Giao dịch khác'
 });
 
 const PAYMENT_METHOD_LABELS = Object.freeze({
@@ -187,6 +189,19 @@ function RefundAuditSection({ transaction, categoryUpper, orderId }) {
   );
 }
 
+function resolveDrawerAmountStyle(categoryUpper, typeUpper, isRefundedStatus) {
+  if (categoryUpper === 'REFUND') {
+    return { prefix: '-', colorClass: 'text-rose-600' };
+  }
+  if (isRefundedStatus) {
+    return { prefix: '', colorClass: 'text-slate-400 line-through' };
+  }
+  if (typeUpper === 'EXPENSE' || categoryUpper === 'MEMBER_WITHDRAW') {
+    return { prefix: '-', colorClass: 'text-rose-600' };
+  }
+  return { prefix: '+', colorClass: 'text-sky-700' };
+}
+
 export default function TransactionDetailDrawer({ transaction, onClose, onRefund }) {
   if (!transaction) return null;
 
@@ -205,7 +220,7 @@ export default function TransactionDetailDrawer({ transaction, onClose, onRefund
 
   const isRefundCategory = REFUND_CATEGORIES.has(categoryUpper);
   const isRefundedStatus = statusUpper === 'REFUNDED' || statusUpper === 'HOÀN TIỀN';
-  const isNegative = typeUpper === 'EXPENSE' || categoryUpper === 'REFUND' || isRefundedStatus;
+  const amountStyle = resolveDrawerAmountStyle(categoryUpper, typeUpper, isRefundedStatus);
   const canRefund = statusUpper === 'COMPLETED' && categoryUpper === 'MEMBER_TOPUP';
 
   const formattedDate = formatTransactionDate(transaction.createdAt || transaction.created_at);
@@ -255,12 +270,8 @@ export default function TransactionDetailDrawer({ transaction, onClose, onRefund
             <span className="text-xs text-sky-800 uppercase font-mono tracking-wider font-semibold">
               Tổng Giá Trị Giao Dịch
             </span>
-            <span
-              className={`font-mono text-2xl sm:text-3xl font-extrabold ${
-                isNegative ? 'text-rose-600' : 'text-sky-700'
-              }`}
-            >
-              {isNegative ? '-' : '+'}
+            <span className={`font-mono text-2xl sm:text-3xl font-extrabold ${amountStyle.colorClass}`}>
+              {amountStyle.prefix}
               {amountStr}
             </span>
             <span className="text-xs text-slate-500 flex items-center gap-1 mt-1">

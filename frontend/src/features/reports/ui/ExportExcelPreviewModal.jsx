@@ -12,9 +12,7 @@ const EXCEL_SECTIONS = [
   { id: 'operations', sheetTab: '5. Khiếu Nại & Hoàn Tiền' }
 ];
 
-const DEFAULT_SELECTED_SECTIONS = EXCEL_SECTIONS
-  .map((section) => section.id)
-  .filter((id) => id !== 'wallets');
+const DEFAULT_SELECTED_SECTIONS = EXCEL_SECTIONS.map((section) => section.id);
 
 function SheetSelectorChip({ section, checked, onToggle }) {
   const inputId = `excel-section-${section.id}`;

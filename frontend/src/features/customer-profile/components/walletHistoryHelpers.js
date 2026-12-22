@@ -18,6 +18,8 @@ export const WALLET_CATEGORY_OPTIONS = [
   { value: 'MEMBER_TOPUP', label: 'Nạp tiền' },
   { value: 'SERVICE_SALE', label: 'Mua hàng hóa & dịch vụ' },
   { value: 'COMBO_PURCHASE', label: 'Mua gói Combo' },
+  { value: 'BONUS_TOPUP', label: 'Tặng tiền khuyến mãi' },
+  { value: 'BONUS_WITHDRAW', label: 'Thu hồi tiền khuyến mãi' },
   { value: 'REFUND', label: 'Hoàn tiền' },
   { value: 'REFUND_REVERSAL', label: 'Thu hồi tiền hoàn' },
   { value: 'MEMBER_WITHDRAW', label: 'Điều chỉnh giảm số dư' }
@@ -34,10 +36,12 @@ export const WALLET_CATEGORY_META = Object.freeze({
   MEMBER_TOPUP: { label: 'Nạp tiền', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
   SERVICE_SALE: { label: 'Mua hàng hóa & dịch vụ', cls: 'bg-sky-50 text-sky-700 border-sky-200' },
   COMBO_PURCHASE: { label: 'Mua gói Combo', cls: 'bg-amber-50 text-amber-800 border-amber-200' },
+  BONUS_TOPUP: { label: 'Tặng tiền khuyến mãi', cls: 'bg-cyan-50 text-cyan-800 border-cyan-200' },
+  BONUS_WITHDRAW: { label: 'Thu hồi tiền khuyến mãi', cls: 'bg-rose-50 text-rose-700 border-rose-200' },
   REFUND: { label: 'Hoàn tiền', cls: 'bg-cyan-50 text-cyan-800 border-cyan-200' },
   REFUND_REVERSAL: { label: 'Thu hồi tiền hoàn', cls: 'bg-rose-50 text-rose-700 border-rose-200' },
   MEMBER_WITHDRAW: { label: 'Điều chỉnh giảm số dư', cls: 'bg-orange-50 text-orange-800 border-orange-200' },
-  OTHER: { label: 'Khác', cls: 'bg-slate-100 text-slate-700 border-slate-200' }
+  OTHER: { label: 'Giao dịch khác', cls: 'bg-slate-100 text-slate-700 border-slate-200' }
 });
 
 export const WALLET_PAYMENT_LABELS = Object.freeze({
@@ -102,6 +106,11 @@ export function formatIsoToVnDate(isoDate) {
 }
 
 const CUSTOMER_PURCHASE_CATEGORIES = new Set(['SERVICE_SALE', 'COMBO_PURCHASE']);
+const STATIC_AMOUNT_DISPLAY = Object.freeze({
+  MEMBER_WITHDRAW: { prefix: '-', colorCls: 'text-rose-600', subNote: 'Quán điều chỉnh giảm số dư ví' },
+  BONUS_TOPUP: { prefix: '+', colorCls: 'text-cyan-700', subNote: 'Cộng vào Ví khuyến mãi' },
+  BONUS_WITHDRAW: { prefix: '-', colorCls: 'text-rose-700', subNote: 'Thu hồi từ Ví khuyến mãi' }
+});
 
 function resolveTopupAmountDisplay(status) {
   if (status === 'REFUNDED') {
@@ -153,9 +162,5 @@ export function resolveCustomerAmountDisplay(item) {
     );
   }
 
-  if (category === 'MEMBER_WITHDRAW') {
-    return { prefix: '-', colorCls: 'text-rose-600', subNote: 'Quán điều chỉnh giảm số dư ví' };
-  }
-
-  return { prefix: '', colorCls: 'text-slate-700', subNote: '' };
+  return STATIC_AMOUNT_DISPLAY[category] || { prefix: '', colorCls: 'text-slate-700', subNote: '' };
 }

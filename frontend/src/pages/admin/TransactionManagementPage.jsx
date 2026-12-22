@@ -18,6 +18,8 @@ const VALID_TXN_CATEGORIES = new Set([
   'MEMBER_WITHDRAW',
   'SERVICE_SALE',
   'COMBO_PURCHASE',
+  'BONUS_TOPUP',
+  'BONUS_WITHDRAW',
   'REFUND',
   'REFUND_REVERSAL'
 ]);
@@ -328,7 +330,9 @@ export default function TransactionManagementPage({ user, onLogout }) {
                 </div>
                 <button
                   type="button"
-                  onClick={fetchTransactionsData}
+                  onClick={() => {
+                    void fetchTransactionsData();
+                  }}
                   className="px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 self-end sm:self-auto shrink-0"
                 >
                   <RefreshCw className="w-3.5 h-3.5" />
