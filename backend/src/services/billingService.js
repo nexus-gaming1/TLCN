@@ -345,7 +345,8 @@ class BillingService {
         },
         {
           model: db.Member,
-          as: 'member'
+          as: 'member',
+          ...(db.MembershipRank ? { include: [{ model: db.MembershipRank }] } : {})
         },
         {
           model: db.RemotePairing,
@@ -378,7 +379,9 @@ class BillingService {
     if (computer) {
       try {
         const plan = await this.findPricingPlan(computer, now, rentalType);
-        hourlyRate = plan?.price_per_hour != null ? Number(plan.price_per_hour) : null;
+        hourlyRate = plan?.price_per_hour != null
+          ? this.getEffectiveHourlyRate(plan, member?.MembershipRank?.discount_percent)
+          : null;
       } catch {
         hourlyRate = null;
       }

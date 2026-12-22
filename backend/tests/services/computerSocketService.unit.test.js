@@ -275,3 +275,53 @@ test('syncMemberSessionTime resolves applicable REMOTE/LOCAL plans, apply_date, 
     computerSocketService.init(previousIo);
   }
 });
+
+
+test('syncMemberSessionTime applies MembershipRank discount_percent on base zone plans', async (t) => {
+  const previousIo = computerSocketService.io;
+  const events = [];
+  computerSocketService.init({ emit: (event, payload) => events.push({ event, payload }) });
+
+  t.mock.method(db.Member, 'findByPk', async () => ({
+    member_id: 28,
+    real_balance: 400,
+    bonus_balance: 200,
+    MembershipRank: { discount_percent: 25 },
+    userInfo: { username: 'gold-user' }
+  }));
+
+  t.mock.method(db.RentalSession, 'findAll', async () => [
+    {
+      computer: {
+        computer_id: 28,
+        computer_name: 'PC-28',
+        ip_address: '10.0.0.28',
+        status: ComputerStatus.IN_USE,
+        is_remote_enabled: false,
+        ComputerZone: {
+          zone_id: 1,
+          PricingPlans: [
+            {
+              pricing_plan_id: 10,
+              priority: 1,
+              price_per_hour: 1200,
+              isApplicable: () => true
+            }
+          ]
+        }
+      },
+      remotePairings: [],
+      started_at: new Date(),
+      comboTime: null
+    }
+  ]);
+
+  try {
+    const result = await computerSocketService.syncMemberSessionTime(28);
+    assert.equal(result.length, 1);
+    assert.equal(result[0].hourlyRate, 900);
+    assert.equal(result[0].remainingMinutes, 40);
+  } finally {
+    computerSocketService.init(previousIo);
+  }
+});
