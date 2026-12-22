@@ -226,7 +226,7 @@ test('getMemberActiveSession handles missing relations and nullable pricing plan
   activeSession = {
     ...activeSession,
     computer: { computer_name: 'REMOTE-7', status: ComputerStatus.REMOTE },
-    member: { real_balance: 400 },
+    member: { real_balance: 300, bonus_balance: 100 },
     remotePairings: null,
     comboTime: { end_time: new Date(Date.now() - 60000) }
   };
@@ -234,6 +234,8 @@ test('getMemberActiveSession handles missing relations and nullable pricing plan
   assert.equal(remoteWithExpiredCombo.session.rental_type, 'REMOTE');
   assert.equal(remoteWithExpiredCombo.session.has_active_combo, true);
   assert.equal(remoteWithExpiredCombo.session.remaining_minutes, 0);
+  assert.equal(remoteWithExpiredCombo.session.real_balance, 300);
+  assert.equal(remoteWithExpiredCombo.session.bonus_balance, 100);
   assert.equal(remoteWithExpiredCombo.session.total_balance, 400);
 
   activeSession = {
@@ -245,9 +247,23 @@ test('getMemberActiveSession handles missing relations and nullable pricing plan
   planResult = { price_per_hour: 1200 };
   const remotePairingSession = await billingService.getMemberActiveSession(7);
   assert.equal(remotePairingSession.session.rental_type, 'REMOTE');
+  assert.equal(remotePairingSession.session.hourly_rate, 1200);
   assert.equal(remotePairingSession.session.remaining_minutes, 20);
   assert.equal(requestedRentalTypes[0], 'REMOTE');
   assert.equal(requestedRentalTypes[1], 'REMOTE');
+
+  // Base zone plan applies MembershipRank discount_percent to hourly_rate and remaining_minutes
+  activeSession = {
+    ...activeSession,
+    member: {
+      real_balance: 300,
+      bonus_balance: 180,
+      MembershipRank: { discount_percent: 20 }
+    }
+  };
+  const discountedSession = await billingService.getMemberActiveSession(7);
+  assert.equal(discountedSession.session.hourly_rate, 960);
+  assert.equal(discountedSession.session.remaining_minutes, 30);
 
   activeSession.computer = { computer_name: 'PC-7', status: ComputerStatus.IN_USE };
   planResult = new Error('pricing unavailable');
@@ -372,7 +388,7 @@ test('startSession creates a PAYG or combo session, while endSession updates it'
   assert.equal(session.options, undefined);
 });
 
-test('billSession consumes a combo minute without charging, then bills real balance', async (t) => {
+test('billSession consumes a combo minute without charging, then bills bonus before real balance', async (t) => {
   const tx = transaction();
   const startedAt = new Date('2026-12-02T10:00:00.000Z');
   const session = {
@@ -384,7 +400,8 @@ test('billSession consumes a combo minute without charging, then bills real bala
     async save() { return this; }
   };
   const member = {
-    real_balance: 10,
+    bonus_balance: 4,
+    real_balance: 6,
     async save() { return this; }
   };
   t.mock.method(db.sequelize, 'transaction', async () => tx);
@@ -397,6 +414,7 @@ test('billSession consumes a combo minute without charging, then bills real bala
   const result = await billingService.billSession(50, new Date(startedAt.getTime() + 120000));
   assert.equal(result.charged, 10);
   assert.equal(result.ended, false);
+  assert.equal(member.bonus_balance, 0);
   assert.equal(member.real_balance, 0);
   assert.equal(session.total_amount, 10);
   assert.equal(session.combo_time_id, null);
@@ -471,8 +489,8 @@ test('billSession broadcasts session termination when insufficient balance logou
     async save() { return this; }
   };
   const member = {
-    bonus_balance: 0,
-    real_balance: 0,
+    bonus_balance: 4,
+    real_balance: 5,
     async save() { return this; }
   };
   t.mock.method(db.sequelize, 'transaction', async () => tx);
@@ -489,6 +507,8 @@ test('billSession broadcasts session termination when insufficient balance logou
 
   assert.equal(result.ended, true);
   assert.equal(result.charged, 0);
+  assert.equal(member.bonus_balance, 4);
+  assert.equal(member.real_balance, 5);
   assert.equal(session.status, db.RentalSession.Status.INSUFFICIENT_BALANCE);
   assert.equal(computer.status, ComputerStatus.ONLINE);
   assert.equal(computer.saved, true);

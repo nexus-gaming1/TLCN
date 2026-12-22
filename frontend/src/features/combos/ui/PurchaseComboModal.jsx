@@ -24,7 +24,7 @@ export default function PurchaseComboModal({
   const handleConfirmPurchase = async () => {
     setError(null);
     if (isInsufficientWallet) {
-      setError('Số dư Ví hội viên không đủ để thanh toán. Vui lòng nạp thêm tiền vào ví trước khi mua gói Combo.');
+      setError('Số dư Ví chính không đủ để thanh toán. Vui lòng nạp thêm tiền trước khi mua gói Combo (không áp dụng Ví khuyến mãi).');
       return;
     }
 
@@ -142,14 +142,14 @@ export default function PurchaseComboModal({
                   <Wallet className="w-4 h-4" />
                 </div>
                 <div>
-                  <p className="text-xs font-extrabold text-slate-900">Ví hội viên (Mặc định)</p>
+                  <p className="text-xs font-extrabold text-slate-900">Ví chính hội viên (Mặc định)</p>
                   <p className="text-xs text-slate-700">
-                    Gói Combo thanh toán trực tiếp từ số dư Ví hội viên
+                    Chỉ thanh toán bằng Ví chính (không áp dụng Ví khuyến mãi)
                   </p>
                 </div>
               </div>
               <div className="text-right shrink-0">
-                <span className="text-xs text-slate-600 block">Số dư hiện có</span>
+                <span className="text-xs text-slate-600 block">Số dư ví chính</span>
                 <span className="text-sm font-mono font-black text-slate-900">
                   {balance.toLocaleString('vi-VN')}đ
                 </span>
@@ -160,7 +160,7 @@ export default function PurchaseComboModal({
               <p className="text-xs text-rose-700 font-bold flex items-center gap-1.5">
                 <AlertCircle className="w-4 h-4 shrink-0" />
                 <span>
-                  Số dư Ví hội viên chưa đủ ({balance.toLocaleString('vi-VN')}đ &lt; {price.toLocaleString('vi-VN')}đ). Vui lòng nạp thêm tiền vào ví.
+                  Số dư Ví chính chưa đủ ({balance.toLocaleString('vi-VN')}đ &lt; {price.toLocaleString('vi-VN')}đ). Vui lòng nạp thêm tiền vào ví chính.
                 </span>
               </p>
             )}

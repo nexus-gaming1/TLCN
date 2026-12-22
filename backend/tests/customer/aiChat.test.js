@@ -40,6 +40,7 @@ describe('AI Support Chat Module', () => {
       sinon.stub(db.Member, 'findByPk').resolves({
         member_id: 7,
         real_balance: '125000.00',
+        bonus_balance: '25000.00',
         point: 600,
         userInfo: { username: 'nexus_user', full_name: 'Nguyễn Văn A' },
         MembershipRank: { name: 'Bạc', discount_percent: '3.00' }
@@ -55,6 +56,8 @@ describe('AI Support Chat Module', () => {
 
       const wallet = await aiChatContextService.executeReadOnlyTool('get_my_wallet_and_rank', 7);
       assert.equal(wallet.balanceVnd, '125.000đ');
+      assert.equal(wallet.bonusBalanceVnd, '25.000đ');
+      assert.equal(wallet.totalPlayableBalanceVnd, '150.000đ');
       assert.equal(wallet.rankName, 'Bạc');
 
       const session = await aiChatContextService.executeReadOnlyTool('get_my_active_session', 7);
@@ -210,6 +213,7 @@ describe('AI Support Chat Module', () => {
       sinon.stub(db.Member, 'findByPk').resolves({
         member_id: 7,
         real_balance: '85000.00',
+        bonus_balance: '15000.00',
         point: 200,
         userInfo: { username: 'nexus_user', full_name: 'Minh' },
         MembershipRank: { name: 'Đồng', discount_percent: '0.00' }
@@ -252,6 +256,8 @@ describe('AI Support Chat Module', () => {
       const fnRespPart = secondPayload.contents[secondPayload.contents.length - 1].parts[0];
       assert.equal(fnRespPart.functionResponse.name, 'get_my_wallet_and_rank');
       assert.equal(fnRespPart.functionResponse.response.balanceVnd, '85.000đ');
+      assert.equal(fnRespPart.functionResponse.response.bonusBalanceVnd, '15.000đ');
+      assert.equal(fnRespPart.functionResponse.response.totalPlayableBalanceVnd, '100.000đ');
     });
   });
 

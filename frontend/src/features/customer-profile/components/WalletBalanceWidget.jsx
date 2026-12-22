@@ -15,6 +15,7 @@ export default function WalletBalanceWidget({ balances, memberId  }) {
   };
 
   const realBalanceStr = formatVnd(balances?.real_balance);
+  const bonusBalanceStr = formatVnd(balances?.bonus_balance);
   const points = balances?.points !== undefined && balances?.points !== null && !Number.isNaN(Number(balances.points)) ? Number(balances.points) : 0;
   return (
     <div className="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 flex flex-col gap-4">
@@ -32,20 +33,34 @@ export default function WalletBalanceWidget({ balances, memberId  }) {
 
       {/* Main Available Balance Box */}
       <div className="p-4 bg-gradient-to-br from-cyan-50/80 via-slate-50 to-blue-50/40 rounded-xl border border-cyan-200/60 flex flex-col gap-1">
-        <span className="text-[11px] text-slate-500 uppercase tracking-wider font-bold">Số Dư Khả Dụng</span>
+        <span className="text-[11px] text-slate-500 uppercase tracking-wider font-bold">Số Dư Ví Chính</span>
         <div className="flex items-baseline gap-1.5">
           <span className="text-3xl text-slate-900 font-extrabold tracking-tight font-mono">
             {realBalanceStr}
           </span>
         </div>
+        <span className="text-[11px] text-slate-500">
+          Dùng cho giờ chơi, gói Combo và dịch vụ tại quán
+        </span>
       </div>
 
-      {/* Reward Points Box */}
-      <div className="p-3.5 bg-amber-50/80 rounded-xl border border-amber-200/70 flex items-center justify-between">
-        <span className="text-[11px] text-amber-700 font-bold uppercase tracking-wider">Điểm Thưởng</span>
-        <span className="text-base font-extrabold text-amber-600 font-mono">
-          {points.toLocaleString('vi-VN')} Pts
-        </span>
+      {/* Bonus Balance & Reward Points Boxes */}
+      <div className="grid grid-cols-2 gap-3">
+        <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 flex flex-col gap-0.5">
+          <span className="text-[10px] text-slate-500 font-bold uppercase tracking-wider">Ví Khuyến Mãi</span>
+          <span className="text-sm font-extrabold text-cyan-700 font-mono">
+            {bonusBalanceStr}
+          </span>
+          <span className="text-[10px] text-slate-500">Dùng giờ chơi lẻ</span>
+        </div>
+
+        <div className="p-3 bg-amber-50/80 rounded-xl border border-amber-200/70 flex flex-col gap-0.5">
+          <span className="text-[10px] text-amber-700 font-bold uppercase tracking-wider">Điểm Thưởng</span>
+          <span className="text-sm font-extrabold text-amber-600 font-mono">
+            {points.toLocaleString('vi-VN')} Pts
+          </span>
+          <span className="text-[10px] text-amber-700/80">Tích lũy hạng</span>
+        </div>
       </div>
 
       {/* Bottom Action Buttons */}

@@ -74,7 +74,8 @@ export function useCustomerProfile(memberId) {
           ...data,
           balances: {
             ...data.balances,
-            real_balance: latestBalanceUpdate.realBalance
+            real_balance: latestBalanceUpdate.realBalance,
+            bonus_balance: latestBalanceUpdate.bonusBalance
           }
         }
         : data;
@@ -117,7 +118,8 @@ export function useCustomerProfile(memberId) {
           ...prev,
           balances: {
             ...prev.balances,
-            real_balance: data.realBalance
+            real_balance: data.realBalance,
+            bonus_balance: data.bonusBalance
           }
         };
       });

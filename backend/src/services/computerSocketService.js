@@ -135,7 +135,7 @@ class ComputerSocketService {
                 const rentalType = isRemote ? 'REMOTE' : 'LOCAL';
                 const pricingPlan = resolveApplicablePlan(zone, computer, now, rentalType);
                 const hourlyRate = pricingPlan?.price_per_hour != null
-                    ? billingService.getEffectiveHourlyRate(pricingPlan)
+                    ? billingService.getEffectiveHourlyRate(pricingPlan, member.MembershipRank?.discount_percent)
                     : null;
 
                 const hasValidCombo = Boolean(
@@ -179,6 +179,7 @@ class ComputerSocketService {
                     remainingMinutes,
                     hasActiveCombo: hasValidCombo,
                     realBalance: realBal,
+                    bonusBalance: bonusBal,
                     totalBalance: totalBal,
                     hourlyRate
                 };
@@ -196,6 +197,7 @@ class ComputerSocketService {
                         memberId: member.member_id,
                         remainingMinutes,
                         realBalance: realBal,
+                        bonusBalance: bonusBal,
                         totalBalance: totalBal,
                         hasActiveCombo: hasValidCombo
                     });
@@ -208,6 +210,7 @@ class ComputerSocketService {
                 this.io.emit('member:balance_updated', {
                     memberId: member.member_id,
                     realBalance: realBal,
+                    bonusBalance: bonusBal,
                     totalBalance: totalBal
                 });
             }

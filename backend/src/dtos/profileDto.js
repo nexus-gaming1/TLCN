@@ -74,6 +74,7 @@ class ProfileDto {
       },
       balances: {
         real_balance: parseFloat(member.real_balance || 0),
+        bonus_balance: parseFloat(member.bonus_balance || 0),
         points: Number(member.point || 0)
       }
     };

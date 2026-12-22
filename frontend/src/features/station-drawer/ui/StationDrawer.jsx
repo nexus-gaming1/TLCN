@@ -200,11 +200,17 @@ export default function StationDrawer({ station, isOpen, onClose, onAction, onCo
                                 )}
                             </div>
 
-                            <div className="grid grid-cols-1 gap-2 text-xs">
+                            <div className="grid grid-cols-2 gap-2 text-xs">
                                 <div className="p-2.5 rounded-lg bg-cyan-50/70 border border-cyan-200/70">
                                     <span className="text-[10px] font-bold text-cyan-800 block uppercase">Số dư tài khoản</span>
                                     <span className="font-mono text-sm font-extrabold text-slate-900">
                                         {station.real_balance != null ? `${Number(station.real_balance).toLocaleString('vi-VN')}đ` : '--'}
+                                    </span>
+                                </div>
+                                <div className="p-2.5 rounded-lg bg-white border border-slate-200">
+                                    <span className="text-[10px] font-bold text-slate-600 block uppercase">Tiền khuyến mãi</span>
+                                    <span className="font-mono text-sm font-extrabold text-cyan-700">
+                                        {station.bonus_balance != null ? `${Number(station.bonus_balance).toLocaleString('vi-VN')}đ` : '--'}
                                     </span>
                                 </div>
                             </div>
@@ -219,24 +225,40 @@ export default function StationDrawer({ station, isOpen, onClose, onAction, onCo
                                 </button>
                             )}
 
-                            {!isRemote && (
-                                <div className="grid grid-cols-2 gap-2 pt-0.5">
-                                    <button
-                                        type="button"
-                                        onClick={() => setWalletModalAction('TOPUP')}
-                                        className="flex items-center justify-center gap-1.5 p-2.5 rounded-xl bg-cyan-50 hover:bg-cyan-100 active:scale-95 text-cyan-800 border border-cyan-200 font-bold text-xs transition cursor-pointer shadow-2xs"
-                                    >
-                                        <Wallet className="w-3.5 h-3.5 text-cyan-600" /> Nạp tiền
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => setWalletModalAction('WITHDRAW')}
-                                        className="flex items-center justify-center gap-1.5 p-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 active:scale-95 text-rose-800 border border-rose-200 font-bold text-xs transition cursor-pointer shadow-2xs"
-                                    >
-                                        <Coins className="w-3.5 h-3.5 text-rose-600" /> Trừ tiền (Sửa sai)
-                                    </button>
-                                </div>
-                            )}
+                            <div className="grid grid-cols-2 gap-2 pt-0.5">
+                                {!isRemote && (
+                                    <>
+                                        <button
+                                            type="button"
+                                            onClick={() => setWalletModalAction('TOPUP')}
+                                            className="flex items-center justify-center gap-1.5 p-2.5 rounded-xl bg-cyan-50 hover:bg-cyan-100 active:scale-95 text-cyan-800 border border-cyan-200 font-bold text-xs transition cursor-pointer shadow-2xs"
+                                        >
+                                            <Wallet className="w-3.5 h-3.5 text-cyan-600" /> Nạp tiền
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => setWalletModalAction('WITHDRAW')}
+                                            className="flex items-center justify-center gap-1.5 p-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 active:scale-95 text-rose-800 border border-rose-200 font-bold text-xs transition cursor-pointer shadow-2xs"
+                                        >
+                                            <Coins className="w-3.5 h-3.5 text-rose-600" /> Trừ tiền (Sửa sai)
+                                        </button>
+                                    </>
+                                )}
+                                <button
+                                    type="button"
+                                    onClick={() => setWalletModalAction('BONUS_ADD')}
+                                    className="flex items-center justify-center gap-1.5 p-2.5 rounded-xl bg-cyan-50 hover:bg-cyan-100 active:scale-95 text-cyan-800 border border-cyan-200 font-bold text-xs transition cursor-pointer shadow-2xs"
+                                >
+                                    <Gift className="w-3.5 h-3.5 text-cyan-600" /> Tặng khuyến mãi
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setWalletModalAction('BONUS_DEDUCT')}
+                                    className="flex items-center justify-center gap-1.5 p-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 active:scale-95 text-rose-800 border border-rose-200 font-bold text-xs transition cursor-pointer shadow-2xs"
+                                >
+                                    <CreditCard className="w-3.5 h-3.5 text-rose-600" /> Thu hồi khuyến mãi
+                                </button>
+                            </div>
                         </div>
                     )}
 
@@ -340,6 +362,7 @@ export default function StationDrawer({ station, isOpen, onClose, onAction, onCo
             <CreateTopUpModal
                 isOpen={Boolean(walletModalAction)}
                 initialAction={walletModalAction || 'TOPUP'}
+                allowedActions={isRemote ? ['BONUS_ADD', 'BONUS_DEDUCT'] : null}
                 lockedMember={lockedMember}
                 onClose={() => setWalletModalAction(null)}
                 onSubmit={async (formData) => {

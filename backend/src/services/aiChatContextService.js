@@ -47,11 +47,17 @@ async function getMyWalletAndRank(memberId) {
     return { found: false, message: 'Không tìm thấy hồ sơ hội viên.' };
   }
 
+  const realBalance = Number(member.real_balance || 0);
+  const bonusBalance = Number(member.bonus_balance || 0);
+  const totalPlayableBalance = realBalance + bonusBalance;
+
   return {
     found: true,
     displayName: member.userInfo?.full_name || member.userInfo?.username || 'Hội viên',
     memberId,
-    balanceVnd: `${Math.floor(Number(member.real_balance || 0)).toLocaleString('vi-VN')}đ`,
+    balanceVnd: `${Math.floor(realBalance).toLocaleString('vi-VN')}đ`,
+    bonusBalanceVnd: `${Math.floor(bonusBalance).toLocaleString('vi-VN')}đ`,
+    totalPlayableBalanceVnd: `${Math.floor(totalPlayableBalance).toLocaleString('vi-VN')}đ`,
     points: Number(member.point || 0),
     rankName: member.MembershipRank?.name || 'Đồng',
     discountPercent: Number(member.MembershipRank?.discount_percent || 0)
@@ -208,7 +214,7 @@ const GEMINI_TOOL_DECLARATIONS = [
   {
     name: 'get_my_wallet_and_rank',
     description:
-      'Lấy số dư ví hiện tại, điểm thưởng, hạng thành viên và phần trăm giảm giá của khách hàng đang đăng nhập.',
+      'Lấy số dư ví chính, số dư ví khuyến mãi, tổng số dư dùng cho giờ chơi lẻ, điểm thưởng, hạng thành viên và phần trăm giảm giá của khách hàng đang đăng nhập.',
     parameters: {
       type: 'OBJECT',
       properties: {}

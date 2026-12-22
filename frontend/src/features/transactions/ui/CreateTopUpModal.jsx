@@ -25,6 +25,8 @@ const UNSAFE_REGEX = /<script|javascript:|data:\s*text\/html|\0/i;
 const ACTION_TABS = [
   { id: 'TOPUP', label: 'Nạp tiền' },
   { id: 'WITHDRAW', label: 'Trừ tiền (Sửa sai)' },
+  { id: 'BONUS_ADD', label: 'Tặng khuyến mãi' },
+  { id: 'BONUS_DEDUCT', label: 'Thu hồi khuyến mãi' },
 ];
 
 const ACTION_UI_CONFIG = {
@@ -39,6 +41,18 @@ const ACTION_UI_CONFIG = {
     submitBtnCls: 'bg-rose-600 hover:bg-rose-700',
     submitLabel: 'Xác nhận trừ tiền',
     notesPlaceholder: 'VD: Nạp nhầm 500k thay vì 50k, trừ điều chỉnh 450k...',
+  },
+  BONUS_ADD: {
+    iconBgCls: 'bg-cyan-600',
+    submitBtnCls: 'bg-cyan-600 hover:bg-cyan-700',
+    submitLabel: 'Xác nhận tặng khuyến mãi',
+    notesPlaceholder: 'VD: Chương trình khuyến mãi cuối tuần, tặng hội viên thân thiết...',
+  },
+  BONUS_DEDUCT: {
+    iconBgCls: 'bg-rose-600',
+    submitBtnCls: 'bg-rose-600 hover:bg-rose-700',
+    submitLabel: 'Xác nhận thu hồi',
+    notesPlaceholder: 'VD: Tặng nhầm tiền khuyến mãi, thu hồi điều chỉnh...',
   },
 };
 
@@ -70,6 +84,7 @@ function validateTopUpSubmission({
   trimmedNotes,
   isReasonRequired,
   realBalance,
+  bonusBalance,
 }) {
   if (!activeMember?.member_id) {
     return 'Vui lòng chọn một tài khoản hội viên hợp lệ.';
@@ -86,8 +101,11 @@ function validateTopUpSubmission({
   if (actionType === 'WITHDRAW' && numericAmount > realBalance) {
     return `Số tiền trừ (${numericAmount.toLocaleString('vi-VN')}đ) vượt quá số dư tài khoản hiện có (${realBalance.toLocaleString('vi-VN')}đ).`;
   }
+  if (actionType === 'BONUS_DEDUCT' && numericAmount > bonusBalance) {
+    return `Số tiền thu hồi (${numericAmount.toLocaleString('vi-VN')}đ) vượt quá tiền khuyến mãi hiện có (${bonusBalance.toLocaleString('vi-VN')}đ).`;
+  }
   if (isReasonRequired && !trimmedNotes) {
-    return 'Vui lòng nhập lý do rõ ràng cho thao tác trừ tiền.';
+    return 'Vui lòng nhập lý do rõ ràng cho thao tác trừ tiền hoặc điều chỉnh khuyến mãi.';
   }
   return null;
 }
@@ -123,18 +141,36 @@ function LockedMemberBanner({ member }) {
 /**
  * Hiển thị 2 thẻ số dư hiện tại và khung "Dự kiến sau giao dịch"
  */
-function MemberBalancePreview({ realBalance, loadingBalance, actionType, numericAmount }) {
-  const isAddAction = actionType === 'TOPUP';
+function MemberBalancePreview({ realBalance, bonusBalance, loadingBalance, actionType, numericAmount }) {
+  const isPromoAction = actionType === 'BONUS_ADD' || actionType === 'BONUS_DEDUCT';
+  const isAddAction = actionType === 'TOPUP' || actionType === 'BONUS_ADD';
   const safeAmount = Number.isFinite(numericAmount) && numericAmount > 0 ? numericAmount : 0;
-  const nextReal = isAddAction ? realBalance + safeAmount : Math.max(0, realBalance - safeAmount);
+
+  let nextReal = realBalance;
+  if (!isPromoAction) {
+    nextReal = isAddAction ? realBalance + safeAmount : Math.max(0, realBalance - safeAmount);
+  }
+
+  let nextBonus = bonusBalance;
+  if (isPromoAction) {
+    nextBonus = isAddAction ? bonusBalance + safeAmount : Math.max(0, bonusBalance - safeAmount);
+  }
 
   return (
     <div className="space-y-2">
-      <div className="p-2.5 rounded-xl bg-cyan-50/60 border border-cyan-200/80">
-        <span className="text-[10px] font-bold text-cyan-800 uppercase block">Số dư tài khoản</span>
-        <span className="font-mono text-sm font-extrabold text-slate-900 mt-0.5 block">
-          {loadingBalance ? 'Đang tải...' : `${realBalance.toLocaleString('vi-VN')}đ`}
-        </span>
+      <div className="grid grid-cols-2 gap-2.5">
+        <div className="p-2.5 rounded-xl bg-cyan-50/60 border border-cyan-200/80">
+          <span className="text-[10px] font-bold text-cyan-800 uppercase block">Số dư tài khoản</span>
+          <span className="font-mono text-sm font-extrabold text-slate-900 mt-0.5 block">
+            {loadingBalance ? 'Đang tải...' : `${realBalance.toLocaleString('vi-VN')}đ`}
+          </span>
+        </div>
+        <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+          <span className="text-[10px] font-bold text-slate-600 uppercase block">Tiền khuyến mãi</span>
+          <span className="font-mono text-sm font-extrabold text-cyan-700 mt-0.5 block">
+            {loadingBalance ? 'Đang tải...' : `${bonusBalance.toLocaleString('vi-VN')}đ`}
+          </span>
+        </div>
       </div>
 
       <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1 text-[11px] font-mono">
@@ -148,6 +184,16 @@ function MemberBalancePreview({ realBalance, loadingBalance, actionType, numeric
             <ArrowRight className="w-3 h-3 text-slate-400" />
             <strong className={nextReal === realBalance ? 'text-slate-700' : 'text-cyan-700'}>
               {nextReal.toLocaleString('vi-VN')}đ
+            </strong>
+          </span>
+        </div>
+        <div className="flex items-center justify-between">
+          <span className="text-slate-600 font-sans font-semibold">Tiền khuyến mãi:</span>
+          <span className="flex items-center gap-1.5">
+            <span className="text-slate-500">{bonusBalance.toLocaleString('vi-VN')}đ</span>
+            <ArrowRight className="w-3 h-3 text-slate-400" />
+            <strong className={nextBonus === bonusBalance ? 'text-slate-700' : 'text-cyan-700'}>
+              {nextBonus.toLocaleString('vi-VN')}đ
             </strong>
           </span>
         </div>
@@ -261,6 +307,7 @@ export default function CreateTopUpModal({
           username: m.userInfo?.username || currentLocked.username || '',
           full_name: m.userInfo?.full_name || currentLocked.full_name || '',
           real_balance: Number.parseFloat(m.real_balance ?? currentLocked.real_balance ?? 0),
+          bonus_balance: Number.parseFloat(m.bonus_balance ?? currentLocked.bonus_balance ?? 0),
         });
       })
       .catch(() => {
@@ -289,8 +336,9 @@ export default function CreateTopUpModal({
 
   const activeMember = lockedMember ? (freshLockedMember || lockedMember) : selectedMember;
   const realBalance = Number.parseFloat(activeMember?.real_balance || 0);
+  const bonusBalance = Number.parseFloat(activeMember?.bonus_balance || 0);
 
-  const isPromoAction = false;
+  const isPromoAction = actionType === 'BONUS_ADD' || actionType === 'BONUS_DEDUCT';
   const isReasonRequired = actionType !== 'TOPUP';
   const minAmount = actionType === 'TOPUP' ? 10000 : 1000;
   const numericAmount = Number(amount) || 0;
@@ -315,6 +363,7 @@ export default function CreateTopUpModal({
       trimmedNotes,
       isReasonRequired,
       realBalance,
+      bonusBalance,
     });
     if (validationError) {
       setErrorMsg(validationError);
@@ -445,6 +494,7 @@ export default function CreateTopUpModal({
           {activeMember && (
             <MemberBalancePreview
               realBalance={realBalance}
+              bonusBalance={bonusBalance}
               loadingBalance={loadingBalance}
               actionType={actionType}
               numericAmount={numericAmount}

@@ -129,6 +129,11 @@ export default function MemberTable({
                       <span className="text-sm font-black font-mono tracking-tight text-slate-900">
                         {(m.realBalance || m.balance || 0).toLocaleString()} <span className="text-[11px] font-bold text-slate-600">đ</span>
                       </span>
+                      {m.bonusBalance > 0 && (
+                        <span className="text-[10px] font-mono text-emerald-700 font-bold">
+                          +{(m.bonusBalance).toLocaleString()} đ thưởng
+                        </span>
+                      )}
                     </div>
                   </td>
 

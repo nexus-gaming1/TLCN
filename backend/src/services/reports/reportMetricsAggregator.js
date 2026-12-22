@@ -60,6 +60,12 @@ function createInitialMetrics() {
 }
 
 function isBonusTransaction(row) {
+  if (
+    row.category === TransactionCategory.BONUS_TOPUP ||
+    row.category === TransactionCategory.BONUS_WITHDRAW
+  ) {
+    return true;
+  }
   if (row.category !== TransactionCategory.OTHER) {
     return false;
   }
