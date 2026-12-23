@@ -66,7 +66,7 @@ export default function TransactionKpiCards({ metrics, loading = false, dateRang
     },
     {
       id: 'foodService',
-      label: 'Dịch Vụ Ẩm Thực (F&B)',
+      label: 'Bán Hàng',
       value: `${foodServiceRevenue.toLocaleString('vi-VN')} ₫`,
       icon: Utensils,
       iconWrap: 'bg-amber-50 text-amber-600 border-amber-100',

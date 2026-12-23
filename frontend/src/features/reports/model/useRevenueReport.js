@@ -2,31 +2,88 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import reportService from '../../../shared/api/report.service';
 import { getPresetDateTimeRange } from '../ui/ReportTimeFilterBar';
 
+const REPORT_FILTER_STORAGE_KEY = 'nexus_report_filters_v1';
+const VALID_REPORT_TABS = new Set(['overview', 'sessions', 'inventory', 'quality']);
+const VALID_DATE_PRESETS = new Set([
+  'today',
+  'yesterday',
+  'this_week',
+  'this_month',
+  '7d',
+  '30d',
+  'custom'
+]);
+const ISO_DATE_OR_DATETIME_RE = /^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2})?)?$/;
+
 const INITIAL_PAGINATION = Object.freeze({
   ordersPage: 1,
   comboOrdersPage: 1,
-  realPage: 1,
-  bonusPage: 1,
   supportPage: 1,
   feedbackPage: 1,
   refundPage: 1
 });
 
 const INITIAL_FILTERS = Object.freeze({
-  realMovementType: 'ALL',
-  bonusMovementType: 'ALL',
   supportType: 'INCIDENTS'
 });
 
-function useDebouncedValue(value, delayMs = 300) {
-  const [debounced, setDebounced] = useState('');
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setDebounced(String(value || '').trim());
-    }, delayMs);
-    return () => clearTimeout(timer);
-  }, [value, delayMs]);
-  return debounced;
+function isValidReportDateString(val) {
+  if (typeof val !== 'string') return false;
+  const trimmed = val.trim();
+  if (!ISO_DATE_OR_DATETIME_RE.test(trimmed)) return false;
+  const [y, m, d] = trimmed
+    .slice(0, 10)
+    .split('-')
+    .map((part) => Number.parseInt(part, 10));
+  const check = new Date(Date.UTC(y, m - 1, d));
+  return check.getUTCFullYear() === y && check.getUTCMonth() === m - 1 && check.getUTCDate() === d;
+}
+
+function parseSavedReportState(parsed, fallback) {
+  if (!parsed || typeof parsed !== 'object') return fallback;
+  const activeTab = VALID_REPORT_TABS.has(parsed.activeTab) ? parsed.activeTab : fallback.activeTab;
+  const hasValidDates =
+    isValidReportDateString(parsed.startDate) &&
+    isValidReportDateString(parsed.endDate) &&
+    parsed.startDate <= parsed.endDate;
+
+  if (!hasValidDates) {
+    return { ...fallback, activeTab };
+  }
+
+  const activePreset = VALID_DATE_PRESETS.has(parsed.activePreset) ? parsed.activePreset : 'custom';
+  return {
+    activeTab,
+    activePreset,
+    startDate: parsed.startDate.trim(),
+    endDate: parsed.endDate.trim()
+  };
+}
+
+function loadSavedReportState() {
+  const defaultRange = getPresetDateTimeRange('today');
+  const fallback = {
+    activeTab: 'overview',
+    activePreset: 'today',
+    startDate: defaultRange.startDate,
+    endDate: defaultRange.endDate
+  };
+
+  try {
+    const raw = globalThis.sessionStorage?.getItem(REPORT_FILTER_STORAGE_KEY);
+    if (!raw) return fallback;
+    return parseSavedReportState(JSON.parse(raw), fallback);
+  } catch {
+    return fallback;
+  }
+}
+
+function saveReportStateToSession(state) {
+  try {
+    globalThis.sessionStorage?.setItem(REPORT_FILTER_STORAGE_KEY, JSON.stringify(state));
+  } catch {
+    // Bỏ qua nếu trình duyệt chặn sessionStorage
+  }
 }
 
 function triggerBlobDownload(blob, filename) {
@@ -86,33 +143,23 @@ async function executeExcelDownload({
   }
 }
 
-function buildWalletQueryParams(walletType, startDate, endDate, movementType, pageKey, page, search) {
-  const params = {
-    tab: 'wallets',
-    walletType,
-    startDate,
-    endDate,
-    limit: 20,
-    movementType,
-    [pageKey]: page
-  };
-  if (search) params.search = search;
-  return params;
-}
-
 export default function useRevenueReport() {
-  const [activePreset, setActivePreset] = useState('today');
-  const [startDate, setStartDate] = useState(() => getPresetDateTimeRange('today').startDate);
-  const [endDate, setEndDate] = useState(() => getPresetDateTimeRange('today').endDate);
+  const [initialState] = useState(loadSavedReportState);
+  const [activeTab, setActiveTab] = useState(initialState.activeTab);
+  const [activePreset, setActivePreset] = useState(initialState.activePreset);
+  const [startDate, setStartDate] = useState(initialState.startDate);
+  const [endDate, setEndDate] = useState(initialState.endDate);
   const [periodMeta, setPeriodMeta] = useState(null);
   const [filterError, setFilterError] = useState('');
   const [refreshKey, setRefreshKey] = useState(0);
   const [activeTier, setActiveTier] = useState('tier-1');
 
+  useEffect(() => {
+    saveReportStateToSession({ activeTab, activePreset, startDate, endDate });
+  }, [activeTab, activePreset, startDate, endDate]);
+
   const [overviewData, setOverviewData] = useState(null);
   const [revenueData, setRevenueData] = useState(null);
-  const [realWalletData, setRealWalletData] = useState(null);
-  const [bonusWalletData, setBonusWalletData] = useState(null);
   const [operationsData, setOperationsData] = useState(null);
 
   const [loadingOverview, setLoadingOverview] = useState(true);
@@ -125,10 +172,6 @@ export default function useRevenueReport() {
   const tier4TriggerRef = useRef(null);
 
   const [filters, setFilters] = useState(INITIAL_FILTERS);
-  const [realSearch, setRealSearch] = useState('');
-  const [bonusSearch, setBonusSearch] = useState('');
-  const debouncedRealSearch = useDebouncedValue(realSearch, 300);
-  const debouncedBonusSearch = useDebouncedValue(bonusSearch, 300);
   const [paging, setPaging] = useState(INITIAL_PAGINATION);
 
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
@@ -143,8 +186,6 @@ export default function useRevenueReport() {
     setPaging(INITIAL_PAGINATION);
     setOverviewData(null);
     setRevenueData(null);
-    setRealWalletData(null);
-    setBonusWalletData(null);
     setOperationsData(null);
     setPeriodMeta(null);
     setTier3Activated(false);
@@ -236,7 +277,7 @@ export default function useRevenueReport() {
     return () => observer.disconnect();
   }, [tier3Activated, tier4Activated]);
 
-  // Nhịp 2A: Tải Tầng 3 (Hàng hóa, Combo, Đơn hàng + 2 sổ Ví hội viên & Khuyến mãi)
+  // Nhịp 2A: Tải Tầng 3 (Hàng hóa, Combo, Đơn hàng & Tồn kho)
   useEffect(() => {
     if (!tier3Activated || !startDate || !endDate || startDate > endDate) return undefined;
     let ignore = false;
@@ -244,30 +285,18 @@ export default function useRevenueReport() {
     const loadTier3 = async () => {
       setLoadingTier3(true);
       try {
-        const realParams = buildWalletQueryParams(
-          'REAL', startDate, endDate, filters.realMovementType, 'realPage', paging.realPage, debouncedRealSearch
-        );
-        const bonusParams = buildWalletQueryParams(
-          'BONUS', startDate, endDate, filters.bonusMovementType, 'bonusPage', paging.bonusPage, debouncedBonusSearch
-        );
-        const [revRes, realRes, bonusRes] = await Promise.all([
-          reportService.getDetailedReport({
-            tab: 'revenue',
-            startDate,
-            endDate,
-            limit: 20,
-            orderKind: 'SERVICE',
-            ordersPage: paging.ordersPage,
-            comboOrdersPage: paging.comboOrdersPage
-          }),
-          reportService.getDetailedReport(realParams),
-          reportService.getDetailedReport(bonusParams)
-        ]);
+        const revRes = await reportService.getDetailedReport({
+          tab: 'revenue',
+          startDate,
+          endDate,
+          limit: 20,
+          orderKind: 'SERVICE',
+          ordersPage: paging.ordersPage,
+          comboOrdersPage: paging.comboOrdersPage
+        });
 
-        if (!ignore) {
-          if (revRes?.revenue) setRevenueData(revRes.revenue);
-          if (realRes?.wallets?.realWallet) setRealWalletData(realRes.wallets.realWallet);
-          if (bonusRes?.wallets?.bonusWallet) setBonusWalletData(bonusRes.wallets.bonusWallet);
+        if (!ignore && revRes?.revenue) {
+          setRevenueData(revRes.revenue);
         }
       } catch (err) {
         if (!ignore) {
@@ -288,12 +317,6 @@ export default function useRevenueReport() {
     endDate,
     paging.ordersPage,
     paging.comboOrdersPage,
-    paging.realPage,
-    paging.bonusPage,
-    filters.realMovementType,
-    filters.bonusMovementType,
-    debouncedRealSearch,
-    debouncedBonusSearch,
     refreshKey
   ]);
 
@@ -387,32 +410,14 @@ export default function useRevenueReport() {
     setPaging((prev) => ({ ...prev, [pageKey]: nextPage }));
   };
 
-  const handleChangeRealMovementType = (val) => {
-    setFilters((prev) => ({ ...prev, realMovementType: val }));
-    setPaging((prev) => ({ ...prev, realPage: 1 }));
-  };
-
-  const handleChangeRealSearch = (val) => {
-    setRealSearch(val);
-    setPaging((prev) => ({ ...prev, realPage: 1 }));
-  };
-
-  const handleChangeBonusMovementType = (val) => {
-    setFilters((prev) => ({ ...prev, bonusMovementType: val }));
-    setPaging((prev) => ({ ...prev, bonusPage: 1 }));
-  };
-
-  const handleChangeBonusSearch = (val) => {
-    setBonusSearch(val);
-    setPaging((prev) => ({ ...prev, bonusPage: 1 }));
-  };
-
   const handleUpdateSupportFilter = (key, value) => {
     setFilters((prev) => ({ ...prev, [key]: value }));
     setPaging((prev) => ({ ...prev, supportPage: 1 }));
   };
 
   return {
+    activeTab,
+    setActiveTab,
     activePreset,
     startDate,
     endDate,
@@ -421,8 +426,6 @@ export default function useRevenueReport() {
     activeTier,
     overviewData,
     revenueData,
-    realWalletData,
-    bonusWalletData,
     operationsData,
     loadingOverview,
     loadingTier3,
@@ -432,8 +435,6 @@ export default function useRevenueReport() {
     tier3TriggerRef,
     tier4TriggerRef,
     filters,
-    realSearch,
-    bonusSearch,
     isExportModalOpen,
     exportPreviewData,
     loadingExportPreview,
@@ -447,10 +448,6 @@ export default function useRevenueReport() {
     handleOpenExportModal,
     handleConfirmExport,
     handleUpdatePage,
-    handleChangeRealMovementType,
-    handleChangeRealSearch,
-    handleChangeBonusMovementType,
-    handleChangeBonusSearch,
     handleUpdateSupportFilter
   };
 }

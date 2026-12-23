@@ -5,7 +5,7 @@ import { formatVnd } from './reportUiHelpers';
 const TOP_RANK_STYLES = Object.freeze({
   1: 'bg-amber-200 text-amber-950 border-amber-400',
   2: 'bg-slate-200 text-slate-800 border-slate-300',
-  3: 'bg-orange-100 text-orange-900 border-orange-300'
+  3: 'bg-slate-200 text-slate-800 border-slate-300'
 });
 
 function TopRankBadge({ rank }) {
@@ -59,15 +59,22 @@ function SoldItemRow({ item }) {
         {formatVnd(item.unitPrice)} ₫
       </td>
       <td className="py-2.5 px-2.5 text-center font-mono text-slate-800">{item.grossQuantity}</td>
-      <td className="py-2.5 px-2.5 text-center font-mono text-indigo-800">{item.comboIncludedQuantity}</td>
-      <td className="py-2.5 px-2.5 text-center font-mono font-bold text-rose-700">{item.refundedQuantity}</td>
-      <td className="py-2.5 px-2.5 text-center font-mono font-black text-emerald-800">
+      <td className="py-2.5 px-2.5 text-center font-mono text-sky-800">{item.comboIncludedQuantity}</td>
+      <td className="py-2.5 px-2.5 text-center font-mono">
+        <div className="font-bold text-rose-700">{item.refundedQuantity}</div>
+        {Number(item.refundedQuantity || 0) > 0 && (
+          <div className="text-[11px] font-medium text-slate-500">
+            {item.refundRatePercent || 0}%
+          </div>
+        )}
+      </td>
+      <td className="py-2.5 px-2.5 text-center font-mono font-black text-slate-900">
         {item.netSoldQuantity}
       </td>
       <td className="py-2.5 px-2.5 text-center font-mono text-sky-800">
         {item.trackInventory ? item.restockedQuantity : '-'}
       </td>
-      <td className="py-2.5 px-2.5 text-center font-mono text-amber-800">
+      <td className="py-2.5 px-2.5 text-center font-mono text-rose-700">
         {item.trackInventory ? item.discardedQuantity : '-'}
       </td>
       <td className="py-2.5 px-2.5 text-center font-mono text-slate-700">
@@ -99,7 +106,7 @@ export default function ReportSoldItemsTable({ soldItems = [] }) {
     <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
         <div className="flex items-center gap-2">
-          <PackageCheck className="w-4 h-4 text-amber-800 shrink-0" />
+          <PackageCheck className="w-4 h-4 text-cyan-700 shrink-0" />
           <h3 className="text-sm font-black text-slate-900">
             Thống Kê Bán Hàng Và Hoàn Kho Theo Mặt Hàng ({soldItems.length} mặt hàng • {categoryGroups.length} danh mục)
           </h3>

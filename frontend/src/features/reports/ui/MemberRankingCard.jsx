@@ -20,7 +20,7 @@ function RankBadge({ rank }) {
   }
   if (rank === 3) {
     return (
-      <div className="w-7 h-7 rounded-xl bg-orange-100 text-orange-900 flex items-center justify-center font-black text-xs border border-orange-300 shrink-0">
+      <div className="w-7 h-7 rounded-xl bg-slate-200 text-slate-700 flex items-center justify-center font-black text-xs border border-slate-300 shrink-0">
         3
       </div>
     );
@@ -51,7 +51,7 @@ function MemberMetricColumn({ member, mode }) {
     const session = Number(member.sessionSpend || 0);
     return (
       <div className="flex flex-col items-end shrink-0 pl-3 text-right">
-        <span className="font-mono font-black text-xs text-indigo-800">
+        <span className="font-mono font-black text-xs text-cyan-800">
           {formatVnd(member.totalSpend)} ₫
         </span>
         <span className="text-xs text-slate-600 font-medium">
@@ -63,7 +63,7 @@ function MemberMetricColumn({ member, mode }) {
 
   return (
     <div className="flex flex-col items-end shrink-0 pl-3 text-right">
-      <span className="font-mono font-black text-xs text-emerald-800">
+      <span className="font-mono font-black text-xs text-cyan-800">
         {formatVnd(member.totalTopup)} ₫
       </span>
       <span className="text-xs text-slate-600 font-medium">Tổng nạp Ví hội viên</span>
@@ -127,21 +127,16 @@ function MemberRankingModal({ isOpen, mode, fullList, onClose }) {
       />
       <div className="relative z-10 bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden">
         <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-800">
-              <Trophy className="w-5 h-5" />
-            </div>
-            <div>
-              <h3 id="member-ranking-modal-title" className="text-base font-black text-slate-900">
-                {modalTitle}
-              </h3>
-              <p className="text-xs text-slate-600 font-medium">
-                {fullList.length} hội viên — {summaryLabel}{' '}
-                <span className="font-mono font-extrabold text-emerald-800">
-                  {formatVnd(grandTotal)} ₫
-                </span>
-              </p>
-            </div>
+          <div>
+            <h3 id="member-ranking-modal-title" className="text-base font-black text-slate-900">
+              {modalTitle}
+            </h3>
+            <p className="text-xs text-slate-600 font-medium">
+              {fullList.length} hội viên — {summaryLabel}{' '}
+              <span className="font-mono font-extrabold text-cyan-800">
+                {formatVnd(grandTotal)} ₫
+              </span>
+            </p>
           </div>
           <button
             type="button"
@@ -229,9 +224,7 @@ export default function MemberRankingCard({
       <div className="bg-white p-5 rounded-2xl shadow-xs border border-slate-200 flex flex-col h-full">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 mb-3">
           <div className="flex items-center gap-2 min-w-0">
-            <div className="w-8 h-8 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-800 shrink-0">
-              <Trophy className="w-4 h-4" />
-            </div>
+            <Trophy className="w-4 h-4 text-slate-500 shrink-0" />
             <div className="min-w-0">
               <h3 className="text-sm font-black text-slate-900 leading-tight truncate">
                 Xếp Hạng Hội Viên

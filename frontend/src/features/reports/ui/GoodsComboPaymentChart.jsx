@@ -52,10 +52,8 @@ export default function GoodsComboPaymentChart({ data = [] }) {
 
   return (
     <div className="bg-white p-5 rounded-2xl shadow-xs border border-slate-200 flex flex-col h-full">
-      <div className="flex items-center gap-2.5 border-b border-slate-100 pb-3 mb-2">
-        <div className="w-8 h-8 rounded-xl bg-indigo-50 border border-indigo-200 flex items-center justify-center text-indigo-700 shrink-0">
-          <ShoppingBag className="w-4 h-4" />
-        </div>
+      <div className="flex items-start gap-2 border-b border-slate-100 pb-3 mb-2">
+        <ShoppingBag className="w-4 h-4 text-slate-500 shrink-0 mt-0.5" />
         <div className="min-w-0">
           <h3 className="text-sm font-black text-slate-900 leading-tight">
             Cơ Cấu Thanh Toán Hàng Hóa Và Combo
