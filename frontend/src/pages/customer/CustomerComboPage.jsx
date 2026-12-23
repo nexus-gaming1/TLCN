@@ -11,7 +11,6 @@ import {
   CheckCircle2,
   AlertCircle,
   Coffee,
-  Sparkles,
   RefreshCw,
   History,
   Timer
@@ -19,8 +18,73 @@ import {
 import comboService from '../../shared/api/combo.service';
 import profileService from '../../shared/api/profile.service';
 import machineService from '../../shared/api/machine.service';
+import { socket, connectSocket } from '../../shared/socket/socket';
+import {
+  notifyCustomerWalletSync,
+  subscribeCustomerWalletSync
+} from '../../shared/utils/customerWalletEvents';
 import PurchaseComboModal from '../../features/combos/ui/PurchaseComboModal';
 import ActivateComboModal from '../../features/combos/ui/ActivateComboModal';
+
+function parseValidBalanceAmount(value) {
+  if (value === undefined || value === null || value === '') return null;
+  const num = Number(value);
+  return Number.isNaN(num) ? null : num;
+}
+
+function mergeProfileBalances(prev, realBalance, bonusBalance) {
+  const nextBalances = { ...prev?.balances, real_balance: realBalance };
+  if (bonusBalance !== null) {
+    nextBalances.bonus_balance = bonusBalance;
+  }
+  return { ...prev, balances: nextBalances };
+}
+
+function createComboSocketBalanceHandler(memberId, setUserProfile) {
+  return (data) => {
+    if (!data || Number(data.memberId) !== Number(memberId)) return;
+    const nextReal = parseValidBalanceAmount(data.realBalance);
+    if (nextReal === null) return;
+    const nextBonus = parseValidBalanceAmount(data.bonusBalance);
+    setUserProfile((prev) => mergeProfileBalances(prev, nextReal, nextBonus));
+  };
+}
+
+function createComboWalletSyncHandler(memberId, stateRef, setUserProfile) {
+  return (detail) => {
+    if (detail?.source === 'combo-purchase') return;
+    void profileService
+      .getProfile(memberId)
+      .then((profileData) => {
+        if (stateRef.active && profileData) {
+          setUserProfile(profileData);
+        }
+      })
+      .catch(() => {});
+  };
+}
+
+function useComboWalletBalanceSync(memberId, setUserProfile) {
+  useEffect(() => {
+    if (memberId === undefined || memberId === null || memberId === '') {
+      return undefined;
+    }
+
+    const stateRef = { active: true };
+    const handleBalanceUpdated = createComboSocketBalanceHandler(memberId, setUserProfile);
+    const handleWalletSync = createComboWalletSyncHandler(memberId, stateRef, setUserProfile);
+
+    connectSocket();
+    socket.on('member:balance_updated', handleBalanceUpdated);
+    const unsubscribeSync = subscribeCustomerWalletSync(handleWalletSync);
+
+    return () => {
+      stateRef.active = false;
+      socket.off('member:balance_updated', handleBalanceUpdated);
+      unsubscribeSync();
+    };
+  }, [memberId, setUserProfile]);
+}
 
 export default function CustomerComboPage({ user, onLogout }) {
   const navigate = useNavigate();
@@ -76,6 +140,8 @@ export default function CustomerComboPage({ user, onLogout }) {
     void loadData();
   }, [memberId]);
 
+  useComboWalletBalanceSync(memberId, setUserProfile);
+  
   // Real-time countdown timer for active session
   useEffect(() => {
     if (!activeCombo || activeCombo.status !== 'ACTIVE' || !activeCombo.end_time) {
@@ -142,7 +208,7 @@ export default function CustomerComboPage({ user, onLogout }) {
     }
   };
 
-  const realBalance = Number(userProfile?.balances?.real_balance || user?.memberProfile?.real_balance || 0);
+  const realBalance = Number(userProfile?.balances?.real_balance ?? user?.memberProfile?.real_balance ?? 0);
 
   return (
     <CustomerLayout user={user} onLogout={onLogout} activeTab="combos">
@@ -522,6 +588,7 @@ export default function CustomerComboPage({ user, onLogout }) {
         onSuccess={(msg) => {
           showToast(msg);
           void loadData();
+          notifyCustomerWalletSync({ source: 'combo-purchase' });
         }}
       />
 

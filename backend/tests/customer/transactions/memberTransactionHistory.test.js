@@ -88,7 +88,13 @@ describe('transactionController.getMyTransactions - Chống IDOR & whitelist que
       return {
         items: [{ transaction_id: 11, amount: 50000 }],
         pagination: { page: 2, limit: 20, totalItems: 1, totalPages: 1 },
-        summary: { totalTopUp: 50000, totalSpent: 0, totalRefunded: 0, totalWithdrawn: 0, totalCount: 1 }
+        summary: {
+          totalTopUp: 50000,
+          totalWalletSpent: 0,
+          totalDirectSpent: 0,
+          totalRefunded: 0,
+          totalCount: 1
+        }
       };
     };
 
@@ -256,11 +262,11 @@ describe('TransactionRepository - Bộ lọc mới, findMemberTransactions & get
         findOne: async (opts) => {
           capturedOptions = opts;
           return {
-            totalCount: 3,
+            totalCount: 4,
             totalTopUp: 100000,
-            totalSpent: 40000,
-            totalRefunded: 15000,
-            totalWithdrawn: 10000
+            totalWalletSpent: 30000,
+            totalDirectSpent: 20000,
+            totalRefunded: 15000
           };
         }
       }
@@ -268,7 +274,8 @@ describe('TransactionRepository - Bộ lọc mới, findMemberTransactions & get
     const repo = new TransactionRepository(mockModels);
 
     const summary = await repo.getMemberTransactionSummary(7, { memberId: 999, search: 'ignored' });
-    assert.strictEqual(summary.totalWithdrawn, 10000);
+    assert.strictEqual(summary.totalWalletSpent, 30000);
+    assert.strictEqual(summary.totalDirectSpent, 20000);
     assert.strictEqual(capturedOptions.where.used_by, 7);
     assert.strictEqual(capturedOptions.where[Op.or], undefined);
     assert.strictEqual(capturedOptions.raw, true);
@@ -277,11 +284,15 @@ describe('TransactionRepository - Bộ lọc mới, findMemberTransactions & get
     assert.deepStrictEqual(aliases, [
       'totalCount',
       'totalTopUp',
-      'totalSpent',
-      'totalRefunded',
-      'totalWithdrawn'
+      'totalWalletSpent',
+      'totalDirectSpent',
+      'totalRefunded'
     ]);
-    const refundSql = capturedOptions.attributes[3][0].arg.literal;
+    const walletSpentSql = capturedOptions.attributes[2][0].arg.literal;
+    const directSpentSql = capturedOptions.attributes[3][0].arg.literal;
+    const refundSql = capturedOptions.attributes[4][0].arg.literal;
+    assert.match(walletSpentSql, /`payment_method` = 'WALLET'/);
+    assert.match(directSpentSql, /COALESCE\(`payment_method`, ''\) != 'WALLET'/);
     assert.match(refundSql, /REFUND_REVERSAL/);
   });
 });
@@ -358,9 +369,9 @@ describe('TransactionService.getMemberTransactions - Validate, DTO sạch & Summ
       },
       getMemberTransactionSummary: async () => ({
         totalTopUp: '100000.4',
-        totalSpent: '45000',
+        totalWalletSpent: '30000',
+        totalDirectSpent: '15000.6',
         totalRefunded: '-5000',
-        totalWithdrawn: '10000',
         totalCount: '2'
       })
     };
@@ -392,9 +403,9 @@ describe('TransactionService.getMemberTransactions - Validate, DTO sạch & Summ
 
     assert.deepStrictEqual(result.summary, {
       totalTopUp: 100000,
-      totalSpent: 45000,
+      totalWalletSpent: 30000,
+      totalDirectSpent: 15001,
       totalRefunded: 0,
-      totalWithdrawn: 10000,
       totalCount: 2
     });
   });
@@ -409,9 +420,9 @@ describe('TransactionService.getMemberTransactions - Validate, DTO sạch & Summ
     assert.strictEqual(result.pagination.totalPages, 0);
     assert.deepStrictEqual(result.summary, {
       totalTopUp: 0,
-      totalSpent: 0,
+      totalWalletSpent: 0,
+      totalDirectSpent: 0,
       totalRefunded: 0,
-      totalWithdrawn: 0,
       totalCount: 0
     });
   });

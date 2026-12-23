@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { X, Clock, Wallet, CheckCircle, AlertCircle, Coffee, ShieldCheck } from 'lucide-react';
+import { X, Clock, Wallet, CheckCircle, AlertCircle, Coffee, ShieldCheck, Plus } from 'lucide-react';
 import comboService from '../../../shared/api/combo.service';
+import { openCustomerTopUpModal } from '../../../shared/utils/customerWalletEvents';
 
 export default function PurchaseComboModal({
   isOpen,
@@ -157,12 +158,25 @@ export default function PurchaseComboModal({
             </div>
 
             {isInsufficientWallet && (
-              <p className="text-xs text-rose-700 font-bold flex items-center gap-1.5">
-                <AlertCircle className="w-4 h-4 shrink-0" />
-                <span>
-                  Số dư Ví chính chưa đủ ({balance.toLocaleString('vi-VN')}đ &lt; {price.toLocaleString('vi-VN')}đ). Vui lòng nạp thêm tiền vào ví chính.
-                </span>
-              </p>
+              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 flex flex-wrap items-center justify-between gap-2.5">
+                <p className="text-xs text-rose-700 font-bold flex items-start gap-1.5 flex-1 min-w-[200px]">
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>
+                    Số dư Ví chính chưa đủ ({balance.toLocaleString('vi-VN')}đ &lt; {price.toLocaleString('vi-VN')}đ). Vui lòng nạp thêm tiền vào ví chính.
+                  </span>
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setError(null);
+                    openCustomerTopUpModal();
+                  }}
+                  className="px-3 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-extrabold inline-flex items-center gap-1 shadow-2xs transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Nạp tiền ngay</span>
+                </button>
+              </div>
             )}
           </div>
 

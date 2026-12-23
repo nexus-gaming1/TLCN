@@ -18,19 +18,14 @@ const EXCEL_PAYMENT_LABELS = Object.freeze({
 const TXN_TYPE_LABELS = Object.freeze({ INCOME: 'Thu', EXPENSE: 'Chi' });
 
 const HEADER_TONE = Object.freeze({
-  emerald: 'bg-emerald-700 text-white',
   sky: 'bg-sky-700 text-white',
-  amber: 'bg-amber-700 text-white',
-  rose: 'bg-rose-700 text-white',
-  teal: 'bg-teal-700 text-white'
+  rose: 'bg-rose-700 text-white'
 });
 
 const SECTION_TONE = Object.freeze({
-  emerald: 'text-emerald-800',
   sky: 'text-sky-800',
-  amber: 'text-amber-800',
   rose: 'text-rose-800',
-  teal: 'text-teal-800'
+  slate: 'text-slate-900'
 });
 
 const ALIGN_CLASS = Object.freeze({
@@ -41,16 +36,16 @@ const ALIGN_CLASS = Object.freeze({
 
 const SPAN_ROW_CLASS = Object.freeze({
   banner: 'bg-slate-900 text-white font-black text-center py-2.5 px-3 border-slate-700',
-  subtitle: 'bg-white text-emerald-800 font-extrabold text-center py-2 px-3 border-slate-200',
+  subtitle: 'bg-white text-sky-800 font-extrabold text-center py-2 px-3 border-slate-200',
   meta: 'bg-white font-bold text-slate-800 py-1.5 px-3 border-slate-200',
   metaItalic: 'bg-white italic text-slate-700 py-1.5 px-3 border-slate-200',
   blank: 'bg-white h-3 border-slate-200',
-  note: 'bg-amber-50 text-amber-900 italic font-medium py-1.5 px-3 border-slate-200'
+  note: 'bg-sky-50 text-sky-900 italic font-medium py-1.5 px-3 border-slate-200'
 });
 
 const OVERVIEW_KPI_DEFS = [
   { key: 'cashInflow', label: 'Tổng tiền thu vào' },
-  { key: 'totalCashOutflow', label: 'Tổng hoàn và chi thực tế' },
+  { key: 'totalCashOutflow', label: 'Tổng hoàn và điều chỉnh giảm' },
   { key: 'netCashInDrawer', label: 'Tiền mặt tại quầy ròng' },
   { key: 'netVietqrFlow', label: 'Chuyển khoản VietQR ròng' },
   { key: 'netCashFlow', label: 'Thực thu ròng toàn kỳ' },
@@ -110,8 +105,8 @@ function formatSupportDetail(req) {
 }
 
 function formatRefundStatus(tx) {
-  if (tx.category !== 'REFUND') return 'Giao dịch thu hồi hủy hoàn';
-  return tx.isReversed ? 'Đã bị hủy hoàn' : 'Đã hoàn tiền';
+  if (tx.category !== 'REFUND') return 'Thu hồi tiền hoàn';
+  return tx.isReversed ? 'Đã bị thu hồi hoàn' : 'Đã hoàn tiền';
 }
 
 function formatRefundOrigin(tx) {
@@ -269,7 +264,7 @@ function buildChartTotalRow(allChart, shownLen) {
   if (allChart.length === 0) return [];
   const label = allChart.length > shownLen ? 'TỔNG CỘNG (toàn kỳ)' : 'TỔNG CỘNG';
   return [
-    makeTotalRow('ov-ch-total', 'emerald', [
+    makeTotalRow('ov-ch-total', 'sky', [
       '', label,
       formatCurrency(sumBy(allChart, (c) => c.topupRevenue)),
       formatCurrency(sumBy(allChart, (c) => c.serviceRevenue)),
@@ -298,8 +293,8 @@ function OverviewSheetPreview({ overview, periodText, exportedAtText }) {
 
   const rows = [
     ...makeMetaRows('BÁO CÁO TỔNG QUAN DOANH THU & ĐỐI SOÁT CHỐT CA', periodText, exportedAtText),
-    { id: 'ov-s1', kind: 'section', tone: 'emerald', text: '1. TỔNG HỢP DÒNG TIỀN THỰC THU VÀ SO SÁNH KỲ TRƯỚC' },
-    makeHeader('ov-h1', 'emerald', ['STT', 'Chỉ Tiêu', 'Kỳ Hiện Tại (VNĐ)', formatPrevRangeLabel(overview?.comparison), 'Tăng / Giảm']),
+    { id: 'ov-s1', kind: 'section', tone: 'sky', text: '1. TỔNG HỢP DÒNG TIỀN THỰC THU VÀ SO SÁNH KỲ TRƯỚC' },
+    makeHeader('ov-h1', 'sky', ['STT', 'Chỉ Tiêu', 'Kỳ Hiện Tại (VNĐ)', formatPrevRangeLabel(overview?.comparison), 'Tăng / Giảm']),
     ...OVERVIEW_KPI_DEFS.map((item, i) => ({
       id: `ov-kpi-${item.key}`,
       kind: 'data',
@@ -317,17 +312,22 @@ function OverviewSheetPreview({ overview, periodText, exportedAtText }) {
       cells: makeCells([i + 1, s.label, s.sessionCount, `${s.totalHours} giờ`, `${s.hoursSharePercent}%`, formatCurrency(s.revenue)], [6], [1, 3, 4, 5])
     })),
     makeTotalRow('ov-ses-total', 'sky', ['', 'TỔNG CỘNG', totalSessions, `${totalHours} giờ`, '100%', formatCurrency(totalSesRev)], [6], [1, 3, 4, 5]),
+    {
+      id: 'ov-ses-note',
+      kind: 'note',
+      text: 'Ghi chú: Doanh thu/tiêu thụ giờ chơi phản ánh tổng tiền phiên chơi (gộp cả Ví chính và Ví khuyến mãi).'
+    },
     { id: 'ov-gap-2', kind: 'blank' },
     {
       id: 'ov-s3',
       kind: 'section',
-      tone: 'emerald',
+      tone: 'sky',
       text: isHourly
         ? '3. DOANH THU TIỀN THẬT VÀ TIÊU THỤ QUA VÍ THEO KHUNG GIỜ'
         : '3. DOANH THU TIỀN THẬT VÀ TIÊU THỤ QUA VÍ THEO NGÀY'
     },
-    makeHeader('ov-h3', 'emerald', [
-      'STT', isHourly ? 'Khung Giờ' : 'Ngày', 'Tiền Nạp Tài Khoản (VNĐ)', 'Tiền Trả Trực Tiếp Đơn Hàng (VNĐ)',
+    makeHeader('ov-h3', 'sky', [
+      'STT', isHourly ? 'Khung Giờ' : 'Ngày', 'Tiền Nạp Tài Khoản (VNĐ)', 'Đơn Hàng Thu Trực Tiếp (VNĐ)',
       'Tổng Dòng Tiền Thực Thu (VNĐ)', 'Tiền Sử Dụng Máy Qua Ví (VNĐ)', 'Tiền Mua Hàng Qua Ví (VNĐ)',
       'Tiền Mua Combo Qua Ví (VNĐ)', 'Tổng Tiêu Thụ Qua Ví (VNĐ)'
     ]),
@@ -349,13 +349,27 @@ function OverviewSheetPreview({ overview, periodText, exportedAtText }) {
   return <ExcelGridTable colCount={9} rows={rows} />;
 }
 
+function buildRevenueKpiRows(summary, totalOrders) {
+  const totalGoodsAndCombo = Number(summary.totalServiceSales || 0) + Number(summary.totalComboSales || 0);
+  const walletGoodsAndCombo = Number(summary.walletServiceRevenue || 0) + Number(summary.walletComboRevenue || 0);
+  return [
+    { id: 'rv-k1', kind: 'kpi', tone: 'slate', label: 'Tổng số đơn hàng hóa & Combo trong kỳ:', value: `${totalOrders} đơn` },
+    { id: 'rv-k2', kind: 'kpi', tone: 'sky', label: 'Tổng giá trị bán hàng hóa & gói Combo:', value: formatCurrency(totalGoodsAndCombo) },
+    { id: 'rv-k3', kind: 'kpi', tone: 'sky', label: 'Thu trực tiếp đơn hàng (Tiền mặt / VietQR):', value: formatCurrency(summary.directServiceRevenue) },
+    { id: 'rv-k4', kind: 'kpi', tone: 'slate', label: 'Thanh toán qua Ví hội viên (Hàng hóa & Combo):', value: formatCurrency(walletGoodsAndCombo) },
+    { id: 'rv-gap-kpi', kind: 'blank' }
+  ];
+}
+
 function RevenueSheetPreview({ overview, revenue, periodText, exportedAtText }) {
+  const summary = overview?.summary || {};
   const methods = overview?.analytics?.goodsComboPaymentMethods || [];
   const orders = (revenue?.serviceOrders?.rows || []).slice(0, 5);
   const totalOrders = revenue?.serviceOrders?.total ?? orders.length;
 
   const rows = [
     ...makeMetaRows('CHI TIẾT ĐƠN HÀNG HÓA, DỊCH VỤ, COMBO VÀ PHƯƠNG THỨC THANH TOÁN', periodText, exportedAtText),
+    ...buildRevenueKpiRows(summary, totalOrders),
     { id: 'rv-s1', kind: 'section', tone: 'sky', text: '1. CƠ CẤU THANH TOÁN HÀNG HÓA VÀ COMBO' },
     makeHeader('rv-h1', 'sky', ['STT', 'Phương Thức Thanh Toán', 'Tỷ Trọng', 'Tổng Tiền (VNĐ)']),
     ...methods.map((pm, i) => ({
@@ -367,8 +381,8 @@ function RevenueSheetPreview({ overview, revenue, periodText, exportedAtText }) 
       ? [makeTotalRow('rv-pm-total', 'sky', ['', 'TỔNG CỘNG', '100%', formatCurrency(sumBy(methods, (m) => m.total))], [4], [1, 3])]
       : makeEmptyRow('rv-pm-empty', 'Chưa phát sinh thanh toán Hàng hóa & Combo trong kỳ.')),
     { id: 'rv-gap', kind: 'blank' },
-    { id: 'rv-s2', kind: 'section', tone: 'emerald', text: '2. CHI TIẾT ĐƠN HÀNG HÓA, DỊCH VỤ VÀ COMBO TRONG KỲ' },
-    makeHeader('rv-h2', 'emerald', ['STT', 'Mã Đơn', 'Thời Gian', 'Hội Viên / Máy', 'Danh Sách Món Đặt', 'Hình Thức Thanh Toán', 'Tổng Tiền (VNĐ)', 'Nhân Viên']),
+    { id: 'rv-s2', kind: 'section', tone: 'sky', text: '2. CHI TIẾT ĐƠN HÀNG HÓA, DỊCH VỤ VÀ COMBO TRONG KỲ' },
+    makeHeader('rv-h2', 'sky', ['STT', 'Mã Đơn', 'Thời Gian', 'Hội Viên / Máy', 'Danh Sách Món Đặt', 'Hình Thức Thanh Toán', 'Tổng Tiền (VNĐ)', 'Nhân Viên']),
     ...orders.map((ord, i) => {
       const target = ord.computerName ? `${ord.memberName} (${ord.computerName})` : `${ord.memberName} (Tại quầy)`;
       return {
@@ -381,7 +395,7 @@ function RevenueSheetPreview({ overview, revenue, periodText, exportedAtText }) 
       };
     }),
     ...(orders.length > 0
-      ? [makeTotalRow('rv-ord-total', 'emerald', ['', totalLabel(orders.length, totalOrders), '', '', '', '', formatCurrency(sumBy(orders, (o) => o.totalAmount)), ''], [7], [1, 2, 3])]
+      ? [makeTotalRow('rv-ord-total', 'sky', ['', totalLabel(orders.length, totalOrders), '', '', '', '', formatCurrency(sumBy(orders, (o) => o.totalAmount)), ''], [7], [1, 2, 3])]
       : makeEmptyRow('rv-ord-empty', 'Chưa có đơn hàng hóa, dịch vụ hoặc Combo trong kỳ.')),
     ...makeMoreRow('rv-ord-more', orders.length, totalOrders)
   ];
@@ -393,7 +407,7 @@ function buildSoldTotalRow(allSold, shownLen) {
   if (allSold.length === 0) return [];
   const label = allSold.length > shownLen ? 'TỔNG CỘNG (toàn kỳ)' : 'TỔNG CỘNG';
   return [
-    makeTotalRow('it-sold-total', 'amber', [
+    makeTotalRow('it-sold-total', 'sky', [
       '', label, '', '',
       sumBy(allSold, (x) => x.grossQuantity),
       sumBy(allSold, (x) => x.comboIncludedQuantity),
@@ -408,16 +422,72 @@ function buildSoldTotalRow(allSold, shownLen) {
   ];
 }
 
+function buildSoldItemsKpiRows(allSold, allCombos, allLow) {
+  const totalNetSoldQty = sumBy(allSold, (x) => x.netSoldQuantity);
+  const totalGoodsRevenue = sumBy(allSold, (x) => x.netRevenue);
+  const totalComboCount = sumBy(allCombos, (c) => c.soldCount);
+  const totalComboRevenue = sumBy(allCombos, (c) => c.totalRevenue);
+  const lowStockCount = allLow.length;
+
+  return [
+    { id: 'it-k1', kind: 'kpi', tone: 'slate', label: 'Tổng số lượng hàng hóa bán thực tế:', value: `${totalNetSoldQty.toLocaleString('vi-VN')} món` },
+    { id: 'it-k2', kind: 'kpi', tone: 'sky', label: 'Tổng doanh thu hàng hóa thực tế:', value: formatCurrency(totalGoodsRevenue) },
+    { id: 'it-k3', kind: 'kpi', tone: 'sky', label: `Tổng doanh số gói Combo (${totalComboCount} lượt):`, value: formatCurrency(totalComboRevenue) },
+    {
+      id: 'it-k4',
+      kind: 'kpi',
+      tone: lowStockCount > 0 ? 'rose' : 'slate',
+      label: 'Số mặt hàng cảnh báo tồn kho thấp:',
+      value: `${lowStockCount} mặt hàng`
+    },
+    { id: 'it-gap-kpi', kind: 'blank' }
+  ];
+}
+
+function buildSoldComboSectionRows(allCombos) {
+  const sampleCombos = allCombos.slice(0, 5);
+  const totalRowLabel = allCombos.length > sampleCombos.length ? 'TỔNG CỘNG (toàn kỳ)' : 'TỔNG CỘNG';
+  const footerRows = allCombos.length > 0
+    ? [
+      makeTotalRow('it-cmb-total', 'sky', [
+        '', totalRowLabel, '', '',
+        sumBy(allCombos, (c) => c.soldCount),
+        '100%',
+        formatCurrency(sumBy(allCombos, (c) => c.totalRevenue))
+      ], [4, 7], [1, 5, 6])
+    ]
+    : makeEmptyRow('it-cmb-empty', 'Chưa phát sinh gói Combo nào bán ra trong kỳ.');
+
+  return [
+    { id: 'it-s2', kind: 'section', tone: 'sky', text: '2. DOANH SỐ THEO TỪNG GÓI COMBO' },
+    makeHeader('it-h2-cmb', 'sky', [
+      'STT', 'Tên Gói Combo', 'Thành Phần Gói', 'Đơn Giá (VNĐ)', 'Số Lượt Bán', 'Tỷ Trọng DT', 'Doanh Thu Combo (VNĐ)'
+    ]),
+    ...sampleCombos.map((combo, i) => ({
+      id: `it-cmb-${combo.comboId || combo.name}`,
+      kind: 'data',
+      cells: makeCells([
+        i + 1, combo.name, textOr(combo.packageContents), formatCurrency(combo.unitPrice),
+        textOr(combo.soldCount, 0), `${textOr(combo.revenueSharePercent, 0)}%`, formatCurrency(combo.totalRevenue)
+      ], [4, 7], [1, 5, 6])
+    })),
+    ...footerRows,
+    ...makeMoreRow('it-cmb-more', sampleCombos.length, allCombos.length)
+  ];
+}
+
 function SoldItemsSheetPreview({ revenue, periodText, exportedAtText }) {
   const allSold = revenue?.soldItems || [];
   const sampleSold = allSold.slice(0, 5);
+  const allCombos = revenue?.soldCombos || [];
   const allLow = revenue?.lowStockItems || [];
   const sampleLow = allLow.slice(0, 5);
 
   const rows = [
-    ...makeMetaRows('DANH SÁCH HÀNG HÓA ĐÃ BÁN & KIỂM SOÁT TỒN KHO', periodText, exportedAtText),
-    { id: 'it-s1', kind: 'section', tone: 'amber', text: '1. TỔNG HỢP HÀNG HÓA BÁN RA & HOÀN KHO' },
-    makeHeader('it-h1', 'amber', [
+    ...makeMetaRows('DANH SÁCH HÀNG HÓA ĐÃ BÁN, COMBO & KIỂM SOÁT TỒN KHO', periodText, exportedAtText),
+    ...buildSoldItemsKpiRows(allSold, allCombos, allLow),
+    { id: 'it-s1', kind: 'section', tone: 'sky', text: '1. TỔNG HỢP HÀNG HÓA BÁN RA & HOÀN KHO' },
+    makeHeader('it-h1', 'sky', [
       'STT', 'Tên Mặt Hàng', 'Danh Mục', 'Quản Lý Kho', 'Tổng Xuất Bán', 'Kèm Gói Combo', 'Đã Hoàn',
       'Tỷ Lệ Hoàn', 'Bán Thực Tế', 'Nhập Lại Kho', 'Hủy Bỏ', 'Tỷ Trọng DT', 'Doanh Thu Thực (VNĐ)'
     ]),
@@ -434,9 +504,11 @@ function SoldItemsSheetPreview({ revenue, periodText, exportedAtText }) {
     ...buildSoldTotalRow(allSold, sampleSold.length),
     ...(sampleSold.length === 0 ? makeEmptyRow('it-sold-empty', 'Chưa có mặt hàng nào phát sinh bán trong kỳ.') : []),
     ...makeMoreRow('it-sold-more', sampleSold.length, allSold.length),
+    { id: 'it-gap-cmb', kind: 'blank' },
+    ...buildSoldComboSectionRows(allCombos),
     { id: 'it-gap', kind: 'blank' },
-    { id: 'it-s2', kind: 'section', tone: 'rose', text: '2. CẢNH BÁO HÀNG TỒN KHO THẤP (CẦN NHẬP THÊM)' },
-    makeHeader('it-h2', 'rose', ['STT', 'Tên Mặt Hàng', 'Danh Mục', 'Tồn Kho Hiện Tại', 'Đơn Giá (VNĐ)']),
+    { id: 'it-s3', kind: 'section', tone: 'rose', text: '3. CẢNH BÁO HÀNG TỒN KHO THẤP (CẦN NHẬP THÊM)' },
+    makeHeader('it-h3', 'rose', ['STT', 'Tên Mặt Hàng', 'Danh Mục', 'Tồn Kho Hiện Tại', 'Đơn Giá (VNĐ)']),
     ...sampleLow.map((item, i) => ({
       id: `it-low-${item.itemId}`,
       kind: 'data',
@@ -480,7 +552,33 @@ function buildWalletSectionRows(prefix, tone, title, cols, txRows, totalCount, e
   ];
 }
 
-function WalletLedgerSheetPreview({ wallets, periodText, exportedAtText }) {
+function buildWalletSummaryRows(realSum, bonusSum, overview) {
+  const overviewSummary = overview?.summary || {};
+  const sessionTotalRevenue = Number(overview?.sessionBreakdown?.totalRevenue || 0);
+  const bonusNetChange =
+    bonusSum.netBonusChange ??
+    (Number(bonusSum.totalBonusIssued || 0) - Number(bonusSum.totalBonusRevoked || 0));
+
+  return [
+    { id: 'wl-sec-real', kind: 'section', tone: 'sky', text: 'TỔNG HỢP VÍ CHÍNH (VÍ HỘI VIÊN)' },
+    { id: 'wl-rk1', kind: 'kpi', tone: 'sky', label: 'Tổng nạp vào ví chính:', value: formatCurrency(realSum.totalTopup) },
+    { id: 'wl-rk2', kind: 'kpi', tone: 'slate', label: 'Tổng chi giờ chơi (gồm Ví chính & Ví khuyến mãi):', value: formatCurrency(sessionTotalRevenue) },
+    { id: 'wl-rk3', kind: 'kpi', tone: 'slate', label: 'Tổng chi mua hàng hóa qua ví:', value: formatCurrency(overviewSummary.walletServiceRevenue) },
+    { id: 'wl-rk4', kind: 'kpi', tone: 'slate', label: 'Tổng chi mua gói Combo qua ví:', value: formatCurrency(overviewSummary.walletComboRevenue) },
+    { id: 'wl-rk5', kind: 'kpi', tone: 'sky', label: 'Hoàn tiền về ví hội viên:', value: formatCurrency(realSum.totalWalletRefund) },
+    { id: 'wl-rk6', kind: 'kpi', tone: 'rose', label: 'Thu hồi tiền hoàn từ ví hội viên:', value: formatCurrency(realSum.totalWalletReversal) },
+    { id: 'wl-rk7', kind: 'kpi', tone: 'rose', label: 'Điều chỉnh giảm số dư ví:', value: formatCurrency(realSum.totalWithdraw) },
+    { id: 'wl-rk8', kind: 'kpi', tone: 'sky', label: 'Chênh lệch nạp - chi ròng trên sổ cái ví:', value: formatCurrency(realSum.netWalletFlow) },
+    { id: 'wl-g0', kind: 'blank' },
+    { id: 'wl-sec-bonus', kind: 'section', tone: 'slate', text: 'TỔNG HỢP VÍ KHUYẾN MÃI (KHÔNG TÍNH VÀO DOANH THU)' },
+    { id: 'wl-bk1', kind: 'kpi', tone: 'sky', label: 'Tổng tiền khuyến mãi đã tặng:', value: formatCurrency(bonusSum.totalBonusIssued) },
+    { id: 'wl-bk2', kind: 'kpi', tone: 'rose', label: 'Tổng tiền khuyến mãi đã thu hồi:', value: formatCurrency(bonusSum.totalBonusRevoked) },
+    { id: 'wl-bk3', kind: 'kpi', tone: 'slate', label: 'Biến động ròng ví khuyến mãi:', value: formatCurrency(bonusNetChange) },
+    { id: 'wl-g1', kind: 'blank' }
+  ];
+}
+
+function WalletLedgerSheetPreview({ overview, wallets, periodText, exportedAtText }) {
   const realSum = wallets?.realWallet?.summary || {};
   const bonusSum = wallets?.bonusWallet?.summary || {};
   const realRows = (wallets?.realWallet?.transactions?.rows || []).slice(0, 5);
@@ -491,13 +589,10 @@ function WalletLedgerSheetPreview({ wallets, periodText, exportedAtText }) {
 
   const rows = [
     ...makeMetaRows('BIẾN ĐỘNG VÍ HỘI VIÊN VÀ TIỀN KHUYẾN MÃI', periodText, exportedAtText),
-    { id: 'wl-k1', kind: 'kpi', tone: 'sky', label: 'Chênh lệch nạp - chi trong kỳ (Ví hội viên):', value: formatCurrency(realSum.netWalletFlow) },
-    { id: 'wl-k2', kind: 'kpi', tone: 'teal', label: 'Tiền khuyến mãi đã tặng trong kỳ:', value: formatCurrency(bonusSum.totalBonusIssued) },
-    { id: 'wl-k3', kind: 'kpi', tone: 'rose', label: 'Tiền khuyến mãi đã thu hồi trong kỳ:', value: formatCurrency(bonusSum.totalBonusRevoked) },
-    { id: 'wl-g1', kind: 'blank' },
+    ...buildWalletSummaryRows(realSum, bonusSum, overview),
     ...buildWalletSectionRows('wl-r', 'sky', '1. BIẾN ĐỘNG VÍ HỘI VIÊN', cols, realRows, realTotal, 'Chưa có biến động Ví hội viên trong kỳ.'),
     { id: 'wl-g2', kind: 'blank' },
-    ...buildWalletSectionRows('wl-b', 'teal', '2. BIẾN ĐỘNG TIỀN KHUYẾN MÃI (Không tính vào doanh thu)', cols, bonusRows, bonusTotal, 'Chưa có giao dịch tiền khuyến mãi trong kỳ.')
+    ...buildWalletSectionRows('wl-b', 'sky', '2. BIẾN ĐỘNG TIỀN KHUYẾN MÃI (Không tính vào doanh thu)', cols, bonusRows, bonusTotal, 'Chưa có giao dịch tiền khuyến mãi trong kỳ.')
   ];
 
   return <ExcelGridTable colCount={9} rows={rows} />;
@@ -505,6 +600,7 @@ function WalletLedgerSheetPreview({ wallets, periodText, exportedAtText }) {
 
 function OperationsSheetPreview({ operations, periodText, exportedAtText }) {
   const supSum = operations?.supportSummary || operations?.support?.summary || {};
+  const refSum = operations?.refunds?.summary || {};
   const supRows = (operations?.support?.requests?.rows || []).slice(0, 5);
   const supTotal = operations?.support?.requests?.total ?? supRows.length;
   const refRows = (operations?.refunds?.transactions?.rows || []).slice(0, 5);
@@ -512,9 +608,11 @@ function OperationsSheetPreview({ operations, periodText, exportedAtText }) {
 
   const rows = [
     ...makeMetaRows('KHIẾU NẠI, ĐÁNH GIÁ HÀI LÒNG VÀ ĐỐI SOÁT HOÀN TIỀN', periodText, exportedAtText),
-    { id: 'op-k1', kind: 'kpi', tone: 'amber', label: 'Điểm hài lòng (CSAT) trong kỳ:', value: `${textOr(supSum.averageRating, '0.0')} / 5.0 (${textOr(supSum.totalReviews, 0)} lượt)` },
+    { id: 'op-k1', kind: 'kpi', tone: 'slate', label: 'Điểm hài lòng (CSAT) trong kỳ:', value: `${textOr(supSum.averageRating, '0.0')} / 5.0 (${textOr(supSum.totalReviews, 0)} lượt)` },
     { id: 'op-k2', kind: 'kpi', tone: 'rose', label: 'Số ca & tổng tiền hoàn từ khiếu nại:', value: `${textOr(supSum.complaintRefundCount, 0)} ca — ${formatCurrency(supSum.complaintRefundAmount)}` },
-    { id: 'op-k3', kind: 'kpi', tone: 'sky', label: 'Hoàn tiền mặt / Hoàn về Ví hội viên:', value: `${formatCurrency(supSum.cashRefundTotal)} / ${formatCurrency(supSum.walletRefundTotal)}` },
+    { id: 'op-k3', kind: 'kpi', tone: 'rose', label: 'Tổng tiền hoàn thực tế trong kỳ (sau thu hồi):', value: formatCurrency(refSum.netRefundAmount) },
+    { id: 'op-k4', kind: 'kpi', tone: 'sky', label: 'Thu hồi lại từ ca hoàn nhầm:', value: formatCurrency(refSum.reversalAmount) },
+    { id: 'op-k5', kind: 'kpi', tone: 'sky', label: 'Hoàn tiền mặt / Hoàn về Ví hội viên:', value: `${formatCurrency(supSum.cashRefundTotal)} / ${formatCurrency(supSum.walletRefundTotal)}` },
     { id: 'op-g1', kind: 'blank' },
     { id: 'op-s1', kind: 'section', tone: 'sky', text: '1. TỔNG HỢP KHIẾU NẠI, HỖ TRỢ VÀ ĐÁNH GIÁ TRONG KỲ' },
     makeHeader('op-h1', 'sky', ['STT', 'Thời Gian', 'Nhóm Nguyên Nhân', 'Hội Viên', 'Máy / Đơn', 'Người Xử Lý', 'Nội Dung & Kết Quả Xử Lý']),
@@ -532,7 +630,7 @@ function OperationsSheetPreview({ operations, periodText, exportedAtText }) {
     ...(supRows.length === 0 ? makeEmptyRow('op-sup-empty', 'Chưa ghi nhận phiếu khiếu nại, hỗ trợ hoặc đánh giá trong kỳ.') : []),
     ...makeMoreRow('op-sup-more', supRows.length, supTotal),
     { id: 'op-g2', kind: 'blank' },
-    { id: 'op-s2', kind: 'section', tone: 'rose', text: '2. ĐỐI SOÁT HOÀN TIỀN VÀ HỦY HOÀN TIỀN' },
+    { id: 'op-s2', kind: 'section', tone: 'rose', text: '2. ĐỐI SOÁT HOÀN TIỀN VÀ THU HỒI TIỀN HOÀN' },
     makeHeader('op-h2', 'rose', ['STT', 'Thời Gian', 'Phiếu / Đơn Gốc', 'Hình Thức', 'Số Tiền (VNĐ)', 'Tình Trạng Giao Dịch', 'Nhân Viên Duyệt', 'Lý Do Hoàn Tiền']),
     ...refRows.map((tx, i) => ({
       id: `op-ref-${tx.transactionId}`,
@@ -550,7 +648,7 @@ function OperationsSheetPreview({ operations, periodText, exportedAtText }) {
         [5],
         [1, 2, 6]
       )]
-      : makeEmptyRow('op-ref-empty', 'Chưa phát sinh giao dịch hoàn tiền hoặc hủy hoàn trong kỳ.')),
+      : makeEmptyRow('op-ref-empty', 'Chưa phát sinh giao dịch hoàn tiền hoặc thu hồi tiền hoàn trong kỳ.')),
     ...makeMoreRow('op-ref-more', refRows.length, refTotal)
   ];
 
@@ -568,7 +666,7 @@ export default function ExcelSheetPreviewRenderer({ activeSheet, previewData, pe
     return <SoldItemsSheetPreview revenue={previewData?.revenue} periodText={periodText} exportedAtText={exportedAtText} />;
   }
   if (activeSheet === 'wallets') {
-    return <WalletLedgerSheetPreview wallets={previewData?.wallets} periodText={periodText} exportedAtText={exportedAtText} />;
+    return <WalletLedgerSheetPreview overview={previewData?.overview} wallets={previewData?.wallets} periodText={periodText} exportedAtText={exportedAtText} />;
   }
   return <OperationsSheetPreview operations={previewData?.operations} periodText={periodText} exportedAtText={exportedAtText} />;
 }

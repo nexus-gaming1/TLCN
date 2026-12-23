@@ -12,9 +12,9 @@ const WALLET_MOVEMENT_META = Object.freeze({
   MEMBER_TOPUP: { label: 'Nạp tiền vào ví', badgeClass: 'bg-sky-50 text-sky-800 border-sky-200' },
   SERVICE_SALE: { label: 'Mua hàng hóa & dịch vụ', badgeClass: 'bg-amber-50 text-amber-800 border-amber-200' },
   COMBO_PURCHASE: { label: 'Mua gói Combo', badgeClass: 'bg-indigo-50 text-indigo-800 border-indigo-200' },
-  MEMBER_WITHDRAW: { label: 'Trừ ví do nạp nhầm', badgeClass: 'bg-orange-50 text-orange-800 border-orange-200' },
+  MEMBER_WITHDRAW: { label: 'Điều chỉnh giảm số dư', badgeClass: 'bg-orange-50 text-orange-800 border-orange-200' },
   REFUND: { label: 'Hoàn tiền về ví', badgeClass: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
-  REFUND_REVERSAL: { label: 'Thu hồi hủy hoàn', badgeClass: 'bg-rose-50 text-rose-800 border-rose-200' },
+  REFUND_REVERSAL: { label: 'Thu hồi tiền hoàn', badgeClass: 'bg-rose-50 text-rose-800 border-rose-200' },
   BONUS_TOPUP: { label: 'Nhận tiền khuyến mãi', badgeClass: 'bg-teal-50 text-teal-800 border-teal-200' },
   BONUS_WITHDRAW: { label: 'Thu hồi khuyến mãi', badgeClass: 'bg-rose-50 text-rose-800 border-rose-200' }
 });
@@ -24,7 +24,7 @@ const REAL_MOVEMENT_OPTIONS = [
   { value: 'TOPUP', label: 'Nạp tiền vào ví' },
   { value: 'SPEND', label: 'Mua hàng hóa, dịch vụ và Combo' },
   { value: 'REFUND', label: 'Hoàn tiền về ví' },
-  { value: 'ADJUSTMENT', label: 'Trừ ví nạp nhầm và thu hồi' }
+  { value: 'ADJUSTMENT', label: 'Điều chỉnh giảm số dư và thu hồi' }
 ];
 
 const BONUS_MOVEMENT_OPTIONS = [

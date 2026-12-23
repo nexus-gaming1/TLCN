@@ -30,7 +30,7 @@ function CustomerMenuGrid({
     return (
       <div className="p-16 text-center text-slate-400 text-xs bg-white rounded-2xl border border-slate-200">
         <RefreshCw className="w-6 h-6 animate-spin mx-auto text-cyan-600 mb-2" />
-        Đang chuẩn bị thực đơn tươi ngon...
+        Đang tải danh sách sản phẩm...
       </div>
     );
   }
@@ -109,10 +109,10 @@ export default function CustomerFoodPage({ user, onLogout }) {
             </div>
             <div>
               <h2 className="text-xl font-extrabold text-slate-900 tracking-tight">
-                Dịch Vụ Ăn Uống & Giải Khát (F&B)
+                Đặt Đơn Hàng
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
-                Món ăn nấu tại chỗ - Phục vụ tận bàn trong vài phút
+                Đồ ăn, nước uống và sản phẩm tại quán — phục vụ tận máy trong vài phút
               </p>
             </div>
           </div>
@@ -152,7 +152,7 @@ export default function CustomerFoodPage({ user, onLogout }) {
               </strong>
               <span className="text-amber-700">
                 {sessionInfo?.message ||
-                  'Bạn vẫn có thể duyệt thực đơn, nhưng cần đăng nhập vào một máy trạm tại quán để gửi đơn đặt món.'}
+                  'Bạn vẫn có thể xem danh sách sản phẩm, nhưng cần đăng nhập vào một máy trạm tại quán để gửi đơn đặt món.'}
               </span>
             </div>
           </div>

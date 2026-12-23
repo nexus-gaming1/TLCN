@@ -1,3 +1,4 @@
+import { Store } from 'lucide-react';
 import Header from '../../widgets/header/Header';
 import Sidebar from '../../widgets/sidebar/Sidebar';
 import Footer from '../../widgets/footer/Footer';
@@ -87,14 +88,19 @@ export default function StaffDashboardPage({ user, onLogout }) {
 
       <div className="lg:pl-[240px]">
         <main className="pt-20 pb-16 px-6 max-w-7xl mx-auto space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-slate-200">
-            <div>
-              <h1 className="text-2xl font-black text-slate-900 tracking-tight">Quầy Nhân Viên</h1>
-              <p className="text-xs font-semibold text-slate-500 mt-1">
-                Tiếp nhận đơn dịch vụ, hỗ trợ máy trạm và nạp tiền trực tiếp trong ca.
-              </p>
-            </div>
+          <div className="p-4 sm:p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3">
+              <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-cyan-600 to-sky-500 text-white flex items-center justify-center shrink-0 shadow-md shadow-cyan-500/20">
+                <Store className="w-5 h-5" />
+              </div>
+              <div>
+                <h1 className="text-xl font-extrabold text-slate-900 tracking-tight">Quầy Nhân Viên</h1>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Tiếp nhận đơn hàng, hỗ trợ máy trạm và nạp tiền trực tiếp trong ca.
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-3 shrink-0">
               <ConnectionStatusBadge isConnected={isSocketConnected} />
             </div>
           </div>
