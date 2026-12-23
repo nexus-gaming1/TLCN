@@ -24,7 +24,7 @@ function createMockRepo(overrides = {}) {
 }
 
 describe('ServiceCatalogService - Quản lý Danh mục (Category)', () => {
-  it('getAllCategoriesWithItems và getCategoryById trả dữ liệu hoặc báo 404 khi không tồn tại', async () => {
+  it('[CATALOG-SERVICE-01] getAllCategoriesWithItems và getCategoryById trả dữ liệu hoặc báo 404 khi không tồn tại', async () => {
     const service = new ServiceCatalogService(createMockRepo());
 
     const list = await service.getAllCategoriesWithItems();
@@ -39,7 +39,7 @@ describe('ServiceCatalogService - Quản lý Danh mục (Category)', () => {
     );
   });
 
-  it('createCategory chặn tên rỗng (400), trùng tên (409) và tạo mới thành công khi hợp lệ', async () => {
+  it('[CATALOG-SERVICE-02] createCategory chặn tên rỗng (400), trùng tên (409) và tạo mới thành công khi hợp lệ', async () => {
     const service = new ServiceCatalogService(
       createMockRepo({
         findCategoryByName: async (name) => (name === 'Đồ uống' ? { category_id: 1, name } : null)
@@ -59,7 +59,7 @@ describe('ServiceCatalogService - Quản lý Danh mục (Category)', () => {
     assert.strictEqual(created.name, 'Đồ ăn nhanh');
   });
 
-  it('updateCategory kiểm tra rỗng (400), không thấy (404), trùng danh mục khác (409) và cho phép giữ tên chính nó', async () => {
+  it('[CATALOG-SERVICE-03] updateCategory kiểm tra rỗng (400), không thấy (404), trùng danh mục khác (409) và cho phép giữ tên chính nó', async () => {
     const service = new ServiceCatalogService(
       createMockRepo({
         findCategoryByName: async (name) => {
@@ -87,7 +87,7 @@ describe('ServiceCatalogService - Quản lý Danh mục (Category)', () => {
     assert.strictEqual(updatedSame.name, 'Đồ uống');
   });
 
-  it('deleteCategory chặn không thấy (404), đang chứa món (400) và xóa sạch khi danh mục rỗng', async () => {
+  it('[CATALOG-SERVICE-04] deleteCategory chặn không thấy (404), đang chứa món (400) và xóa sạch khi danh mục rỗng', async () => {
     const busyService = new ServiceCatalogService(
       createMockRepo({ countItemsByCategoryId: async () => 3 })
     );
@@ -106,7 +106,7 @@ describe('ServiceCatalogService - Quản lý Danh mục (Category)', () => {
 });
 
 describe('ServiceCatalogService - Tạo & Cập nhật Món dịch vụ (createItem / updateItem)', () => {
-  it('createItem kiểm tra đầy đủ validation tên, giá, tồn kho, danh mục, trùng tên và ép kiểu track_inventory', async () => {
+  it('[CATALOG-SERVICE-05] createItem kiểm tra đầy đủ validation tên, giá, tồn kho, danh mục, trùng tên và ép kiểu track_inventory', async () => {
     const service = new ServiceCatalogService(
       createMockRepo({
         findItemByName: async (name) => (name === 'Sting Dâu' ? { service_item_id: 1, name } : null)
@@ -172,7 +172,7 @@ describe('ServiceCatalogService - Tạo & Cập nhật Món dịch vụ (createI
     assert.strictEqual(cooked.is_available, false);
   });
 
-  it('updateItem kiểm tra các nhánh lỗi (404/400/409) và reset stock_quantity = 0 khi tắt track_inventory', async () => {
+  it('[CATALOG-SERVICE-06] updateItem kiểm tra các nhánh lỗi (404/400/409) và reset stock_quantity = 0 khi tắt track_inventory', async () => {
     const baseItem = () => ({
       service_item_id: 5,
       name: 'Mì Ly',
@@ -247,7 +247,7 @@ describe('ServiceCatalogService - Tạo & Cập nhật Món dịch vụ (createI
 });
 
 describe('ServiceCatalogService - Tải danh sách, Điều chỉnh kho (adjustStock) & Xóa món', () => {
-  it('getAllItems, getItemById và deleteItem hoạt động đúng cả trường hợp tìm thấy và 404', async () => {
+  it('[CATALOG-SERVICE-07] getAllItems, getItemById và deleteItem hoạt động đúng cả trường hợp tìm thấy và 404', async () => {
     const service = new ServiceCatalogService(
       createMockRepo({
         findItemById: async (id) => (Number(id) === 7 ? { service_item_id: 7, name: 'Trà Đào' } : null)
@@ -271,7 +271,7 @@ describe('ServiceCatalogService - Tải danh sách, Điều chỉnh kho (adjustS
     assert.strictEqual(await service.deleteItem(7), true);
   });
 
-  it('adjustStock chặn món không quản lý kho, số lượng NaN, xuất âm kho và cộng/trừ kho hợp lệ', async () => {
+  it('[CATALOG-SERVICE-08] adjustStock chặn món không quản lý kho, số lượng NaN, xuất âm kho và cộng/trừ kho hợp lệ', async () => {
     let adjustedDelta = 0;
     const itemsMap = {
       1: {
@@ -341,7 +341,7 @@ describe('ServiceCatalogService & OrderService - Quản lý hình ảnh Cloudina
     };
   };
 
-  it('createItem kèm imageFile: parse chuẩn chuỗi multipart, lưu image_url & image_public_id', async () => {
+  it('[CATALOG-SERVICE-09] createItem kèm imageFile: parse chuẩn chuỗi multipart, lưu image_url & image_public_id', async () => {
     const media = createMockMediaHelper();
     const service = new ServiceCatalogService(createMockRepo(), media);
     const fakeFile = { buffer: Buffer.from([0xff, 0xd8, 0xff, 0xe0]) };
@@ -372,7 +372,7 @@ describe('ServiceCatalogService & OrderService - Quản lý hình ảnh Cloudina
     assert.strictEqual(created.image_public_id, 'nexus-cyber/menu-items/new_img');
   });
 
-  it('createItem khi DB lỗi sẽ tự dọn ảnh vừa upload trên Cloudinary và ném lại lỗi gốc', async () => {
+  it('[CATALOG-SERVICE-10] createItem khi DB lỗi sẽ tự dọn ảnh vừa upload trên Cloudinary và ném lại lỗi gốc', async () => {
     const media = createMockMediaHelper();
     const service = new ServiceCatalogService(
       createMockRepo({
@@ -395,7 +395,7 @@ describe('ServiceCatalogService & OrderService - Quản lý hình ảnh Cloudina
     assert.deepStrictEqual(media.deletedPublicIds, ['nexus-cyber/menu-items/new_img']);
   });
 
-  it('updateItem đổi ảnh mới chỉ xóa ảnh cũ sau khi DB lưu thành công; nếu DB lỗi thì dọn ảnh mới và giữ ảnh cũ', async () => {
+  it('[CATALOG-SERVICE-11] updateItem đổi ảnh mới chỉ xóa ảnh cũ sau khi DB lưu thành công; nếu DB lỗi thì dọn ảnh mới và giữ ảnh cũ', async () => {
     const makeExistingItem = () => ({
       service_item_id: 5,
       name: 'Sting Dâu',
@@ -467,7 +467,7 @@ describe('ServiceCatalogService & OrderService - Quản lý hình ảnh Cloudina
     assert.deepStrictEqual(mediaFail.deletedPublicIds, ['nexus-cyber/menu-items/new_img']);
   });
 
-  it('updateItem với remove_image="true" gỡ ảnh về null và dọn ảnh cũ; deleteItem dọn ảnh sau khi xóa DB', async () => {
+  it('[CATALOG-SERVICE-12] updateItem với remove_image="true" gỡ ảnh về null và dọn ảnh cũ; deleteItem dọn ảnh sau khi xóa DB', async () => {
     const itemWithImage = () => ({
       service_item_id: 8,
       name: 'Cà Phê Sữa',
@@ -529,7 +529,7 @@ describe('ServiceCatalogService & OrderService - Quản lý hình ảnh Cloudina
     assert.deepStrictEqual(deleteEvents, ['db:delete', 'delete:nexus-cyber/menu-items/coffee_img']);
   });
 
-  it('OrderService.getAvailableMenu trả image_url và không làm lộ image_public_id', async () => {
+  it('[CATALOG-SERVICE-13] OrderService.getAvailableMenu trả image_url và không làm lộ image_public_id', async () => {
     const { Op } = require('sequelize');
     const { OrderService } = require('../../../src/services/orderService');
     const orderSvc = new OrderService({

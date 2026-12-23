@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 
 const migration = require('../../src/migrations/20261219000001-add-is-deleted-to-game');
 
-test('20261219000001-add-is-deleted-to-game up/down is idempotent and handles missing table or errors', async (t) => {
+test('[GAME-MIGRATION-01] 20261219000001-add-is-deleted-to-game up/down is idempotent and handles missing table or errors', async (t) => {
   const warn = t.mock.method(console, 'warn', () => {});
   const Sequelize = { BOOLEAN: 'BOOLEAN', DATE: 'DATE' };
 

@@ -2,13 +2,13 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { formatStationDTO, calculateDuration, extractGameFromLog } = require('../../../src/utils/stationFormatter');
 
-test('Station Formatter - calculateDuration formats minutes correctly', () => {
+test('[STAFF-STATION-01] Station Formatter - calculateDuration formats minutes correctly', () => {
   const tenMinsAgo = new Date(Date.now() - 10 * 60 * 1000).toISOString();
   const formatted = calculateDuration(tenMinsAgo);
   assert.strictEqual(formatted, '00:10');
 });
 
-test('Station Formatter - extractGameFromLog distinguishes system log notes vs game names', () => {
+test('[STAFF-STATION-02] Station Formatter - extractGameFromLog distinguishes system log notes vs game names', () => {
   const systemNoteLog = { notes: 'Đổi trạng thái từ ONLINE sang IN_USE' };
   const gameNoteLog = { notes: 'Valorant Ranked' };
 
@@ -17,7 +17,7 @@ test('Station Formatter - extractGameFromLog distinguishes system log notes vs g
   assert.strictEqual(extractGameFromLog(gameNoteLog, 'ONLINE'), null);
 });
 
-test('Station Formatter - formatStationDTO formats Computer model instance correctly with ES2020 operators', () => {
+test('[STAFF-STATION-03] Station Formatter - formatStationDTO formats Computer model instance correctly with ES2020 operators', () => {
   const mockComputer = {
     computer_id: 1,
     computer_name: 'PC-01',

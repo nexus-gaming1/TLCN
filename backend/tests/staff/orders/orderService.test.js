@@ -46,7 +46,7 @@ function createOrderHarness(orderFixture, membersMap = {}, itemsMap = {}) {
   return { service: new OrderService(mockRepo), createdTxns, savedInstances };
 }
 
-test('Phase 2.1 - Tách độc lập 100% trạng thái đơn & thanh toán: cho phép PENDING -> PREPARING -> COMPLETED khi UNPAID', async () => {
+test('[STAFF-ORDER-SERVICE-01] Phase 2.1 - Tách độc lập 100% trạng thái đơn & thanh toán: cho phép PENDING -> PREPARING -> COMPLETED khi UNPAID', async () => {
   const order = {
     order_id: 10,
     used_by: 5,
@@ -67,7 +67,7 @@ test('Phase 2.1 - Tách độc lập 100% trạng thái đơn & thanh toán: cho
   assert.strictEqual(doneRes.payment_status, PaymentStatus.UNPAID);
 });
 
-test('Phase 2.2 - confirmCashPayment hoạt động ở cả PENDING và PREPARING, hỗ trợ completeOrder 1 bấm', async () => {
+test('[STAFF-ORDER-SERVICE-02] Phase 2.2 - confirmCashPayment hoạt động ở cả PENDING và PREPARING, hỗ trợ completeOrder 1 bấm', async () => {
   const order = {
     order_id: 11,
     used_by: 5,
@@ -87,7 +87,7 @@ test('Phase 2.2 - confirmCashPayment hoạt động ở cả PENDING và PREPARI
   assert.strictEqual(createdTxns[0].payment_method, PaymentMethodEnum.CASH);
 });
 
-test('Phase 2.3 - Hủy đơn: lưu cancel_reason, tách is_available khỏi tồn kho, chặn khách tự hủy PENDING + CASH + PAID', async () => {
+test('[STAFF-ORDER-SERVICE-03] Phase 2.3 - Hủy đơn: lưu cancel_reason, tách is_available khỏi tồn kho, chặn khách tự hủy PENDING + CASH + PAID', async () => {
   const cookedItem = { service_item_id: 1, name: 'Mì', track_inventory: false, stock_quantity: 0, is_available: true };
   const packagedItem = { service_item_id: 2, name: 'Sting', track_inventory: true, stock_quantity: 0, is_available: false };
 
@@ -148,7 +148,7 @@ test('Phase 2.3 - Hủy đơn: lưu cancel_reason, tách is_available khỏi t�
   assert.strictEqual(walletOrder.cancel_reason, 'Khách hàng chủ động hủy đơn khi đang chờ xử lý');
 });
 
-test('Phase 2.4 - refundCompletedOrder theo từng món: hoàn kho tùy chọn chỉ cho track_inventory=true, chặn vượt SL & CASH->WALLET', async () => {
+test('[STAFF-ORDER-SERVICE-04] Phase 2.4 - refundCompletedOrder theo từng món: hoàn kho tùy chọn chỉ cho track_inventory=true, chặn vượt SL & CASH->WALLET', async () => {
   const cookedItem = { service_item_id: 1, name: 'Mì', track_inventory: false, stock_quantity: 0, is_available: true };
   const packagedItem = { service_item_id: 2, name: 'Sting', track_inventory: true, stock_quantity: 4, is_available: true };
   const member = { member_id: 5, real_balance: 20000 };
@@ -204,7 +204,7 @@ test('Phase 2.4 - refundCompletedOrder theo từng món: hoàn kho tùy chọn c
   );
 });
 
-test('Phase 2.5 - Chặn đơn WALLET hoàn bằng tiền mặt và hủy hoàn tiền REFUND_REVERSAL chống đảo 2 lần', async () => {
+test('[STAFF-ORDER-SERVICE-05] Phase 2.5 - Chặn đơn WALLET hoàn bằng tiền mặt và hủy hoàn tiền REFUND_REVERSAL chống đảo 2 lần', async () => {
   const member = { member_id: 5, real_balance: 50000 };
   const order = {
     order_id: 40,
@@ -247,7 +247,7 @@ test('Phase 2.5 - Chặn đơn WALLET hoàn bằng tiền mặt và hủy hoàn 
   );
 });
 
-test('Phase 2.6 - Thu tiền mặt trên đơn đã COMPLETED (trả sau) & chặn hoàn tiền khi chưa thu tiền', async () => {
+test('[STAFF-ORDER-SERVICE-06] Phase 2.6 - Thu tiền mặt trên đơn đã COMPLETED (trả sau) & chặn hoàn tiền khi chưa thu tiền', async () => {
   const order = {
     order_id: 50,
     used_by: 5,
@@ -274,7 +274,7 @@ test('Phase 2.6 - Thu tiền mặt trên đơn đã COMPLETED (trả sau) & ch�
   assert.strictEqual(createdTxns[0].payment_method, PaymentMethodEnum.CASH);
 });
 
-test('Phase 2.7 - getStaffPendingOrders hỗ trợ lọc paymentStatus=UNPAID (loại CANCELLED) và trả về counts', async () => {
+test('[STAFF-ORDER-SERVICE-07] Phase 2.7 - getStaffPendingOrders hỗ trợ lọc paymentStatus=UNPAID (loại CANCELLED) và trả về counts', async () => {
   let capturedFilter = null;
   const mockRepo = {
     findOrders: async (filter) => {
@@ -311,7 +311,7 @@ test('Phase 2.7 - getStaffPendingOrders hỗ trợ lọc paymentStatus=UNPAID (l
   assert.strictEqual(res.data[0].payment_method, null);
 });
 
-test('Phase 2.8 - Ghi rõ Nhập kho & Hủy bỏ; Hủy hoàn tiền trừ kho đích danh từng món và log trung thực khi kho không đủ', async () => {
+test('[STAFF-ORDER-SERVICE-08] Phase 2.8 - Ghi rõ Nhập kho & Hủy bỏ; Hủy hoàn tiền trừ kho đích danh từng món và log trung thực khi kho không đủ', async () => {
   const sting = { service_item_id: 2, name: 'Sting', track_inventory: true, stock_quantity: 1, is_available: true };
   const snack = { service_item_id: 3, name: 'Snack', track_inventory: true, stock_quantity: 5, is_available: true };
   const order = {
@@ -363,7 +363,7 @@ test('Phase 2.8 - Ghi rõ Nhập kho & Hủy bỏ; Hủy hoàn tiền trừ kho 
   assert.strictEqual(revRes.deducted_restock, '0/1x Sting (kho không đủ)');
 });
 
-test('Phase 2.9 - Chặn hoàn tiền ITEM ở cấp dòng món Combo (is_combo_item=1) hoặc giá 0đ kể cả khi đơn có món khác', async () => {
+test('[STAFF-ORDER-SERVICE-09] Phase 2.9 - Chặn hoàn tiền ITEM ở cấp dòng món Combo (is_combo_item=1) hoặc giá 0đ kể cả khi đơn có món khác', async () => {
   const sting = { service_item_id: 2, name: 'Sting', track_inventory: true, stock_quantity: 5, is_available: true };
   const giftWater = { service_item_id: 9, name: 'Nước suối combo', track_inventory: true, stock_quantity: 5, is_available: true };
   const order = {
@@ -395,7 +395,7 @@ test('Phase 2.9 - Chặn hoàn tiền ITEM ở cấp dòng món Combo (is_combo_
   assert.strictEqual(giftWater.stock_quantity, 5, 'Món combo 0đ không được nhập kho');
 });
 
-test('Phase 2.10 - Chặn tạo đơn phiên REMOTE & tài khoản LOCKED, gán Tại quầy khi không ngồi máy và gọi syncMemberSessionTime khi trừ Ví', async () => {
+test('[STAFF-ORDER-SERVICE-10] Phase 2.10 - Chặn tạo đơn phiên REMOTE & tài khoản LOCKED, gán Tại quầy khi không ngồi máy và gọi syncMemberSessionTime khi trừ Ví', async () => {
   const { OrderController } = require('../../../src/controllers/orderController');
 
   // 1. OrderController chặn EMPLOYEE thiếu target_member_id
@@ -497,7 +497,7 @@ test('Phase 2.10 - Chặn tạo đơn phiên REMOTE & tài khoản LOCKED, gán 
   );
 });
 
-test('Phase 2.11 - refundCompletedOrder dùng chung transaction ngoài và không đổi is_available khi trừ kho hủy hoàn', async () => {
+test('[STAFF-ORDER-SERVICE-11] Phase 2.11 - refundCompletedOrder dùng chung transaction ngoài và không đổi is_available khi trừ kho hủy hoàn', async () => {
   const sting = { service_item_id: 2, name: 'Sting', track_inventory: true, stock_quantity: 1, is_available: true };
   const order = {
     order_id: 95,
@@ -537,7 +537,7 @@ test('Phase 2.11 - refundCompletedOrder dùng chung transaction ngoài và khôn
 });
 
 
-test('Phase 2.12 - Tạo đơn tại quầy bằng VIETQR: nhân viên ghi PAID/COMPLETED ngay, khách tự đặt & tự hủy bị chặn', async () => {
+test('[STAFF-ORDER-SERVICE-12] Phase 2.12 - Tạo đơn tại quầy bằng VIETQR: nhân viên ghi PAID/COMPLETED ngay, khách tự đặt & tự hủy bị chặn', async () => {
   const { UserRole, UserStatus } = require('../../../src/constants/enums');
   const createdTxns = [];
   const createdOrders = [];
@@ -614,7 +614,7 @@ test('Phase 2.12 - Tạo đơn tại quầy bằng VIETQR: nhân viên ghi PAID/
   );
 });
 
-test('Phase 2.13 - Chuẩn hóa hoàn tiền đơn VIETQR: chỉ hoàn WALLET hoặc CASH, không lưu REFUND bằng VIETQR', async () => {
+test('[STAFF-ORDER-SERVICE-13] Phase 2.13 - Chuẩn hóa hoàn tiền đơn VIETQR: chỉ hoàn WALLET hoặc CASH, không lưu REFUND bằng VIETQR', async () => {
   const sting = { service_item_id: 2, name: 'Sting', track_inventory: true, stock_quantity: 4, is_available: true };
   const member = { member_id: 5, real_balance: 20000 };
 
@@ -685,7 +685,7 @@ test('Phase 2.13 - Chuẩn hóa hoàn tiền đơn VIETQR: chỉ hoàn WALLET ho
   );
 });
 
-test('Phase 2.14 - Tạo đơn tại quầy (Thu ngay vs Thanh toán sau) và Thu tiền hỗ trợ CASH & VIETQR', async () => {
+test('[STAFF-ORDER-SERVICE-14] Phase 2.14 - Tạo đơn tại quầy (Thu ngay vs Thanh toán sau) và Thu tiền hỗ trợ CASH & VIETQR', async () => {
   const { UserStatus, ComputerStatus } = require('../../../src/constants/enums');
   const member = {
     member_id: 5,
@@ -798,7 +798,7 @@ test('Phase 2.14 - Tạo đơn tại quầy (Thu ngay vs Thanh toán sau) và Th
   );
 });
 
-test('Combo Guard - Chặn khách tự hủy, nhân viên hủy và hoàn tiền F&B đối với đơn thuộc gói Combo', async () => {
+test('[STAFF-ORDER-SERVICE-15] Combo Guard - Chặn khách tự hủy, nhân viên hủy và hoàn tiền F&B đối với đơn thuộc gói Combo', async () => {
   const pendingComboOrder = {
     order_id: 401,
     used_by: 5,
@@ -829,7 +829,7 @@ test('Combo Guard - Chặn khách tự hủy, nhân viên hủy và hoàn tiền
   );
 });
 
-test('Combo DTO - Chuẩn hóa combo_id, combo_name, COMBO_PURCHASE payment_method và fallback vị trí máy', async () => {
+test('[STAFF-ORDER-SERVICE-16] Combo DTO - Chuẩn hóa combo_id, combo_name, COMBO_PURCHASE payment_method và fallback vị trí máy', async () => {
   const comboOrder = {
     order_id: 403,
     used_by: 5,
@@ -862,7 +862,7 @@ test('Combo DTO - Chuẩn hóa combo_id, combo_name, COMBO_PURCHASE payment_meth
   assert.strictEqual(history.data[0].payment_method, PaymentMethodEnum.WALLET);
 });
 
-test('Staff History Filter - Hỗ trợ status phân cách dấu phẩy, search #123, lọc ngày VN +07:00, phân trang & cancel_reason', async () => {
+test('[STAFF-ORDER-SERVICE-17] Staff History Filter - Hỗ trợ status phân cách dấu phẩy, search #123, lọc ngày VN +07:00, phân trang & cancel_reason', async () => {
   let capturedFilter = null;
   let capturedPagination = null;
 
@@ -927,7 +927,7 @@ test('Staff History Filter - Hỗ trợ status phân cách dấu phẩy, search 
   assert.deepStrictEqual(capturedPagination, { limit: 50, offset: 0 });
 });
 
-test('OrderRepository.findOrders - Tìm #123 khớp order_id = 123 và lọc khoảng Date +07:00 đúng Op.gte/Op.lte', async () => {
+test('[STAFF-ORDER-SERVICE-18] OrderRepository.findOrders - Tìm #123 khớp order_id = 123 và lọc khoảng Date +07:00 đúng Op.gte/Op.lte', async () => {
   const { Op } = require('sequelize');
   const { OrderRepository } = require('../../../src/repositories/orderRepository');
 

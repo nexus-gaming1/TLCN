@@ -14,7 +14,7 @@ async function requestJson(url, options = {}) {
   return { status: res.status, json };
 }
 
-test('Hardware Config Integration - getHardwareSpecs visibility & 409 rename conflict in MySQL', async () => {
+test('[HARDWARE-API-01] Hardware Config Integration - getHardwareSpecs visibility & 409 rename conflict in MySQL', async () => {
   const ts = Date.now();
   const zoneA = await db.ComputerZone.create({
     zone_name: `Integration Zone A ${ts}`,
@@ -74,7 +74,7 @@ test('Hardware Config Integration - getHardwareSpecs visibility & 409 rename con
   }
 });
 
-test('Hardware Config API - Complete RBAC matrix & HTTP edge cases across all /specs endpoints', async () => {
+test('[HARDWARE-API-02] Hardware Config API - Complete RBAC matrix & HTTP edge cases across all /specs endpoints', async () => {
   const app = express();
   app.use(express.json());
   app.use('/api/computers', computerRoutes);

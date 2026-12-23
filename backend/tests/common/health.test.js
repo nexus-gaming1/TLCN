@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-test('Health check format validation (Common System Health)', () => {
+test('[COMMON-HEALTH-01] Health check format validation (Common System Health)', () => {
   const dummyHealthData = {
     system: 'NEXUS Cloud Cyber OS API',
     version: '1.0.0',

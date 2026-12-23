@@ -4,7 +4,7 @@ const db = require('../../../src/models');
 const stationControlService = require('../../../src/services/stationControlService');
 const { ComputerStatus, SessionType } = require('../../../src/constants/enums');
 
-test('Station Enums Validation (Staff Station Management)', () => {
+test('[STAFF-STATION-CONTROL-01] Station Enums Validation (Staff Station Management)', () => {
   assert.strictEqual(ComputerStatus.ONLINE, 'ONLINE');
   assert.strictEqual(ComputerStatus.IN_USE, 'IN_USE');
   assert.strictEqual(ComputerStatus.OFFLINE, 'OFFLINE');
@@ -17,7 +17,7 @@ test('Station Enums Validation (Staff Station Management)', () => {
   assert.strictEqual(SessionType.SYSTEM, 'SYSTEM');
 });
 
-test('StationControlService changeStatus & staggered WOL dispatch', async () => {
+test('[STAFF-STATION-CONTROL-02] StationControlService changeStatus & staggered WOL dispatch', async () => {
   const origTx = db.sequelize.transaction;
   const origFindByPk = db.Computer.findByPk;
   const origLogCreate = db.ComputerStatusLog.create;
@@ -74,7 +74,7 @@ test('StationControlService changeStatus & staggered WOL dispatch', async () => 
   }
 });
 
-test('StationControlService switchStation & wakeOnLan full coverage', async () => {
+test('[STAFF-STATION-CONTROL-03] StationControlService switchStation & wakeOnLan full coverage', async () => {
   const origTx = db.sequelize.transaction;
   const origFindByPk = db.Computer.findByPk;
   const origFindAll = db.Computer.findAll;

@@ -21,14 +21,14 @@ describe('AI Support Chat Module', () => {
   });
 
   describe('Knowledge Base & System Prompt', () => {
-    it('loads CUSTOMER_AI_KNOWLEDGE_BASE.md with hotline 0363402442', () => {
+    it('[CUSTOMER-AI-CHAT-01] loads CUSTOMER_AI_KNOWLEDGE_BASE.md with hotline 0363402442', () => {
       aiChatContextService.clearKnowledgeBaseCache();
       const kb = aiChatContextService.getKnowledgeBaseText();
       assert.ok(kb.includes('0363402442'), 'Knowledge base should include hotline 0363402442');
       assert.ok(!kb.includes('[CẦN ĐIỀN SĐT HOTLINE]'), 'Hotline placeholder should be replaced');
     });
 
-    it('builds system prompt with role instructions and knowledge base', () => {
+    it('[CUSTOMER-AI-CHAT-02] builds system prompt with role instructions and knowledge base', () => {
       const prompt = buildSystemPrompt({
         knowledgeBase: 'KB_CONTENT'
       });
@@ -36,7 +36,7 @@ describe('AI Support Chat Module', () => {
       assert.ok(prompt.includes('KB_CONTENT'));
     });
 
-    it('executes read-only tools using exact Member, RentalSession, and ComboTime models', async () => {
+    it('[CUSTOMER-AI-CHAT-03] executes read-only tools using exact Member, RentalSession, and ComboTime models', async () => {
       sinon.stub(db.Member, 'findByPk').resolves({
         member_id: 7,
         real_balance: '125000.00',
@@ -74,7 +74,7 @@ describe('AI Support Chat Module', () => {
       assert.deepEqual(comboQueryArg.include[0].where, { used_by: 7 });
     });
 
-    it('normalizes and caps chat history to last 5 turns (10 messages)', () => {
+    it('[CUSTOMER-AI-CHAT-04] normalizes and caps chat history to last 5 turns (10 messages)', () => {
       const longHistory = Array.from({ length: 14 }, (_, i) => ({
         sender: i % 2 === 0 ? 'user' : 'bot',
         text: `Message ${i + 1}`
@@ -87,7 +87,7 @@ describe('AI Support Chat Module', () => {
   });
 
   describe('Rate Limiter Middleware', () => {
-    it('allows up to maxRequests and returns 429 when exceeded', () => {
+    it('[CUSTOMER-AI-CHAT-05] allows up to maxRequests and returns 429 when exceeded', () => {
       const limiter = createAiChatRateLimiter({ maxRequests: 2, windowMs: 60000 });
       const req = { user: { user_id: 42 }, ip: '127.0.0.1' };
       let nextCalls = 0;
@@ -129,7 +129,7 @@ describe('AI Support Chat Module', () => {
       process.env.GEMINI_API_KEY = 'test-gemini-key';
     });
 
-    it('returns 400 when message is empty', async () => {
+    it('[CUSTOMER-AI-CHAT-06] returns 400 when message is empty', async () => {
       const req = { body: { message: '   ' }, user: { user_id: 10 } };
       const res = {
         statusCode: 200,
@@ -148,7 +148,7 @@ describe('AI Support Chat Module', () => {
       assert.equal(res.body.status, 'error');
     });
 
-    it('calls Gemini API with temperature 0.2 and authenticated memberId context', async () => {
+    it('[CUSTOMER-AI-CHAT-07] calls Gemini API with temperature 0.2 and authenticated memberId context', async () => {
       let capturedBody = null;
       const mockFetch = async (_url, options) => {
         capturedBody = JSON.parse(options.body);
@@ -174,7 +174,7 @@ describe('AI Support Chat Module', () => {
       assert.equal(capturedBody.contents[1].parts[0].text, 'Kiểm tra số dư giúp mình');
     });
 
-    it('streams SSE chunks when stream=true', async () => {
+    it('[CUSTOMER-AI-CHAT-08] streams SSE chunks when stream=true', async () => {
       const ssePayload = [
         'data: {"candidates":[{"content":{"parts":[{"text":"Xin chào "}]}}]}\n\n',
         'data: {"candidates":[{"content":{"parts":[{"text":"bạn nhé!"}]}}]}\n\n'
@@ -209,7 +209,7 @@ describe('AI Support Chat Module', () => {
       assert.equal(fullText, 'Xin chào bạn nhé!');
     });
 
-    it('executes Gemini functionCall round-trip and returns final personalized reply', async () => {
+    it('[CUSTOMER-AI-CHAT-09] executes Gemini functionCall round-trip and returns final personalized reply', async () => {
       sinon.stub(db.Member, 'findByPk').resolves({
         member_id: 7,
         real_balance: '85000.00',
@@ -262,7 +262,7 @@ describe('AI Support Chat Module', () => {
   });
 
   describe('AI Chat History Service (MySQL)', () => {
-    it('lists sessions scoped strictly by member_id', async () => {
+    it('[CUSTOMER-AI-CHAT-10] lists sessions scoped strictly by member_id', async () => {
       const findAllStub = sinon.stub(db.AiChatSession, 'findAll').resolves([
         {
           session_id: 101,
@@ -280,7 +280,7 @@ describe('AI Support Chat Module', () => {
       assert.equal(result[0].preview, 'Bạn hãy kết nối lại để bấm Logout nhé.');
     });
 
-    it('creates a new session and saves both user and bot messages on saveTurn', async () => {
+    it('[CUSTOMER-AI-CHAT-11] creates a new session and saves both user and bot messages on saveTurn', async () => {
       const createStub = sinon.stub(db.AiChatSession, 'create').resolves({
         session_id: 202,
         title: 'Hỏi về gói Combo'
@@ -301,7 +301,7 @@ describe('AI Support Chat Module', () => {
       assert.equal(bulkCreateStub.firstCall.args[0][1].sender, 'bot');
     });
 
-    it('enforces member_id ownership when deleting a session', async () => {
+    it('[CUSTOMER-AI-CHAT-12] enforces member_id ownership when deleting a session', async () => {
       const destroyStub = sinon.stub(db.AiChatSession, 'destroy').resolves(1);
       await aiChatHistoryService.deleteSession(15, 202);
       assert.deepEqual(destroyStub.firstCall.args[0].where, {

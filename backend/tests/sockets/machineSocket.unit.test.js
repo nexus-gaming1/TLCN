@@ -65,7 +65,7 @@ function removeMachine(machineId) {
   machineStore.machines.delete(machineId);
 }
 
-test('registerMachineSocket starts an unrefed heartbeat timer and sends initial machine list', (t) => {
+test('[MACHINE-SOCKET-UNIT-01] registerMachineSocket starts an unrefed heartbeat timer and sends initial machine list', (t) => {
   t.mock.method(machineStore, 'getAll', () => ({ 'PC-1': { machineId: 'PC-1' } }));
   const { io, socket, intervals } = register(t);
 
@@ -81,7 +81,7 @@ test('registerMachineSocket starts an unrefed heartbeat timer and sends initial 
   assert.deepEqual(io.emitted, [{ event: 'machines:list', payload: { test: true } }]);
 });
 
-test('register ignores invalid payloads and still joins valid agents without a database computer', async (t) => {
+test('[MACHINE-SOCKET-UNIT-02] register ignores invalid payloads and still joins valid agents without a database computer', async (t) => {
   const { io, socket } = register(t);
   const machine = {
     machineId: 'PC-NODB',
@@ -129,7 +129,7 @@ test('register ignores invalid payloads and still joins valid agents without a d
   assert.equal(io.emitted.at(-1).payload.machineId, 'PC-NODB-ONLINE');
 });
 
-test('register stops when the machine store rejects an otherwise valid agent', async (t) => {
+test('[MACHINE-SOCKET-UNIT-03] register stops when the machine store rejects an otherwise valid agent', async (t) => {
   const { io, socket } = register(t);
   const storeRegister = t.mock.method(machineStore, 'register', () => null);
   const findComputer = t.mock.method(db.Computer, 'findOne', async () => {
@@ -144,7 +144,7 @@ test('register stops when the machine store rejects an otherwise valid agent', a
   assert.equal(io.emitted.some((event) => event.event === 'machine:updated'), false);
 });
 
-test('register creates a session for an active local agent and maintains linked session details', async (t) => {
+test('[MACHINE-SOCKET-UNIT-04] register creates a session for an active local agent and maintains linked session details', async (t) => {
   const { io, socket } = register(t);
   const computer = {
     computer_id: 21,
@@ -212,7 +212,7 @@ test('register creates a session for an active local agent and maintains linked 
   assert.equal(io.emitted.at(-1).payload, machine);
 });
 
-test('register uses fallback session timestamps and tolerates missing session member details', async (t) => {
+test('[MACHINE-SOCKET-UNIT-05] register uses fallback session timestamps and tolerates missing session member details', async (t) => {
   const { socket } = register(t);
   const computer = {
     computer_id: 24,
@@ -258,7 +258,7 @@ test('register uses fallback session timestamps and tolerates missing session me
   assert.equal(machine.sessionStartedAt, null);
 });
 
-test('register preserves maintenance and logs out agents without an active local session', async (t) => {
+test('[MACHINE-SOCKET-UNIT-06] register preserves maintenance and logs out agents without an active local session', async (t) => {
   const { io, socket } = register(t);
   const computer = {
     computer_id: 22,
@@ -294,7 +294,7 @@ test('register preserves maintenance and logs out agents without an active local
   assert.equal(io.emitted.at(-1).payload.machineId, 'PC-22');
 });
 
-test('register closes stale database sessions and ignores a failed fail-closed logout', async (t) => {
+test('[MACHINE-SOCKET-UNIT-07] register closes stale database sessions and ignores a failed fail-closed logout', async (t) => {
   const { io, socket } = register(t);
   const computer = {
     computer_id: 23,
@@ -339,7 +339,7 @@ test('register closes stale database sessions and ignores a failed fail-closed l
   assert.deepEqual(io.emitted.at(-1).payload, machine);
 });
 
-test('heartbeat links a member, synchronizes valid status, and ignores invalid or unknown sockets', async (t) => {
+test('[MACHINE-SOCKET-UNIT-08] heartbeat links a member, synchronizes valid status, and ignores invalid or unknown sockets', async (t) => {
   const { io, socket } = register(t);
   const machine = {
     machineId: 'PC-HB',
@@ -417,7 +417,7 @@ test('heartbeat links a member, synchronizes valid status, and ignores invalid o
   assert.equal(statusLog.mock.callCount(), 2);
 });
 
-test('status updates reject stale ONLINE state and close sessions on OFFLINE', async (t) => {
+test('[MACHINE-SOCKET-UNIT-09] status updates reject stale ONLINE state and close sessions on OFFLINE', async (t) => {
   const { io, socket } = register(t);
   const machine = {
     machineId: 'PC-STATUS',
@@ -467,7 +467,7 @@ test('status updates reject stale ONLINE state and close sessions on OFFLINE', a
   assert.equal(io.emitted.at(-1).event, 'machine:updated');
 });
 
-test('status updates handle unknown machines, omitted or invalid status, and missing computer IDs', async (t) => {
+test('[MACHINE-SOCKET-UNIT-10] status updates handle unknown machines, omitted or invalid status, and missing computer IDs', async (t) => {
   const { io, socket } = register(t);
   const machine = {
     machineId: 'PC-STATUS-EDGE',
@@ -522,7 +522,7 @@ test('status updates handle unknown machines, omitted or invalid status, and mis
   assert.equal(statusLog.mock.callCount(), 2);
 });
 
-test('login ACK rejects stale machine, missing machine, missing member, and unauthorized users', async (t) => {
+test('[MACHINE-SOCKET-UNIT-11] login ACK rejects stale machine, missing machine, missing member, and unauthorized users', async (t) => {
   const { socket } = register(t);
   let mode = 'missing-computer';
   const computer = {
@@ -580,7 +580,7 @@ test('login ACK rejects stale machine, missing machine, missing member, and unau
   assert.equal(startSession.mock.callCount(), 0);
 });
 
-test('login ACK starts an authorized session and updates computer and machine state', async (t) => {
+test('[MACHINE-SOCKET-UNIT-12] login ACK starts an authorized session and updates computer and machine state', async (t) => {
   const { io, socket } = register(t);
   const computer = {
     computer_id: 52,
@@ -629,7 +629,7 @@ test('login ACK starts an authorized session and updates computer and machine st
   assert.equal(io.emitted.at(-1).payload.machineId, machine.machineId);
 });
 
-test('logout ACK honors failure responses and closes a successful member session', async (t) => {
+test('[MACHINE-SOCKET-UNIT-13] logout ACK honors failure responses and closes a successful member session', async (t) => {
   const { io, socket } = register(t);
   const computer = {
     computer_id: 61,
@@ -698,7 +698,7 @@ test('logout ACK honors failure responses and closes a successful member session
   assert.equal(io.emitted.at(-1).event, 'machine:updated');
 });
 
-test('logout leaves rental records untouched when the username has no member profile', async (t) => {
+test('[MACHINE-SOCKET-UNIT-14] logout leaves rental records untouched when the username has no member profile', async (t) => {
   const { socket } = register(t);
   const computer = {
     computer_id: 62,
@@ -736,7 +736,7 @@ test('logout leaves rental records untouched when the username has no member pro
   assert.equal(ended.mock.callCount(), 0);
 });
 
-test('command ACK and remote pairing events validate payloads and forward callbacks', async (t) => {
+test('[MACHINE-SOCKET-UNIT-15] command ACK and remote pairing events validate payloads and forward callbacks', async (t) => {
   const { socket } = register(t);
   const handledDetected = t.mock.method(pairingManagementService, 'handlePairingDetected', async () => {});
   const handledAck = t.mock.method(computerSocketService, 'handlePairingAck', () => {});
@@ -778,7 +778,7 @@ test('command ACK and remote pairing events validate payloads and forward callba
   assert.equal(error.mock.callCount(), 0);
 });
 
-test('remote pairing forwarding catches synchronous and asynchronous dependency errors', async (t) => {
+test('[MACHINE-SOCKET-UNIT-16] remote pairing forwarding catches synchronous and asynchronous dependency errors', async (t) => {
   const { socket } = register(t);
   t.mock.method(pairingManagementService, 'handlePairingDetected', async () => {
     throw new Error('pairing handler failed');
@@ -794,7 +794,7 @@ test('remote pairing forwarding catches synchronous and asynchronous dependency 
   assert.equal(errors.mock.callCount(), 2);
 });
 
-test('disconnect closes sessions, cancels pairings, syncs status, and broadcasts offline', async (t) => {
+test('[MACHINE-SOCKET-UNIT-17] disconnect closes sessions, cancels pairings, syncs status, and broadcasts offline', async (t) => {
   const { io, socket } = register(t);
   const computer = {
     computer_id: 71,
@@ -831,7 +831,7 @@ test('disconnect closes sessions, cancels pairings, syncs status, and broadcasts
   assert.equal(io.emitted.at(-1).payload.status, ComputerStatus.OFFLINE);
 });
 
-test('heartbeat timeout closes affected sessions and catches checker failures', async (t) => {
+test('[MACHINE-SOCKET-UNIT-18] heartbeat timeout closes affected sessions and catches checker failures', async (t) => {
   const { io, intervals } = register(t);
   const timedOut = [
     { machineId: 'PC-TIMEOUT', localIp: '10.0.0.81', status: ComputerStatus.OFFLINE },
@@ -868,7 +868,7 @@ test('heartbeat timeout closes affected sessions and catches checker failures', 
   assert.equal(errors.mock.callCount(), 1);
 });
 
-test('remote-pairing cleanup logs database errors without rejecting the socket callback', async (t) => {
+test('[MACHINE-SOCKET-UNIT-19] remote-pairing cleanup logs database errors without rejecting the socket callback', async (t) => {
   const { socket } = register(t);
   const machine = { machineId: 'PC-ERR', localIp: '10.0.0.91', socketId: socket.id };
   machineStore.machines.set(machine.machineId, machine);
@@ -892,40 +892,80 @@ test('remote-pairing cleanup logs database errors without rejecting the socket c
   assert.equal(machine.status, ComputerStatus.ONLINE);
 });
 
-test('socket event handlers catch database/lock errors in syncComputerStatus, register, heartbeat, status:update, and disconnect', async (t) => {
+test('[MACHINE-SOCKET-UNIT-20] socket event handlers catch database/lock errors in syncComputerStatus, register, heartbeat, status:update, and disconnect', async (t) => {
   const { socket } = register(t);
   const warn = t.mock.method(console, 'warn', () => {});
   const error = t.mock.method(console, 'error', () => {});
 
-  // 1) syncComputerStatus catches save() lock timeout inside status:update
-  const lockMachine = { machineId: 'PC-LOCK', localIp: '10.0.0.99', socketId: socket.id, status: ComputerStatus.ONLINE };
+  const lockMachine = {
+    machineId: 'PC-LOCK',
+    localIp: '10.0.0.99',
+    socketId: socket.id,
+    status: ComputerStatus.ONLINE
+  };
+
   machineStore.machines.set(lockMachine.machineId, lockMachine);
   machineStore.socketMap.set(socket.id, lockMachine.machineId);
   t.after(() => removeMachine(lockMachine.machineId));
 
   let findCall = 0;
+
   t.mock.method(db.Computer, 'findOne', async () => {
     findCall++;
+
     if (findCall <= 2) {
       return {
         computer_id: 99,
         computer_name: 'PC-LOCK',
         status: ComputerStatus.ONLINE,
-        async save() { throw new Error('ER_LOCK_WAIT_TIMEOUT'); }
+        async save() {
+          throw new Error('ER_LOCK_WAIT_TIMEOUT');
+        }
       };
     }
+
     throw new Error('DB connection lost');
   });
+
   t.mock.method(db.RentalSession, 'findOne', async () => null);
 
-  await socket.trigger('status:update', { machineId: 'PC-LOCK', status: ComputerStatus.IN_USE });
-  assert.ok(warn.mock.calls.some((c) => String(c.arguments[0]).includes('Failed to sync computer status')));
+  await socket.trigger('status:update', {
+    machineId: 'PC-LOCK',
+    status: ComputerStatus.IN_USE
+  });
 
-  // 2) register, heartbeat, status:update, and disconnect catch unexpected DB errors
-  await socket.trigger('register', { machineId: 'PC-LOCK', localIp: '10.0.0.99', status: ComputerStatus.ONLINE });
-  await socket.trigger('heartbeat', { machineId: 'PC-LOCK', status: ComputerStatus.ONLINE });
-  await socket.trigger('status:update', { machineId: 'PC-LOCK', status: ComputerStatus.ONLINE });
+  assert.ok(
+    warn.mock.calls.some((c) =>
+      String(c.arguments[0]).includes('Failed to sync computer status')
+    )
+  );
+
+  await socket.trigger('register', {
+    machineId: 'PC-LOCK',
+    localIp: '10.0.0.99',
+    status: ComputerStatus.ONLINE
+  });
+
+  await socket.trigger('heartbeat', {
+    machineId: 'PC-LOCK',
+    status: ComputerStatus.ONLINE
+  });
+
+  await socket.trigger('status:update', {
+    machineId: 'PC-LOCK',
+    status: ComputerStatus.ONLINE
+  });
+
+  const machineBeforeDisconnect = machineStore.get('PC-LOCK');
+
+  assert.ok(machineBeforeDisconnect);
+  machineBeforeDisconnect.status = ComputerStatus.OFFLINE;
+  machineStore.machines.set('PC-LOCK', machineBeforeDisconnect);
+
   await socket.trigger('disconnect', 'transport close');
 
-  assert.ok(error.mock.callCount() >= 4);
+  assert.ok(
+    error.mock.callCount() >= 4,
+    `Expected at least 4 console.error calls, actual: ${error.mock.callCount()}`
+  );
 });

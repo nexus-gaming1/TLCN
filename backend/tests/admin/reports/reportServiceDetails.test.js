@@ -31,7 +31,7 @@ function createMockRepo(overrides = {}) {
 }
 
 describe('ReportService - Chi tiết Hàng hóa/Combo, Ví hội viên và Khiếu nại/Hoàn tiền', () => {
-  it('tổng hợp đầy đủ 4 nhóm dữ liệu, phân biệt trackInventory, lọc movementType/search, gắn ticketId và nguồn hoàn tiền', async () => {
+  it('[REPORT-DETAILS-01] tổng hợp đầy đủ 4 nhóm dữ liệu, phân biệt trackInventory, lọc movementType/search, gắn ticketId và nguồn hoàn tiền', async () => {
     const capturedCalls = {};
     const repo = createMockRepo({
       getCompletedTransactionsForOverview: async () => [
@@ -348,7 +348,7 @@ describe('ReportService - Chi tiết Hàng hóa/Combo, Ví hội viên và Khi�
     assert.equal(result.operations.refunds.transactions.rows[1].inventoryHandling, 'Không biến động kho');
   });
 
-  it('hỗ trợ fallback an toàn khi repository tối giản và lọc walletType = REAL / BONUS', async () => {
+  it('[REPORT-DETAILS-02] hỗ trợ fallback an toàn khi repository tối giản và lọc walletType = REAL / BONUS', async () => {
     let bonusCalled = false;
     let realCalled = false;
     const minimalRepo = {

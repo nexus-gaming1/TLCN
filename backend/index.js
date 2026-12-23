@@ -39,14 +39,14 @@ const supportRoutes = require('./src/routes/supportRoutes');
 const aiChatRoutes = require('./src/routes/aiChatRoutes');
 const supportSocketService = require('./src/services/supportSocketService');
 const client = require('prom-client');
-
+const metricsAuth = require('./src/middleware/metricsAuth');
 client.collectDefaultMetrics({
     prefix: 'nexus_'
 });
 
 
 const app = express();
-app.get('/metrics', async (req, res) => {
+app.get('/metrics', metricsAuth, async (req, res) => {
     res.set('Content-Type', client.register.contentType);
     res.end(await client.register.metrics());
 });

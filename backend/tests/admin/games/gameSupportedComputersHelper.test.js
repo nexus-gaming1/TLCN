@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { getSupportedComputersByGame } = require('../../../src/services/gameSupportedComputersHelper');
 
-test('getSupportedComputersByGame handles empty inputs and missing models', async () => {
+test('[GAME-SUPPORTED-01] getSupportedComputersByGame handles empty inputs and missing models', async () => {
   const resEmpty = await getSupportedComputersByGame({}, []);
   assert.strictEqual(resEmpty.size, 0);
 
@@ -22,7 +22,7 @@ test('getSupportedComputersByGame handles empty inputs and missing models', asyn
   assert.strictEqual(resInvalidCompIds.size, 0);
 });
 
-test('getSupportedComputersByGame groups and sorts supported computers by game_id', async () => {
+test('[GAME-SUPPORTED-02] getSupportedComputersByGame groups and sorts supported computers by game_id', async () => {
   const models = {
     ComputerGame: {
       findAll: async () => [

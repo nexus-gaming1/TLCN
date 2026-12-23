@@ -60,7 +60,7 @@ describe('Computer - My Active Session API', () => {
     });
 
     describe('GET /api/computers/my-session', () => {
-        it('ROUTE-01: Should return 401 when token is missing', async () => {
+        it('[COMPUTER-ROUTE-01] ROUTE-01: Should return 401 when token is missing', async () => {
             const response = await request(app)
                 .get('/api/computers/my-session');
 
@@ -69,7 +69,7 @@ describe('Computer - My Active Session API', () => {
             assert.equal(getSessionStub.called, false);
         });
 
-        it('ROUTE-02: Should call getMyActiveSession with authenticated user', async () => {
+        it('[COMPUTER-ROUTE-02] ROUTE-02: Should call getMyActiveSession with authenticated user', async () => {
             verifyTokenStub.returns(validPayload);
 
             const response = await request(app)
@@ -84,7 +84,7 @@ describe('Computer - My Active Session API', () => {
     });
 
     describe('POST /api/computers/my-session/logout', () => {
-        it('ROUTE-03: Should return 401 when token is missing', async () => {
+        it('[COMPUTER-ROUTE-03] ROUTE-03: Should return 401 when token is missing', async () => {
             const response = await request(app)
                 .post('/api/computers/my-session/logout');
 
@@ -93,7 +93,7 @@ describe('Computer - My Active Session API', () => {
             assert.equal(logoutSessionStub.called, false);
         });
 
-        it('ROUTE-04: Should call logoutMyActiveSession with authenticated user', async () => {
+        it('[COMPUTER-ROUTE-04] ROUTE-04: Should call logoutMyActiveSession with authenticated user', async () => {
             verifyTokenStub.returns(validPayload);
 
             const response = await request(app)

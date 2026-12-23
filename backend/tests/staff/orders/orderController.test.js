@@ -18,7 +18,7 @@ function createResponse() {
   };
 }
 
-test('orderController.createOrder synchronizes wallet payments but not cash payments', async (t) => {
+test('[STAFF-ORDER-CONTROLLER-01] orderController.createOrder synchronizes wallet payments but not cash payments', async (t) => {
   const memberIds = [];
   const service = {
     async createOrder(memberId, payload) {
@@ -49,7 +49,7 @@ test('orderController.createOrder synchronizes wallet payments but not cash paym
   assert.deepEqual(memberIds, [51]);
 });
 
-test('orderController.customerCancelOrder synchronizes the member balance', async (t) => {
+test('[STAFF-ORDER-CONTROLLER-02] orderController.customerCancelOrder synchronizes the member balance', async (t) => {
   const memberIds = [];
   const controller = new OrderController({
     async customerCancelOrder() {
@@ -70,7 +70,7 @@ test('orderController.customerCancelOrder synchronizes the member balance', asyn
   assert.deepEqual(memberIds, [63]);
 });
 
-test('orderController synchronizes cancellation and refund only when a member is returned', async (t) => {
+test('[STAFF-ORDER-CONTROLLER-03] orderController synchronizes cancellation and refund only when a member is returned', async (t) => {
   const memberIds = [];
   const controller = new OrderController({
     async staffCancelOrder(orderId) {

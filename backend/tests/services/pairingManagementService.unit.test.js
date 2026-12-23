@@ -39,7 +39,7 @@ function pairingIntent(overrides = {}) {
   };
 }
 
-test('pairing status helpers skip absent identifiers and keep zero total amount', async (t) => {
+test('[PAIRING-SERVICE-01] pairing status helpers skip absent identifiers and keep zero total amount', async (t) => {
   const updates = [];
   const events = [];
   t.mock.method(db.Computer, 'update', async (...args) => updates.push(args));
@@ -64,7 +64,7 @@ test('pairing status helpers skip absent identifiers and keep zero total amount'
   assert.equal(events[1].currentUser, 'alice');
 });
 
-test('createPairingIntent rejects missing inputs and authorizes a fresh remote rental', async (t) => {
+test('[PAIRING-SERVICE-02] createPairingIntent rejects missing inputs and authorizes a fresh remote rental', async (t) => {
   await assert.rejects(
     pairingManagementService.createPairingIntent({ memberId: 1 }),
     (error) => error.statusCode === 400
@@ -123,7 +123,7 @@ test('createPairingIntent rejects missing inputs and authorizes a fresh remote r
   assert.ok(events.some((event) => Array.isArray(event) && event[0] === 'remote:pairing:started'));
 });
 
-test('getPairingStatus checks ownership, returns connected IP, and expires stale pending intent', async (t) => {
+test('[PAIRING-SERVICE-03] getPairingStatus checks ownership, returns connected IP, and expires stale pending intent', async (t) => {
   const intent = {
     id: 'expired',
     computer_id: 5,
@@ -161,7 +161,7 @@ test('getPairingStatus checks ownership, returns connected IP, and expires stale
   assert.ok(events.some(([name]) => name === 'remote:pairing:failed'));
 });
 
-test('handlePairingDetected ignores invalid input, expires candidates, and truncates device details', async (t) => {
+test('[PAIRING-SERVICE-04] handlePairingDetected ignores invalid input, expires candidates, and truncates device details', async (t) => {
   const tx = transaction();
   const expired = {
     id: 'old',
@@ -194,7 +194,7 @@ test('handlePairingDetected ignores invalid input, expires candidates, and trunc
   assert.ok(events.some(([name]) => name === 'remote:pairing:detected'));
 });
 
-test('confirmPairing marks success and auto-logs in the connected member', async (t) => {
+test('[PAIRING-SERVICE-05] confirmPairing marks success and auto-logs in the connected member', async (t) => {
   const tx = transaction();
   const intent = {
     id: 'success',
@@ -242,7 +242,7 @@ test('confirmPairing marks success and auto-logs in the connected member', async
   assert.ok(eventNames.includes('remote:pairing:completed'));
 });
 
-test('confirmPairing reports offline agent and rolls back failed confirmation resources', async (t) => {
+test('[PAIRING-SERVICE-06] confirmPairing reports offline agent and rolls back failed confirmation resources', async (t) => {
   const offlineTx = transaction();
   const offlineIntent = {
     id: 'offline',
@@ -296,7 +296,7 @@ test('confirmPairing reports offline agent and rolls back failed confirmation re
   assert.equal(failingIntent.failure_reason, 'PIN rejected');
 });
 
-test('cancelPairingIntent authorizes the linked user and stops detection on its connected machine', async (t) => {
+test('[PAIRING-SERVICE-07] cancelPairingIntent authorizes the linked user and stops detection on its connected machine', async (t) => {
   const intent = {
     id: 'cancel-connected',
     computer_id: 14,
@@ -338,7 +338,7 @@ test('cancelPairingIntent authorizes the linked user and stops detection on its 
   assert.ok(events.some(([name]) => name === 'remote:pairing:cancelled'));
 });
 
-test('cancelPairingIntent rejects missing and unauthorized intents', async (t) => {
+test('[PAIRING-SERVICE-08] cancelPairingIntent rejects missing and unauthorized intents', async (t) => {
   await assert.rejects(
     pairingManagementService.cancelPairingIntent({}),
     (error) => error.statusCode === 400
@@ -370,7 +370,7 @@ test('cancelPairingIntent rejects missing and unauthorized intents', async (t) =
   );
 });
 
-test('findConnectedMachine normalizes addresses and handles missing or unmatched machines', (t) => {
+test('[PAIRING-SERVICE-09] findConnectedMachine normalizes addresses and handles missing or unmatched machines', (t) => {
   let machines = [];
   t.mock.method(machineStore, 'getAll', () => machines);
 
@@ -409,7 +409,7 @@ test('findConnectedMachine normalizes addresses and handles missing or unmatched
   assert.equal(pairingManagementService.findConnectedMachine({ computer_name: 'PC-5' }).machineId, 'PC-5');
 });
 
-test('createPairingIntent rejects invalid resources and conflicting sessions with rollback', async (t) => {
+test('[PAIRING-SERVICE-10] createPairingIntent rejects invalid resources and conflicting sessions with rollback', async (t) => {
   const transactions = [];
   const baseComputer = () => ({
     computer_id: 41,
@@ -469,7 +469,7 @@ test('createPairingIntent rejects invalid resources and conflicting sessions wit
   assert.equal(authorize.mock.callCount(), 1);
 });
 
-test('createPairingIntent expires stale intents and replaces the same session intent', async (t) => {
+test('[PAIRING-SERVICE-11] createPairingIntent expires stale intents and replaces the same session intent', async (t) => {
   const tx = transaction();
   const computer = {
     computer_id: 42,
@@ -536,7 +536,7 @@ test('createPairingIntent expires stale intents and replaces the same session in
   assert.equal(events.at(-1)[0], 'remote:pairing:started');
 });
 
-test('getPairingStatus validates the ID and allows staff to view non-expired intents', async (t) => {
+test('[PAIRING-SERVICE-12] getPairingStatus validates the ID and allows staff to view non-expired intents', async (t) => {
   let findCalls = 0;
   const intent = pairingIntent({
     id: 'staff-visible',
@@ -570,7 +570,7 @@ test('getPairingStatus validates the ID and allows staff to view non-expired int
   assert.equal(findCalls, 2);
 });
 
-test('handlePairingDetected commits ambiguous matches and returns null after query errors', async (t) => {
+test('[PAIRING-SERVICE-13] handlePairingDetected commits ambiguous matches and returns null after query errors', async (t) => {
   const transactions = [transaction(), transaction(), transaction(), transaction()];
   const uniqueIntent = {
     id: 'unique',
@@ -626,7 +626,7 @@ test('handlePairingDetected commits ambiguous matches and returns null after que
   assert.equal(errors.mock.callCount(), 1);
 });
 
-test('confirmPairing rejects invalid PINs and invalid intent states with rollback', async (t) => {
+test('[PAIRING-SERVICE-14] confirmPairing rejects invalid PINs and invalid intent states with rollback', async (t) => {
   const cases = [
     { intent: null, statusCode: 404 },
     { intent: pairingIntent({ rentalSession: { member_id: 99, status: db.RentalSession.Status.ACTIVE } }), statusCode: 403 },
@@ -677,7 +677,7 @@ test('confirmPairing rejects invalid PINs and invalid intent states with rollbac
   assert.equal(cases.find((scenario) => scenario.expires).intent.status, RemotePairingStatus.EXPIRED);
 });
 
-test('confirmPairing falls back to member lookup and tolerates auto-login errors', async (t) => {
+test('[PAIRING-SERVICE-15] confirmPairing falls back to member lookup and tolerates auto-login errors', async (t) => {
   const transactions = [transaction(), transaction()];
   const firstIntent = pairingIntent({
     id: 'fallback-login',
@@ -742,7 +742,7 @@ test('confirmPairing falls back to member lookup and tolerates auto-login errors
   assert.ok(transactions.every((tx) => tx.committed));
 });
 
-test('confirmPairing preserves Sunshine errors when local resource rollback also fails', async (t) => {
+test('[PAIRING-SERVICE-16] confirmPairing preserves Sunshine errors when local resource rollback also fails', async (t) => {
   const tx = transaction();
   const intent = pairingIntent({
     id: 'sunshine-throws',
@@ -782,7 +782,7 @@ test('confirmPairing preserves Sunshine errors when local resource rollback also
     name === 'remote:pairing:failed' && payload.reason === 'Sunshine timed out'));
 });
 
-test('confirmPairing uses the default failure reason when Sunshine returns no error', async (t) => {
+test('[PAIRING-SERVICE-17] confirmPairing uses the default failure reason when Sunshine returns no error', async (t) => {
   const tx = transaction();
   const intent = pairingIntent({ id: 'sunshine-no-error' });
   const events = [];
@@ -815,7 +815,7 @@ test('confirmPairing uses the default failure reason when Sunshine returns no er
     name === 'remote:pairing:failed' && payload.reason === 'Xác nhận mã PIN với Sunshine thất bại.'));
 });
 
-test('confirmPairing reports a fallback message for errors without a message', async (t) => {
+test('[PAIRING-SERVICE-18] confirmPairing reports a fallback message for errors without a message', async (t) => {
   const tx = transaction();
   const intent = pairingIntent({ id: 'sunshine-empty-error' });
   const events = [];
@@ -850,7 +850,7 @@ test('confirmPairing reports a fallback message for errors without a message', a
     name === 'remote:pairing:failed' && payload.reason === fallbackMessage));
 });
 
-test('cancelPairingIntent logs out a paired remote session and leaves already-cancelled intents unchanged', async (t) => {
+test('[PAIRING-SERVICE-19] cancelPairingIntent logs out a paired remote session and leaves already-cancelled intents unchanged', async (t) => {
   const paired = pairingIntent({
     id: 'paired-cancel',
     status: RemotePairingStatus.PAIRED,

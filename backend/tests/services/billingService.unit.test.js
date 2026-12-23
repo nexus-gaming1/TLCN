@@ -19,7 +19,7 @@ function transaction() {
   };
 }
 
-test('findPricingPlan uses same-day LOCAL plan as REMOTE fallback and finds zone plans', async (t) => {
+test('[BILLING-SERVICE-01] findPricingPlan uses same-day LOCAL plan as REMOTE fallback and finds zone plans', async (t) => {
   const at = new Date('2026-12-02T10:00:00.000Z');
   const localFallback = {
     apply_date: '2026-12-02',
@@ -57,7 +57,7 @@ test('findPricingPlan uses same-day LOCAL plan as REMOTE fallback and finds zone
   assert.equal(await billingService.findPricingPlan({ computer_id: 9, zone_id: 7 }, at), null);
 });
 
-test('findPricingPlan falls back to the associated zone ID when its plans are not loaded', async (t) => {
+test('[BILLING-SERVICE-02] findPricingPlan falls back to the associated zone ID when its plans are not loaded', async (t) => {
   const at = new Date('2026-12-02T10:00:00.000Z');
   const plans = [{ isApplicable: () => true, apply_date: null }];
   const zone = {
@@ -83,7 +83,7 @@ test('findPricingPlan falls back to the associated zone ID when its plans are no
   assert.equal(result, plans[0]);
 });
 
-test('authorizeLogin returns machine, member, session, combo, plan, and balance decisions', async (t) => {
+test('[BILLING-SERVICE-03] authorizeLogin returns machine, member, session, combo, plan, and balance decisions', async (t) => {
   const transactions = [];
   t.mock.method(db.sequelize, 'transaction', async () => {
     const tx = transaction();
@@ -136,7 +136,7 @@ test('authorizeLogin returns machine, member, session, combo, plan, and balance 
   assert.equal(transactions[2].committed, true);
 });
 
-test('authorizeLogin rolls back when no plan is available and propagates database errors', async (t) => {
+test('[BILLING-SERVICE-04] authorizeLogin rolls back when no plan is available and propagates database errors', async (t) => {
   const tx = transaction();
   t.mock.method(db.sequelize, 'transaction', async () => tx);
   t.mock.method(db.Computer, 'findByPk', async () => ({ computer_id: 1 }));
@@ -177,7 +177,7 @@ test('authorizeLogin rolls back when no plan is available and propagates databas
   assert.equal(failedTx.rolledBack, true);
 });
 
-test('getActiveCombo selects a tier-compatible combo and returns null when none applies', async (t) => {
+test('[BILLING-SERVICE-05] getActiveCombo selects a tier-compatible combo and returns null when none applies', async (t) => {
   t.mock.method(db.ComboTime, 'findAll', async () => [
     { combo_time_id: 1, allowed_tier: 1 },
     { combo_time_id: 2, allowed_tier: 3 },
@@ -198,7 +198,7 @@ test('getActiveCombo selects a tier-compatible combo and returns null when none 
   assert.equal((await billingService.getActiveCombo(10, {})).combo_time_id, 4);
 });
 
-test('getMemberActiveSession handles missing relations and nullable pricing plans', async (t) => {
+test('[BILLING-SERVICE-06] getMemberActiveSession handles missing relations and nullable pricing plans', async (t) => {
   let activeSession = {
     rental_session_id: 21,
     computer_id: 7,
@@ -272,7 +272,7 @@ test('getMemberActiveSession handles missing relations and nullable pricing plan
   assert.equal(pricingError.session.remaining_minutes, null);
 });
 
-test('getMemberActiveSession rejects invalid member IDs and returns no session when none is active', async (t) => {
+test('[BILLING-SERVICE-07] getMemberActiveSession rejects invalid member IDs and returns no session when none is active', async (t) => {
   let queries = 0;
   t.mock.method(db.RentalSession, 'findOne', async () => {
     queries++;
@@ -296,7 +296,7 @@ test('getMemberActiveSession rejects invalid member IDs and returns no session w
   assert.equal(queries, 1);
 });
 
-test('connected-machine matching returns null when no address or identifier matches', (t) => {
+test('[BILLING-SERVICE-08] connected-machine matching returns null when no address or identifier matches', (t) => {
   const machines = [
     null,
     { machineId: 'stale-machine', localIp: '10.0.0.10', macAddress: 'AA:BB:CC:DD:EE:10' }
@@ -358,7 +358,7 @@ test('connected-machine matching returns null when no address or identifier matc
   }), null);
 });
 
-test('startSession creates a PAYG or combo session, while endSession updates it', async (t) => {
+test('[BILLING-SERVICE-09] startSession creates a PAYG or combo session, while endSession updates it', async (t) => {
   const existingSession = { rental_session_id: 99 };
   let activeSession = null;
   t.mock.method(db.RentalSession, 'findOne', async () => activeSession);
@@ -388,7 +388,7 @@ test('startSession creates a PAYG or combo session, while endSession updates it'
   assert.equal(session.options, undefined);
 });
 
-test('billSession consumes a combo minute without charging, then bills bonus before real balance', async (t) => {
+test('[BILLING-SERVICE-10] billSession consumes a combo minute without charging, then bills bonus before real balance', async (t) => {
   const tx = transaction();
   const startedAt = new Date('2026-12-02T10:00:00.000Z');
   const session = {
@@ -422,7 +422,7 @@ test('billSession consumes a combo minute without charging, then bills bonus bef
   assert.equal(tx.committed, true);
 });
 
-test('billSession skips inactive sessions, ends on insufficient balance, and rolls back pricing errors', async (t) => {
+test('[BILLING-SERVICE-11] billSession skips inactive sessions, ends on insufficient balance, and rolls back pricing errors', async (t) => {
   const inactiveTx = transaction();
   t.mock.method(db.sequelize, 'transaction', async () => inactiveTx);
   t.mock.method(db.RentalSession, 'findByPk', async () => null);
@@ -470,7 +470,7 @@ test('billSession skips inactive sessions, ends on insufficient balance, and rol
   assert.equal(failedTx.rolledBack, true);
 });
 
-test('billSession broadcasts session termination when insufficient balance logout succeeds', async (t) => {
+test('[BILLING-SERVICE-12] billSession broadcasts session termination when insufficient balance logout succeeds', async (t) => {
   const tx = transaction();
   const startedAt = new Date('2026-12-02T10:00:00.000Z');
   const computer = {
@@ -531,7 +531,7 @@ test('billSession broadcasts session termination when insufficient balance logou
   }]);
 });
 
-test('logoutMemberActiveSession safely handles offline computers and sessions without a computer', async (t) => {
+test('[BILLING-SERVICE-13] logoutMemberActiveSession safely handles offline computers and sessions without a computer', async (t) => {
   const transactions = [transaction(), transaction()];
   let txIndex = 0;
   const offlineComputer = {
@@ -587,7 +587,7 @@ test('logoutMemberActiveSession safely handles offline computers and sessions wi
   assert.equal(transactions.every((tx) => tx.committed), true);
 });
 
-test('logoutMemberActiveSession validates ownership and active-session state with rollback', async (t) => {
+test('[BILLING-SERVICE-14] logoutMemberActiveSession validates ownership and active-session state with rollback', async (t) => {
   const transactions = [transaction(), transaction(), transaction()];
   let txIndex = 0;
   const records = [
@@ -619,7 +619,7 @@ test('logoutMemberActiveSession validates ownership and active-session state wit
   assert.equal(transactions.every((tx) => tx.rolledBack), true);
 });
 
-test('logoutMemberActiveSession resets a connected machine and cancels active remote pairings despite socket errors', async (t) => {
+test('[BILLING-SERVICE-15] logoutMemberActiveSession resets a connected machine and cancels active remote pairings despite socket errors', async (t) => {
   const tx = transaction();
   const computer = {
     computer_id: 70,
@@ -706,7 +706,7 @@ test('logoutMemberActiveSession resets a connected machine and cancels active re
   assert.equal(updateEvent.mock.callCount(), 1);
 });
 
-test('billActiveSessions processes each active session and returns the count', async (t) => {
+test('[BILLING-SERVICE-16] billActiveSessions processes each active session and returns the count', async (t) => {
   const billed = [];
   t.mock.method(db.RentalSession, 'findAll', async () => [
     { rental_session_id: 1 },
@@ -717,7 +717,7 @@ test('billActiveSessions processes each active session and returns the count', a
   assert.deepEqual(billed, [1, 2]);
 });
 
-test('getEffectiveHourlyRate applies rank discount only to base zone plans and never stacks on promos', () => {
+test('[BILLING-SERVICE-17] getEffectiveHourlyRate applies rank discount only to base zone plans and never stacks on promos', () => {
   const basePlan = { price_per_hour: 10000, start_time: null, end_time: null, apply_date: null };
   const goldenHourPlan = { price_per_hour: 6000, start_time: '13:00:00', end_time: '17:00:00', apply_date: null };
   const nightPlan = { price_per_hour: 4000, start_time: '23:00:00', end_time: '06:00:00', apply_date: null };
@@ -734,7 +734,7 @@ test('getEffectiveHourlyRate applies rank discount only to base zone plans and n
   assert.equal(billingService.getEffectiveHourlyRate(weekendPlan, 10), 8000);
 });
 
-test('transactionService._syncMemberRankByPoints upgrades rank when crossing thresholds', async () => {
+test('[BILLING-SERVICE-18] transactionService._syncMemberRankByPoints upgrades rank when crossing thresholds', async () => {
   const transactionService = require('../../src/services/transactionService');
   const originalFindAllRanks = transactionService.memberRepo.findAllRanks;
   transactionService.memberRepo.findAllRanks = async () => [
@@ -765,7 +765,7 @@ test('transactionService._syncMemberRankByPoints upgrades rank when crossing thr
   }
 });
 
-test('billSession logs warning when syncMemberSessionTime rejects after billing a minute', async (t) => {
+test('[BILLING-SERVICE-19] billSession logs warning when syncMemberSessionTime rejects after billing a minute', async (t) => {
   const tx = transaction();
   const startedAt = new Date('2026-12-02T10:00:00.000Z');
   const session = {

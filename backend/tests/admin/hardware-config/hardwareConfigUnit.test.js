@@ -27,7 +27,7 @@ function createMockRes() {
 // 1. VALIDATOR EDGE CASES (XSS, LENGTHS, TYPES, RELATIONAL ZONE CHECK)
 // ============================================================================
 
-test('HardwareSpecValidator Unit - rejects array payloads, unsafe XSS, and invalid types', async () => {
+test('[HARDWARE-UNIT-01] HardwareSpecValidator Unit - rejects array payloads, unsafe XSS, and invalid types', async () => {
   const badCases = [
     { payload: [], isCreate: true, expected: 'không hợp lệ' },
     { payload: { profileName: '<script>alert(1)</script>' }, isCreate: true, expected: 'không an toàn' },
@@ -51,7 +51,7 @@ test('HardwareSpecValidator Unit - rejects array payloads, unsafe XSS, and inval
   }
 });
 
-test('HardwareSpecValidator Unit - validates zone existence via injected models and specId XSS', async () => {
+test('[HARDWARE-UNIT-02] HardwareSpecValidator Unit - validates zone existence via injected models and specId XSS', async () => {
   assert.strictEqual(validator.isValidSpecId('<script>alert(1)</script>'), false);
   assert.strictEqual(validator.isValidSpecId(0), true);
   assert.strictEqual(validator.isValidSpecId('VIP-SPEC'), true);
@@ -72,7 +72,7 @@ test('HardwareSpecValidator Unit - validates zone existence via injected models 
 // 2. DTO EDGE CASES
 // ============================================================================
 
-test('HardwareProfileDto Unit - handles null inputs and fallback defaults cleanly', () => {
+test('[HARDWARE-UNIT-03] HardwareProfileDto Unit - handles null inputs and fallback defaults cleanly', () => {
   assert.strictEqual(HardwareProfileDto.toDomain(null), null);
   assert.deepStrictEqual(HardwareProfileDto.toPersistence(null), {});
 
@@ -92,7 +92,7 @@ test('HardwareProfileDto Unit - handles null inputs and fallback defaults cleanl
 // 3. TELEMETRY SERVICE UNIT TESTS (EMPTY, TB RAM, DIAGNOSTICS, PRESETS)
 // ============================================================================
 
-test('TelemetryService Unit - default constructor handles disabled telemetry module and passes components to injected service', async () => {
+test('[HARDWARE-UNIT-04] TelemetryService Unit - default constructor handles disabled telemetry module and passes components to injected service', async () => {
   assert.strictEqual(typeof TelemetryService, 'object');
 
   const mockComponents = [{ category: 'cpu', name: 'Ryzen 9 7950X' }];
@@ -135,7 +135,7 @@ test('TelemetryService Unit - default constructor handles disabled telemetry mod
 // 4. HARDWARE PROFILE SERVICE UNIT TESTS (FALLBACKS, DEADLOCK, CONFLICTS, ERRORS)
 // ============================================================================
 
-test('HardwareProfileService Unit - computer fallback when profiles empty & error propagation', async () => {
+test('[HARDWARE-UNIT-05] HardwareProfileService Unit - computer fallback when profiles empty & error propagation', async () => {
   const mockDb = {
     HardwareProfile: { findAll: async () => [] },
     Computer: {
@@ -158,7 +158,7 @@ test('HardwareProfileService Unit - computer fallback when profiles empty & erro
   await assert.rejects(() => failingSvc.getHardwareSpecs(), (err) => err.statusCode === 500 && err.message === 'DB Timeout');
 });
 
-test('HardwareProfileService Unit - retries ER_LOCK_DEADLOCK, maps SequelizeUniqueConstraintError to 409, and handles update conflicts', async () => {
+test('[HARDWARE-UNIT-06] HardwareProfileService Unit - retries ER_LOCK_DEADLOCK, maps SequelizeUniqueConstraintError to 409, and handles update conflicts', async () => {
   let attempts = 0;
   const deadlockRetryDb = {
     HardwareProfile: {
@@ -237,7 +237,7 @@ test('HardwareProfileService Unit - retries ER_LOCK_DEADLOCK, maps SequelizeUniq
 // 5. COMPUTER CONTROLLER HARDWARE UNIT TESTS
 // ============================================================================
 
-test('ComputerController Unit - hardware spec handlers return expected HTTP responses and forward errors', async () => {
+test('[HARDWARE-UNIT-07] ComputerController Unit - hardware spec handlers return expected HTTP responses and forward errors', async () => {
   const originals = {
     getHardwareSpecs: computerService.getHardwareSpecs,
     createHardwareSpec: computerService.createHardwareSpec,
@@ -297,7 +297,7 @@ test('ComputerController Unit - hardware spec handlers return expected HTTP resp
   }
 });
 
-test('HardwareProfileService Unit - getHardwareSpecs handles null telemetryService fallback', async () => {
+test('[HARDWARE-UNIT-08] HardwareProfileService Unit - getHardwareSpecs handles null telemetryService fallback', async () => {
   const mockModels = {
     HardwareProfile: { findAll: async () => [] },
     ComputerZone: { findAll: async () => [{ zone_id: 1, zone_name: 'VIP' }] },

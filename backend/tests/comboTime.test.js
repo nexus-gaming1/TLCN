@@ -12,7 +12,7 @@ const comboTimeService = require('../src/services/comboTimeService');
 const runMigrations = require('../src/utils/migrationRunner');
 const seedData = require('../src/utils/seeder');
 
-test('Setup: Ensure database migrations and seeder before test suite', async () => {
+test('[COMBO-TIME-01] Setup: Ensure database migrations and seeder before test suite', async () => {
   await runMigrations();
   await db.sequelize.sync();
   await seedData(db);
@@ -29,7 +29,7 @@ test.beforeEach(async () => {
 // --------------------------------------------------------------------------
 // 1. CRUD ComboPackage và validation
 // --------------------------------------------------------------------------
-test('1. CRUD ComboPackage và validation', async () => {
+test('[COMBO-TIME-02] 1. CRUD ComboPackage và validation', async () => {
   // A. Validation ca âm: tên rỗng
   await assert.rejects(
     async () => {
@@ -110,7 +110,7 @@ test('1. CRUD ComboPackage và validation', async () => {
 // --------------------------------------------------------------------------
 // 2. Quản lý ComboItem, kiểm tra service item và số lượng
 // --------------------------------------------------------------------------
-test('2. Quản lý ComboItem, kiểm tra service item và số lượng', async () => {
+test('[COMBO-TIME-03] 2. Quản lý ComboItem, kiểm tra service item và số lượng', async () => {
   const pkg = await comboTimeService.createPackage({
     name: 'Combo Ăn Uống 3H',
     price: 45000,
@@ -144,7 +144,7 @@ test('2. Quản lý ComboItem, kiểm tra service item và số lượng', async
 // --------------------------------------------------------------------------
 // 3. Combo chưa thanh toán không được kích hoạt
 // --------------------------------------------------------------------------
-test('3. Combo chưa thanh toán không được kích hoạt', async () => {
+test('[COMBO-TIME-04] 3. Combo chưa thanh toán không được kích hoạt', async () => {
   // Tạo 1 ServiceOrder ở trạng thái UNPAID
   const order = await db.ServiceOrder.create({
     used_by: 2,
@@ -180,7 +180,7 @@ test('3. Combo chưa thanh toán không được kích hoạt', async () => {
 // --------------------------------------------------------------------------
 // 4. Combo đã thanh toán bắt đầu đếm giờ ngay tại thời điểm mua
 // --------------------------------------------------------------------------
-test('4. Combo đã thanh toán bắt đầu đếm giờ ngay tại thời điểm mua', async () => {
+test('[COMBO-TIME-05] 4. Combo đã thanh toán bắt đầu đếm giờ ngay tại thời điểm mua', async () => {
   const beforeTime = Date.now();
   const purchase = await comboTimeService.purchaseCombo({
     memberId: 2,
@@ -214,7 +214,7 @@ test('4. Combo đã thanh toán bắt đầu đếm giờ ngay tại thời đi�
 // --------------------------------------------------------------------------
 // 5. Bắt đầu sử dụng lần đầu gán máy trạm và bảo toàn thời gian đã đếm từ lúc mua
 // --------------------------------------------------------------------------
-test('5. Bắt đầu sử dụng lần đầu gán máy trạm và bảo toàn thời gian đã đếm từ lúc mua', async () => {
+test('[COMBO-TIME-06] 5. Bắt đầu sử dụng lần đầu gán máy trạm và bảo toàn thời gian đã đếm từ lúc mua', async () => {
   const beforeTime = Date.now();
   const purchase = await comboTimeService.purchaseCombo({
     memberId: 2,
@@ -263,7 +263,7 @@ test('5. Bắt đầu sử dụng lần đầu gán máy trạm và bảo toàn 
 // --------------------------------------------------------------------------
 // 6. Nhiều request bắt đầu đồng thời không kích hoạt nhiều lần
 // --------------------------------------------------------------------------
-test('6. Nhiều request bắt đầu đồng thời không kích hoạt nhiều lần', async () => {
+test('[COMBO-TIME-07] 6. Nhiều request bắt đầu đồng thời không kích hoạt nhiều lần', async () => {
   const purchase = await comboTimeService.purchaseCombo({
     memberId: 2,
     comboId: 1,
@@ -307,7 +307,7 @@ test('6. Nhiều request bắt đầu đồng thời không kích hoạt nhiều
 // --------------------------------------------------------------------------
 // 7. Combo Zone 2 sử dụng ở Zone 2 thành công
 // --------------------------------------------------------------------------
-test('7. Combo Zone 2 sử dụng ở Zone 2 thành công', async () => {
+test('[COMBO-TIME-08] 7. Combo Zone 2 sử dụng ở Zone 2 thành công', async () => {
   // Tạo Combo có allowed_tier = 2
   const pkgTier2 = await comboTimeService.createPackage({
     name: 'Combo VIP Zone 2',
@@ -347,7 +347,7 @@ test('7. Combo Zone 2 sử dụng ở Zone 2 thành công', async () => {
   await comboTimeService.deletePackage(pkgTier2.combo_id);
 });
 
-test('8. getAllPackages returns all packages when includeInactive is true', async (t) => {
+test('[COMBO-TIME-09] 8. getAllPackages returns all packages when includeInactive is true', async (t) => {
   const packages = [{ package_id: 1 }, { package_id: 2 }];
 
   const findAllMock = t.mock.method(
@@ -365,7 +365,7 @@ test('8. getAllPackages returns all packages when includeInactive is true', asyn
   assert.deepEqual(findAllMock.mock.calls[0].arguments[0].where, {});
 });
 
-test('9. getAllPackages only returns active packages by default', async (t) => {
+test('[COMBO-TIME-10] 9. getAllPackages only returns active packages by default', async (t) => {
   const packages = [{ package_id: 1 }];
 
   const findAllMock = t.mock.method(
@@ -383,7 +383,7 @@ test('9. getAllPackages only returns active packages by default', async (t) => {
   });
 });
 
-test('10. getPackageById returns package when found', async (t) => {
+test('[COMBO-TIME-11] 10. getPackageById returns package when found', async (t) => {
   const pkg = {
     combo_package_id: 1,
     name: 'Gaming Package',
@@ -407,7 +407,7 @@ test('10. getPackageById returns package when found', async (t) => {
   );
 });
 
-test('getPackageById throws 404 when package does not exist', async (t) => {
+test('[COMBO-TIME-12] getPackageById throws 404 when package does not exist', async (t) => {
   t.mock.method(db.ComboPackage, 'findByPk', async () => null);
 
   await assert.rejects(
@@ -420,7 +420,7 @@ test('getPackageById throws 404 when package does not exist', async (t) => {
   );
 });
 
-test('getActiveComboByMember returns active, pending, or no combo as appropriate', async (t) => {
+test('[COMBO-TIME-13] getActiveComboByMember returns active, pending, or no combo as appropriate', async (t) => {
   const activeCombo = {
     toJSON: () => ({ combo_time_id: 1, status: ComboTimeStatus.ACTIVE }),
     calculateRemainingMinutes: () => 42
@@ -452,7 +452,7 @@ test('getActiveComboByMember returns active, pending, or no combo as appropriate
   assert.equal(findOneMock.mock.callCount(), 5);
 });
 
-test('getMemberComboHistory scopes results to member and includes related records', async (t) => {
+test('[COMBO-TIME-14] getMemberComboHistory scopes results to member and includes related records', async (t) => {
   const history = [{ combo_time_id: 10 }];
   const findAllMock = t.mock.method(db.ComboTime, 'findAll', async () => history);
 
@@ -463,7 +463,7 @@ test('getMemberComboHistory scopes results to member and includes related record
   assert.deepEqual(query.order, [['combo_time_id', 'DESC']]);
 });
 
-test('purchaseCombo rejects missing, inactive, and invalid packages before opening a transaction', async (t) => {
+test('[COMBO-TIME-15] purchaseCombo rejects missing, inactive, and invalid packages before opening a transaction', async (t) => {
   let member;
   let comboPackage;
   t.mock.method(db.Member, 'findByPk', async () => member);
@@ -528,7 +528,7 @@ const transaction = () => ({
   }
 });
 
-test('endSessionEarly rejects missing data and inactive combos with rollback', async (t) => {
+test('[COMBO-TIME-16] endSessionEarly rejects missing data and inactive combos with rollback', async (t) => {
   const transaction = {
     LOCK: { UPDATE: 'UPDATE' },
     finished: false,
@@ -553,7 +553,7 @@ test('endSessionEarly rejects missing data and inactive combos with rollback', a
   );
   assert.equal(transaction.finished, 'rollback');
 });
-test('endSessionEarly throws 404 and rolls back when ComboTime does not exist', async (t) => {
+test('[COMBO-TIME-17] endSessionEarly throws 404 and rolls back when ComboTime does not exist', async (t) => {
   const tx = transaction();
 
   t.mock.method(db.sequelize, 'transaction', async () => tx);
@@ -576,7 +576,7 @@ test('endSessionEarly throws 404 and rolls back when ComboTime does not exist', 
 
   assert.equal(tx.finished, 'rollback');
 });
-test('endSessionEarly throws 403 when ComboTime has no serviceOrder', async (t) => {
+test('[COMBO-TIME-18] endSessionEarly throws 403 when ComboTime has no serviceOrder', async (t) => {
   const tx = transaction();
 
   t.mock.method(db.sequelize, 'transaction', async () => tx);
@@ -601,7 +601,7 @@ test('endSessionEarly throws 403 when ComboTime has no serviceOrder', async (t) 
 
   assert.equal(tx.finished, 'rollback');
 });
-test('endSessionEarly throws 403 when ComboTime belongs to another member', async (t) => {
+test('[COMBO-TIME-19] endSessionEarly throws 403 when ComboTime belongs to another member', async (t) => {
   const tx = transaction();
 
   t.mock.method(db.sequelize, 'transaction', async () => tx);
@@ -629,7 +629,7 @@ test('endSessionEarly throws 403 when ComboTime belongs to another member', asyn
   assert.equal(tx.finished, 'rollback');
 });
 
-test('expireComboTime rolls back and returns false when persistence fails', async (t) => {
+test('[COMBO-TIME-20] expireComboTime rolls back and returns false when persistence fails', async (t) => {
   const transaction = {
     LOCK: { UPDATE: 'UPDATE' },
     finished: false,
@@ -646,7 +646,7 @@ test('expireComboTime rolls back and returns false when persistence fails', asyn
   assert.equal(transaction.finished, 'rollback');
   assert.equal(errorMock.mock.callCount(), 1);
 });
-test('expireComboTime returns false and rolls back when combo does not exist', async (t) => {
+test('[COMBO-TIME-21] expireComboTime returns false and rolls back when combo does not exist', async (t) => {
   const transaction = {
     LOCK: { UPDATE: 'UPDATE' },
     finished: false,
@@ -667,7 +667,7 @@ test('expireComboTime returns false and rolls back when combo does not exist', a
   assert.equal(transaction.finished, 'rollback');
 });
 
-test('checkAndExpireCombos returns zero when no combo has expired', async (t) => {
+test('[COMBO-TIME-22] checkAndExpireCombos returns zero when no combo has expired', async (t) => {
   const findAllMock = t.mock.method(db.ComboTime, 'findAll', async () => []);
 
   assert.equal(await comboTimeService.checkAndExpireCombos(), 0);
@@ -677,7 +677,7 @@ test('checkAndExpireCombos returns zero when no combo has expired', async (t) =>
 // --------------------------------------------------------------------------
 // 12. Mua thêm thời gian cộng đúng vào thời điểm hết hạn hiện tại
 // --------------------------------------------------------------------------
-test('12. Mua thêm thời gian cộng đúng vào thời điểm hết hạn hiện tại', async () => {
+test('[COMBO-TIME-23] 12. Mua thêm thời gian cộng đúng vào thời điểm hết hạn hiện tại', async () => {
   // Gói 1: 60 phút
   const pkg1 = await comboTimeService.createPackage({ name: 'Gói Ban Đầu 1H', price: 20000, duration_minutes: 60, allowed_tier: 2 });
   // Gói 2: 90 phút
@@ -712,7 +712,7 @@ test('12. Mua thêm thời gian cộng đúng vào thời điểm hết hạn hi
 // --------------------------------------------------------------------------
 // 13. Hai yêu cầu gia hạn đồng thời không cộng thời gian hai lần
 // --------------------------------------------------------------------------
-test('13. Hai yêu cầu gia hạn tuần tự/đồng thời tính đúng tổng thời gian', async () => {
+test('[COMBO-TIME-24] 13. Hai yêu cầu gia hạn tuần tự/đồng thời tính đúng tổng thời gian', async () => {
   const pkg = await comboTimeService.createPackage({ name: 'Gói Base', price: 20000, duration_minutes: 60, allowed_tier: 2 });
   const purchase = await comboTimeService.purchaseCombo({ memberId: 2, comboId: pkg.combo_id, paymentMethod: 'WALLET' });
   const comp = await db.Computer.findOne({ where: { zone_id: 2, status: { [db.Sequelize.Op.ne]: ComputerStatus.IN_USE } } });
@@ -745,7 +745,7 @@ test('13. Hai yêu cầu gia hạn tuần tự/đồng thời tính đúng tổn
 // --------------------------------------------------------------------------
 // 14. Kết thúc sớm không hoàn tiền và không cho dùng lại thời gian dư
 // --------------------------------------------------------------------------
-test('14. Kết thúc sớm không hoàn tiền và không cho dùng lại thời gian dư', async () => {
+test('[COMBO-TIME-25] 14. Kết thúc sớm không hoàn tiền và không cho dùng lại thời gian dư', async () => {
   const pkg = await comboTimeService.createPackage({ name: 'Gói Cancel Test', price: 50000, duration_minutes: 180, allowed_tier: 2 });
   const purchase = await comboTimeService.purchaseCombo({ memberId: 2, comboId: pkg.combo_id, paymentMethod: 'WALLET' });
   const comp = await db.Computer.findOne({ where: { zone_id: 2, status: { [db.Sequelize.Op.ne]: ComputerStatus.IN_USE } } });
@@ -778,7 +778,7 @@ test('14. Kết thúc sớm không hoàn tiền và không cho dùng lại thờ
 // --------------------------------------------------------------------------
 // 15. Hết hạn tự động kết thúc phiên và phát lệnh khóa máy
 // --------------------------------------------------------------------------
-test('15. Hết hạn tự động kết thúc phiên và phát lệnh khóa máy', async () => {
+test('[COMBO-TIME-26] 15. Hết hạn tự động kết thúc phiên và phát lệnh khóa máy', async () => {
   const pkg = await comboTimeService.createPackage({ name: 'Gói Hết Giờ', price: 10000, duration_minutes: 1, allowed_tier: 2 });
   const purchase = await comboTimeService.purchaseCombo({ memberId: 2, comboId: pkg.combo_id, paymentMethod: 'WALLET' });
   const comp = await db.Computer.findOne({ where: { zone_id: 2, status: { [db.Sequelize.Op.ne]: ComputerStatus.IN_USE } } });
@@ -806,7 +806,7 @@ test('15. Hết hạn tự động kết thúc phiên và phát lệnh khóa má
 // --------------------------------------------------------------------------
 // 16. Backend restart khi combo chưa hết hạn
 // --------------------------------------------------------------------------
-test('16. Backend restart khi combo chưa hết hạn', async () => {
+test('[COMBO-TIME-27] 16. Backend restart khi combo chưa hết hạn', async () => {
   const pkg = await comboTimeService.createPackage({ name: 'Gói Chưa Hết Hạn', price: 10000, duration_minutes: 60, allowed_tier: 2 });
   const purchase = await comboTimeService.purchaseCombo({ memberId: 2, comboId: pkg.combo_id, paymentMethod: 'WALLET' });
   const comp = await db.Computer.findOne({ where: { zone_id: 2, status: { [db.Sequelize.Op.ne]: ComputerStatus.IN_USE } } });
@@ -829,7 +829,7 @@ test('16. Backend restart khi combo chưa hết hạn', async () => {
 // --------------------------------------------------------------------------
 // 17. Backend restart khi combo đã hết hạn
 // --------------------------------------------------------------------------
-test('17. Backend restart khi combo đã hết hạn', async () => {
+test('[COMBO-TIME-28] 17. Backend restart khi combo đã hết hạn', async () => {
   const pkg = await comboTimeService.createPackage({ name: 'Gói Hết Hạn Khi Server Tắt', price: 10000, duration_minutes: 60, allowed_tier: 2 });
   const purchase = await comboTimeService.purchaseCombo({ memberId: 2, comboId: pkg.combo_id, paymentMethod: 'WALLET' });
   const comp = await db.Computer.findOne({ where: { zone_id: 2, status: { [db.Sequelize.Op.ne]: ComputerStatus.IN_USE } } });
@@ -857,7 +857,7 @@ test('17. Backend restart khi combo đã hết hạn', async () => {
 // --------------------------------------------------------------------------
 // 18. Client offline tại thời điểm combo hết hạn, sau đó reconnect
 // --------------------------------------------------------------------------
-test('18. Client offline tại thời điểm combo hết hạn, sau đó reconnect duy trì khóa', async () => {
+test('[COMBO-TIME-29] 18. Client offline tại thời điểm combo hết hạn, sau đó reconnect duy trì khóa', async () => {
   // Khi máy không có combo hợp lệ, kết nối lại không được cho phép IN_USE
   const comp = await db.Computer.findOne({ where: { zone_id: 3 } });
   comp.status = ComputerStatus.ONLINE;
@@ -873,7 +873,7 @@ test('18. Client offline tại thời điểm combo hết hạn, sau đó reconn
 // --------------------------------------------------------------------------
 // 19. Thời gian vẫn trôi khi Member logout hoặc client mất kết nối
 // --------------------------------------------------------------------------
-test('19. Thời gian vẫn trôi liên tục theo đồng hồ thực', async () => {
+test('[COMBO-TIME-30] 19. Thời gian vẫn trôi liên tục theo đồng hồ thực', async () => {
   const pkg = await comboTimeService.createPackage({ name: 'Gói Đồng Hồ Thực', price: 10000, duration_minutes: 60, allowed_tier: 2 });
   const purchase = await comboTimeService.purchaseCombo({ memberId: 2, comboId: pkg.combo_id, paymentMethod: 'WALLET' });
   const comp = await db.Computer.findOne({ where: { zone_id: 2, status: { [db.Sequelize.Op.ne]: ComputerStatus.IN_USE } } });
@@ -901,7 +901,7 @@ test('19. Thời gian vẫn trôi liên tục theo đồng hồ thực', async (
 // --------------------------------------------------------------------------
 // 20. Giá combo đã bao gồm dịch vụ đi kèm, không tính tiền hai lần
 // --------------------------------------------------------------------------
-test('20. Giá combo đã bao gồm dịch vụ đi kèm, không tính tiền hai lần', async () => {
+test('[COMBO-TIME-31] 20. Giá combo đã bao gồm dịch vụ đi kèm, không tính tiền hai lần', async () => {
   // Combo 2: 'Combo Chiến Game 3H + Nước', giá 40.000đ, kèm 1x Sting
   const purchase = await comboTimeService.purchaseCombo({
     memberId: 2,
@@ -946,7 +946,7 @@ test('20. Giá combo đã bao gồm dịch vụ đi kèm, không tính tiền ha
 // --------------------------------------------------------------------------
 // 21. Seeder chạy lại không tạo bản ghi trùng
 // --------------------------------------------------------------------------
-test('21. Seeder chạy lại không tạo bản ghi trùng', async () => {
+test('[COMBO-TIME-32] 21. Seeder chạy lại không tạo bản ghi trùng', async () => {
   const countBefore = await db.ComboPackage.count();
   const itemCountBefore = await db.ComboItem.count();
 
@@ -963,7 +963,7 @@ test('21. Seeder chạy lại không tạo bản ghi trùng', async () => {
 // --------------------------------------------------------------------------
 // 22. Migration chạy trên database đã có dữ liệu
 // --------------------------------------------------------------------------
-test('22. Migration chạy trên database đã có dữ liệu an toàn', async () => {
+test('[COMBO-TIME-33] 22. Migration chạy trên database đã có dữ liệu an toàn', async () => {
   const memberCount = await db.Member.count();
   assert.ok(memberCount > 0, 'Database đã có dữ liệu');
 
@@ -977,7 +977,7 @@ test('22. Migration chạy trên database đã có dữ liệu an toàn', async 
 // --------------------------------------------------------------------------
 // 23. Phân quyền API và kiểm tra quyền truy cập ComboTime theo Member
 // --------------------------------------------------------------------------
-test('23. Phân quyền API và kiểm tra quyền truy cập ComboTime theo Member', async () => {
+test('[COMBO-TIME-34] 23. Phân quyền API và kiểm tra quyền truy cập ComboTime theo Member', async () => {
   // Member 2 mua combo
   const purchase = await comboTimeService.purchaseCombo({ memberId: 2, comboId: 1, paymentMethod: 'WALLET' });
 
@@ -1002,7 +1002,7 @@ test('23. Phân quyền API và kiểm tra quyền truy cập ComboTime theo Mem
 // --------------------------------------------------------------------------
 // 24. Socket.IO event trùng không kết thúc phiên hoặc ghi nhận giao dịch hai lần
 // --------------------------------------------------------------------------
-test('24. Socket.IO event trùng không kết thúc phiên hoặc ghi nhận giao dịch hai lần', async () => {
+test('[COMBO-TIME-35] 24. Socket.IO event trùng không kết thúc phiên hoặc ghi nhận giao dịch hai lần', async () => {
   const pkg = await comboTimeService.createPackage({ name: 'Gói Idempotent', price: 10000, duration_minutes: 60, allowed_tier: 2 });
   const purchase = await comboTimeService.purchaseCombo({ memberId: 2, comboId: pkg.combo_id, paymentMethod: 'WALLET' });
   const comp = await db.Computer.findOne({ where: { zone_id: 2, status: { [db.Sequelize.Op.ne]: ComputerStatus.IN_USE } } });
@@ -1027,7 +1027,7 @@ test('24. Socket.IO event trùng không kết thúc phiên hoặc ghi nhận gia
 // --------------------------------------------------------------------------
 // 25. Chặn mua gói Combo bằng phương thức khác WALLET (CASH / VIETQR)
 // --------------------------------------------------------------------------
-test('25. Chặn mua gói Combo khi paymentMethod khác WALLET (CASH / VIETQR)', async () => {
+test('[COMBO-TIME-36] 25. Chặn mua gói Combo khi paymentMethod khác WALLET (CASH / VIETQR)', async () => {
   for (const invalidMethod of ['CASH', 'VIETQR']) {
     await assert.rejects(
       () => comboTimeService.purchaseCombo({ memberId: 2, comboId: 1, paymentMethod: invalidMethod }),
@@ -1040,7 +1040,7 @@ test('25. Chặn mua gói Combo khi paymentMethod khác WALLET (CASH / VIETQR)',
 // --------------------------------------------------------------------------
 // 26. getActiveComboByMember & getMemberComboHistory lấy máy qua RentalSession (không gắn Computer lên ComboTime)
 // --------------------------------------------------------------------------
-test('26. getActiveComboByMember và getMemberComboHistory truy vấn qua RentalSession không lỗi EagerLoading', async () => {
+test('[COMBO-TIME-37] 26. getActiveComboByMember và getMemberComboHistory truy vấn qua RentalSession không lỗi EagerLoading', async () => {
   assert.strictEqual(
     db.ComboTime.associations.computer,
     undefined,

@@ -33,7 +33,7 @@ function removeMachine(machineId) {
   machineStore.machines.delete(machineId);
 }
 
-test('real Socket.IO clients register machines, receive updates, timeout, and disconnect', async (t) => {
+test('[MACHINE-SOCKET-INT-01] real Socket.IO clients register machines, receive updates, timeout, and disconnect', async (t) => {
   const httpServer = http.createServer();
   const io = new Server(httpServer, { transports: ['websocket'] });
   let intervalCallback;

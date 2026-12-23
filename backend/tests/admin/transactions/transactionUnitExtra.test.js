@@ -33,7 +33,7 @@ function createMockRes() {
 // 1. COUNTER TOPUP / WITHDRAW / REFUND EDGE-CASE VALIDATION (UNIT)
 // ============================================================================
 
-test('TransactionService Unit - createTopUpTransaction & createWithdrawTransaction edge validations', async () => {
+test('[TRANSACTION-UNIT-01] TransactionService Unit - createTopUpTransaction & createWithdrawTransaction edge validations', async () => {
   const svc = new TransactionService(
     {
       runInTransaction: async (cb) => cb({}),
@@ -109,7 +109,7 @@ test('TransactionService Unit - createTopUpTransaction & createWithdrawTransacti
   assert.strictEqual(identifierTopUp.category, TransactionCategory.MEMBER_TOPUP);
 });
 
-test('TransactionService Unit - refundTransaction & getAllTransactions boundary/error handling', async () => {
+test('[TRANSACTION-UNIT-02] TransactionService Unit - refundTransaction & getAllTransactions boundary/error handling', async () => {
   const svc = new TransactionService(
     {
       findAndCountAllWithAssociations: async () => { throw new Error('DB Connection Lost'); },
@@ -135,7 +135,7 @@ test('TransactionService Unit - refundTransaction & getAllTransactions boundary/
 // 2. TRANSACTION REPOSITORY & MODEL UNIT TESTS
 // ============================================================================
 
-test('TransactionRepository Unit - filter normalization and pagination clamping', async () => {
+test('[TRANSACTION-UNIT-03] TransactionRepository Unit - filter normalization and pagination clamping', async () => {
   let capturedQuery = null;
   const repo = new TransactionRepository({
     FinancialTransaction: {
@@ -162,7 +162,7 @@ test('TransactionRepository Unit - filter normalization and pagination clamping'
   assert.strictEqual(capturedQuery.offset, 0);
 });
 
-test('FinancialTransaction Model Unit - record() and cancel() persist helpers', async () => {
+test('[TRANSACTION-UNIT-04] FinancialTransaction Model Unit - record() and cancel() persist helpers', async () => {
   const txn = db.FinancialTransaction.build({
     type: 'INCOME',
     category: TransactionCategory.MEMBER_TOPUP,
@@ -188,7 +188,7 @@ test('FinancialTransaction Model Unit - record() and cancel() persist helpers', 
 // 3. TRANSACTION CONTROLLER FULL COVERAGE (INCLUDING WITHDRAW & NEXT(ERR))
 // ============================================================================
 
-test('TransactionController Unit - createWithdraw, bonus handlers & error propagation to next()', async () => {
+test('[TRANSACTION-UNIT-05] TransactionController Unit - createWithdraw, bonus handlers & error propagation to next()', async () => {
   const originals = {
     getAllTransactions: transactionService.getAllTransactions,
     createTopUpTransaction: transactionService.createTopUpTransaction,
@@ -272,7 +272,7 @@ test('TransactionController Unit - createWithdraw, bonus handlers & error propag
 // 4. BONUS WALLET TRANSACTIONS & REVENUE EXCLUSION (PHASE 1)
 // ============================================================================
 
-test('TransactionService Unit - createBonusTopUpTransaction & createBonusWithdrawTransaction', async () => {
+test('[TRANSACTION-UNIT-06] TransactionService Unit - createBonusTopUpTransaction & createBonusWithdrawTransaction', async () => {
   const createdRecords = [];
   const mockMember = {
     member_id: 15,
@@ -363,7 +363,7 @@ test('TransactionService Unit - createBonusTopUpTransaction & createBonusWithdra
   assert.strictEqual(mockMember.bonus_balance, 35000);
 });
 
-test('TransactionRepository Unit - SQL KPI query strictly excludes BONUS_TOPUP from revenue', async () => {
+test('[TRANSACTION-UNIT-07] TransactionRepository Unit - SQL KPI query strictly excludes BONUS_TOPUP from revenue', async () => {
   let capturedSql = '';
   const repo = new TransactionRepository({
     FinancialTransaction: {

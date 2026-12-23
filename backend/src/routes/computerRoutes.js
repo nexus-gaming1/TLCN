@@ -36,11 +36,13 @@ router.get('/machinestore', authenticateToken, authorizeRoles(UserRole.ADMIN, Us
 // Client machine agent endpoints
 router.post(
     '/by-address/logout',
+    authenticateToken, authorizeRoles(UserRole.ADMIN, UserRole.EMPLOYEE),
     computerController.logoutByAddress
 );
 
 router.post(
-    '/by-address/command',
+    '/by-address/command', authenticateToken,
+    authorizeRoles(UserRole.ADMIN, UserRole.EMPLOYEE),
     computerController.sendCommandByAddress
 );
 
@@ -62,23 +64,11 @@ router.put('/:id', authenticateToken, authorizeRoles(UserRole.ADMIN), computerCo
 router.delete('/:id', authenticateToken, authorizeRoles(UserRole.ADMIN), computerController.deleteComputer);
 
 // Client machine login/session endpoints
-router.post(
-    "/:machineId/login",
-    computerController.login
-);
 
-router.post(
-    "/:machineId/logout",
-    computerController.logout
-);
-
-router.post(
-    "/:machineId/command",
-    computerController.sendCommand
-);
 
 router.post(
     "/:machineId/notification",
+    authenticateToken, authorizeRoles(UserRole.ADMIN, UserRole.EMPLOYEE),
     computerController.sendNotification
 );
 

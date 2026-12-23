@@ -98,7 +98,7 @@ const START_DATE = new Date('2026-11-01T00:00:00.000Z');
 const END_DATE = new Date('2026-11-30T23:59:59.999Z');
 
 describe('ReportRepository - Tổng quan, hàng hóa, Top nạp tiền và Top chi tiêu thực tế', () => {
-  it('getCompletedTransactionsForOverview và getSoldOrderItemsRaw truy vấn đúng điều kiện', async () => {
+  it('[REPORT-REPOSITORY-01] getCompletedTransactionsForOverview và getSoldOrderItemsRaw truy vấn đúng điều kiện', async () => {
     const { models, calls } = createMockModels();
     const repo = new ReportRepository(models);
 
@@ -119,7 +119,7 @@ describe('ReportRepository - Tổng quan, hàng hóa, Top nạp tiền và Top c
     assert.strictEqual(itemOpts.include[0].where.status[Op.ne], OrderStatus.CANCELLED);
   });
 
-  it('getTopVipMembers chuẩn hóa limit an toàn và group đúng các cột tránh ONLY_FULL_GROUP_BY', async () => {
+  it('[REPORT-REPOSITORY-02] getTopVipMembers chuẩn hóa limit an toàn và group đúng các cột tránh ONLY_FULL_GROUP_BY', async () => {
     const { models, calls } = createMockModels();
     const repo = new ReportRepository(models);
 
@@ -136,7 +136,7 @@ describe('ReportRepository - Tổng quan, hàng hóa, Top nạp tiền và Top c
     assert.strictEqual(calls.ftFindAll[0].group.length, 4);
   });
 
-  it('getTopSpendingMembers lọc mã hội viên khác null, đủ Member->User ở cả 2 truy vấn, tương thích ONLY_FULL_GROUP_BY và giữ đủ tên hội viên chỉ chơi giờ', async () => {
+  it('[REPORT-REPOSITORY-03] getTopSpendingMembers lọc mã hội viên khác null, đủ Member->User ở cả 2 truy vấn, tương thích ONLY_FULL_GROUP_BY và giữ đủ tên hội viên chỉ chơi giờ', async () => {
     const { models, calls } = createMockModels({
       ftFindAll: () => [
         {
@@ -227,7 +227,7 @@ describe('ReportRepository - Tổng quan, hàng hóa, Top nạp tiền và Top c
 });
 
 describe('ReportRepository - Phân trang Doanh thu, Ví hội viên/Khuyến mãi và Đơn hàng', () => {
-  it('getRevenueTransactionsPaginated áp dụng mặc định 6 danh mục và chỉ nhận bộ lọc hợp lệ', async () => {
+  it('[REPORT-REPOSITORY-04] getRevenueTransactionsPaginated áp dụng mặc định 6 danh mục và chỉ nhận bộ lọc hợp lệ', async () => {
     const { models, calls } = createMockModels();
     const repo = new ReportRepository(models);
 
@@ -252,7 +252,7 @@ describe('ReportRepository - Phân trang Doanh thu, Ví hội viên/Khuyến mã
     assert.strictEqual(calls.ftFindAndCountAll[2].where.payment_method, undefined);
   });
 
-  it('getRealWalletTransactionsPaginated và getBonusWalletTransactionsPaginated hỗ trợ đủ movementType và search', async () => {
+  it('[REPORT-REPOSITORY-05] getRealWalletTransactionsPaginated và getBonusWalletTransactionsPaginated hỗ trợ đủ movementType và search', async () => {
     const { models, calls } = createMockModels();
     const repo = new ReportRepository(models);
 
@@ -292,7 +292,7 @@ describe('ReportRepository - Phân trang Doanh thu, Ví hội viên/Khuyến mã
     assert.deepStrictEqual(emptyRefund, { count: 0, rows: [] });
   });
 
-  it('getServiceOrdersPaginated và getSoldCombosRaw lọc PAID/REFUNDED, tách orderKind và include comboItems', async () => {
+  it('[REPORT-REPOSITORY-06] getServiceOrdersPaginated và getSoldCombosRaw lọc PAID/REFUNDED, tách orderKind và include comboItems', async () => {
     const { models, calls } = createMockModels();
     const repo = new ReportRepository(models);
 
@@ -315,7 +315,7 @@ describe('ReportRepository - Phân trang Doanh thu, Ví hội viên/Khuyến mã
 });
 
 describe('ReportRepository - Hỗ trợ, Hoàn tiền, Phiên chơi và Tồn kho thấp', () => {
-  it('getSupportRequestsSummaryRaw, getSupportRequestsPaginated, getRefundTransactionsPaginated và getExistingReversalCodes hoạt động chính xác', async () => {
+  it('[REPORT-REPOSITORY-07] getSupportRequestsSummaryRaw, getSupportRequestsPaginated, getRefundTransactionsPaginated và getExistingReversalCodes hoạt động chính xác', async () => {
     const { models, calls } = createMockModels();
     const repo = new ReportRepository(models);
 
@@ -348,7 +348,7 @@ describe('ReportRepository - Hỗ trợ, Hoàn tiền, Phiên chơi và Tồn kh
     assert.deepStrictEqual(calls.ftFindAll[0].where.txn_code[Op.in], ['REV-101']);
   });
 
-  it('getRentalSessionsInRange và getLowStockServiceItems lọc và chuẩn hóa tham số an toàn', async () => {
+  it('[REPORT-REPOSITORY-08] getRentalSessionsInRange và getLowStockServiceItems lọc và chuẩn hóa tham số an toàn', async () => {
     const { models, calls } = createMockModels();
     const repo = new ReportRepository(models);
 
