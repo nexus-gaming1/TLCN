@@ -1,12 +1,18 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { Op } = require('sequelize');
 const { TransactionService } = require('../../../src/services/transactionService');
 const TransactionRepository = require('../../../src/repositories/transactionRepository');
 const transactionController = require('../../../src/controllers/transactionController');
 const transactionService = require('../../../src/services/transactionService');
 const computerSocketService = require('../../../src/services/computerSocketService');
 const db = require('../../../src/models');
-const { TransactionCategory, TransactionStatusEnum } = require('../../../src/constants/enums');
+const {
+  TransactionType,
+  TransactionCategory,
+  TransactionStatusEnum,
+  PaymentMethodEnum
+} = require('../../../src/constants/enums');
 
 function createMockRes() {
   return {
@@ -374,3 +380,192 @@ test('TransactionRepository Unit - SQL KPI query strictly excludes BONUS_TOPUP f
   assert.ok(capturedSql.includes("`type` = 'INCOME'"), 'SQL phải kiểm tra type = INCOME');
   assert.ok(capturedSql.includes("AND `category` IN ('MEMBER_TOPUP', 'SERVICE_SALE', 'COMBO_PURCHASE')"), 'SQL phải dùng AND category IN (...) để loại trừ BONUS_TOPUP');
 });
+
+test('TransactionRepository Unit - findReversedTxnCodes xử lý mảng rỗng/không hợp lệ và truy vấn Op.in chuẩn', async () => {
+  let findAllCalls = 0;
+  let capturedQuery = null;
+  const repo = new TransactionRepository({
+    FinancialTransaction: {
+      findAll: async (query) => {
+        findAllCalls += 1;
+        capturedQuery = query;
+        return [{ txn_code: 'REV-10' }, { txn_code: null }];
+      }
+    },
+    sequelize: db.sequelize
+  });
+
+  const emptySet = await repo.findReversedTxnCodes([]);
+  const invalidSet = await repo.findReversedTxnCodes(['abc', 0, -5, null]);
+  assert.strictEqual(emptySet.size, 0);
+  assert.strictEqual(invalidSet.size, 0);
+  assert.strictEqual(findAllCalls, 0);
+
+  const validSet = await repo.findReversedTxnCodes([10, '25', 'invalid', 0]);
+  assert.strictEqual(findAllCalls, 1);
+  assert.strictEqual(capturedQuery.where.category, 'REFUND_REVERSAL');
+  assert.deepStrictEqual(capturedQuery.where.txn_code[Op.in], ['REV-10', 'REV-25']);
+  assert.strictEqual(capturedQuery.raw, true);
+  assert.strictEqual(validSet.has('REV-10'), true);
+  assert.strictEqual(validSet.size, 1);
+});
+
+test('TransactionService Unit - getAllTransactions gắn đầy đủ metadata hoàn tiền, nguồn khiếu nại và trạng thái isReversed', async () => {
+  let capturedRefundIds = null;
+  const mockRows = [
+    {
+      transaction_id: 501,
+      txn_code: 'REF-00501',
+      type: TransactionType.EXPENSE,
+      category: TransactionCategory.REFUND,
+      amount: '25000',
+      payment_method: PaymentMethodEnum.WALLET,
+      status: TransactionStatusEnum.COMPLETED,
+      used_by: 7,
+      order_id: 88,
+      description: 'Hoàn đơn #88',
+      notes: '[Phiếu #42] Khách đổi ý [Món: 1x Sting - Hoàn kho]',
+      created_at: '2026-12-20T09:00:00.000Z'
+    },
+    {
+      transaction_id: 502,
+      txn_code: 'REF-00502',
+      type: TransactionType.EXPENSE,
+      category: TransactionCategory.REFUND,
+      amount: '15000',
+      payment_method: PaymentMethodEnum.CASH,
+      status: TransactionStatusEnum.COMPLETED,
+      used_by: 7,
+      order_id: 89,
+      description: 'Nhân viên bấm nhầm',
+      notes: null,
+      created_at: '2026-12-20T09:10:00.000Z'
+    },
+    {
+      transaction_id: 503,
+      txn_code: 'REV-501',
+      type: TransactionType.INCOME,
+      category: TransactionCategory.REFUND_REVERSAL,
+      amount: '25000',
+      payment_method: PaymentMethodEnum.WALLET,
+      status: TransactionStatusEnum.COMPLETED,
+      used_by: 7,
+      order_id: 88,
+      description: 'Thu hồi hoàn đơn #88',
+      notes: 'Hủy hoàn nhầm',
+      created_at: '2026-12-20T09:20:00.000Z'
+    },
+    {
+      transaction_id: 504,
+      txn_code: 'TXN-00504',
+      type: TransactionType.INCOME,
+      category: TransactionCategory.MEMBER_TOPUP,
+      amount: '100000',
+      payment_method: PaymentMethodEnum.VIETQR,
+      status: TransactionStatusEnum.COMPLETED,
+      used_by: 7,
+      order_id: null,
+      description: 'Nạp ví VietQR',
+      notes: '',
+      created_at: '2026-12-20T09:30:00.000Z'
+    }
+  ];
+
+  const svc = new TransactionService({
+    buildSearchFilters: () => ({}),
+    findAndCountAllWithAssociations: async () => ({ count: mockRows.length, rows: mockRows }),
+    getTodayKpiMetrics: async () => ({ totalRevenue: 100000, totalTxnCount: 4 }),
+    getYesterdayRevenue: async () => ({ yesterdayRevenue: 0 }),
+    findReversedTxnCodes: async (ids) => {
+      capturedRefundIds = ids;
+      return new Set(['REV-501']);
+    }
+  });
+
+  const result = await svc.getAllTransactions({ page: 1, limit: 10 });
+  assert.deepStrictEqual(capturedRefundIds, [501, 502]);
+  assert.strictEqual(result.transactions.length, 4);
+
+  const [refundComplaint, refundCounter, reversal, topup] = result.transactions;
+  assert.strictEqual(refundComplaint.orderId, 88);
+  assert.strictEqual(refundComplaint.ticketId, 42);
+  assert.strictEqual(refundComplaint.refundSource, 'COMPLAINT');
+  assert.strictEqual(refundComplaint.cleanReason, '[Phiếu #42] Khách đổi ý');
+  assert.strictEqual(refundComplaint.inventoryHandling, 'Món: 1x Sting - Hoàn kho');
+  assert.strictEqual(refundComplaint.isReversed, true);
+
+  assert.strictEqual(refundCounter.orderId, 89);
+  assert.strictEqual(refundCounter.ticketId, null);
+  assert.strictEqual(refundCounter.refundSource, 'COUNTER');
+  assert.strictEqual(refundCounter.cleanReason, 'Nhân viên bấm nhầm');
+  assert.strictEqual(refundCounter.inventoryHandling, 'Không biến động kho');
+  assert.strictEqual(refundCounter.isReversed, false);
+
+  assert.strictEqual(reversal.orderId, 88);
+  assert.strictEqual(reversal.refundSource, 'COUNTER');
+  assert.strictEqual(reversal.isReversed, false);
+
+  assert.strictEqual(topup.orderId, null);
+  assert.strictEqual(topup.ticketId, null);
+  assert.strictEqual(topup.refundSource, null);
+  assert.strictEqual(topup.cleanReason, null);
+  assert.strictEqual(topup.inventoryHandling, null);
+  assert.strictEqual(topup.isReversed, false);
+});
+
+test('TransactionService Unit - createWithdrawTransaction trừ điểm tích lũy, hạ hạng và chặn sàn 0 điểm', async () => {
+  const ranks = [
+    { rank_id: 1, name: 'Đồng', required_point: 0 },
+    { rank_id: 2, name: 'Bạc', required_point: 500 },
+    { rank_id: 3, name: 'Vàng', required_point: 1500 }
+  ];
+  const member = {
+    member_id: 25,
+    real_balance: 600000,
+    point: 500,
+    rank_id: 2,
+    userInfo: { full_name: 'Hội Viên Bạc', status: 'ACTIVE', is_deleted: false }
+  };
+  let savedMemberSnapshot = null;
+
+  const svc = new TransactionService(
+    {
+      runInTransaction: async (cb) => cb({ id: 'tx-withdraw' }),
+      create: async (d) => ({ transaction_id: 410, ...d })
+    },
+    {
+      findMemberWithLock: async () => member,
+      findAllRanks: async () => ranks,
+      saveMember: async (m) => {
+        savedMemberSnapshot = { real_balance: m.real_balance, point: m.point, rank_id: m.rank_id };
+      }
+    }
+  );
+
+  // Case 1: Đang 500 điểm (Bạc), trừ 450.000đ -> còn 50 điểm & tự hạ về Đồng (rank_id = 1)
+  await svc.createWithdrawTransaction({
+    member_id: 25,
+    amount: 450000,
+    notes: 'Nạp nhầm 500k thay vì 50k',
+    processed_by: 1
+  });
+  assert.deepStrictEqual(savedMemberSnapshot, {
+    real_balance: 150000,
+    point: 50,
+    rank_id: 1
+  });
+
+  // Case 2: Đang 50 điểm (Đồng), trừ tiếp 100.000đ -> điểm chặn sàn 0 (không âm), giữ Đồng
+  await svc.createWithdrawTransaction({
+    member_id: 25,
+    amount: 100000,
+    notes: 'Điều chỉnh giảm thêm 100k',
+    processed_by: 1
+  });
+  assert.deepStrictEqual(savedMemberSnapshot, {
+    real_balance: 50000,
+    point: 0,
+    rank_id: 1
+  });
+});
+

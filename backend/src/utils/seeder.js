@@ -613,17 +613,12 @@ const seedData = async (db) => {
       ]);
     }
 
-    // 10. Seed dữ liệu mẫu cho Sổ Cái Giao Dịch & KPI Tài Chính
+    // 10. Seed dữ liệu mẫu cho Sổ Cái Giao Dịch & KPI Tài Chính (chỉ chạy 1 lần khi bảng trống)
     // Tên máy trạm tồn tại trong hệ thống (ESP-*, VIP-*, STD-*, STR-*, CLOUD-*), used_by chỉ dùng Member thật
     if (db.FinancialTransaction) {
-      const { Op } = require('sequelize');
-      const todayStart = new Date();
-      todayStart.setHours(0, 0, 0, 0);
-      const todayCount = await db.FinancialTransaction.count({
-        where: { created_at: { [Op.gte]: todayStart } }
-      });
+      const totalTxnCount = await db.FinancialTransaction.count();
 
-      if (todayCount === 0) {
+      if (totalTxnCount === 0) {
         const now = new Date();
         const hoursAgo = (h) => new Date(now.getTime() - h * 3600 * 1000);
         const daysAgo = (d, h = 0) => new Date(now.getTime() - (d * 24 + h) * 3600 * 1000);

@@ -122,7 +122,7 @@ export default function ReportTimeFilterBar({
               onClick={() => onSelectPreset(preset.id)}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
                 activePreset === preset.id
-                  ? 'bg-emerald-700 text-white shadow-xs'
+                  ? 'bg-cyan-600 hover:bg-cyan-700 text-white shadow-xs'
                   : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
               }`}
             >

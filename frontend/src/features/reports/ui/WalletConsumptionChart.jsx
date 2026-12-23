@@ -105,7 +105,7 @@ function WalletChartBody({ data, granularity, loading }) {
   if (loading) {
     return (
       <div className="w-full h-72 flex flex-col items-center justify-center gap-2 text-slate-700">
-        <Loader2 className="w-6 h-6 text-indigo-700 animate-spin" />
+        <Loader2 className="w-6 h-6 text-cyan-600 animate-spin" />
         <span className="font-mono text-xs">Đang tổng hợp doanh thu tiêu thụ qua ví...</span>
       </div>
     );

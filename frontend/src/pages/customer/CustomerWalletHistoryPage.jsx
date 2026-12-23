@@ -1,9 +1,10 @@
-import { useState, useEffect } from 'react';
-import { Receipt, PlusCircle } from 'lucide-react';
+import { useState, useEffect, useCallback } from 'react';
+import { Receipt } from 'lucide-react';
 import CustomerLayout from '../../widgets/layouts/customer/CustomerLayout';
 import transactionService from '../../shared/api/transaction.service';
 import Pagination from '../../shared/ui/Pagination';
-import TopUpModal from '../../features/customer-profile/components/TopUpModal';
+import { socket, connectSocket } from '../../shared/socket/socket';
+import { subscribeCustomerWalletSync } from '../../shared/utils/customerWalletEvents';
 import {
   DEFAULT_WALLET_FILTERS,
   EMPTY_WALLET_SUMMARY,
@@ -17,6 +18,28 @@ import {
 } from '../../features/customer-profile/components/WalletHistorySections';
 
 const PAGE_LIMIT = 10;
+
+function useWalletHistoryAutoRefresh(memberId, onRefresh) {
+  useEffect(() => {
+    if (memberId === undefined || memberId === null || memberId === '') {
+      return undefined;
+    }
+
+    const handleBalanceUpdated = (data) => {
+      if (!data || Number(data.memberId) !== Number(memberId)) return;
+      onRefresh();
+    };
+
+    connectSocket();
+    socket.on('member:balance_updated', handleBalanceUpdated);
+    const unsubscribeSync = subscribeCustomerWalletSync(onRefresh);
+
+    return () => {
+      socket.off('member:balance_updated', handleBalanceUpdated);
+      unsubscribeSync();
+    };
+  }, [memberId, onRefresh]);
+}
 
 export default function CustomerWalletHistoryPage({ user, onLogout }) {
   const memberId = user?.member_id ?? user?.id ?? user?.user_id;
@@ -34,7 +57,6 @@ export default function CustomerWalletHistoryPage({ user, onLogout }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [refreshTick, setRefreshTick] = useState(0);
-  const [isTopUpOpen, setIsTopUpOpen] = useState(false);
 
   const dateError = validateWalletDateRange(filters.startDate, filters.endDate);
   const activeFilterFlag = hasActiveWalletFilters(filters);
@@ -88,14 +110,11 @@ export default function CustomerWalletHistoryPage({ user, onLogout }) {
     setPage(1);
   };
 
-  const handleRefresh = () => {
+  const handleRefresh = useCallback(() => {
     setRefreshTick((prev) => prev + 1);
-  };
+  }, []);
 
-  const handleCloseTopUp = () => {
-    setIsTopUpOpen(false);
-    handleRefresh();
-  };
+  useWalletHistoryAutoRefresh(memberId, handleRefresh);
 
   return (
     <CustomerLayout user={user} onLogout={onLogout} activeTab="wallet-history">
@@ -108,26 +127,14 @@ export default function CustomerWalletHistoryPage({ user, onLogout }) {
             </div>
             <div>
               <h2 className="text-xl font-extrabold text-slate-900 tracking-tight">
-                Lịch Sử Nạp Tiền &amp; Biến Động Ví
+                Lịch Sử Giao Dịch &amp; Biến Động Ví
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
-                Theo dõi chi tiết các khoản nạp tiền, chi tiêu dịch vụ, gói Combo và hoàn tiền của bạn
+                Theo dõi chi tiết nạp ví, chi tiêu qua ví, đơn thanh toán trực tiếp và hoàn tiền của bạn
               </p>
             </div>
           </div>
-
-          <button
-            type="button"
-            onClick={() => setIsTopUpOpen(true)}
-            className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-cyan-600 to-sky-600 hover:from-cyan-700 hover:to-sky-700 text-white font-bold text-xs inline-flex items-center gap-1.5 shadow-xs transition cursor-pointer"
-          >
-            <PlusCircle className="w-4 h-4" />
-            <span>Nạp thêm tiền</span>
-          </button>
         </div>
-
-        {/* 4 thẻ tóm tắt theo bộ lọc hiện tại */}
-        <WalletSummaryCards summary={summary} />
 
         {/* Thanh bộ lọc */}
         <WalletFilterBar
@@ -139,6 +146,9 @@ export default function CustomerWalletHistoryPage({ user, onLogout }) {
           onReset={handleResetFilters}
           onRefresh={handleRefresh}
         />
+
+        {/* 4 thẻ tóm tắt theo bộ lọc hiện tại */}
+        <WalletSummaryCards summary={summary} />
 
         {/* Bảng lịch sử giao dịch + phân trang */}
         <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
@@ -162,8 +172,6 @@ export default function CustomerWalletHistoryPage({ user, onLogout }) {
           )}
         </div>
       </div>
-
-      <TopUpModal isOpen={isTopUpOpen} onClose={handleCloseTopUp} memberId={memberId} />
     </CustomerLayout>
   );
 }

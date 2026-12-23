@@ -1,13 +1,11 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Wallet, PlusCircle, Receipt } from 'lucide-react';
-import TopUpModal from './TopUpModal';
+import { Wallet, PlusCircle } from 'lucide-react';
+import { openCustomerTopUpModal } from '../../../shared/utils/customerWalletEvents';
+
 /**
  * WalletBalanceWidget Component
- * Renders Customer Wallet Balance, Bonus Balance, Rewards Points, and Quick Action Buttons
+ * Renders Customer Wallet Balance, Bonus Balance, Rewards Points, and Quick Action Button
  */
-export default function WalletBalanceWidget({ balances, memberId  }) {
-  const [isTopUpModalOpen, setIsTopUpModalOpen] = useState(false);  //state quản lý Modal
+export default function WalletBalanceWidget({ balances }) {
 
   const formatVnd = (amount) => {
     const val = amount !== undefined && amount !== null && !Number.isNaN(Number(amount)) ? Math.round(Number(amount)) : 0;
@@ -63,32 +61,17 @@ export default function WalletBalanceWidget({ balances, memberId  }) {
         </div>
       </div>
 
-      {/* Bottom Action Buttons */}
+      {/* Bottom Action Button */}
       <div className="flex flex-col gap-2 pt-1">
         <button
           type="button"
-          onClick={() => setIsTopUpModalOpen(true)}
+          onClick={openCustomerTopUpModal}
           className="w-full h-10 px-3 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-xs transition-all cursor-pointer"
         >
           <PlusCircle className="w-4 h-4" />
-          <span>+ Nạp Giờ Chơi</span>
+          <span>Nạp Tiền Vào Ví</span>
         </button>
-
-        <Link
-          to="/customer/wallet-history"
-          className="w-full h-9 px-3 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 font-bold text-xs flex items-center justify-center gap-1.5 transition-all"
-        >
-          <Receipt className="w-3.5 h-3.5 text-cyan-600" />
-          <span>Xem lịch sử ví</span>
-        </Link>
       </div>
-
-      {/* TopUp Modal */}
-      <TopUpModal
-        isOpen={isTopUpModalOpen}
-        onClose={() => setIsTopUpModalOpen(false)}
-        memberId={memberId}
-      />
     </div>
   );
 }

@@ -8,7 +8,7 @@ import catalogService from '../../shared/api/catalog.service';
 import CatalogTable from '../../features/catalog/ui/CatalogTable';
 import CreateItemModal from '../../features/catalog/ui/CreateItemModal';
 import ComboManagementSection from '../../features/catalog/ui/ComboManagementSection';
-import { Utensils, Plus, FolderPlus, RefreshCw, Clock, Search, Tag, Filter, X } from 'lucide-react';
+import { Package, Utensils, Plus, FolderPlus, RefreshCw, Clock, Search, Tag, Filter, X } from 'lucide-react';
 
 export default function ServiceCatalogPage({ user, onLogout }) {
   const { role } = useAuth();
@@ -54,7 +54,7 @@ export default function ServiceCatalogPage({ user, onLogout }) {
   };
 
   const handleCreateCategory = async () => {
-    const rawName = window.prompt('Nhập tên danh mục F&B mới (VD: Đồ Uống, Thẻ Game):');
+    const rawName = window.prompt('Nhập tên danh mục sản phẩm mới (VD: Đồ Uống, Đồ Ăn, Đồ Lưu Niệm):');
     if (!rawName) return; // Khách bấm Cancel
 
     const name = formatCategoryName(rawName);
@@ -188,6 +188,23 @@ export default function ServiceCatalogPage({ user, onLogout }) {
       <div className="lg:pl-[240px]">
         <main className="relative pt-20 sm:pt-[88px] pb-20 min-h-screen bg-background w-full px-4 sm:px-6 lg:px-8 flex flex-col justify-between">
           <div className="flex flex-col w-full gap-6">
+            {/* Banner tiêu đề trang */}
+            <div className="p-5 sm:p-6 rounded-2xl bg-white border border-slate-200/80 shadow-xs flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-cyan-600 to-sky-500 text-white flex items-center justify-center shadow-md shadow-cyan-500/20 shrink-0">
+                  <Package className="w-6 h-6" />
+                </div>
+                <div>
+                  <h1 className="text-xl font-extrabold text-slate-900 tracking-tight">
+                    Sản Phẩm &amp; Combo
+                  </h1>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Quản lý danh mục sản phẩm, giá bán, tồn kho và các gói Combo giờ chơi tại phòng máy
+                  </p>
+                </div>
+              </div>
+            </div>
+
             {/* TAB SELECTOR & ACTIONS */}
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-slate-200 pb-3 min-h-[54px]">
               <div className="flex flex-wrap items-center gap-2">
@@ -200,7 +217,7 @@ export default function ServiceCatalogPage({ user, onLogout }) {
                     }`}
                 >
                   <Utensils className="w-4 h-4" />
-                  <span>Món Ăn &amp; Đồ Uống (F&amp;B)</span>
+                  <span>Sản Phẩm &amp; Hàng Hóa</span>
                   <span className="ml-1 px-1.5 py-0.2 rounded-full text-[10px] bg-slate-200 text-slate-700">
                     {categories.reduce((acc, cat) => acc + (cat.ServiceItems?.length || 0), 0)}
                   </span>
@@ -223,14 +240,15 @@ export default function ServiceCatalogPage({ user, onLogout }) {
                 <div className="flex flex-wrap items-center gap-2.5 shrink-0">
                   <button
                     type="button"
+                    disabled={loading}
                     onClick={() => {
                       void fetchCatalog();
                     }}
-                    className="bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs p-2.5 rounded-lg border border-slate-200 shadow-2xs transition-colors cursor-pointer shrink-0"
+                    className="bg-white hover:bg-slate-50 disabled:opacity-60 text-slate-700 font-bold text-xs p-2.5 rounded-lg border border-slate-200 shadow-2xs transition-colors cursor-pointer disabled:cursor-not-allowed shrink-0"
                     title="Tải lại dữ liệu"
-                    aria-label="Tải lại dữ liệu thực đơn"
+                    aria-label="Tải lại danh sách sản phẩm"
                   >
-                    <RefreshCw className="w-4 h-4 text-slate-500" />
+                    <RefreshCw className={`w-4 h-4 text-slate-500 ${loading ? 'animate-spin' : ''}`} />
                   </button>
 
                   {!isReadOnly && (

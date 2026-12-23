@@ -5,8 +5,8 @@ import MenuItemImagePicker from './MenuItemImagePicker';
 
 function validateItemForm({ name, categoryId, price, imageError }) {
   if (imageError) return imageError;
-  if (!name.trim()) return 'Vui lòng nhập tên món dịch vụ';
-  if (!categoryId) return 'Vui lòng chọn danh mục cho dịch vụ';
+  if (!name.trim()) return 'Vui lòng nhập tên sản phẩm';
+  if (!categoryId) return 'Vui lòng chọn danh mục sản phẩm';
   const parsedPrice = Number.parseFloat(price);
   if (price === '' || Number.isNaN(parsedPrice) || parsedPrice < 0) {
     return 'Vui lòng nhập đơn giá hợp lệ (>= 0)';
@@ -152,7 +152,7 @@ export default function CreateItemModal({
       }
       onClose();
     } catch (err) {
-      setErrorMsg(err.message || 'Lỗi khi lưu món dịch vụ');
+      setErrorMsg(err.message || 'Lỗi khi lưu sản phẩm');
     } finally {
       setSubmitting(false);
     }
@@ -178,7 +178,7 @@ export default function CreateItemModal({
     <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4">
       <button
         type="button"
-        aria-label="Đóng hộp thoại món dịch vụ"
+        aria-label="Đóng hộp thoại"
         disabled={submitting}
         onClick={onClose}
         className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs cursor-default"
@@ -197,7 +197,7 @@ export default function CreateItemModal({
               <p className="text-xs text-slate-500 font-medium">
                 {isEdit
                   ? 'Cập nhật thông tin hình ảnh, giá bán và tồn kho'
-                  : 'Tạo món ăn hoặc nước uống mới cho thực đơn'}
+                  : 'Tạo sản phẩm mới cho danh mục bán hàng'}
               </p>
             </div>
           </div>
@@ -223,7 +223,7 @@ export default function CreateItemModal({
 
         {/* 3. Nội dung Form */}
         <form onSubmit={handleSubmit} className="py-4 space-y-4 text-xs">
-          {/* Hình ảnh món dịch vụ */}
+          {/* Hình ảnh sản phẩm */}
           <MenuItemImagePicker
             existingImageUrl={item?.image_url || null}
             selectedFile={selectedFile}
@@ -343,7 +343,7 @@ export default function CreateItemModal({
             <div>
               <span className="block font-bold text-slate-800 text-xs">Trạng Thái Phục Vụ</span>
               <span className="block text-xs text-slate-500">
-                Sẵn sàng hiển thị trên thực đơn để khách đặt
+                Sẵn sàng hiển thị để khách hàng đặt mua
               </span>
             </div>
             <label

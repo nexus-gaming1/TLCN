@@ -468,8 +468,10 @@ class ReportService {
     const prevRangeInfo = computePreviousRange(rangeInfo);
     const needOverview = sections.includes('overview');
     const needRevenue = sections.includes('revenue');
-    const needItems = needOverview || sections.includes('items');
-    const needRevenueSection = needRevenue || sections.includes('items');
+    const needItemsSection = sections.includes('items');
+    const needWallets = sections.includes('wallets');
+    const needItems = needOverview || needItemsSection;
+    const needRevenueSection = needRevenue || needItemsSection;
 
     const rawTxns = await this.repository.getCompletedTransactionsForOverview(
       rangeInfo.startDate,
@@ -481,6 +483,7 @@ class ReportService {
       prevRawTxns,
       rentalSessions,
       rawOrderItems,
+      rawComboOrders,
       lowStockRaw,
       topMemberRows,
       topSpendingRows,
@@ -495,7 +498,7 @@ class ReportService {
         []
       ),
       this._fetchOptional(
-        needOverview,
+        needOverview || needWallets,
         () => this._safeFetchRentalSessions(rangeInfo.startDate, rangeInfo.endDate),
         []
       ),
@@ -504,7 +507,12 @@ class ReportService {
         () => this.repository.getSoldOrderItemsRaw(rangeInfo.startDate, rangeInfo.endDate),
         []
       ),
-      this._fetchOptional(sections.includes('items'), () => this._safeFetchLowStockItems(10), []),
+      this._fetchOptional(
+        needRevenueSection,
+        () => this._safeFetchSoldCombos(rangeInfo.startDate, rangeInfo.endDate),
+        []
+      ),
+      this._fetchOptional(needItemsSection, () => this._safeFetchLowStockItems(10), []),
       this._fetchOptional(
         needOverview,
         () => this.repository.getTopVipMembers(rangeInfo.startDate, rangeInfo.endDate, 50),
@@ -530,7 +538,7 @@ class ReportService {
         null
       ),
       this._fetchOptional(
-        sections.includes('wallets'),
+        needWallets,
         () => this._loadWalletsTab(rangeInfo, overviewAgg.metrics, {}, 1, EXCEL_EXPORT_ROW_LIMIT),
         null
       ),
@@ -542,7 +550,8 @@ class ReportService {
     ]);
 
     const soldItems = needItems ? aggregateSoldItems(rawOrderItems) : [];
-    const lowStockItems = sections.includes('items') ? formatLowStockItems(lowStockRaw) : [];
+    const soldCombos = needRevenueSection ? aggregateSoldCombos(rawComboOrders) : [];
+    const lowStockItems = needItemsSection ? formatLowStockItems(lowStockRaw) : [];
     const overview = this._buildOverviewPayload(rangeInfo, overviewAgg, topMemberRows, soldItems, {
       prevRangeInfo,
       prevRawTxns,
@@ -558,6 +567,7 @@ class ReportService {
           ordersPage: 1,
           limit: EXCEL_EXPORT_ROW_LIMIT,
           soldItems,
+          soldCombos,
           lowStockItems
         })
       : null;

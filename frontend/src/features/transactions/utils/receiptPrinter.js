@@ -22,7 +22,7 @@ export const DEFAULT_RECEIPT_CONFIG = Object.freeze({
   thankYouMessage: 'Cảm ơn quý khách đã đồng hành cùng NEXUS! Chúc bạn leo rank vui vẻ.',
   categories: Object.freeze({
     MEMBER_TOPUP: 'Nạp tiền giờ chơi tài khoản',
-    SERVICE_SALE: 'Dịch vụ F&B / Ẩm thực ăn uống',
+    SERVICE_SALE: 'Bán hàng',
     COMBO_PURCHASE: 'Gói Combo đêm / Khuyến mãi',
     EXPENSE: 'Chi phí phát sinh phòng máy'
   })
@@ -49,7 +49,8 @@ export function escapeHtml(str) {
  * @returns {string}
  */
 export function numberToWordsVietnamese(num) {
-  if (isNaN(num) || num <= 0) return 'Không đồng';
+  const numericValue = Number(num);
+  if (Number.isNaN(numericValue) || numericValue <= 0) return 'Không đồng';
 
   const units = ['', 'nghìn', 'triệu', 'tỷ', 'nghìn tỷ', 'triệu tỷ'];
   const digits = ['không', 'một', 'hai', 'ba', 'bốn', 'năm', 'sáu', 'bảy', 'tám', 'chín'];
@@ -82,10 +83,10 @@ export function numberToWordsVietnamese(num) {
     return res.trim();
   }
 
-  let strNum = Math.floor(num).toString();
+  let strNum = Math.floor(numericValue).toString();
   const groups = [];
   while (strNum.length > 0) {
-    groups.unshift(parseInt(strNum.slice(-3), 10));
+    groups.unshift(Number.parseInt(strNum.slice(-3), 10));
     strNum = strNum.slice(0, -3);
   }
 
@@ -112,7 +113,7 @@ export function numberToWordsVietnamese(num) {
  * @returns {Object}
  */
 export function formatReceiptData(txn = {}, config = DEFAULT_RECEIPT_CONFIG) {
-  const amount = parseFloat(txn.amount || 0);
+  const amount = Number.parseFloat(txn.amount || 0);
   const rawDate = txn.createdAt || txn.created_at || Date.now();
   const d = new Date(rawDate);
   const categoryMap = { ...DEFAULT_RECEIPT_CONFIG.categories, ...(config.categories || {}) };

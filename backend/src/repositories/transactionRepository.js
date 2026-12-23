@@ -220,10 +220,19 @@ class TransactionRepository {
           this.sequelize.fn(
             'SUM',
             this.sequelize.literal(
-              "CASE WHEN `category` IN ('SERVICE_SALE', 'COMBO_PURCHASE') AND `status` = 'COMPLETED' THEN `amount` ELSE 0 END"
+              "CASE WHEN `category` IN ('SERVICE_SALE', 'COMBO_PURCHASE') AND `payment_method` = 'WALLET' AND `status` = 'COMPLETED' THEN `amount` ELSE 0 END"
             )
           ),
-          'totalSpent'
+          'totalWalletSpent'
+        ],
+        [
+          this.sequelize.fn(
+            'SUM',
+            this.sequelize.literal(
+              "CASE WHEN `category` IN ('SERVICE_SALE', 'COMBO_PURCHASE') AND COALESCE(`payment_method`, '') != 'WALLET' AND `status` = 'COMPLETED' THEN `amount` ELSE 0 END"
+            )
+          ),
+          'totalDirectSpent'
         ],
         [
           this.sequelize.fn(
@@ -233,15 +242,6 @@ class TransactionRepository {
             )
           ),
           'totalRefunded'
-        ],
-        [
-          this.sequelize.fn(
-            'SUM',
-            this.sequelize.literal(
-              "CASE WHEN `category` = 'MEMBER_WITHDRAW' AND `status` = 'COMPLETED' THEN `amount` ELSE 0 END"
-            )
-          ),
-          'totalWithdrawn'
         ]
       ],
       where: whereClause,
@@ -290,6 +290,27 @@ class TransactionRepository {
       where: { txn_code: txnCode },
       ...options
     });
+  }
+
+  /**
+   * Tìm tập mã giao dịch thu hồi hoàn tiền (REV-<id>) tương ứng với danh sách transaction_id
+   */
+  async findReversedTxnCodes(transactionIds = []) {
+    const revCodes = (transactionIds || [])
+      .map((id) => parseStrictPositiveInt(id))
+      .filter((id) => id !== null)
+      .map((id) => `REV-${id}`);
+    if (revCodes.length === 0) return new Set();
+
+    const rows = await this.models.FinancialTransaction.findAll({
+      attributes: ['txn_code'],
+      where: {
+        category: 'REFUND_REVERSAL',
+        txn_code: { [Op.in]: revCodes }
+      },
+      raw: true
+    });
+    return new Set(rows.map((r) => r.txn_code).filter(Boolean));
   }
 
   /**

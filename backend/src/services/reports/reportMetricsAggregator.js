@@ -31,9 +31,13 @@ const VALID_PAYMENT_METHODS = new Set([
 function createInitialMetrics() {
   return {
     totalTopupRevenue: 0,
+    cashTopupRevenue: 0,
+    vietqrTopupRevenue: 0,
     cashInflowCash: 0,
     cashInflowVietqr: 0,
     directServiceRevenue: 0,
+    cashServiceRevenue: 0,
+    vietqrServiceRevenue: 0,
     walletServiceRevenue: 0,
     walletComboRevenue: 0,
     grossRefundAmount: 0,
@@ -98,6 +102,7 @@ function accumulateServiceSale(metrics, dayBucket, pmMap, goodsComboPmMap, metho
   recordGoodsComboMethod(goodsComboPmMap, method, amount);
   if (isDirectPayment(method)) {
     metrics.directServiceRevenue += amount;
+    addByPaymentMethod(metrics, method, amount, { cash: 'cashServiceRevenue', vietqr: 'vietqrServiceRevenue' });
     if (dayBucket) dayBucket.serviceRevenue += amount;
     recordDirectInflowMethod(metrics, pmMap, method, amount);
     return;
@@ -120,6 +125,7 @@ function accumulateSalesAndTopup(metrics, dayBucket, pmMap, goodsComboPmMap, row
 
   if (row.category === TransactionCategory.MEMBER_TOPUP) {
     metrics.totalTopupRevenue += amount;
+    addByPaymentMethod(metrics, row.payment_method, amount, { cash: 'cashTopupRevenue', vietqr: 'vietqrTopupRevenue' });
     if (dayBucket) dayBucket.topupRevenue += amount;
     recordDirectInflowMethod(metrics, pmMap, row.payment_method, amount);
     return;
@@ -481,7 +487,11 @@ function buildSummaryObject(metrics, rangeInfo, pendingSupportRequests = 0) {
     vietqrCollected: metrics.cashInflowVietqr,
     cashInflowVietqr: metrics.cashInflowVietqr,
     totalTopupRevenue: metrics.totalTopupRevenue,
+    cashTopupRevenue: metrics.cashTopupRevenue,
+    vietqrTopupRevenue: metrics.vietqrTopupRevenue,
     directServiceRevenue: metrics.directServiceRevenue,
+    cashServiceRevenue: metrics.cashServiceRevenue,
+    vietqrServiceRevenue: metrics.vietqrServiceRevenue,
     totalServiceRevenue: metrics.directServiceRevenue,
     cashRefunded: metrics.cashRefundAmount,
     cashRefundAmount: metrics.cashRefundAmount,

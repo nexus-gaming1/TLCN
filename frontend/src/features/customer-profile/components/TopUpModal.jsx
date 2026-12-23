@@ -1,4 +1,5 @@
-import React, { useState,useEffect } from 'react';
+import { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { X, QrCode, Copy, Check, AlertCircle } from 'lucide-react';
 
  // TopUpModal Component --> là Modal nạp tiền tự động qua mã VietQR cho khách
@@ -30,8 +31,8 @@ export default function TopUpModal({ isOpen, onClose, memberId }) {
     setTimeout(() => setCopied(false), 2000);
   };
 
-  return (
-    <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+  return createPortal(
+    <div className="fixed inset-0 z-[60] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
       <div className="bg-white rounded-3xl max-w-md w-full p-5 shadow-2xl border border-slate-200 animate-in fade-in zoom-in duration-150">
         
         {/*1. header của modal */}
@@ -169,6 +170,7 @@ export default function TopUpModal({ isOpen, onClose, memberId }) {
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import Header from '../../widgets/header/Header';
 import Sidebar from '../../widgets/sidebar/Sidebar';
 import Footer from '../../widgets/footer/Footer';
@@ -10,17 +11,65 @@ import CreateTopUpModal from '../../features/transactions/ui/CreateTopUpModal';
 import RefundConfirmModal from '../../features/transactions/ui/RefundConfirmModal';
 import TransactionDetailDrawer from '../../features/transactions/ui/TransactionDetailDrawer';
 import TransactionService from '../../shared/api/transaction.service';
-import { AlertCircle, WifiOff, RefreshCw } from 'lucide-react';
+import { AlertCircle, WifiOff, RefreshCw, Calendar, X, Receipt } from 'lucide-react';
+
+const VALID_TXN_CATEGORIES = new Set([
+  'MEMBER_TOPUP',
+  'MEMBER_WITHDRAW',
+  'SERVICE_SALE',
+  'COMBO_PURCHASE',
+  'BONUS_TOPUP',
+  'BONUS_WITHDRAW',
+  'REFUND',
+  'REFUND_REVERSAL'
+]);
+const ISO_DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 const INITIAL_FILTERS = {
   search: '',
   dateRange: 'all',
   category: 'all',
   paymentMethod: 'all',
-  status: 'all'
+  status: 'all',
+  startDate: '',
+  endDate: ''
 };
 
+function parseSafeIsoDay(rawValue) {
+  if (typeof rawValue !== 'string') return '';
+  const trimmed = rawValue.trim();
+  if (!ISO_DAY_PATTERN.test(trimmed)) return '';
+  const [y, m, d] = trimmed.split('-').map((n) => Number.parseInt(n, 10));
+  const check = new Date(Date.UTC(y, m - 1, d));
+  return check.getUTCFullYear() === y && check.getUTCMonth() === m - 1 && check.getUTCDate() === d
+    ? trimmed
+    : '';
+}
+
+function formatIsoDayVN(isoDay) {
+  if (!isoDay) return '';
+  const [y, m, d] = isoDay.split('-');
+  return `${d}/${m}/${y}`;
+}
+
+function buildInitialFiltersFromSearchParams(searchParams) {
+  const rawCategory = String(searchParams.get('category') || '').trim().toUpperCase();
+  const category = VALID_TXN_CATEGORIES.has(rawCategory) ? rawCategory : 'all';
+  const startDate = parseSafeIsoDay(searchParams.get('startDate'));
+  const endDate = parseSafeIsoDay(searchParams.get('endDate'));
+  const hasInvalidOrder = Boolean(startDate && endDate && startDate > endDate);
+
+  return {
+    ...INITIAL_FILTERS,
+    category,
+    dateRange: 'all',
+    startDate: hasInvalidOrder ? '' : startDate,
+    endDate: hasInvalidOrder ? '' : endDate
+  };
+}
+
 export default function TransactionManagementPage({ user, onLogout }) {
+  const [searchParams, setSearchParams] = useSearchParams();
   const [transactions, setTransactions] = useState([]);
   const [totalItems, setTotalItems] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
@@ -34,7 +83,7 @@ export default function TransactionManagementPage({ user, onLogout }) {
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [selectedReceipt, setSelectedReceipt] = useState(null);
   const [refundTxn, setRefundTxn] = useState(null);
-  const [filters, setFilters] = useState(INITIAL_FILTERS);
+  const [filters, setFilters] = useState(() => buildInitialFiltersFromSearchParams(searchParams));
   const [debouncedSearch, setDebouncedSearch] = useState('');
 
   const showToast = useCallback((payload, type = 'success') => {
@@ -88,11 +137,14 @@ export default function TransactionManagementPage({ user, onLogout }) {
     setLoading(true);
     setError(null);
     try {
+      const hasCustomDateRange = Boolean(filters.startDate || filters.endDate);
       const queryParams = {
         page: currentPage,
         limit: pageSize,
         search: debouncedSearch || undefined,
-        dateRange: filters.dateRange !== 'all' ? filters.dateRange : undefined,
+        dateRange: !hasCustomDateRange && filters.dateRange !== 'all' ? filters.dateRange : undefined,
+        startDate: filters.startDate || undefined,
+        endDate: filters.endDate || undefined,
         category: filters.category !== 'all' ? filters.category : undefined,
         paymentMethod: filters.paymentMethod !== 'all' ? filters.paymentMethod : undefined,
         status: filters.status !== 'all' ? filters.status : undefined
@@ -109,10 +161,21 @@ export default function TransactionManagementPage({ user, onLogout }) {
     } finally {
       setLoading(false);
     }
-  }, [currentPage, pageSize, debouncedSearch, filters.dateRange, filters.category, filters.paymentMethod, filters.status, showToast]);
+  }, [
+    currentPage,
+    pageSize,
+    debouncedSearch,
+    filters.dateRange,
+    filters.startDate,
+    filters.endDate,
+    filters.category,
+    filters.paymentMethod,
+    filters.status,
+    showToast
+  ]);
 
   useEffect(() => {
-    fetchTransactionsData();
+    void fetchTransactionsData();
   }, [fetchTransactionsData]);
 
   // Online/Offline listener
@@ -124,7 +187,7 @@ export default function TransactionManagementPage({ user, onLogout }) {
     const handleOnline = () => {
       setIsOffline(false);
       showToast({ type: 'success', title: 'Đã khôi phục kết nối', message: 'Đang tải lại sổ cái giao dịch...' });
-      fetchTransactionsData();
+      void fetchTransactionsData();
     };
     window.addEventListener('offline', handleOffline);
     window.addEventListener('online', handleOnline);
@@ -134,14 +197,34 @@ export default function TransactionManagementPage({ user, onLogout }) {
     };
   }, [fetchTransactionsData, showToast]);
 
+  const clearDateSearchParams = () => {
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.delete('startDate');
+    nextParams.delete('endDate');
+    setSearchParams(nextParams, { replace: true });
+  };
+
   const handleFilterChange = (key, value) => {
+    if (key === 'dateRange') {
+      setFilters((prev) => ({ ...prev, dateRange: value, startDate: '', endDate: '' }));
+      clearDateSearchParams();
+      setCurrentPage(1);
+      return;
+    }
     setFilters((prev) => ({ ...prev, [key]: value }));
+    setCurrentPage(1);
+  };
+
+  const handleClearCustomDateRange = () => {
+    setFilters((prev) => ({ ...prev, startDate: '', endDate: '' }));
+    clearDateSearchParams();
     setCurrentPage(1);
   };
 
   const handleResetFilters = () => {
     setFilters(INITIAL_FILTERS);
     setDebouncedSearch('');
+    setSearchParams({}, { replace: true });
     setCurrentPage(1);
   };
 
@@ -232,6 +315,23 @@ export default function TransactionManagementPage({ user, onLogout }) {
       <div className="lg:pl-[240px] w-full min-h-screen overflow-x-hidden">
         <main className="relative pt-20 sm:pt-[88px] min-h-screen bg-slate-50 w-full px-4 sm:px-6 pb-20 flex flex-col justify-between">
           <div className="flex flex-col w-full max-w-7xl mx-auto gap-5 sm:gap-6">
+            {/* Banner tiêu đề trang */}
+            <div className="p-5 sm:p-6 rounded-2xl bg-white border border-slate-200/80 shadow-xs flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-cyan-600 to-sky-500 text-white flex items-center justify-center shadow-md shadow-cyan-500/20 shrink-0">
+                  <Receipt className="w-6 h-6" />
+                </div>
+                <div>
+                  <h1 className="text-xl font-extrabold text-slate-900 tracking-tight">
+                    Sổ Cái Giao Dịch
+                  </h1>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Tra cứu, lọc và đối soát toàn bộ giao dịch nạp ví, bán hàng, gói Combo, khuyến mãi và hoàn tiền
+                  </p>
+                </div>
+              </div>
+            </div>
+
             {isOffline && (
               <div className="flex items-center gap-2 p-3.5 bg-amber-50 border border-amber-200 text-amber-900 rounded-xl text-xs font-semibold shadow-xs">
                 <WifiOff className="w-4 h-4 text-amber-600 shrink-0" />
@@ -247,7 +347,9 @@ export default function TransactionManagementPage({ user, onLogout }) {
                 </div>
                 <button
                   type="button"
-                  onClick={fetchTransactionsData}
+                  onClick={() => {
+                    void fetchTransactionsData();
+                  }}
                   className="px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 self-end sm:self-auto shrink-0"
                 >
                   <RefreshCw className="w-3.5 h-3.5" />
@@ -264,6 +366,28 @@ export default function TransactionManagementPage({ user, onLogout }) {
               onExport={handleExportCsv}
               onOpenCreateModal={() => setIsCreateModalOpen(true)}
             />
+
+            {(filters.startDate || filters.endDate) && (
+              <div className="px-4 py-2.5 rounded-xl bg-sky-50 border border-sky-200 text-sky-900 text-xs flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 font-semibold">
+                  <Calendar className="w-4 h-4 text-sky-700 shrink-0" />
+                  <span>
+                    Đang lọc khoảng ngày tùy chỉnh:{' '}
+                    <strong className="font-mono font-bold">
+                      {formatIsoDayVN(filters.startDate) || '...'} → {formatIsoDayVN(filters.endDate) || '...'}
+                    </strong>
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleClearCustomDateRange}
+                  className="px-2.5 py-1 rounded-lg bg-white hover:bg-sky-100 border border-sky-200 text-sky-800 font-bold text-xs inline-flex items-center gap-1 transition-colors cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                  <span>Xóa khoảng ngày</span>
+                </button>
+              </div>
+            )}
 
             <TransactionTable
               transactions={transactions}

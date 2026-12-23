@@ -1,4 +1,3 @@
-import React from 'react';
 import { CheckCircle, Loader2, AlertCircle, ShieldAlert, LogIn, RefreshCw, Save, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useCustomerProfile } from './hooks/useCustomerProfile';
@@ -189,7 +188,7 @@ export default function CustomerProfileView({ user, memberId }) {
 
         {/* RIGHT SIDEBAR COLUMN (4 Cols) */}
         <div className="lg:col-span-4 flex flex-col gap-6">
-          <WalletBalanceWidget balances={profile?.balances} memberId={effectiveMemberId} />
+          <WalletBalanceWidget balances={profile?.balances} />
           <RankRewardsWidget profile={profile} />
         </div>
       </div>
