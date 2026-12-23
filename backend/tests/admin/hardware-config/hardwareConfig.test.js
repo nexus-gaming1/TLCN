@@ -110,7 +110,7 @@ async function createIsolatedTestComputer(prefix = 'ISO') {
 // 1. REAL BUSINESS LOGIC & TELEMETRY TESTS
 // ============================================================================
 
-test('Hardware Config - getHardwareSpecs returns valid specs contract and fallback telemetry structure', async () => {
+test('[HARDWARE-CONFIG-01] Hardware Config - getHardwareSpecs returns valid specs contract and fallback telemetry structure', async () => {
   const result = await computerService.getHardwareSpecs();
 
   assert.ok(result, 'Result should not be null');
@@ -122,7 +122,7 @@ test('Hardware Config - getHardwareSpecs returns valid specs contract and fallba
   assert.ok(result.hardwarePresets && Array.isArray(result.hardwarePresets.cpus), 'Hardware presets must include cpus array');
 });
 
-test('TelemetryService - disabled module falls back safely and accepts DI telemetry stub', async () => {
+test('[HARDWARE-CONFIG-02] TelemetryService - disabled module falls back safely and accepts DI telemetry stub', async () => {
   assert.strictEqual(typeof TelemetryService, 'object', 'Disabled telemetryService module exports empty object');
 
   const mockModels = {
@@ -168,7 +168,7 @@ test('TelemetryService - disabled module falls back safely and accepts DI teleme
 // 2. CONCURRENCY & ATOMIC AUTO-INCREMENT (WITH SAFE TEAR-DOWN)
 // ============================================================================
 
-test('Computer Concurrency - createComputer handles concurrent requests with atomic auto-increment and unique IPs/MACs', async () => {
+test('[HARDWARE-CONFIG-03] Computer Concurrency - createComputer handles concurrent requests with atomic auto-increment and unique IPs/MACs', async () => {
   const createdComps = [];
 
   try {
@@ -197,7 +197,7 @@ test('Computer Concurrency - createComputer handles concurrent requests with ato
 // 3. EDGE CASES & INPUT VALIDATION (NULL, BOUNDARIES, MALFORMED FORMATS)
 // ============================================================================
 
-test('Hardware Config Validation - rejects null and non-object payloads', async () => {
+test('[HARDWARE-CONFIG-04] Hardware Config Validation - rejects null and non-object payloads', async () => {
   await assertRejection(
     () => computerService.createHardwareSpec(null),
     HTTP_BAD_REQUEST,
@@ -205,7 +205,7 @@ test('Hardware Config Validation - rejects null and non-object payloads', async 
   );
 });
 
-test('Hardware Config Validation - rejects empty or whitespace-only profileName', async () => {
+test('[HARDWARE-CONFIG-05] Hardware Config Validation - rejects empty or whitespace-only profileName', async () => {
   await assertRejection(
     () => computerService.createHardwareSpec({ profileName: '   ' }),
     HTTP_BAD_REQUEST,
@@ -213,7 +213,7 @@ test('Hardware Config Validation - rejects empty or whitespace-only profileName'
   );
 });
 
-test('Hardware Config Validation - rejects profileName exceeding 100 characters', async () => {
+test('[HARDWARE-CONFIG-06] Hardware Config Validation - rejects profileName exceeding 100 characters', async () => {
   await assertRejection(
     () => computerService.createHardwareSpec({ profileName: 'A'.repeat(101) }),
     HTTP_BAD_REQUEST,
@@ -221,7 +221,7 @@ test('Hardware Config Validation - rejects profileName exceeding 100 characters'
   );
 });
 
-test('Hardware Config Validation - rejects negative and malformed non-numeric zoneId', async () => {
+test('[HARDWARE-CONFIG-07] Hardware Config Validation - rejects negative and malformed non-numeric zoneId', async () => {
   await assertRejection(
     () => computerService.createHardwareSpec({ profileName: 'Edge Case Profile', zoneId: -5 }),
     HTTP_BAD_REQUEST,
@@ -235,7 +235,7 @@ test('Hardware Config Validation - rejects negative and malformed non-numeric zo
   );
 });
 
-test('Hardware Config Validation - rejects non-array assignedComputers', async () => {
+test('[HARDWARE-CONFIG-08] Hardware Config Validation - rejects non-array assignedComputers', async () => {
   await assertRejection(
     () => computerService.createHardwareSpec({
       profileName: 'Edge Case Profile',
@@ -246,7 +246,7 @@ test('Hardware Config Validation - rejects non-array assignedComputers', async (
   );
 });
 
-test('Hardware Config Validation - rejects invalid specId in update and delete', async () => {
+test('[HARDWARE-CONFIG-09] Hardware Config Validation - rejects invalid specId in update and delete', async () => {
   await assertRejection(
     () => computerService.deleteHardwareSpec(-1),
     HTTP_BAD_REQUEST,
@@ -264,7 +264,7 @@ test('Hardware Config Validation - rejects invalid specId in update and delete',
 // 4. BEHAVIORAL HTTP TESTING (SUPERTEST-STYLE NATIVE HTTP BEHAVIOR)
 // ============================================================================
 
-test('Hardware Config Routes - Behavioral HTTP security enforcement (401 unauthenticated, 403 unauthorized role, 200 authorized)', async () => {
+test('[HARDWARE-CONFIG-10] Hardware Config Routes - Behavioral HTTP security enforcement (401 unauthenticated, 403 unauthorized role, 200 authorized)', async () => {
   const app = express();
   app.use(express.json());
   app.use('/api/computers', computerRoutes);
@@ -306,7 +306,7 @@ test('Hardware Config Routes - Behavioral HTTP security enforcement (401 unauthe
 // 5. DTO ADAPTER BIDIRECTIONAL MAPPING
 // ============================================================================
 
-test('HardwareProfileDto - toDomain & toPersistence maps data bidirectionally with consistent id and profileName', () => {
+test('[HARDWARE-CONFIG-11] HardwareProfileDto - toDomain & toPersistence maps data bidirectionally with consistent id and profileName', () => {
   const incomingPayload = {
     profileName: DTO_PROFILE_NAME,
     zoneId: '2',
@@ -345,7 +345,7 @@ test('HardwareProfileDto - toDomain & toPersistence maps data bidirectionally wi
 // 6. ISOLATED PROFILE CRUD OPERATIONS (SINGLE BEHAVIOR PER TEST)
 // ============================================================================
 
-test('Hardware Config - createHardwareSpec creates profile and links assigned computers in MySQL', async () => {
+test('[HARDWARE-CONFIG-12] Hardware Config - createHardwareSpec creates profile and links assigned computers in MySQL', async () => {
   const testComp = await createIsolatedTestComputer('CREATE');
   const uniqueProfileName = `Test_Create_Profile_${Date.now()}`;
   let createdProfileId = null;
@@ -374,7 +374,7 @@ test('Hardware Config - createHardwareSpec creates profile and links assigned co
   }
 });
 
-test('Hardware Config - updateHardwareSpec updates profile specs and persists changes in MySQL', async () => {
+test('[HARDWARE-CONFIG-13] Hardware Config - updateHardwareSpec updates profile specs and persists changes in MySQL', async () => {
   const uniqueProfileName = `Test_Update_Profile_${Date.now()}`;
   const createResult = await computerService.createHardwareSpec({
     profileName: uniqueProfileName,
@@ -400,7 +400,7 @@ test('Hardware Config - updateHardwareSpec updates profile specs and persists ch
   }
 });
 
-test('Hardware Config - createHardwareSpec throws 409 Conflict when profileName already exists', async () => {
+test('[HARDWARE-CONFIG-14] Hardware Config - createHardwareSpec throws 409 Conflict when profileName already exists', async () => {
   const duplicateName = `Test_Duplicate_${Date.now()}`;
   const createResult = await computerService.createHardwareSpec({
     profileName: duplicateName,
@@ -422,7 +422,7 @@ test('Hardware Config - createHardwareSpec throws 409 Conflict when profileName 
   }
 });
 
-test('Hardware Config - enforces 1-1 Zone to Profile mapping and rejects duplicate zone assignments with 409', async () => {
+test('[HARDWARE-CONFIG-15] Hardware Config - enforces 1-1 Zone to Profile mapping and rejects duplicate zone assignments with 409', async () => {
   const profileNameA = `Zone_Lock_A_${Date.now()}`;
   const profileNameB = `Zone_Lock_B_${Date.now()}`;
   let profileA = null;
@@ -449,7 +449,7 @@ test('Hardware Config - enforces 1-1 Zone to Profile mapping and rejects duplica
   }
 });
 
-test('Hardware Config - deleteHardwareSpec enforces Phuong an A: rejects deletion when computers assigned, allows soft delete when unassigned', async () => {
+test('[HARDWARE-CONFIG-16] Hardware Config - deleteHardwareSpec enforces Phuong an A: rejects deletion when computers assigned, allows soft delete when unassigned', async () => {
   const testComp = await createIsolatedTestComputer('DELETE');
   const uniqueProfileName = `Test_Delete_Profile_${Date.now()}`;
 
@@ -491,7 +491,7 @@ test('Hardware Config - deleteHardwareSpec enforces Phuong an A: rejects deletio
   }
 });
 
-test('Hardware Config - deleteHardwareSpec throws 404 when profile does not exist', async () => {
+test('[HARDWARE-CONFIG-17] Hardware Config - deleteHardwareSpec throws 404 when profile does not exist', async () => {
   await assertRejection(
     () => computerService.deleteHardwareSpec(NON_EXISTENT_PROFILE_ID),
     HTTP_NOT_FOUND,
@@ -499,7 +499,7 @@ test('Hardware Config - deleteHardwareSpec throws 404 when profile does not exis
   );
 });
 
-test('Hardware Config - updateHardwareSpec throws 404 when profile does not exist', async () => {
+test('[HARDWARE-CONFIG-18] Hardware Config - updateHardwareSpec throws 404 when profile does not exist', async () => {
   await assertRejection(
     () => computerService.updateHardwareSpec(NON_EXISTENT_PROFILE_ID, {
       profileName: 'Updated Name'
@@ -513,7 +513,7 @@ test('Hardware Config - updateHardwareSpec throws 404 when profile does not exis
 // 7. ARCHITECTURE & SOLID DESIGN PRINCIPLES
 // ============================================================================
 
-test('SOLID - Dependency Inversion Principle (DIP) allows constructor injection of mock models', async () => {
+test('[HARDWARE-CONFIG-19] SOLID - Dependency Inversion Principle (DIP) allows constructor injection of mock models', async () => {
   const mockModels = {
     Computer: {
       findAll: async () => [{ computer_id: 101, computer_name: MOCK_COMPUTER_NAME, status: 'ONLINE', zone_id: 9 }]
@@ -551,7 +551,7 @@ test('SOLID - Dependency Inversion Principle (DIP) allows constructor injection 
   assert.strictEqual(gridResult.summary.total, 1);
 });
 
-test('SOLID - Open/Closed Principle (OCP) dynamically aggregates status without hardcoded switch', async () => {
+test('[HARDWARE-CONFIG-20] SOLID - Open/Closed Principle (OCP) dynamically aggregates status without hardcoded switch', async () => {
   const gridData = await computerService.getRoomLayoutGrid();
   assert.ok(gridData);
   assert.ok(gridData.summary);
@@ -565,7 +565,7 @@ test('SOLID - Open/Closed Principle (OCP) dynamically aggregates status without 
 // 8. MOCK / STUB QUALITY (TRANSACTION ROLLBACK)
 // ============================================================================
 
-test('Mock / Stub Quality - Simulated DB failure triggers transaction rollback and accurate error propagation', async () => {
+test('[HARDWARE-CONFIG-21] Mock / Stub Quality - Simulated DB failure triggers transaction rollback and accurate error propagation', async () => {
   let transactionRolledBack = false;
   let transactionCommitted = false;
 
@@ -617,7 +617,7 @@ test('Mock / Stub Quality - Simulated DB failure triggers transaction rollback a
 // 9. TOGGLE HARDWARE SPEC (UNIT & INTEGRATION) & FULL API CRUD ROUTES
 // ============================================================================
 
-test('Hardware Config Unit - toggleHardwareSpec throws 400 on invalid id and 404 when missing', async () => {
+test('[HARDWARE-CONFIG-22] Hardware Config Unit - toggleHardwareSpec throws 400 on invalid id and 404 when missing', async () => {
   await assertRejection(
     () => computerService.toggleHardwareSpec('', false),
     HTTP_BAD_REQUEST,
@@ -630,7 +630,7 @@ test('Hardware Config Unit - toggleHardwareSpec throws 400 on invalid id and 404
   );
 });
 
-test('Hardware Config Integration - toggleHardwareSpec persists is_active changes in MySQL', async () => {
+test('[HARDWARE-CONFIG-23] Hardware Config Integration - toggleHardwareSpec persists is_active changes in MySQL', async () => {
   const uniqueName = `Test_Toggle_Profile_${Date.now()}`;
   const created = await computerService.createHardwareSpec({
     profileName: uniqueName,
@@ -654,7 +654,7 @@ test('Hardware Config Integration - toggleHardwareSpec persists is_active change
   }
 });
 
-test('Hardware Config API E2E - Full CRUD & Toggle routes enforce RBAC (401/403) and return valid HTTP codes', async () => {
+test('[HARDWARE-CONFIG-24] Hardware Config API E2E - Full CRUD & Toggle routes enforce RBAC (401/403) and return valid HTTP codes', async () => {
   const app = express();
   app.use(express.json());
   app.use('/api/computers', computerRoutes);

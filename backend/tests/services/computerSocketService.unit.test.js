@@ -6,7 +6,7 @@ const computerSocketService = require('../../src/services/computerSocketService'
 const machineStore = require('../../src/stores/machineStore');
 const { ComputerStatus } = require('../../src/constants/enums');
 
-test('socket commands and notifications are sent to the correct rooms with normalized payloads', () => {
+test('[COMPUTER-SOCKET-01] socket commands and notifications are sent to the correct rooms with normalized payloads', () => {
   const emitted = [];
   const previousIo = computerSocketService.io;
   computerSocketService.init({
@@ -38,7 +38,7 @@ test('socket commands and notifications are sent to the correct rooms with norma
   }
 });
 
-test('socket methods requiring initialization throw, while optional broadcasts safely no-op', () => {
+test('[COMPUTER-SOCKET-02] socket methods requiring initialization throw, while optional broadcasts safely no-op', () => {
   const previousIo = computerSocketService.io;
   computerSocketService.init(null);
   try {
@@ -58,7 +58,7 @@ test('socket methods requiring initialization throw, while optional broadcasts s
   }
 });
 
-test('syncMemberSessionTime ignores invalid IDs, matches connected machines, and emits computed balances', async (t) => {
+test('[COMPUTER-SOCKET-03] syncMemberSessionTime ignores invalid IDs, matches connected machines, and emits computed balances', async (t) => {
   const events = [];
   const previousIo = computerSocketService.io;
   const machine = { machineId: 'PC-SYNC', localIp: '10.0.0.8', currentUser: 'old-user' };
@@ -127,7 +127,7 @@ test('syncMemberSessionTime ignores invalid IDs, matches connected machines, and
   }
 });
 
-test('syncMemberSessionTime returns null on database failures and still emits balance for no active sessions', async (t) => {
+test('[COMPUTER-SOCKET-04] syncMemberSessionTime returns null on database failures and still emits balance for no active sessions', async (t) => {
   const previousIo = computerSocketService.io;
   const events = [];
   computerSocketService.init({ emit: (event) => events.push(event) });
@@ -148,7 +148,7 @@ test('syncMemberSessionTime returns null on database failures and still emits ba
   }
 });
 
-test('confirmSunshinePairing resolves ACK, ignores malformed ACKs, and rejects after timeout', async () => {
+test('[COMPUTER-SOCKET-05] confirmSunshinePairing resolves ACK, ignores malformed ACKs, and rejects after timeout', async () => {
   const previousIo = computerSocketService.io;
   const emitted = [];
   computerSocketService.init({
@@ -180,7 +180,7 @@ test('confirmSunshinePairing resolves ACK, ignores malformed ACKs, and rejects a
   }
 });
 
-test('syncMemberSessionTime resolves applicable REMOTE/LOCAL plans, apply_date, rank discount, and expired combos', async (t) => {
+test('[COMPUTER-SOCKET-06] syncMemberSessionTime resolves applicable REMOTE/LOCAL plans, apply_date, rank discount, and expired combos', async (t) => {
   const previousIo = computerSocketService.io;
   const events = [];
   computerSocketService.init({ emit: (event, payload) => events.push({ event, payload }) });
@@ -277,7 +277,7 @@ test('syncMemberSessionTime resolves applicable REMOTE/LOCAL plans, apply_date, 
 });
 
 
-test('syncMemberSessionTime applies MembershipRank discount_percent on base zone plans', async (t) => {
+test('[COMPUTER-SOCKET-07] syncMemberSessionTime applies MembershipRank discount_percent on base zone plans', async (t) => {
   const previousIo = computerSocketService.io;
   const events = [];
   computerSocketService.init({ emit: (event, payload) => events.push({ event, payload }) });

@@ -19,7 +19,7 @@ function createResponse() {
   };
 }
 
-test('comboController.purchaseCombo synchronizes wallet and default payments, but not cash', async (t) => {
+test('[COMBO-CONTROLLER-01] comboController.purchaseCombo synchronizes wallet and default payments, but not cash', async (t) => {
   const memberIds = [];
   t.mock.method(comboTimeService, 'purchaseCombo', async () => ({
     isExtension: false,

@@ -32,7 +32,7 @@ function createMockRes() {
 }
 
 describe('ReportController', () => {
-  it('getRevenueReport trả JSON success và chuyển lỗi sang next khi thất bại', async () => {
+  it('[REPORT-CONTROLLER-01] getRevenueReport trả JSON success và chuyển lỗi sang next khi thất bại', async () => {
     const controller = new ReportController({
       getRevenueReport: async (days, start, end) => ({ summary: { days, start, end } })
     });
@@ -55,7 +55,7 @@ describe('ReportController', () => {
     assert.equal(nextErr.message, 'DB fail');
   });
 
-  it('getDetailedReport truyền đầy đủ req.query và xử lý lỗi qua next', async () => {
+  it('[REPORT-CONTROLLER-02] getDetailedReport truyền đầy đủ req.query và xử lý lỗi qua next', async () => {
     let receivedQuery = null;
     const controller = new ReportController({
       getDetailedReport: async (query) => {
@@ -82,7 +82,7 @@ describe('ReportController', () => {
     assert.equal(caughtErr.message, 'Invalid date');
   });
 
-  it('exportRevenueReport thiết lập đúng header Excel và ghi stream thành công', async () => {
+  it('[REPORT-CONTROLLER-03] exportRevenueReport thiết lập đúng header Excel và ghi stream thành công', async () => {
     let writtenTo = null;
     const controller = new ReportController({
       exportRevenueExcel: async () => ({
@@ -114,7 +114,7 @@ describe('ReportController', () => {
     assert.equal(res.headers['Access-Control-Expose-Headers'], 'Content-Disposition');
   });
 
-  it('exportRevenueReport dọn header khi lỗi trước headersSent và destroy socket khi lỗi sau headersSent', async () => {
+  it('[REPORT-CONTROLLER-04] exportRevenueReport dọn header khi lỗi trước headersSent và destroy socket khi lỗi sau headersSent', async () => {
     const resPre = createMockRes();
     resPre.setHeader('Content-Type', 'application/octet-stream');
     let nextErr = null;

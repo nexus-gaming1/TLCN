@@ -45,7 +45,7 @@ function createMockRepo(overrides = {}) {
 }
 
 describe('reportExcelStyles & reportExcelBuilder - Xuất Excel 5 sheet chuẩn tiếng Việt', () => {
-  it('parseExcelSections và các helper định dạng nhãn/ngày/trạng thái hoạt động đúng (giữ đúng 3 PTTT)', () => {
+  it('[REPORT-EXCEL-01] parseExcelSections và các helper định dạng nhãn/ngày/trạng thái hoạt động đúng (giữ đúng 3 PTTT)', () => {
     assert.deepEqual(Object.keys(PAYMENT_METHOD_LABELS).sort(), ['CASH', 'VIETQR', 'WALLET']);
     assert.equal(PAYMENT_METHOD_LABELS.WALLET, 'Ví hội viên');
 
@@ -75,7 +75,7 @@ describe('reportExcelStyles & reportExcelBuilder - Xuất Excel 5 sheet chuẩn 
     assert.equal(formatRefundOriginRef({}), '—');
   });
 
-  it('xuất đủ 5 sheet (cả daily lẫn hourly) kèm dòng TỔNG CỘNG, cơ cấu Hàng hóa & Combo và cột chuẩn', async () => {
+  it('[REPORT-EXCEL-02] xuất đủ 5 sheet (cả daily lẫn hourly) kèm dòng TỔNG CỘNG, cơ cấu Hàng hóa & Combo và cột chuẩn', async () => {
     const sampleTopup = {
       transaction_id: 1,
       created_at: '2026-12-02T03:00:00.000Z',
@@ -352,7 +352,7 @@ describe('reportExcelStyles & reportExcelBuilder - Xuất Excel 5 sheet chuẩn 
     );
   });
 
-  it('buildRevenueWorkbook xử lý an toàn khi toàn bộ bảng dữ liệu đều trống và thiếu comparison', () => {
+  it('[REPORT-EXCEL-03] buildRevenueWorkbook xử lý an toàn khi toàn bộ bảng dữ liệu đều trống và thiếu comparison', () => {
     const emptyBundle = {
       overview: {
         summary: { startDateTime: '01/12/2026 00:00:00', endDateTime: '01/12/2026 23:59:59' },

@@ -43,7 +43,7 @@ function runRoleGuard(middleware, role) {
 }
 
 describe('transactionRoutes - Vị trí & RBAC cho GET /my-transactions', () => {
-  it('đặt GET /my-transactions trước các route nội bộ/động và chỉ cho phép UserRole.MEMBER', () => {
+  it('[CUSTOMER-TRANSACTIONS-01] đặt GET /my-transactions trước các route nội bộ/động và chỉ cho phép UserRole.MEMBER', () => {
     const routeLayers = transactionRoutes.stack.filter((layer) => layer.route);
     const myIdx = routeLayers.findIndex(
       (layer) => layer.route.path === '/my-transactions' && Boolean(layer.route.methods.get)
@@ -78,7 +78,7 @@ describe('transactionController.getMyTransactions - Chống IDOR & whitelist que
     transactionService.getMemberTransactions = originalGetMemberTransactions;
   });
 
-  it('lấy cứng req.user.member_id, bỏ qua memberId/used_by/search trong query và trả dữ liệu chuẩn', async () => {
+  it('[CUSTOMER-TRANSACTIONS-02] lấy cứng req.user.member_id, bỏ qua memberId/used_by/search trong query và trả dữ liệu chuẩn', async () => {
     let capturedMemberId = null;
     let capturedQuery = null;
 
@@ -129,7 +129,7 @@ describe('transactionController.getMyTransactions - Chống IDOR & whitelist que
     assert.strictEqual(res.body.pagination.page, 2);
   });
 
-  it('trả 401 khi member_id thiếu/null/0/12abc (không fallback sang user_id) và chuyển lỗi service sang next()', async () => {
+  it('[CUSTOMER-TRANSACTIONS-03] trả 401 khi member_id thiếu/null/0/12abc (không fallback sang user_id) và chuyển lỗi service sang next()', async () => {
     let serviceCalled = false;
     transactionService.getMemberTransactions = async () => {
       serviceCalled = true;
@@ -171,7 +171,7 @@ describe('transactionController.getMyTransactions - Chống IDOR & whitelist que
 });
 
 describe('TransactionRepository - Bộ lọc mới, findMemberTransactions & getMemberTransactionSummary', () => {
-  it('buildSearchFilters lọc memberId/usedBy (chặn 12abc), type, startDate/endDate, dateRange và regex TXN tuyến tính', () => {
+  it('[CUSTOMER-TRANSACTIONS-04] buildSearchFilters lọc memberId/usedBy (chặn 12abc), type, startDate/endDate, dateRange và regex TXN tuyến tính', () => {
     const repo = new TransactionRepository({ sequelize: {} });
 
     const whereMain = repo.buildSearchFilters({
@@ -215,7 +215,7 @@ describe('TransactionRepository - Bộ lọc mới, findMemberTransactions & get
     assert.strictEqual(whereBadDate.created_at, undefined);
   });
 
-  it('findMemberTransactions khóa cứng used_by, chỉ chọn cột an toàn và clamp limit tối đa 50', async () => {
+  it('[CUSTOMER-TRANSACTIONS-05] findMemberTransactions khóa cứng used_by, chỉ chọn cột an toàn và clamp limit tối đa 50', async () => {
     let capturedOptions = null;
     const mockModels = {
       sequelize: {},
@@ -244,7 +244,7 @@ describe('TransactionRepository - Bộ lọc mới, findMemberTransactions & get
     assert.ok(capturedOptions.attributes.includes('txn_code'));
   });
 
-  it('getMemberTransactionSummary khóa cứng used_by và truy vấn đủ 5 chỉ số kể cả trừ REFUND_REVERSAL', async () => {
+  it('[CUSTOMER-TRANSACTIONS-06] getMemberTransactionSummary khóa cứng used_by và truy vấn đủ 5 chỉ số kể cả trừ REFUND_REVERSAL', async () => {
     let capturedOptions = null;
     const mockModels = {
       sequelize: {
@@ -287,7 +287,7 @@ describe('TransactionRepository - Bộ lọc mới, findMemberTransactions & get
 });
 
 describe('TransactionService.getMemberTransactions - Validate, DTO sạch & Summary', () => {
-  it('từ chối memberId, enum và khoảng ngày sai định dạng hoặc startDate > endDate bằng ValidationError (400)', async () => {
+  it('[CUSTOMER-TRANSACTIONS-07] từ chối memberId, enum và khoảng ngày sai định dạng hoặc startDate > endDate bằng ValidationError (400)', async () => {
     const service = new TransactionService({
       findMemberTransactions: async () => ({ count: 0, rows: [] })
     });
@@ -317,7 +317,7 @@ describe('TransactionService.getMemberTransactions - Validate, DTO sạch & Summ
     }
   });
 
-  it('clamp limit <= 50, sanitize DTO (không lộ notes/processed_by, category rỗng -> null) và summary chuẩn', async () => {
+  it('[CUSTOMER-TRANSACTIONS-08] clamp limit <= 50, sanitize DTO (không lộ notes/processed_by, category rỗng -> null) và summary chuẩn', async () => {
     let capturedPagination = null;
     const mockRepo = {
       findMemberTransactions: async (_memberId, _filters, pagination) => {
@@ -399,7 +399,7 @@ describe('TransactionService.getMemberTransactions - Validate, DTO sạch & Summ
     });
   });
 
-  it('fallback an toàn về summary 0 khi repository không định nghĩa getMemberTransactionSummary', async () => {
+  it('[CUSTOMER-TRANSACTIONS-09] fallback an toàn về summary 0 khi repository không định nghĩa getMemberTransactionSummary', async () => {
     const service = new TransactionService({
       findMemberTransactions: async () => ({ count: 0, rows: [] })
     });

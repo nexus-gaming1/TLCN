@@ -13,7 +13,7 @@ async function requestJson(url, options = {}) {
   return { status: res.status, json };
 }
 
-test('transactionRoutes - RBAC middleware stack verification', () => {
+test('[TRANSACTION-ROUTES-01] transactionRoutes - RBAC middleware stack verification', () => {
   const routes = router.stack
     .filter((l) => l.route)
     .map((l) => ({
@@ -40,7 +40,7 @@ test('transactionRoutes - RBAC middleware stack verification', () => {
   assert.ok(webhook.stackNames.includes('verifySePayWebhook'));
 });
 
-test('transactionRoutes - API E2E HTTP RBAC, Validation, TopUp, Withdraw, Refund & Webhook', async () => {
+test('[TRANSACTION-ROUTES-02] transactionRoutes - API E2E HTTP RBAC, Validation, TopUp, Withdraw, Refund & Webhook', async () => {
   const app = express();
   app.use(express.json());
   app.use('/api/transactions', router);

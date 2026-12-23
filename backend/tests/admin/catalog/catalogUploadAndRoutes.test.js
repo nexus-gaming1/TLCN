@@ -91,7 +91,7 @@ function findRouteLayer(router, method, routePath) {
 }
 
 describe('uploadImageMiddleware - optionalMenuItemImageUpload', () => {
-  it('bỏ qua parse và gọi next() khi request là JSON hoặc không có content-type', async () => {
+  it('[CATALOG-UPLOAD-01] bỏ qua parse và gọi next() khi request là JSON hoặc không có content-type', async () => {
     const jsonReq = { headers: { 'content-type': 'application/json' } };
     const noHeaderReq = { headers: {} };
 
@@ -100,7 +100,7 @@ describe('uploadImageMiddleware - optionalMenuItemImageUpload', () => {
     assert.strictEqual(await runUploadMiddleware(noHeaderReq), null);
   });
 
-  it('nhận tệp JPEG/PNG/WebP hợp lệ, gắn req.file đúng buffer và mimetype', async () => {
+  it('[CATALOG-UPLOAD-02] nhận tệp JPEG/PNG/WebP hợp lệ, gắn req.file đúng buffer và mimetype', async () => {
     const samples = [
       { filename: 'pho.jpg', contentType: 'image/jpeg', content: Buffer.from([0xff, 0xd8, 0xff]) },
       { filename: 'tra.png', contentType: 'image/png', content: Buffer.from([0x89, 0x50, 0x4e]) },
@@ -122,7 +122,7 @@ describe('uploadImageMiddleware - optionalMenuItemImageUpload', () => {
     }
   });
 
-  it('từ chối tệp sai MIME hoặc sai đuôi tệp với ValidationError (HTTP 400)', async () => {
+  it('[CATALOG-UPLOAD-03] từ chối tệp sai MIME hoặc sai đuôi tệp với ValidationError (HTTP 400)', async () => {
     const badMimeReq = createMultipartRequest([
       { name: 'image', filename: 'note.txt', contentType: 'text/plain', content: Buffer.from('abc') }
     ]);
@@ -140,7 +140,7 @@ describe('uploadImageMiddleware - optionalMenuItemImageUpload', () => {
     assert.strictEqual(badExtErr.statusCode, 400);
   });
 
-  it('bắt đúng LIMIT_FILE_SIZE khi tệp vượt 5MB', async () => {
+  it('[CATALOG-UPLOAD-04] bắt đúng LIMIT_FILE_SIZE khi tệp vượt 5MB', async () => {
     const oversizedReq = createMultipartRequest([
       {
         name: 'image',
@@ -156,7 +156,7 @@ describe('uploadImageMiddleware - optionalMenuItemImageUpload', () => {
     assert.match(err.message, /5MB/);
   });
 
-  it('bắt đúng LIMIT_UNEXPECTED_FILE và LIMIT_FILE_COUNT khi sai tên field hoặc quá 1 tệp', async () => {
+  it('[CATALOG-UPLOAD-05] bắt đúng LIMIT_UNEXPECTED_FILE và LIMIT_FILE_COUNT khi sai tên field hoặc quá 1 tệp', async () => {
     const wrongFieldReq = createMultipartRequest([
       { name: 'avatar', filename: 'a.jpg', contentType: 'image/jpeg', content: Buffer.from('123') }
     ]);
@@ -176,7 +176,7 @@ describe('uploadImageMiddleware - optionalMenuItemImageUpload', () => {
     assert.match(multiFileErr.message, /tối đa 1 tệp/);
   });
 
-  it('chuẩn hóa MulterError khác (LIMIT_FIELD_VALUE) về ValidationError mặc định', async () => {
+  it('[CATALOG-UPLOAD-06] chuẩn hóa MulterError khác (LIMIT_FIELD_VALUE) về ValidationError mặc định', async () => {
     const oversizedFieldValueReq = createMultipartRequest([
       { name: 'note', value: 'a'.repeat(1024 * 1024 + 1) }
     ]);
@@ -186,7 +186,7 @@ describe('uploadImageMiddleware - optionalMenuItemImageUpload', () => {
     assert.match(multerOtherErr.message, /không hợp lệ/);
   });
 
-  it('giữ nguyên lỗi không phải MulterError khi multipart thiếu boundary', async () => {
+  it('[CATALOG-UPLOAD-07] giữ nguyên lỗi không phải MulterError khi multipart thiếu boundary', async () => {
     const missingBoundaryReq = Readable.from([Buffer.from('broken-multipart')]);
     missingBoundaryReq.headers = {
       'content-type': 'multipart/form-data',
@@ -207,7 +207,7 @@ describe('serviceCatalogController - createItem & updateItem', () => {
     serviceCatalogService.updateItem = originalUpdateItem;
   });
 
-  it('createItem chuyển tiếp đúng (req.body, req.file || null), trả 201 và đẩy lỗi sang next()', async () => {
+  it('[CATALOG-UPLOAD-08] createItem chuyển tiếp đúng (req.body, req.file || null), trả 201 và đẩy lỗi sang next()', async () => {
     const calls = [];
     serviceCatalogService.createItem = async (body, file) => {
       calls.push({ body, file });
@@ -249,7 +249,7 @@ describe('serviceCatalogController - createItem & updateItem', () => {
     assert.strictEqual(forwardedError, boom);
   });
 
-  it('updateItem chuyển tiếp đúng (id, req.body, req.file || null), trả JSON và đẩy lỗi sang next()', async () => {
+  it('[CATALOG-UPLOAD-09] updateItem chuyển tiếp đúng (id, req.body, req.file || null), trả JSON và đẩy lỗi sang next()', async () => {
     const calls = [];
     serviceCatalogService.updateItem = async (id, body, file) => {
       calls.push({ id, body, file });
@@ -293,7 +293,7 @@ describe('serviceCatalogController - createItem & updateItem', () => {
 });
 
 describe('serviceCatalogRoutes - Đăng ký endpoint & middleware bảo vệ', () => {
-  it('đăng ký đủ các route GET/POST/PUT/PATCH/DELETE cho categories và items đúng middleware', () => {
+  it('[CATALOG-UPLOAD-10] đăng ký đủ các route GET/POST/PUT/PATCH/DELETE cho categories và items đúng middleware', () => {
     const readRoutes = [
       ['get', '/categories'],
       ['get', '/categories/:id'],
@@ -335,7 +335,7 @@ describe('serviceCatalogRoutes - Đăng ký endpoint & middleware bảo vệ', (
 });
 
 describe('catalogItemHelper & OrderService.getAvailableMenu - Phủ nốt các nhánh biên', () => {
-  it('toBoolean, parseOptionalRankId, parseValidPrice và parseNonNegativeStock xử lý đủ mọi nhánh biên', () => {
+  it('[CATALOG-UPLOAD-11] toBoolean, parseOptionalRankId, parseValidPrice và parseNonNegativeStock xử lý đủ mọi nhánh biên', () => {
     assert.strictEqual(toBoolean(undefined, false), false);
     assert.strictEqual(toBoolean(null, true), true);
     assert.strictEqual(toBoolean('', false), false);
@@ -365,7 +365,7 @@ describe('catalogItemHelper & OrderService.getAvailableMenu - Phủ nốt các n
     assert.strictEqual(parseNonNegativeStock('7', 'err'), 7);
   });
 
-  it('validateCreateItemPayload, validateUpdateCategoryId, shouldCleanupOldImage và safeDeleteImage phủ nhánh lỗi/an toàn', async () => {
+  it('[CATALOG-UPLOAD-12] validateCreateItemPayload, validateUpdateCategoryId, shouldCleanupOldImage và safeDeleteImage phủ nhánh lỗi/an toàn', async () => {
     assert.throws(
       () => validateCreateItemPayload({ price: 10000, category_id: 1 }),
       (err) => err.statusCode === 400
@@ -401,7 +401,7 @@ describe('catalogItemHelper & OrderService.getAvailableMenu - Phủ nốt các n
     );
   });
 
-  it('OrderService.getAvailableMenu xử lý an toàn khi ServiceCategory=null, price=null và image_url rỗng', async () => {
+  it('[CATALOG-UPLOAD-13] OrderService.getAvailableMenu xử lý an toàn khi ServiceCategory=null, price=null và image_url rỗng', async () => {
     const orderSvc = new OrderService({
       models: {
         Sequelize: { Op },

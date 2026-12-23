@@ -9,7 +9,7 @@ function createService(models, zoneService = {}) {
   return new ComputerService(models, {}, {}, zoneService);
 }
 
-test('getAllComputers attaches only the newest status log and handles empty results', async () => {
+test('[COMPUTER-SERVICE-01] getAllComputers attaches only the newest status log and handles empty results', async () => {
   const computerA = { computer_id: 1 };
   const computerB = { computer_id: 2 };
   const models = {
@@ -36,7 +36,7 @@ test('getAllComputers attaches only the newest status log and handles empty resu
   assert.deepEqual(await service.getAllComputers(), []);
 });
 
-test('getComputerOverview maps combo time, balance-based time, and computers without an active session', async () => {
+test('[COMPUTER-SERVICE-02] getComputerOverview maps combo time, balance-based time, and computers without an active session', async () => {
   const service = createService({
     Computer: {
       async findAll() {
@@ -106,7 +106,7 @@ test('getComputerOverview maps combo time, balance-based time, and computers wit
   assert.equal(result[3].remainingMinutes, null);
 });
 
-test('createComputer supports fully specified addresses, default profile, and zone validation', async () => {
+test('[COMPUTER-SERVICE-03] createComputer supports fully specified addresses, default profile, and zone validation', async () => {
   let payload;
   let validations = 0;
   const service = createService({
@@ -140,7 +140,7 @@ test('createComputer supports fully specified addresses, default profile, and zo
   assert.equal(validations, 1);
 });
 
-test('createComputer retries deadlocks and surfaces non-deadlock failures', async () => {
+test('[COMPUTER-SERVICE-04] createComputer retries deadlocks and surfaces non-deadlock failures', async () => {
   let calls = 0;
   const service = createService({
     Computer: {
@@ -176,7 +176,7 @@ test('createComputer retries deadlocks and surfaces non-deadlock failures', asyn
   });
 });
 
-test('updateComputer validates duplicate names and updates remote and profile fields', async () => {
+test('[COMPUTER-SERVICE-05] updateComputer validates duplicate names and updates remote and profile fields', async () => {
   const computer = {
     computer_id: 1,
     computer_name: 'PC-01',
@@ -207,7 +207,7 @@ test('updateComputer validates duplicate names and updates remote and profile fi
   assert.equal(await service.updateComputer(999, {}), null);
 });
 
-test('updateComputer logs status changes in a transaction and rolls back failed log writes', async () => {
+test('[COMPUTER-SERVICE-06] updateComputer logs status changes in a transaction and rolls back failed log writes', async () => {
   const computer = {
     computer_id: 1,
     status: ComputerStatus.OFFLINE,
@@ -236,7 +236,7 @@ test('updateComputer logs status changes in a transaction and rolls back failed 
   assert.equal(computer.status, ComputerStatus.ONLINE);
 });
 
-test('deleteComputer refuses REMOTE machines and returns an error status', async () => {
+test('[COMPUTER-SERVICE-07] deleteComputer refuses REMOTE machines and returns an error status', async () => {
   const service = createService({
     Computer: {
       async findByPk() {
@@ -250,7 +250,7 @@ test('deleteComputer refuses REMOTE machines and returns an error status', async
   );
 });
 
-test('pairRemoteComputer annotates unexpected database failures', async () => {
+test('[COMPUTER-SERVICE-08] pairRemoteComputer annotates unexpected database failures', async () => {
   const service = createService({
     Computer: {
       async findByPk() { throw new Error('computer lookup failed'); }
@@ -264,7 +264,7 @@ test('pairRemoteComputer annotates unexpected database failures', async () => {
   });
 });
 
-test('getRoomLayoutGrid counts unknown statuses and applies zone display defaults', async (t) => {
+test('[COMPUTER-SERVICE-09] getRoomLayoutGrid counts unknown statuses and applies zone display defaults', async (t) => {
   const service = createService({
     ComputerZone: {
       async findAll() {
@@ -300,7 +300,7 @@ test('getRoomLayoutGrid counts unknown statuses and applies zone display default
   assert.equal(grid.zones[0].total_stations, 1);
 });
 
-test('getRoomLayoutGrid propagates zone query failures with a server error status', async (t) => {
+test('[COMPUTER-SERVICE-10] getRoomLayoutGrid propagates zone query failures with a server error status', async (t) => {
   const service = createService({
     ComputerZone: {
       async findAll() { throw new Error('zone query failed'); }
@@ -315,7 +315,7 @@ test('getRoomLayoutGrid propagates zone query failures with a server error statu
   });
 });
 
-test('getComputerById forwards results and annotates database errors', async () => {
+test('[COMPUTER-SERVICE-11] getComputerById forwards results and annotates database errors', async () => {
   const computer = { computer_id: 10 };
   const service = createService({
     Computer: { async findByPk() { return computer; } },
@@ -337,7 +337,7 @@ test('getComputerById forwards results and annotates database errors', async () 
   });
 });
 
-test('pairRemoteComputer reports missing stations as a not-found error', async () => {
+test('[COMPUTER-SERVICE-12] pairRemoteComputer reports missing stations as a not-found error', async () => {
   const service = createService({
     Computer: { async findByPk() { return null; } }
   });
@@ -347,7 +347,7 @@ test('pairRemoteComputer reports missing stations as a not-found error', async (
   );
 });
 
-test('getAllComputers omits optional associations and annotates query failures', async () => {
+test('[COMPUTER-SERVICE-13] getAllComputers omits optional associations and annotates query failures', async () => {
   const computer = { computer_id: 1 };
   const service = createService({
     Computer: { async findAll() { return [computer]; } }
@@ -378,7 +378,7 @@ test('getAllComputers omits optional associations and annotates query failures',
   });
 });
 
-test('getAllComputers includes available hardware profiles and attaches an empty log list', async () => {
+test('[COMPUTER-SERVICE-14] getAllComputers includes available hardware profiles and attaches an empty log list', async () => {
   const computer = { computer_id: 8 };
   const hardwareProfile = {};
   const service = createService({
@@ -400,7 +400,7 @@ test('getAllComputers includes available hardware profiles and attaches an empty
   assert.deepEqual(computer.ComputerStatusLogs, []);
 });
 
-test('getComputerOverview logs and rethrows database errors', async (t) => {
+test('[COMPUTER-SERVICE-15] getComputerOverview logs and rethrows database errors', async (t) => {
   const failure = new Error('overview query failed');
   const service = createService({
     Computer: { async findAll() { throw failure; } }
@@ -414,7 +414,7 @@ test('getComputerOverview logs and rethrows database errors', async (t) => {
   assert.equal(log.mock.callCount(), 1);
 });
 
-test('createComputer validates IP/MAC formats and rejects duplicate addresses', async () => {
+test('[COMPUTER-SERVICE-16] createComputer validates IP/MAC formats and rejects duplicate addresses', async () => {
   const serviceForFindOne = (duplicateField) => createService({
     Computer: {
       async findOne({ where }) {
@@ -449,7 +449,7 @@ test('createComputer validates IP/MAC formats and rejects duplicate addresses', 
   );
 });
 
-test('createComputer resolves a zone profile and generates missing identifiers atomically', async () => {
+test('[COMPUTER-SERVICE-17] createComputer resolves a zone profile and generates missing identifiers atomically', async () => {
   let createdData;
   let savedOptions;
   let profileQueries = 0;
@@ -492,7 +492,7 @@ test('createComputer resolves a zone profile and generates missing identifiers a
   assert.equal(savedOptions.transaction.id, 'atomic-tx');
 });
 
-test('createComputer uses a default profile for generated identifiers and avoids saving complete input twice', async () => {
+test('[COMPUTER-SERVICE-18] createComputer uses a default profile for generated identifiers and avoids saving complete input twice', async () => {
   const createdRecords = [];
   let defaultProfileQueries = 0;
   const service = createService({
@@ -559,7 +559,7 @@ test('createComputer uses a default profile for generated identifiers and avoids
   assert.equal(macOnly.saveCount, 1);
 });
 
-test('createComputer retries original and message deadlocks but stops after the third failure', async () => {
+test('[COMPUTER-SERVICE-19] createComputer retries original and message deadlocks but stops after the third failure', async () => {
   const makeService = (create) => createService({
     Computer: {
       async findOne() { return null; },
@@ -605,7 +605,7 @@ test('createComputer retries original and message deadlocks but stops after the 
   assert.equal(deadlockAttempts, 3);
 });
 
-test('updateComputer validates address formats and duplicate IP/MAC values', async () => {
+test('[COMPUTER-SERVICE-20] updateComputer validates address formats and duplicate IP/MAC values', async () => {
   const computer = {
     computer_id: 1,
     computer_name: 'PC-01',
@@ -654,7 +654,7 @@ test('updateComputer validates address formats and duplicate IP/MAC values', asy
   assert.equal(updated.mac_address, null);
 });
 
-test('updateComputer persists status, zone defaults, explicit profile, and unchanged status without a status log', async () => {
+test('[COMPUTER-SERVICE-21] updateComputer persists status, zone defaults, explicit profile, and unchanged status without a status log', async () => {
   const computer = {
     computer_id: 4,
     computer_name: 'PC-04',
@@ -713,7 +713,7 @@ test('updateComputer persists status, zone defaults, explicit profile, and uncha
   assert.equal(logWrites.length, 1);
 });
 
-test('deleteComputer handles missing records, soft delete, fallback save, and persistence failures', async () => {
+test('[COMPUTER-SERVICE-22] deleteComputer handles missing records, soft delete, fallback save, and persistence failures', async () => {
   const missingService = createService({ Computer: { async findByPk() { return null; } } });
   assert.equal(await missingService.deleteComputer(1), false);
 
@@ -755,7 +755,7 @@ test('deleteComputer handles missing records, soft delete, fallback save, and pe
   });
 });
 
-test('delegated zone and hardware methods forward arguments and results', async () => {
+test('[COMPUTER-SERVICE-23] delegated zone and hardware methods forward arguments and results', async () => {
   const calls = [];
   const computerZoneService = {
     async getAllZones() { calls.push(['getAllZones']); return ['zones']; },
@@ -799,7 +799,7 @@ test('delegated zone and hardware methods forward arguments and results', async 
   ]);
 });
 
-test('getRoomLayoutGrid groups known statuses and supports singular and missing pricing plans', async (t) => {
+test('[COMPUTER-SERVICE-24] getRoomLayoutGrid groups known statuses and supports singular and missing pricing plans', async (t) => {
   const service = createService({
     ComputerZone: {
       async findAll() {
@@ -866,7 +866,7 @@ test('getRoomLayoutGrid groups known statuses and supports singular and missing 
   assert.equal(grid.zones[3].price_per_hour, 0);
 });
 
-test('getComputerOverview sorts plans with default priorities', async () => {
+test('[COMPUTER-SERVICE-25] getComputerOverview sorts plans with default priorities', async () => {
   const service = createService({
     Computer: {
       async findAll() {
@@ -897,7 +897,7 @@ test('getComputerOverview sorts plans with default priorities', async () => {
   assert.equal(overview.remainingMinutes, 0);
 });
 
-test('getRemoteComputers maps direct, address/id fallback, and unmatched machines', async (t) => {
+test('[COMPUTER-SERVICE-26] getRemoteComputers maps direct, address/id fallback, and unmatched machines', async (t) => {
   const direct = {
     computer_id: 1,
     computer_name: 'DIRECT',
@@ -941,7 +941,7 @@ test('getRemoteComputers maps direct, address/id fallback, and unmatched machine
   assert.equal(result[3].ipv6, null);
 });
 
-test('getRemoteComputers annotates database errors and preserves existing status codes', async () => {
+test('[COMPUTER-SERVICE-27] getRemoteComputers annotates database errors and preserves existing status codes', async () => {
   const error = new Error('remote query failed');
   const service = createService({
     Computer: { async findAll() { throw error; } }
@@ -963,7 +963,7 @@ test('getRemoteComputers annotates database errors and preserves existing status
   });
 });
 
-test('getRemoteComputers handles an unavailable machine store', async (t) => {
+test('[COMPUTER-SERVICE-28] getRemoteComputers handles an unavailable machine store', async (t) => {
   const service = createService({
     Computer: {
       async findAll() {

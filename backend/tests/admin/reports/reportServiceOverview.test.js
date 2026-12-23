@@ -33,7 +33,7 @@ function createMockRepo(overrides = {}) {
 describe('ReportService & reportDateHelper - Chuẩn hóa ngày VN và kỳ đối chiếu trọn vẹn', () => {
   const service = new ReportService(createMockRepo());
 
-  it('hỗ trợ fallback theo days, 3 định dạng ngày/giờ và wrapper format VN', () => {
+  it('[REPORT-OVERVIEW-01] hỗ trợ fallback theo days, 3 định dạng ngày/giờ và wrapper format VN', () => {
     assert.equal(service.resolveDateRange(undefined, null, null).parsedDays, 7);
     assert.equal(service.resolveDateRange(999, null, null).parsedDays, 365);
     assert.equal(service.resolveDateRange(-5, null, null).parsedDays, 1);
@@ -55,7 +55,7 @@ describe('ReportService & reportDateHelper - Chuẩn hóa ngày VN và kỳ đ�
     assert.equal(rSec.endDateTimeText, '2026-12-01 14:45:20');
   });
 
-  it('ném ValidationError khi thiếu đầu/cuối, sai định dạng, ngày ảo, ngược ngày hoặc > 366 ngày', () => {
+  it('[REPORT-OVERVIEW-02] ném ValidationError khi thiếu đầu/cuối, sai định dạng, ngày ảo, ngược ngày hoặc > 366 ngày', () => {
     assert.throws(() => service.resolveDateRange(7, '2026-12-01', ''), ValidationError);
     assert.throws(() => service.resolveDateRange(7, '01/12/2026', '02/12/2026'), ValidationError);
     assert.throws(() => service.resolveDateRange(7, '2026-02-31', '2026-03-01'), ValidationError);
@@ -63,7 +63,7 @@ describe('ReportService & reportDateHelper - Chuẩn hóa ngày VN và kỳ đ�
     assert.throws(() => service.resolveDateRange(7, '2025-01-01', '2026-06-01'), ValidationError);
   });
 
-  it('tính chính xác kỳ đối chiếu trọn vẹn cho yesterday, this_week, this_month (kể cả tháng 1), 7d và 30d', () => {
+  it('[REPORT-OVERVIEW-03] tính chính xác kỳ đối chiếu trọn vẹn cho yesterday, this_week, this_month (kể cả tháng 1), 7d và 30d', () => {
     const yestPrev = service._computePreviousRange(
       service.resolveDateRange(1, '2026-12-13', '2026-12-13'),
       'yesterday'
@@ -104,7 +104,7 @@ describe('ReportService & reportDateHelper - Chuẩn hóa ngày VN và kỳ đ�
 });
 
 describe('ReportService - Dòng tiền thực thu, cơ cấu kênh Hàng hóa & Combo, Top chi tiêu và phiên LOCAL/REMOTE', () => {
-  it('tính chuẩn dòng tiền thực thu, tách goodsComboPaymentMethods (đủ 3 kênh, loại TOPUP) và topSpendingMembers', async () => {
+  it('[REPORT-OVERVIEW-04] tính chuẩn dòng tiền thực thu, tách goodsComboPaymentMethods (đủ 3 kênh, loại TOPUP) và topSpendingMembers', async () => {
     const sampleTxns = [
       {
         transaction_id: 1,
@@ -319,7 +319,7 @@ describe('ReportService - Dòng tiền thực thu, cơ cấu kênh Hàng hóa & 
     assert.equal(analytics.allSpendingMembers[0].sessionSpend, 30000);
   });
 
-  it('tự động chia 6 khung giờ VN khi lọc 1 ngày, tính chuẩn VietQR, totalCashOutflow và phiên LOCAL/REMOTE', async () => {
+  it('[REPORT-OVERVIEW-05] tự động chia 6 khung giờ VN khi lọc 1 ngày, tính chuẩn VietQR, totalCashOutflow và phiên LOCAL/REMOTE', async () => {
     const currentTxns = [
       {
         transaction_id: 1,
@@ -505,7 +505,7 @@ describe('ReportService - Dòng tiền thực thu, cơ cấu kênh Hàng hóa & 
     assert.equal(res.overview.sessionBreakdown.local.sessionCount, 5);
   });
 
-  it('phân bổ chính xác hourlyBreakdown 6 khung giờ VN cho phiên LOCAL và REMOTE vắt qua ranh giới khung giờ', async () => {
+  it('[REPORT-OVERVIEW-06] phân bổ chính xác hourlyBreakdown 6 khung giờ VN cho phiên LOCAL và REMOTE vắt qua ranh giới khung giờ', async () => {
     const repo = createMockRepo({
       getRentalSessionsInRange: async () => [
         // LOCAL: 10:00 VN -> 14:30 VN (2.0h ở khung 08h-12h + 2.5h ở khung 12h-16h; cộng 1 phiên ở 08h-12h)

@@ -120,7 +120,7 @@ function createMockRes() {
   };
 }
 
-test('Customer Profile - Fetch Profile DTO includes email and google link status', async () => {
+test('[CUSTOMER-PROFILE-01] Customer Profile - Fetch Profile DTO includes email and google link status', async () => {
   const mockRepo = new MockMemberRepository();
   const profileService = new ProfileService(mockRepo);
 
@@ -135,7 +135,7 @@ test('Customer Profile - Fetch Profile DTO includes email and google link status
   assert.strictEqual(other.avatar_url, null);
 });
 
-test('Customer Profile - Update Profile Info validates name, email, phone, and email uniqueness', async () => {
+test('[CUSTOMER-PROFILE-02] Customer Profile - Update Profile Info validates name, email, phone, and email uniqueness', async () => {
   const mockRepo = new MockMemberRepository();
   const profileService = new ProfileService(mockRepo);
 
@@ -181,12 +181,12 @@ test('Customer Profile - Update Profile Info validates name, email, phone, and e
   assert.strictEqual(googleUpdated.email, 'other@nexus.vn');
 });
 
-test('Customer Profile - ProfileDto.generateUid Edge Cases', () => {
+test('[CUSTOMER-PROFILE-03] Customer Profile - ProfileDto.generateUid Edge Cases', () => {
   assert.strictEqual(ProfileDto.generateUid(5), 'NX-0005');
   assert.strictEqual(ProfileDto.generateUid(null), 'NX-0000');
 });
 
-test('Customer Profile - Avatar validation and resetAvatar', async () => {
+test('[CUSTOMER-PROFILE-04] Customer Profile - Avatar validation and resetAvatar', async () => {
   const mockRepo = new MockMemberRepository();
   const profileService = new ProfileService(mockRepo);
 
@@ -214,7 +214,7 @@ test('Customer Profile - Avatar validation and resetAvatar', async () => {
   assert.strictEqual(reset.avatar_url, null);
 });
 
-test('Customer Profile - Change Password validates current, new, and confirm passwords', async () => {
+test('[CUSTOMER-PROFILE-05] Customer Profile - Change Password validates current, new, and confirm passwords', async () => {
   const mockRepo = new MockMemberRepository();
   const profileService = new ProfileService(mockRepo);
 
@@ -244,7 +244,7 @@ test('Customer Profile - Change Password validates current, new, and confirm pas
   assert.strictEqual(bcrypt.compareSync('newPass123', user.password_hash), true);
 });
 
-test('Customer Profile - Controller enforces 401/403 IDOR and delegates CRUD actions', async () => {
+test('[CUSTOMER-PROFILE-06] Customer Profile - Controller enforces 401/403 IDOR and delegates CRUD actions', async () => {
   const originalService = profileController.profileService;
   const mockRepo = new MockMemberRepository();
   profileController.profileService = new ProfileService(mockRepo);
@@ -297,7 +297,7 @@ test('Customer Profile - Controller enforces 401/403 IDOR and delegates CRUD act
   }
 });
 
-test('Customer Profile - Extended edge cases for high coverage (DTO, Service, Controller)', async () => {
+test('[CUSTOMER-PROFILE-07] Customer Profile - Extended edge cases for high coverage (DTO, Service, Controller)', async () => {
   const mockRepo = new MockMemberRepository();
   const profileService = new ProfileService(mockRepo);
 

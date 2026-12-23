@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { ComputerStatus, SessionType } = require('../src/constants/enums');
 
-test('Station Enums Validation', () => {
+test('[STATION-CONTROL-01] Station Enums Validation', () => {
   assert.strictEqual(ComputerStatus.ONLINE, 'ONLINE');
   assert.strictEqual(ComputerStatus.IN_USE, 'IN_USE');
   assert.strictEqual(ComputerStatus.OFFLINE, 'OFFLINE');

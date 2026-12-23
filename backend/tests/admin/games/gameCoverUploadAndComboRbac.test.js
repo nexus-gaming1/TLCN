@@ -156,7 +156,7 @@ function createMockGameMedia(overrides = {}) {
 }
 
 describe('comboRoutes - Siết RBAC 5 route ghi Combo chỉ cho ADMIN', () => {
-  it('chặn EMPLOYEE và MEMBER (403), chỉ cho ADMIN đi qua trên 5 route ghi Combo', () => {
+  it('[GAME-COVER-01] chặn EMPLOYEE và MEMBER (403), chỉ cho ADMIN đi qua trên 5 route ghi Combo', () => {
     const adminOnlyWriteRoutes = [
       ['post', '/'],
       ['put', '/:id'],
@@ -185,7 +185,7 @@ describe('comboRoutes - Siết RBAC 5 route ghi Combo chỉ cho ADMIN', () => {
     }
   });
 
-  it('POST /check-expired vẫn cho phép cả ADMIN và EMPLOYEE, chặn MEMBER', () => {
+  it('[GAME-COVER-02] POST /check-expired vẫn cho phép cả ADMIN và EMPLOYEE, chặn MEMBER', () => {
     const layer = findRouteLayer(comboRoutes, 'post', '/check-expired');
     assert.ok(layer);
     assert.strictEqual(layer.route.stack[0].handle, authenticateToken);
@@ -224,7 +224,7 @@ describe('cloudinary.js - uploadImage, uploadGameCoverImage & deleteImage', () =
     delete process.env.CLOUDINARY_GAME_FOLDER;
   };
 
-  it('trả 503 MEDIA_NOT_CONFIGURED khi thiếu env và 400 ValidationError khi magic bytes không hợp lệ', async () => {
+  it('[GAME-COVER-03] trả 503 MEDIA_NOT_CONFIGURED khi thiếu env và 400 ValidationError khi magic bytes không hợp lệ', async () => {
     for (const key of ENV_KEYS) delete process.env[key];
     assert.strictEqual(cloudinaryConfig.isCloudinaryConfigured(), false);
 
@@ -245,7 +245,7 @@ describe('cloudinary.js - uploadImage, uploadGameCoverImage & deleteImage', () =
     );
   });
 
-  it('uploadGameCoverImage & uploadMenuItemImage nhận JPEG/PNG/WebP, đúng folder và xử lý lỗi 502', async () => {
+  it('[GAME-COVER-04] uploadGameCoverImage & uploadMenuItemImage nhận JPEG/PNG/WebP, đúng folder và xử lý lỗi 502', async () => {
     setValidCloudinaryEnv();
     cloudinarySdk.config = () => {};
     const capturedFolders = [];
@@ -288,7 +288,7 @@ describe('cloudinary.js - uploadImage, uploadGameCoverImage & deleteImage', () =
     );
   });
 
-  it('deleteGameCoverImage / deleteMenuItemImage xử lý thiếu publicId, thành công và lỗi mạng', async () => {
+  it('[GAME-COVER-05] deleteGameCoverImage / deleteMenuItemImage xử lý thiếu publicId, thành công và lỗi mạng', async () => {
     setValidCloudinaryEnv();
     cloudinarySdk.config = () => {};
     const destroyedIds = [];
@@ -311,7 +311,7 @@ describe('cloudinary.js - uploadImage, uploadGameCoverImage & deleteImage', () =
 });
 
 describe('uploadImageMiddleware - optionalGameCoverUpload', () => {
-  it('bỏ qua JSON, nhận field cover_image hợp lệ và từ chối sai field image với nhãn game', async () => {
+  it('[GAME-COVER-06] bỏ qua JSON, nhận field cover_image hợp lệ và từ chối sai field image với nhãn game', async () => {
     const jsonReq = { headers: { 'content-type': 'application/json' } };
     assert.strictEqual(await runGameCoverMiddleware(jsonReq), null);
 
@@ -345,7 +345,7 @@ describe('uploadImageMiddleware - optionalGameCoverUpload', () => {
 });
 
 describe('Migration 20261220000001-add-cover-image-public-id-to-game', () => {
-  it('up/down chạy idempotent khi thiếu cột, đã có cột và không throw khi describeTable lỗi', async () => {
+  it('[GAME-COVER-07] up/down chạy idempotent khi thiếu cột, đã có cột và không throw khi describeTable lỗi', async () => {
     const added = [];
     const removed = [];
     const mockSequelize = { STRING: (n) => `VARCHAR(${n})` };
@@ -401,7 +401,7 @@ describe('Migration 20261220000001-add-cover-image-public-id-to-game', () => {
 describe('gameMediaHelper, GameService & GameController - Upload ảnh bìa Cloudinary', () => {
   const mockCatService = { getCategoryById: async (id) => ({ category_id: id, name: 'FPS' }) };
 
-  it('helper parseBooleanField, parseComputerIdsField, normalizeOptionalString và safeDeleteGameCover xử lý đủ nhánh', async () => {
+  it('[GAME-COVER-08] helper parseBooleanField, parseComputerIdsField, normalizeOptionalString và safeDeleteGameCover xử lý đủ nhánh', async () => {
     assert.strictEqual(parseBooleanField(undefined, true), true);
     assert.strictEqual(parseBooleanField('false', true), false);
     assert.strictEqual(parseBooleanField('0', true), false);
@@ -435,7 +435,7 @@ describe('gameMediaHelper, GameService & GameController - Upload ảnh bìa Clou
     );
   });
 
-  it('createGame upload Cloudinary, parse chuỗi FormData và rollback xóa ảnh khi DB lỗi', async () => {
+  it('[GAME-COVER-09] createGame upload Cloudinary, parse chuỗi FormData và rollback xóa ảnh khi DB lỗi', async () => {
     const repo = createMockGameRepo();
     const media = createMockGameMedia();
     const service = new GameService(repo, mockCatService, media);
@@ -478,7 +478,7 @@ describe('gameMediaHelper, GameService & GameController - Upload ảnh bìa Clou
     assert.deepStrictEqual(failMedia.deletedPublicIds, ['nexus-cyber/games/cover_new']);
   });
 
-  it('updateGame dọn ảnh cũ sau commit, rollback ảnh mới khi DB lỗi, remove_cover_image và URL thay đổi; deleteGame giữ ảnh', async () => {
+  it('[GAME-COVER-10] updateGame dọn ảnh cũ sau commit, rollback ảnh mới khi DB lỗi, remove_cover_image và URL thay đổi; deleteGame giữ ảnh', async () => {
     const events = [];
     const repo = createMockGameRepo({
       update: async (game, payload) => {
@@ -557,7 +557,7 @@ describe('gameMediaHelper, GameService & GameController - Upload ảnh bìa Clou
     assert.deepStrictEqual(events, []);
   });
 
-  it('GameController truyền req.file || null và strip cover_image_public_id trên mọi endpoint trả game', async () => {
+  it('[GAME-COVER-11] GameController truyền req.file || null và strip cover_image_public_id trên mọi endpoint trả game', async () => {
     const calls = [];
     const sampleGame = {
       game_id: 1,
