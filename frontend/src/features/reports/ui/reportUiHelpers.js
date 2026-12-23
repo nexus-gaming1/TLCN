@@ -29,17 +29,60 @@ export const SUPPORT_STATUS_META = Object.freeze({
   REJECTED: { label: 'Đã từ chối', badgeClass: 'bg-rose-50 text-rose-800 border-rose-200' }
 });
 
-export function formatVnd(value) {
+function toSafeNumber(value) {
   const num = Number.parseFloat(value || 0);
-  if (Number.isNaN(num)) return '0';
+  if (Number.isNaN(num) || num === 0) return 0;
+  return num;
+}
+
+export function formatVnd(value) {
+  const num = toSafeNumber(value);
   return num.toLocaleString('vi-VN');
 }
 
 export function formatSignedVnd(value) {
-  const num = Number.parseFloat(value || 0);
-  if (Number.isNaN(num)) return '0';
+  const num = toSafeNumber(value);
+  if (num === 0) return '0';
   const prefix = num > 0 ? '+' : '';
   return `${prefix}${num.toLocaleString('vi-VN')}`;
+}
+
+export function formatPositiveOrZeroVnd(value) {
+  const num = toSafeNumber(value);
+  if (num <= 0) return '0 ₫';
+  return `+${num.toLocaleString('vi-VN')} ₫`;
+}
+
+export function formatNegativeOrZeroVnd(value) {
+  const num = toSafeNumber(value);
+  if (num <= 0) return '0 ₫';
+  return `-${num.toLocaleString('vi-VN')} ₫`;
+}
+
+export function formatPreviousPeriodLabel(comparisonLabel) {
+  const raw = String(comparisonLabel || '').trim();
+  if (!raw) return 'kỳ trước';
+  const stripped = raw.replace(/^so với\s+/i, '').trim();
+  if (!stripped) return 'kỳ trước';
+  return stripped.toLowerCase();
+}
+
+const ISO_DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+export function extractIsoDay(rawDate) {
+  if (typeof rawDate !== 'string') return '';
+  const day = rawDate.trim().slice(0, 10);
+  return ISO_DAY_RE.test(day) ? day : '';
+}
+
+export function buildTransactionsFilterUrl(category, startDate, endDate) {
+  const params = new URLSearchParams();
+  if (category) params.set('category', category);
+  const safeStart = extractIsoDay(startDate);
+  const safeEnd = extractIsoDay(endDate);
+  if (safeStart) params.set('startDate', safeStart);
+  if (safeEnd) params.set('endDate', safeEnd);
+  return `/admin/transactions?${params.toString()}`;
 }
 
 export function formatShortDateVN(isoDateStr) {
@@ -97,15 +140,24 @@ function resolveComparisonBadgeClass(delta, invertColor) {
     : 'bg-rose-50 text-rose-800 border-rose-200';
 }
 
+function buildInvertedComparisonText(delta, safePrev) {
+  const prevText = `${formatVnd(safePrev)} ₫`;
+  if (delta === 0) return `Không đổi so với kỳ trước (${prevText})`;
+  const verb = delta > 0 ? 'Tăng' : 'Giảm';
+  return `${verb} ${formatVnd(Math.abs(delta))} ₫ so với kỳ trước (${prevText})`;
+}
+
 export function getComparisonBadge(currentValue, previousValue, changePercent, invertColor = false) {
-  const curr = Number.parseFloat(currentValue || 0);
-  const prev = Number.parseFloat(previousValue || 0);
-  const safeCurr = Number.isNaN(curr) ? 0 : curr;
-  const safePrev = Number.isNaN(prev) ? 0 : prev;
+  const safeCurr = toSafeNumber(currentValue);
+  const safePrev = toSafeNumber(previousValue);
   const delta = safeCurr - safePrev;
-  const deltaText = `${formatSignedVnd(delta)} ₫`;
   const className = resolveComparisonBadgeClass(delta, invertColor);
 
+  if (invertColor) {
+    return { text: buildInvertedComparisonText(delta, safePrev), className };
+  }
+
+  const deltaText = `${formatSignedVnd(delta)} ₫`;
   if (changePercent === null || changePercent === undefined || safePrev === 0) {
     return { text: `${deltaText} (Kỳ trước: 0 ₫)`, className };
   }

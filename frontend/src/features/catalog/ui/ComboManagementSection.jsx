@@ -167,7 +167,7 @@ function ComboEmptyState({ readOnly, hasActiveFilters, onCreate }) {
       <p className="text-xs text-slate-400 mt-1 max-w-sm mx-auto">
         {hasActiveFilters || readOnly
           ? 'Thử thay đổi từ khóa tìm kiếm, cấp Zone hoặc trạng thái để xem các gói Combo khác.'
-          : 'Tạo các gói Combo trả trước tích hợp F&B để thu hút game thủ cày rank và tối ưu doanh thu phòng máy.'}
+          : 'Tạo các gói Combo giờ chơi kèm sản phẩm và đồ uống để thu hút khách hàng và tối ưu doanh thu phòng máy.'}
       </p>
       {!readOnly && !hasActiveFilters && (
         <button

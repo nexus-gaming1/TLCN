@@ -80,6 +80,8 @@ function ReportTabContent({ activeTab, report }) {
           revenue={report.revenueData}
           activated={report.tier3Activated}
           loading={report.loadingTier3}
+          startDate={report.startDate}
+          endDate={report.endDate}
         />
       </div>
     );
@@ -141,19 +143,24 @@ export default function RevenueReportPage({ user, onLogout }) {
       <Sidebar activeNav="reports" />
 
       <div className="lg:pl-[240px]">
-        <main className="relative pt-16 pb-20 min-h-screen bg-[#F8F9FA] w-full px-6 sm:px-8 py-6 flex flex-col justify-between">
+        <main className="relative pt-20 sm:pt-[88px] pb-20 min-h-screen bg-[#F8F9FA] w-full px-6 sm:px-8 flex flex-col justify-between">
           <div className="flex flex-col w-full gap-5">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="p-5 sm:p-6 rounded-2xl bg-white border border-slate-200/80 shadow-xs flex flex-wrap items-center justify-between gap-4">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-cyan-600 to-sky-500 text-white flex items-center justify-center shrink-0 shadow-xs">
-                  <BarChart3 className="w-5 h-5" />
+                <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-cyan-600 to-sky-500 text-white flex items-center justify-center shrink-0 shadow-md shadow-cyan-500/20">
+                  <BarChart3 className="w-6 h-6" />
                 </div>
-                <h1 className="text-2xl font-black text-slate-900 tracking-tight">
-                  Báo Cáo Thống Kê
-                </h1>
+                <div>
+                  <h1 className="text-xl font-extrabold text-slate-900 tracking-tight">
+                    Báo Cáo Thống Kê
+                  </h1>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Tổng hợp dòng tiền thực thu, hoạt động phòng máy, doanh số sản phẩm &amp; Combo và chất lượng dịch vụ
+                  </p>
+                </div>
               </div>
 
-              <div className="flex items-center gap-2 self-start sm:self-center">
+              <div className="flex items-center gap-2 shrink-0">
                 <button
                   type="button"
                   onClick={report.handleRefresh}

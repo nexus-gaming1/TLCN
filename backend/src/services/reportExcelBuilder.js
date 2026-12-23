@@ -336,7 +336,7 @@ function buildRevenueSheet(workbook, overview, revenueTab, periodText) {
 
   applyBanner(sheet, 'CHI TIẾT ĐƠN HÀNG HÓA, DỊCH VỤ, COMBO VÀ PHƯƠNG THỨC THANH TOÁN', periodText, 'A1:H1', 'A2:H2');
   const orders = revenueTab?.serviceOrders?.rows || [];
-  const methodsStartRow = writeRevenueKpiSummary(sheet, overview.summary || {}, orders.length);
+  const methodsStartRow = writeRevenueKpiSummary(sheet, overview.summary || {},revenueTab?.serviceOrders?.total ?? orders.length);
   const methods = overview.analytics?.goodsComboPaymentMethods || [];
   const nextRow = writeGoodsComboPaymentTable(sheet, methodsStartRow, methods);
   writeServiceOrdersTable(sheet, nextRow, orders);

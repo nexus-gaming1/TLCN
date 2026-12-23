@@ -8,14 +8,10 @@ import Pagination from '../../../shared/ui/Pagination';
 import { printTransactionReceipt } from '../utils/receiptPrinter';
 
 const CATEGORY_MAP = {
-  TOPUP: { label: 'Nạp Giờ Chơi', cls: 'bg-indigo-100 text-indigo-700', icon: Gamepad2 },
   MEMBER_TOPUP: { label: 'Nạp Giờ Chơi', cls: 'bg-indigo-100 text-indigo-700', icon: Gamepad2 },
   MEMBER_WITHDRAW: { label: 'Điều chỉnh giảm số dư', cls: 'bg-orange-100 text-orange-700', icon: Banknote },
-  SERVICE_FOOD: { label: 'Dịch Vụ F&B', cls: 'bg-amber-100 text-amber-800', icon: Utensils },
-  SERVICE_SALE: { label: 'Dịch Vụ F&B', cls: 'bg-amber-100 text-amber-800', icon: Utensils },
+  SERVICE_SALE: { label: 'Bán hàng', cls: 'bg-amber-100 text-amber-800', icon: Utensils },
   COMBO_PURCHASE: { label: 'Mua Combo', cls: 'bg-purple-100 text-purple-700', icon: Moon },
-  NIGHT_COMBO: { label: 'Mua Combo', cls: 'bg-purple-100 text-purple-700', icon: Moon },
-  COMBINED: { label: 'Giờ + F&B', cls: 'bg-sky-100 text-sky-800', icon: Gamepad2 },
   BONUS_TOPUP: { label: 'Tặng tiền khuyến mãi', cls: 'bg-cyan-100 text-cyan-800', icon: Gift },
   BONUS_WITHDRAW: { label: 'Thu hồi tiền khuyến mãi', cls: 'bg-rose-100 text-rose-700', icon: Gift },
   REFUND: { label: 'Hoàn Tiền', cls: 'bg-rose-100 text-rose-700', icon: RotateCcw },
@@ -36,7 +32,7 @@ function CategoryBadge({ category }) {
 
 function PaymentBadge({ method }) {
   const lower = String(method || '').toLowerCase();
-  let cfg = { label: 'Thẻ POS / Card', icon: CreditCard, color: 'text-indigo-600' };
+  let cfg = { label: 'Khác', icon: CreditCard, color: 'text-slate-500' };
   if (lower.includes('vietqr') || lower.includes('qr')) {
     cfg = { label: 'VietQR Pro', icon: QrCode, color: 'text-sky-600' };
   } else if (lower.includes('cash') || lower.includes('tiền mặt')) {

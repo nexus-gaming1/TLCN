@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { Bell, Gamepad2, ShieldCheck, LogOut, Home, ChevronDown, User, Menu } from 'lucide-react';
+import { Gamepad2, ShieldCheck, LogOut, Home, ChevronDown, User, Menu } from 'lucide-react';
 
 function getInitials(fullName, fallback = 'AD') {
     const trimmed = fullName?.trim();
@@ -79,17 +79,8 @@ export default function Header({ user, onLogout, variant = 'full' }) {
 
             {/* Actions & User Profile */}
             <div className="flex items-center gap-3 flex-shrink-0">
-
-                <button
-                    className="relative p-2 rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-600 hover:text-slate-900 border border-slate-300 transition-colors"
-                    title="Thông báo hệ thống">
-                    <Bell className="w-4 h-4 text-slate-700" strokeWidth={2.5} />
-                    <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-rose-500 rounded-full shadow-sm"></span>
-                </button>
-
-
                 {/* Admin Profile Dropdown Container */}
-                <div className="relative pl-2 border-l border-slate-200" ref={profileDropdownRef}>
+                <div className="relative" ref={profileDropdownRef}>
                     <button
                         type="button"
                         onClick={() => setIsProfileOpen((prev) => !prev)}

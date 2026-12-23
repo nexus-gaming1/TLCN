@@ -60,7 +60,14 @@ function SoldItemRow({ item }) {
       </td>
       <td className="py-2.5 px-2.5 text-center font-mono text-slate-800">{item.grossQuantity}</td>
       <td className="py-2.5 px-2.5 text-center font-mono text-sky-800">{item.comboIncludedQuantity}</td>
-      <td className="py-2.5 px-2.5 text-center font-mono font-bold text-rose-700">{item.refundedQuantity}</td>
+      <td className="py-2.5 px-2.5 text-center font-mono">
+        <div className="font-bold text-rose-700">{item.refundedQuantity}</div>
+        {Number(item.refundedQuantity || 0) > 0 && (
+          <div className="text-[11px] font-medium text-slate-500">
+            {item.refundRatePercent || 0}%
+          </div>
+        )}
+      </td>
       <td className="py-2.5 px-2.5 text-center font-mono font-black text-slate-900">
         {item.netSoldQuantity}
       </td>

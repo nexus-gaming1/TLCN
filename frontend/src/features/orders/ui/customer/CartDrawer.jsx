@@ -1,10 +1,11 @@
 import { Trash2, Plus, Minus, AlertTriangle, ShoppingCart, ArrowRight } from 'lucide-react';
+import { openCustomerTopUpModal } from '../../../../shared/utils/customerWalletEvents';
 
 function CartItemList({ cartItems, onUpdateQuantity, onRemoveItem }) {
   if (cartItems.length === 0) {
     return (
       <div className="py-10 text-center text-slate-400 text-xs font-medium">
-        Giỏ hàng đang trống. Hãy chọn món bên thực đơn.
+        Giỏ hàng đang trống. Hãy chọn sản phẩm ở danh sách bên trái.
       </div>
     );
   }
@@ -178,12 +179,22 @@ export default function CartDrawer({
         {isWalletInsufficient && (
           <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 flex items-start gap-1.5">
             <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
-            <div>
-              <p className="font-bold">Số dư ví không đủ thanh toán!</p>
-              <p className="text-xs text-rose-700 mt-0.5">
-                Bạn còn thiếu {(totalAmount - walletBalance).toLocaleString('vi-VN')} đ. Vui lòng nạp thêm tiền hoặc chọn{' '}
-                <strong>Trả tiền tại quầy (Tiền mặt / VietQR)</strong>.
-              </p>
+            <div className="flex-1 min-w-0 space-y-2">
+              <div>
+                <p className="font-bold">Số dư ví không đủ thanh toán!</p>
+                <p className="text-xs text-rose-700 mt-0.5">
+                  Bạn còn thiếu {(totalAmount - walletBalance).toLocaleString('vi-VN')} đ. Vui lòng nạp thêm tiền hoặc chọn{' '}
+                  <strong>Trả tiền tại quầy (Tiền mặt / VietQR)</strong>.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={openCustomerTopUpModal}
+                className="px-3 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-extrabold inline-flex items-center gap-1 shadow-2xs transition-colors cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Nạp tiền ngay</span>
+              </button>
             </div>
           </div>
         )}

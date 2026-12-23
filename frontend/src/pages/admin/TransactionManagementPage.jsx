@@ -11,7 +11,7 @@ import CreateTopUpModal from '../../features/transactions/ui/CreateTopUpModal';
 import RefundConfirmModal from '../../features/transactions/ui/RefundConfirmModal';
 import TransactionDetailDrawer from '../../features/transactions/ui/TransactionDetailDrawer';
 import TransactionService from '../../shared/api/transaction.service';
-import { AlertCircle, WifiOff, RefreshCw, Calendar, X } from 'lucide-react';
+import { AlertCircle, WifiOff, RefreshCw, Calendar, X, Receipt } from 'lucide-react';
 
 const VALID_TXN_CATEGORIES = new Set([
   'MEMBER_TOPUP',
@@ -315,6 +315,23 @@ export default function TransactionManagementPage({ user, onLogout }) {
       <div className="lg:pl-[240px] w-full min-h-screen overflow-x-hidden">
         <main className="relative pt-20 sm:pt-[88px] min-h-screen bg-slate-50 w-full px-4 sm:px-6 pb-20 flex flex-col justify-between">
           <div className="flex flex-col w-full max-w-7xl mx-auto gap-5 sm:gap-6">
+            {/* Banner tiêu đề trang */}
+            <div className="p-5 sm:p-6 rounded-2xl bg-white border border-slate-200/80 shadow-xs flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-cyan-600 to-sky-500 text-white flex items-center justify-center shadow-md shadow-cyan-500/20 shrink-0">
+                  <Receipt className="w-6 h-6" />
+                </div>
+                <div>
+                  <h1 className="text-xl font-extrabold text-slate-900 tracking-tight">
+                    Sổ Cái Giao Dịch
+                  </h1>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Tra cứu, lọc và đối soát toàn bộ giao dịch nạp ví, bán hàng, gói Combo, khuyến mãi và hoàn tiền
+                  </p>
+                </div>
+              </div>
+            </div>
+
             {isOffline && (
               <div className="flex items-center gap-2 p-3.5 bg-amber-50 border border-amber-200 text-amber-900 rounded-xl text-xs font-semibold shadow-xs">
                 <WifiOff className="w-4 h-4 text-amber-600 shrink-0" />

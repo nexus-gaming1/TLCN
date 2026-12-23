@@ -18,16 +18,12 @@ const ISO_DATE_OR_DATETIME_RE = /^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2})?)?$
 const INITIAL_PAGINATION = Object.freeze({
   ordersPage: 1,
   comboOrdersPage: 1,
-  realPage: 1,
-  bonusPage: 1,
   supportPage: 1,
   feedbackPage: 1,
   refundPage: 1
 });
 
 const INITIAL_FILTERS = Object.freeze({
-  realMovementType: 'ALL',
-  bonusMovementType: 'ALL',
   supportType: 'INCIDENTS'
 });
 
@@ -90,17 +86,6 @@ function saveReportStateToSession(state) {
   }
 }
 
-function useDebouncedValue(value, delayMs = 300) {
-  const [debounced, setDebounced] = useState('');
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setDebounced(String(value || '').trim());
-    }, delayMs);
-    return () => clearTimeout(timer);
-  }, [value, delayMs]);
-  return debounced;
-}
-
 function triggerBlobDownload(blob, filename) {
   const downloadUrl = globalThis.URL.createObjectURL(blob);
   const link = document.createElement('a');
@@ -158,20 +143,6 @@ async function executeExcelDownload({
   }
 }
 
-function buildWalletQueryParams(walletType, startDate, endDate, movementType, pageKey, page, search) {
-  const params = {
-    tab: 'wallets',
-    walletType,
-    startDate,
-    endDate,
-    limit: 20,
-    movementType,
-    [pageKey]: page
-  };
-  if (search) params.search = search;
-  return params;
-}
-
 export default function useRevenueReport() {
   const [initialState] = useState(loadSavedReportState);
   const [activeTab, setActiveTab] = useState(initialState.activeTab);
@@ -189,8 +160,6 @@ export default function useRevenueReport() {
 
   const [overviewData, setOverviewData] = useState(null);
   const [revenueData, setRevenueData] = useState(null);
-  const [realWalletData, setRealWalletData] = useState(null);
-  const [bonusWalletData, setBonusWalletData] = useState(null);
   const [operationsData, setOperationsData] = useState(null);
 
   const [loadingOverview, setLoadingOverview] = useState(true);
@@ -203,10 +172,6 @@ export default function useRevenueReport() {
   const tier4TriggerRef = useRef(null);
 
   const [filters, setFilters] = useState(INITIAL_FILTERS);
-  const [realSearch, setRealSearch] = useState('');
-  const [bonusSearch, setBonusSearch] = useState('');
-  const debouncedRealSearch = useDebouncedValue(realSearch, 300);
-  const debouncedBonusSearch = useDebouncedValue(bonusSearch, 300);
   const [paging, setPaging] = useState(INITIAL_PAGINATION);
 
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
@@ -221,8 +186,6 @@ export default function useRevenueReport() {
     setPaging(INITIAL_PAGINATION);
     setOverviewData(null);
     setRevenueData(null);
-    setRealWalletData(null);
-    setBonusWalletData(null);
     setOperationsData(null);
     setPeriodMeta(null);
     setTier3Activated(false);
@@ -314,7 +277,7 @@ export default function useRevenueReport() {
     return () => observer.disconnect();
   }, [tier3Activated, tier4Activated]);
 
-  // Nhịp 2A: Tải Tầng 3 (Hàng hóa, Combo, Đơn hàng + 2 sổ Ví hội viên & Khuyến mãi)
+  // Nhịp 2A: Tải Tầng 3 (Hàng hóa, Combo, Đơn hàng & Tồn kho)
   useEffect(() => {
     if (!tier3Activated || !startDate || !endDate || startDate > endDate) return undefined;
     let ignore = false;
@@ -322,30 +285,18 @@ export default function useRevenueReport() {
     const loadTier3 = async () => {
       setLoadingTier3(true);
       try {
-        const realParams = buildWalletQueryParams(
-          'REAL', startDate, endDate, filters.realMovementType, 'realPage', paging.realPage, debouncedRealSearch
-        );
-        const bonusParams = buildWalletQueryParams(
-          'BONUS', startDate, endDate, filters.bonusMovementType, 'bonusPage', paging.bonusPage, debouncedBonusSearch
-        );
-        const [revRes, realRes, bonusRes] = await Promise.all([
-          reportService.getDetailedReport({
-            tab: 'revenue',
-            startDate,
-            endDate,
-            limit: 20,
-            orderKind: 'SERVICE',
-            ordersPage: paging.ordersPage,
-            comboOrdersPage: paging.comboOrdersPage
-          }),
-          reportService.getDetailedReport(realParams),
-          reportService.getDetailedReport(bonusParams)
-        ]);
+        const revRes = await reportService.getDetailedReport({
+          tab: 'revenue',
+          startDate,
+          endDate,
+          limit: 20,
+          orderKind: 'SERVICE',
+          ordersPage: paging.ordersPage,
+          comboOrdersPage: paging.comboOrdersPage
+        });
 
-        if (!ignore) {
-          if (revRes?.revenue) setRevenueData(revRes.revenue);
-          if (realRes?.wallets?.realWallet) setRealWalletData(realRes.wallets.realWallet);
-          if (bonusRes?.wallets?.bonusWallet) setBonusWalletData(bonusRes.wallets.bonusWallet);
+        if (!ignore && revRes?.revenue) {
+          setRevenueData(revRes.revenue);
         }
       } catch (err) {
         if (!ignore) {
@@ -366,12 +317,6 @@ export default function useRevenueReport() {
     endDate,
     paging.ordersPage,
     paging.comboOrdersPage,
-    paging.realPage,
-    paging.bonusPage,
-    filters.realMovementType,
-    filters.bonusMovementType,
-    debouncedRealSearch,
-    debouncedBonusSearch,
     refreshKey
   ]);
 
@@ -465,26 +410,6 @@ export default function useRevenueReport() {
     setPaging((prev) => ({ ...prev, [pageKey]: nextPage }));
   };
 
-  const handleChangeRealMovementType = (val) => {
-    setFilters((prev) => ({ ...prev, realMovementType: val }));
-    setPaging((prev) => ({ ...prev, realPage: 1 }));
-  };
-
-  const handleChangeRealSearch = (val) => {
-    setRealSearch(val);
-    setPaging((prev) => ({ ...prev, realPage: 1 }));
-  };
-
-  const handleChangeBonusMovementType = (val) => {
-    setFilters((prev) => ({ ...prev, bonusMovementType: val }));
-    setPaging((prev) => ({ ...prev, bonusPage: 1 }));
-  };
-
-  const handleChangeBonusSearch = (val) => {
-    setBonusSearch(val);
-    setPaging((prev) => ({ ...prev, bonusPage: 1 }));
-  };
-
   const handleUpdateSupportFilter = (key, value) => {
     setFilters((prev) => ({ ...prev, [key]: value }));
     setPaging((prev) => ({ ...prev, supportPage: 1 }));
@@ -501,8 +426,6 @@ export default function useRevenueReport() {
     activeTier,
     overviewData,
     revenueData,
-    realWalletData,
-    bonusWalletData,
     operationsData,
     loadingOverview,
     loadingTier3,
@@ -512,8 +435,6 @@ export default function useRevenueReport() {
     tier3TriggerRef,
     tier4TriggerRef,
     filters,
-    realSearch,
-    bonusSearch,
     isExportModalOpen,
     exportPreviewData,
     loadingExportPreview,
@@ -527,10 +448,6 @@ export default function useRevenueReport() {
     handleOpenExportModal,
     handleConfirmExport,
     handleUpdatePage,
-    handleChangeRealMovementType,
-    handleChangeRealSearch,
-    handleChangeBonusMovementType,
-    handleChangeBonusSearch,
     handleUpdateSupportFilter
   };
 }

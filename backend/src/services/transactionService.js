@@ -552,17 +552,19 @@ class TransactionService {
         assertMemberAccountActive(member);
 
         const currentBalance = Number.parseFloat(member.real_balance || 0);
+        const pointsDelta = Math.floor(validated.parsedAmount / this.config.BONUS_POINT_RATE);
         if (isTopUp) {
           member.real_balance = currentBalance + validated.parsedAmount;
-          member.point = (member.point || 0) + Math.floor(validated.parsedAmount / this.config.BONUS_POINT_RATE);
-          await this._syncMemberRankByPoints(member, t);
+          member.point = (member.point || 0) + pointsDelta;
         } else {
           if (currentBalance < validated.parsedAmount) {
             throw new BusinessLogicError('Số dư tài khoản không đủ để rút tiền');
           }
           member.real_balance = currentBalance - validated.parsedAmount;
+          member.point = Math.max(0, (member.point || 0) - pointsDelta);
         }
 
+        await this._syncMemberRankByPoints(member, t);
         await this.memberRepo.saveMember(member, t);
 
         const memberName = member.userInfo ? member.userInfo.full_name : 'hội viên';
@@ -582,7 +584,7 @@ class TransactionService {
         }, { transaction: t });
 
         console.info(
-          `[Transaction] ${isTopUp ? 'TOPUP' : 'WITHDRAW'} #${newTxn.transaction_id} | member=${member.member_id} | amount=${validated.parsedAmount} | method=${validated.resolvedPaymentMethod} | staff=${validated.processed_by}`
+          `[Transaction] ${isTopUp ? 'TOPUP' : 'WITHDRAW'} #${newTxn.transaction_id} | member=${member.member_id} | amount=${validated.parsedAmount} | points=${member.point} | rank=${member.rank_id} | method=${validated.resolvedPaymentMethod} | staff=${validated.processed_by}`
         );
 
         return newTxn;

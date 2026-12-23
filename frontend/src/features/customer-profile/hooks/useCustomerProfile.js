@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import profileService from '../../../shared/api/profile.service';
 import { socket, connectSocket } from '../../../shared/socket/socket';
 import { useAuth } from '../../../shared/context/AuthContext';
+import { subscribeCustomerWalletSync } from '../../../shared/utils/customerWalletEvents';
 import { validateAccountFields } from '../utils/profileValidation';
 
 const TOAST_DURATION_MS = 4000;
@@ -125,18 +126,20 @@ export function useCustomerProfile(memberId) {
       });
     };
 
-    const handleConnect = () => {
+    const handleRefreshProfile = () => {
       latestBalanceUpdateRef.current = null;
-      fetchProfile();
+      void fetchProfile();
     };
 
     socket.on('member:balance_updated', handleMemberBalanceUpdated);
-    socket.on('connect', handleConnect);
+    socket.on('connect', handleRefreshProfile);
     connectSocket();
+    const unsubscribeSync = subscribeCustomerWalletSync(handleRefreshProfile);
 
     return () => {
       socket.off('member:balance_updated', handleMemberBalanceUpdated);
-      socket.off('connect', handleConnect);
+      socket.off('connect', handleRefreshProfile);
+      unsubscribeSync();
     };
   }, [memberId, fetchProfile]);
 

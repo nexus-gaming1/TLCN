@@ -3,6 +3,63 @@ import orderService from '../../../shared/api/order.service';
 import profileService from '../../../shared/api/profile.service';
 import supportService from '../../../shared/api/support.service';
 import { socket, connectSocket } from '../../../shared/socket/socket';
+import {
+  notifyCustomerWalletSync,
+  subscribeCustomerWalletSync,
+} from '../../../shared/utils/customerWalletEvents';
+
+function parseValidWalletBalance(value) {
+  if (value === undefined || value === null || value === '') return null;
+  const num = Number(value);
+  return Number.isNaN(num) ? null : num;
+}
+
+function createFoodSocketBalanceHandler(memberId, setWalletBalance) {
+  return (data) => {
+    if (!data || Number(data.memberId) !== Number(memberId)) return;
+    const nextReal = parseValidWalletBalance(data.realBalance);
+    if (nextReal !== null) {
+      setWalletBalance(nextReal);
+    }
+  };
+}
+
+function createFoodWalletSyncHandler(memberId, stateRef, setWalletBalance) {
+  return (detail) => {
+    if (detail?.source === 'food-order') return;
+    void profileService
+      .getProfile(memberId)
+      .then((res) => {
+        const nextReal = parseValidWalletBalance(res?.balances?.real_balance);
+        if (stateRef.active && nextReal !== null) {
+          setWalletBalance(nextReal);
+        }
+      })
+      .catch(() => {});
+  };
+}
+
+function useFoodWalletBalanceSync(memberId, setWalletBalance) {
+  useEffect(() => {
+    if (memberId === undefined || memberId === null || memberId === '') {
+      return undefined;
+    }
+
+    const stateRef = { active: true };
+    const handleBalanceUpdated = createFoodSocketBalanceHandler(memberId, setWalletBalance);
+    const handleWalletSync = createFoodWalletSyncHandler(memberId, stateRef, setWalletBalance);
+
+    connectSocket();
+    socket.on('member:balance_updated', handleBalanceUpdated);
+    const unsubscribeSync = subscribeCustomerWalletSync(handleWalletSync);
+
+    return () => {
+      stateRef.active = false;
+      socket.off('member:balance_updated', handleBalanceUpdated);
+      unsubscribeSync();
+    };
+  }, [memberId, setWalletBalance]);
+}
 
 function formatOrderStatusMessage(updatedOrder) {
   if (updatedOrder.status === 'PREPARING') return 'Đang chuẩn bị';
@@ -158,6 +215,8 @@ export function useCustomerFoodOrders(memberId) {
     void fetchMyOrders();
   }, [loadInitialData, fetchMyOrders]);
 
+  useFoodWalletBalanceSync(memberId, setWalletBalance);
+
   useEffect(() => {
     if (!memberId) return undefined;
 
@@ -242,6 +301,7 @@ export function useCustomerFoodOrders(memberId) {
       setCart([]);
       void fetchMyOrders(true);
       void loadInitialData();
+      notifyCustomerWalletSync({ source: 'food-order' });
     } catch (error) {
       setToast({
         type: 'error',
@@ -264,6 +324,7 @@ export function useCustomerFoodOrders(memberId) {
       });
       void fetchMyOrders(true);
       void loadInitialData();
+      notifyCustomerWalletSync({ source: 'food-order' });
     } catch (error) {
       setToast({
         type: 'error',
@@ -292,7 +353,7 @@ export function useCustomerFoodOrders(memberId) {
       await supportService.createRequest({
         type: 'ORDER_DISPUTE',
         order_id: reportModalOrder.order_id,
-        title: `[SỰ CỐ F&B] Đơn hàng #${reportModalOrder.order_id}`,
+        title: `[SỰ CỐ ĐƠN HÀNG] Đơn hàng #${reportModalOrder.order_id}`,
         description: reportReason.trim(),
       });
       setToast({

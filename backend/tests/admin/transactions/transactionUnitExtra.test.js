@@ -513,3 +513,59 @@ test('TransactionService Unit - getAllTransactions gắn đầy đủ metadata h
   assert.strictEqual(topup.isReversed, false);
 });
 
+test('TransactionService Unit - createWithdrawTransaction trừ điểm tích lũy, hạ hạng và chặn sàn 0 điểm', async () => {
+  const ranks = [
+    { rank_id: 1, name: 'Đồng', required_point: 0 },
+    { rank_id: 2, name: 'Bạc', required_point: 500 },
+    { rank_id: 3, name: 'Vàng', required_point: 1500 }
+  ];
+  const member = {
+    member_id: 25,
+    real_balance: 600000,
+    point: 500,
+    rank_id: 2,
+    userInfo: { full_name: 'Hội Viên Bạc', status: 'ACTIVE', is_deleted: false }
+  };
+  let savedMemberSnapshot = null;
+
+  const svc = new TransactionService(
+    {
+      runInTransaction: async (cb) => cb({ id: 'tx-withdraw' }),
+      create: async (d) => ({ transaction_id: 410, ...d })
+    },
+    {
+      findMemberWithLock: async () => member,
+      findAllRanks: async () => ranks,
+      saveMember: async (m) => {
+        savedMemberSnapshot = { real_balance: m.real_balance, point: m.point, rank_id: m.rank_id };
+      }
+    }
+  );
+
+  // Case 1: Đang 500 điểm (Bạc), trừ 450.000đ -> còn 50 điểm & tự hạ về Đồng (rank_id = 1)
+  await svc.createWithdrawTransaction({
+    member_id: 25,
+    amount: 450000,
+    notes: 'Nạp nhầm 500k thay vì 50k',
+    processed_by: 1
+  });
+  assert.deepStrictEqual(savedMemberSnapshot, {
+    real_balance: 150000,
+    point: 50,
+    rank_id: 1
+  });
+
+  // Case 2: Đang 50 điểm (Đồng), trừ tiếp 100.000đ -> điểm chặn sàn 0 (không âm), giữ Đồng
+  await svc.createWithdrawTransaction({
+    member_id: 25,
+    amount: 100000,
+    notes: 'Điều chỉnh giảm thêm 100k',
+    processed_by: 1
+  });
+  assert.deepStrictEqual(savedMemberSnapshot, {
+    real_balance: 50000,
+    point: 0,
+    rank_id: 1
+  });
+});
+

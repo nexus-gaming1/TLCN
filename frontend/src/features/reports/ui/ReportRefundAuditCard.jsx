@@ -1,24 +1,6 @@
 import { Link } from 'react-router-dom';
 import { RotateCcw, ExternalLink } from 'lucide-react';
-import { formatVnd } from './reportUiHelpers';
-
-const ISO_DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
-
-function extractIsoDay(rawDate) {
-  if (typeof rawDate !== 'string') return '';
-  const day = rawDate.trim().slice(0, 10);
-  return ISO_DAY_RE.test(day) ? day : '';
-}
-
-function buildRefundTransactionsUrl(startDate, endDate) {
-  const params = new URLSearchParams();
-  params.set('category', 'REFUND');
-  const safeStart = extractIsoDay(startDate);
-  const safeEnd = extractIsoDay(endDate);
-  if (safeStart) params.set('startDate', safeStart);
-  if (safeEnd) params.set('endDate', safeEnd);
-  return `/admin/transactions?${params.toString()}`;
-}
+import { formatVnd, buildTransactionsFilterUrl } from './reportUiHelpers';
 
 export default function ReportRefundAuditCard({
   refundSummary,
@@ -26,7 +8,8 @@ export default function ReportRefundAuditCard({
   startDate,
   endDate
 }) {
-  const refundLedgerUrl = buildRefundTransactionsUrl(startDate, endDate);
+  const refundLedgerUrl = buildTransactionsFilterUrl('REFUND', startDate, endDate);
+  const reversalLedgerUrl = buildTransactionsFilterUrl('REFUND_REVERSAL', startDate, endDate);
   const complaintCount = refundSummary.complaintRefundCount ?? supportSummary.complaintRefundCount ?? 0;
 
   return (
@@ -87,16 +70,26 @@ export default function ReportRefundAuditCard({
 
       <div className="px-5 py-4 bg-white flex flex-wrap items-center justify-between gap-3">
         <p className="text-xs font-medium text-slate-500">
-          Tra cứu chi tiết từng mã hoàn tiền, nguồn khiếu nại và xử lý tồn kho tại Sổ cái giao dịch.
+          Tra cứu chi tiết từng mã hoàn tiền, thu hồi hoàn, nguồn khiếu nại và xử lý tồn kho tại Sổ cái giao dịch.
         </p>
 
-        <Link
-          to={refundLedgerUrl}
-          className="px-3.5 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white font-bold text-xs inline-flex items-center gap-1.5 transition-colors shadow-2xs shrink-0"
-        >
-          <span>Xem giao dịch hoàn tiền</span>
-          <ExternalLink className="w-3.5 h-3.5" />
-        </Link>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <Link
+            to={reversalLedgerUrl}
+            className="px-3 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 font-bold text-xs inline-flex items-center gap-1.5 transition-colors"
+          >
+            <span>Xem giao dịch thu hồi hoàn</span>
+            <ExternalLink className="w-3.5 h-3.5" />
+          </Link>
+
+          <Link
+            to={refundLedgerUrl}
+            className="px-3.5 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white font-bold text-xs inline-flex items-center gap-1.5 transition-colors shadow-2xs"
+          >
+            <span>Xem giao dịch hoàn tiền</span>
+            <ExternalLink className="w-3.5 h-3.5" />
+          </Link>
+        </div>
       </div>
     </div>
   );

@@ -1,8 +1,80 @@
 import { Link } from 'react-router-dom';
-import { Receipt, ArrowRight, Loader2 } from 'lucide-react';
+import { ExternalLink, Loader2 } from 'lucide-react';
 import ReportSoldItemsTable from './ReportSoldItemsTable';
 import ReportComboSalesTable from './ReportComboSalesTable';
 import ReportLowStockCard from './ReportLowStockCard';
+import { formatVnd, buildTransactionsFilterUrl } from './reportUiHelpers';
+
+function computeInventoryOverviewStats(revenue, soldItems, soldCombos, lowStockItems) {
+  const goodsOrderCount = Number(revenue?.serviceOrders?.total || 0);
+  const comboOrderCount = Number(revenue?.comboOrders?.total || 0);
+  const totalGoodsRevenue = soldItems.reduce((sum, item) => sum + Number(item.netRevenue || 0), 0);
+  const totalComboRevenue = soldCombos.reduce((sum, item) => sum + Number(item.totalRevenue || 0), 0);
+  const totalComboCount = soldCombos.reduce((sum, item) => sum + Number(item.soldCount || 0), 0);
+
+  return {
+    goodsOrderCount,
+    comboOrderCount,
+    totalOrders: goodsOrderCount + comboOrderCount,
+    totalGoodsRevenue,
+    totalComboRevenue,
+    totalComboCount,
+    lowStockCount: lowStockItems.length
+  };
+}
+
+function InventoryOverviewKpiStrip({ revenue, soldItems = [], soldCombos = [], lowStockItems = [] }) {
+  const stats = computeInventoryOverviewStats(revenue, soldItems, soldCombos, lowStockItems);
+  const hasLowStock = stats.lowStockCount > 0;
+
+  return (
+    <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200">
+        <div className="p-5 space-y-1">
+          <span className="text-xs font-bold text-slate-700 block">Tổng Đơn Hàng Hóa &amp; Combo</span>
+          <p className="text-lg font-black font-mono text-slate-900">
+            {stats.totalOrders.toLocaleString('vi-VN')}{' '}
+            <span className="text-xs font-sans font-bold text-slate-600">đơn</span>
+          </p>
+          <span className="text-xs text-slate-600 block">
+            {stats.goodsOrderCount.toLocaleString('vi-VN')} đơn lẻ • {stats.comboOrderCount.toLocaleString('vi-VN')} đơn Combo
+          </span>
+        </div>
+
+        <div className="p-5 space-y-1">
+          <span className="text-xs font-bold text-slate-700 block">Doanh Thu Hàng Hóa Thực Tế</span>
+          <p className="text-lg font-black font-mono text-slate-900">
+            {formatVnd(stats.totalGoodsRevenue)} ₫
+          </p>
+          <span className="text-xs text-slate-600 block">
+            Từ {soldItems.length.toLocaleString('vi-VN')} mặt hàng phát sinh bán
+          </span>
+        </div>
+
+        <div className="p-5 space-y-1">
+          <span className="text-xs font-bold text-slate-700 block">Doanh Số Gói Combo</span>
+          <p className="text-lg font-black font-mono text-slate-900">
+            {formatVnd(stats.totalComboRevenue)} ₫
+          </p>
+          <span className="text-xs text-slate-600 block">
+            {stats.totalComboCount.toLocaleString('vi-VN')} lượt bán ({soldCombos.length.toLocaleString('vi-VN')} gói)
+          </span>
+        </div>
+
+        <div className="p-5 space-y-1">
+          <span className="text-xs font-bold text-slate-700 block">Cảnh Báo Tồn Kho Thấp</span>
+          <p className={`text-lg font-black font-mono ${hasLowStock ? 'text-rose-700' : 'text-slate-900'}`}>
+            {stats.lowStockCount.toLocaleString('vi-VN')}{' '}
+            <span className="text-xs font-sans font-bold text-slate-600">mặt hàng</span>
+          </p>
+          <span className="text-xs text-slate-600 block">
+            {hasLowStock ? 'Hàng đóng gói tồn ≤ 10 cần nhập thêm' : 'Tồn kho ổn định (không có mặt hàng ≤ 10)'}
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 function InventoryQuantityStrip({ soldItems = [] }) {
   const totals = soldItems.reduce(
@@ -61,7 +133,13 @@ function InventoryQuantityStrip({ soldItems = [] }) {
   );
 }
 
-export default function ReportTier3ServicesInventory({ revenue, activated, loading }) {
+export default function ReportTier3ServicesInventory({
+  revenue,
+  activated,
+  loading,
+  startDate,
+  endDate
+}) {
   if (!activated || (loading && !revenue)) {
     return (
       <section className="bg-white p-10 rounded-2xl border border-slate-200 flex items-center justify-center gap-2 text-slate-700 text-xs">
@@ -74,6 +152,8 @@ export default function ReportTier3ServicesInventory({ revenue, activated, loadi
   const soldItems = revenue?.soldItems || [];
   const soldCombos = revenue?.soldCombos || [];
   const lowStockItems = revenue?.lowStockItems || [];
+  const serviceLedgerUrl = buildTransactionsFilterUrl('SERVICE_SALE', startDate, endDate);
+  const comboLedgerUrl = buildTransactionsFilterUrl('COMBO_PURCHASE', startDate, endDate);
 
   return (
     <section className="space-y-5">
@@ -86,31 +166,39 @@ export default function ReportTier3ServicesInventory({ revenue, activated, loadi
         </span>
       </div>
 
+      <InventoryOverviewKpiStrip
+        revenue={revenue}
+        soldItems={soldItems}
+        soldCombos={soldCombos}
+        lowStockItems={lowStockItems}
+      />
       <InventoryQuantityStrip soldItems={soldItems} />
       <ReportSoldItemsTable soldItems={soldItems} />
       <ReportComboSalesTable soldCombos={soldCombos} />
       <ReportLowStockCard lowStockItems={lowStockItems} />
 
-      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-start gap-3 min-w-0">
-          <div className="w-10 h-10 rounded-xl bg-cyan-50 border border-cyan-200 text-cyan-700 flex items-center justify-center shrink-0">
-            <Receipt className="w-5 h-5" />
-          </div>
-          <div className="min-w-0">
-            <h3 className="text-sm font-black text-slate-900">Tra cứu chi tiết</h3>
-            <p className="text-xs text-slate-600 font-medium mt-0.5 leading-snug">
-              Xem từng mã giao dịch nạp ví, mua sản phẩm, gói Combo và biến động khuyến mãi tại Sổ cái giao dịch.
-            </p>
-          </div>
-        </div>
+      <div className="px-5 py-4 bg-white rounded-2xl border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-3">
+        <p className="text-xs font-medium text-slate-500">
+          Tra cứu chi tiết từng mã giao dịch bán hàng hóa và gói Combo trong kỳ tại Sổ cái giao dịch.
+        </p>
 
-        <Link
-          to="/admin/transactions"
-          className="px-4 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white font-bold text-xs inline-flex items-center gap-1.5 shadow-xs transition-colors shrink-0"
-        >
-          <span>Mở Sổ cái giao dịch</span>
-          <ArrowRight className="w-4 h-4" />
-        </Link>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <Link
+            to={comboLedgerUrl}
+            className="px-3 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 font-bold text-xs inline-flex items-center gap-1.5 transition-colors"
+          >
+            <span>Xem giao dịch gói Combo</span>
+            <ExternalLink className="w-3.5 h-3.5" />
+          </Link>
+
+          <Link
+            to={serviceLedgerUrl}
+            className="px-3.5 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white font-bold text-xs inline-flex items-center gap-1.5 transition-colors shadow-2xs"
+          >
+            <span>Xem giao dịch bán hàng</span>
+            <ExternalLink className="w-3.5 h-3.5" />
+          </Link>
+        </div>
       </div>
     </section>
   );

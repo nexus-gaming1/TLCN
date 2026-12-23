@@ -13,7 +13,7 @@ export default function CustomerSidebar({ activeTab, onTabChange }) {
   const navItems = [
     { id: 'profile', label: 'Hồ sơ cá nhân', icon: User, path: '/customer/profile' },
     { id: 'wallet-history', label: 'Lịch sử ví', icon: Receipt, path: '/customer/wallet-history' },
-    { id: 'orders', label: 'Gọi món F&B', icon: UtensilsCrossed, path: '/customer/orders' },
+    { id: 'orders', label: 'Đặt đơn hàng', icon: UtensilsCrossed, path: '/customer/orders' },
     { id: 'games', label: 'Kho Game', icon: Gamepad2, path: '/customer/games' },
     { id: 'combos', label: 'Gói Combo Time', icon: Clock, path: '/customer/combos' },
     { id: 'remote-rental', label: 'Thuê máy từ xa', icon: Radio, path: '/customer/remote-rental' }
