@@ -1,4 +1,6 @@
+const { Op } = require('sequelize');
 const db = require('../models');
+const { TransactionType, TransactionStatusEnum } = require('../constants/enums');
 
 class DashboardService {
   /**
@@ -40,7 +42,7 @@ class DashboardService {
     // Fetch all computers for global KPI calculation
     const allComputers = await db.Computer.findAll();
 
-    const totalStations = allComputers.length || 120;
+    const totalStations = allComputers.length;
     let localCount = 0;
     let cloudCount = 0;
     let readyCount = 0;
@@ -59,15 +61,23 @@ class DashboardService {
       }
     });
 
-    if (allComputers.length <= 2) {
-      localCount = 56;
-      cloudCount = 28;
-      readyCount = 28;
-      maintCount = 8;
-    }
-
     const occupiedCount = localCount + cloudCount;
-    const occupancyRate = ((occupiedCount / totalStations) * 100).toFixed(1);
+    const occupancyRate = totalStations > 0
+      ? ((occupiedCount / totalStations) * 100).toFixed(1)
+      : '0.0';
+
+    const startOfToday = new Date();
+    startOfToday.setHours(0, 0, 0, 0);
+    const shiftRevenueRaw = db.FinancialTransaction
+      ? await db.FinancialTransaction.sum('amount', {
+          where: {
+            type: TransactionType.INCOME,
+            status: TransactionStatusEnum.COMPLETED,
+            created_at: { [Op.gte]: startOfToday }
+          }
+        })
+      : 0;
+    const shiftRevenue = Number(shiftRevenueRaw || 0);
 
     return {
       metrics: {
@@ -77,7 +87,7 @@ class DashboardService {
         cloudCount,
         readyCount,
         maintCount,
-        shiftRevenue: 14850000
+        shiftRevenue
       },
       zones: zones.map((z) => {
         const pricingPlans = z.PricingPlans || [];

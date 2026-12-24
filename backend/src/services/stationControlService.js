@@ -1,6 +1,7 @@
 const db = require('../models');
 const { formatStationDTO } = require('../utils/stationFormatter');
 const { ComputerStatus, SessionType } = require('../constants/enums');
+const { ValidationError, NotFoundError, BusinessLogicError } = require('../utils/errors');
 
 /**
  * StationControlService
@@ -29,7 +30,7 @@ class StationControlService {
     });
 
     if (!computer) {
-      throw new Error(`Không tìm thấy trạm máy với ID: ${computerId}`);
+      throw new NotFoundError(`Không tìm thấy trạm máy với ID: ${computerId}`);
     }
 
     return formatStationDTO(computer);
@@ -45,7 +46,7 @@ class StationControlService {
   async changeStatus(computerId, newStatus, memberId = null, notes = null) {
     const validStatuses = Object.values(ComputerStatus);
     if (!validStatuses.includes(newStatus)) {
-      throw new Error(`Trạng thái máy không hợp lệ: ${newStatus}`);
+      throw new ValidationError(`Trạng thái máy không hợp lệ: ${newStatus}`);
     }
 
     const transaction = await db.sequelize.transaction();
@@ -57,7 +58,7 @@ class StationControlService {
       });
 
       if (!computer) {
-        throw new Error(`Không tìm thấy trạm máy với ID: ${computerId}`);
+        throw new NotFoundError(`Không tìm thấy trạm máy với ID: ${computerId}`);
       }
 
       const previousStatus = computer.status;
@@ -98,7 +99,7 @@ class StationControlService {
    */
   async switchStation(fromComputerId, toComputerId, memberId = null) {
     if (Number(fromComputerId) === Number(toComputerId)) {
-      throw new Error('Máy nguồn và máy đích không được trùng nhau');
+      throw new ValidationError('Máy nguồn và máy đích không được trùng nhau');
     }
 
     const transaction = await db.sequelize.transaction();
@@ -113,11 +114,11 @@ class StationControlService {
         lock: transaction.LOCK.UPDATE
       });
 
-      if (!sourceComp) throw new Error(`Không tìm thấy máy nguồn ID: ${fromComputerId}`);
-      if (!targetComp) throw new Error(`Không tìm thấy máy đích ID: ${toComputerId}`);
+      if (!sourceComp) throw new NotFoundError(`Không tìm thấy máy nguồn ID: ${fromComputerId}`);
+      if (!targetComp) throw new NotFoundError(`Không tìm thấy máy đích ID: ${toComputerId}`);
 
       if (targetComp.status !== ComputerStatus.ONLINE && targetComp.status !== ComputerStatus.OFFLINE) {
-        throw new Error(`Máy đích ${targetComp.computer_name} hiện không ở trạng thái sẵn sàng để chuyển sang (${targetComp.status})`);
+        throw new BusinessLogicError(`Máy đích ${targetComp.computer_name} hiện không ở trạng thái sẵn sàng để chuyển sang (${targetComp.status})`);
       }
 
       // 1. Release source computer (Record as SessionType.SYSTEM for accurate reporting)

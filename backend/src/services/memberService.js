@@ -2,6 +2,7 @@ const bcrypt = require('bcryptjs');
 const { Op } = require('sequelize');
 const db = require('../models');
 const { UserRole, UserStatus, TransactionType, TransactionCategory, PaymentMethodEnum, TransactionStatusEnum } = require('../constants/enums');
+const { ValidationError } = require('../utils/errors');
 
 class MemberService {
   /**
@@ -242,7 +243,7 @@ class MemberService {
     try {
       const allowedStatuses = ['ACTIVE', 'INACTIVE', 'LOCKED', 'BANNED'];
       if (!allowedStatuses.includes(status)) {
-        throw new Error('Trạng thái tài khoản không hợp lệ');
+        throw new ValidationError('Trạng thái tài khoản không hợp lệ');
       }
 
       const member = await db.Member.findByPk(memberId);

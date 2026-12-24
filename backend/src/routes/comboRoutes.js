@@ -32,7 +32,7 @@ router.put('/:id/items', ...requireAdmin, comboController.setComboItems);
 router.post('/purchase', authenticateToken, comboController.purchaseCombo);
 router.post('/:id/purchase', authenticateToken, comboController.purchaseCombo);
 router.post('/activate', authenticateToken, comboController.activateSession);
-router.post('/switch-station', authenticateToken, comboController.switchStation);
+// router.post('/switch-station', authenticateToken, comboController.switchStation);
 router.post('/end-session', authenticateToken, comboController.endSessionEarly);
 router.post('/check-expired', authenticateToken, authorizeRoles(UserRole.ADMIN, UserRole.EMPLOYEE), comboController.checkExpired);
 
