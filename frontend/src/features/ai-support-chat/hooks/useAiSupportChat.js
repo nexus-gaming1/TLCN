@@ -7,23 +7,70 @@ import {
 import { aiChatService, formatChatTimestamp } from '../api/aiChatService';
 
 const MAX_HISTORY_MESSAGES = 10; // 5 turns (user + bot)
+const CHAT_STORAGE_KEY = 'nexus_ai_support_chat_state_v1';
+
+function loadPersistedChatState(defaultOpen) {
+  try {
+    const raw = window.sessionStorage.getItem(CHAT_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return null;
+    return {
+      isOpen: typeof parsed.isOpen === 'boolean' ? parsed.isOpen : defaultOpen,
+      viewMode: parsed.viewMode === 'history' ? 'history' : 'chat',
+      activeSessionId: parsed.activeSessionId || null,
+      messages:
+        Array.isArray(parsed.messages) && parsed.messages.length > 0
+          ? parsed.messages
+          : [INITIAL_WELCOME_MESSAGE],
+      inputValue: typeof parsed.inputValue === 'string' ? parsed.inputValue : ''
+    };
+  } catch {
+    return null;
+  }
+}
 
 /**
  * Encapsulates all state and interaction logic for the AI Support Chat widget.
- * Syncs multi-session chat history with the backend MySQL database.
+ * Syncs multi-session chat history with the backend MySQL database and preserves
+ * open/conversation state across route navigation via sessionStorage.
  */
 export function useAiSupportChat({ defaultOpen = false } = {}) {
-  const [isOpen, setIsOpen] = useState(defaultOpen);
-  const [viewMode, setViewMode] = useState('chat'); // 'chat' | 'history'
-  const [activeSessionId, setActiveSessionId] = useState(null);
+  const persisted = useRef(loadPersistedChatState(defaultOpen)).current;
+
+  const [isOpen, setIsOpen] = useState(persisted ? persisted.isOpen : defaultOpen);
+  const [viewMode, setViewMode] = useState(persisted ? persisted.viewMode : 'chat'); // 'chat' | 'history'
+  const [activeSessionId, setActiveSessionId] = useState(
+    persisted ? persisted.activeSessionId : null
+  );
   const [sessions, setSessions] = useState([]);
-  const [messages, setMessages] = useState([INITIAL_WELCOME_MESSAGE]);
-  const [inputValue, setInputValue] = useState('');
+  const [messages, setMessages] = useState(
+    persisted ? persisted.messages : [INITIAL_WELCOME_MESSAGE]
+  );
+  const [inputValue, setInputValue] = useState(persisted ? persisted.inputValue : '');
   const [isTyping, setIsTyping] = useState(false);
   const [showQuickReplies, setShowQuickReplies] = useState(true);
   const [quota, setQuota] = useState({ limit: 20, remaining: 20, resetInSeconds: 0 });
   const messagesEndRef = useRef(null);
   const abortControllerRef = useRef(null);
+
+  // Persist widget open state and current conversation across page navigation
+  useEffect(() => {
+    try {
+      window.sessionStorage.setItem(
+        CHAT_STORAGE_KEY,
+        JSON.stringify({
+          isOpen,
+          viewMode,
+          activeSessionId,
+          messages,
+          inputValue
+        })
+      );
+    } catch {
+      // Ignore storage quota / privacy mode errors
+    }
+  }, [isOpen, viewMode, activeSessionId, messages, inputValue]);
 
   const refreshSessions = useCallback(async () => {
     try {
@@ -194,6 +241,7 @@ export function useAiSupportChat({ defaultOpen = false } = {}) {
         ]);
       } finally {
         setIsTyping(false);
+        setShowQuickReplies(true);
       }
     },
     [messages, activeSessionId, refreshSessions]
@@ -233,7 +281,7 @@ export function useAiSupportChat({ defaultOpen = false } = {}) {
       setMessages(
         sessionData.messages?.length ? sessionData.messages : [INITIAL_WELCOME_MESSAGE]
       );
-      setShowQuickReplies(false);
+      setShowQuickReplies(true);
       setIsTyping(false);
       setViewMode('chat');
     } catch {
