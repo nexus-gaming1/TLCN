@@ -316,4 +316,231 @@ describe('AI Support Chat Module', () => {
       );
     });
   });
+
+  describe('Extended Customer & Store Read-Only Tools', () => {
+    it('executes get_hourly_pricing_plans and computes cheapest local/remote prices', async () => {
+      sinon.stub(db.PricingPlan, 'findAll').resolves([
+        {
+          name: 'Khu Thường - Ngày',
+          price_per_hour: '10000.00',
+          plan_type: 'LOCAL',
+          start_time: '06:00:00',
+          end_time: '22:00:00',
+          ComputerZones: [{ zone_name: 'Standard' }]
+        },
+        {
+          name: 'Khu VIP - Đêm',
+          price_per_hour: '8000.00',
+          plan_type: 'LOCAL',
+          start_time: '22:00:00',
+          end_time: '06:00:00',
+          ComputerZones: [{ zone_name: 'VIP' }]
+        },
+        {
+          name: 'Moonlight Remote',
+          price_per_hour: '15000.00',
+          plan_type: 'REMOTE',
+          start_time: null,
+          end_time: null,
+          ComputerZones: [{ zone_name: 'VIP' }]
+        }
+      ]);
+
+      const result = await aiChatContextService.executeReadOnlyTool('get_hourly_pricing_plans', 7);
+      assert.equal(result.count, 3);
+      assert.equal(result.cheapestLocalVnd, '8.000đ');
+      assert.equal(result.cheapestRemoteVnd, '15.000đ');
+      assert.deepEqual(result.plans[0].zones, ['Standard']);
+    });
+
+    it('executes search_games with keyword and returns matching games or fallback samples', async () => {
+      const findAllStub = sinon.stub(db.Game, 'findAll');
+      findAllStub.onFirstCall().resolves([
+        {
+          name: 'Valorant',
+          is_remote_supported: true,
+          GameCategory: { name: 'FPS' },
+          Computers: [{ computer_id: 1 }, { computer_id: 2 }]
+        }
+      ]);
+
+      const found = await aiChatContextService.executeReadOnlyTool('search_games', 7, {
+        keyword: 'Valorant'
+      });
+      assert.equal(found.found, true);
+      assert.equal(found.games[0].name, 'Valorant');
+      assert.equal(found.games[0].category, 'FPS');
+      assert.equal(found.games[0].installedComputerCount, 2);
+
+      findAllStub.onSecondCall().resolves([]);
+      findAllStub.onThirdCall().resolves([{ name: 'Valorant' }, { name: 'CS2' }]);
+      const notFound = await aiChatContextService.executeReadOnlyTool('search_games', 7, {
+        keyword: 'UnknownGame'
+      });
+      assert.equal(notFound.found, false);
+      assert.deepEqual(notFound.availableGameSamples, ['Valorant', 'CS2']);
+    });
+
+    it('executes personal account history tools scoped strictly by memberId', async () => {
+      const txStub = sinon.stub(db.FinancialTransaction, 'findAll').resolves([
+        {
+          type: 'INCOME',
+          category: 'DEPOSIT',
+          amount: '50000.00',
+          payment_method: 'VIETQR',
+          status: 'COMPLETED',
+          description: 'Nap tien VietQR',
+          created_at: new Date('2026-12-20T10:00:00Z')
+        }
+      ]);
+      const sessionStub = sinon.stub(db.RentalSession, 'findAll').resolves([
+        {
+          billing_mode: 'PAY_AS_YOU_GO',
+          status: 'ENDED',
+          started_at: new Date('2026-12-20T08:00:00Z'),
+          ended_at: new Date('2026-12-20T09:00:00Z'),
+          total_amount: '12000.00',
+          computer: { computer_name: 'PC-01' }
+        }
+      ]);
+      const orderStub = sinon.stub(db.ServiceOrder, 'findAll').resolves([
+        {
+          order_id: 55,
+          status: 'COMPLETED',
+          payment_status: 'PAID',
+          total_amount: '25000.00',
+          comboPackage: null,
+          orderItems: [{ item_name: 'Mì ly', quantity: 1, price: '25000.00', is_combo_item: false }],
+          cancel_reason: null,
+          created_at: new Date('2026-12-20T08:30:00Z')
+        }
+      ]);
+      const supportStub = sinon.stub(db.SupportRequest, 'findAll').resolves([
+        {
+          title: 'Chuột bị đúp click',
+          type: 'MACHINE_SUPPORT',
+          status: 'RESOLVED',
+          resolution_note: 'Đã đổi chuột mới',
+          created_at: new Date('2026-12-20T08:15:00Z')
+        }
+      ]);
+
+      const txRes = await aiChatContextService.executeReadOnlyTool('get_my_recent_transactions', 99, {
+        limit: 50
+      });
+      assert.equal(txStub.firstCall.args[0].where.used_by, 99);
+      assert.equal(txStub.firstCall.args[0].limit, 10);
+      assert.equal(txRes.transactions[0].amountVnd, '50.000đ');
+
+      const sessRes = await aiChatContextService.executeReadOnlyTool('get_my_recent_sessions', 99);
+      assert.equal(sessionStub.firstCall.args[0].where.member_id, 99);
+      assert.equal(sessRes.sessions[0].durationMinutes, 60);
+      assert.equal(sessRes.sessions[0].totalAmountVnd, '12.000đ');
+
+      const orderRes = await aiChatContextService.executeReadOnlyTool('get_my_recent_orders', 99);
+      assert.equal(orderStub.firstCall.args[0].where.used_by, 99);
+      assert.equal(orderRes.orders[0].items[0].name, 'Mì ly');
+
+      const supportRes = await aiChatContextService.executeReadOnlyTool('get_my_support_requests', 99);
+      assert.equal(supportStub.firstCall.args[0].where.member_id, 99);
+      assert.equal(supportRes.requests[0].resolutionNote, 'Đã đổi chuột mới');
+    });
+
+    it('forwards functionCall args from Gemini to executeReadOnlyTool', async () => {
+      process.env.GEMINI_API_KEY = 'test-gemini-key';
+      sinon.stub(db.Game, 'findAll').resolves([
+        {
+          name: 'Valorant',
+          is_remote_supported: false,
+          GameCategory: { name: 'FPS' },
+          Computers: [{ computer_id: 3 }]
+        }
+      ]);
+
+      let callCount = 0;
+      let secondPayload = null;
+      const mockFetch = async (_url, options) => {
+        callCount += 1;
+        if (callCount === 1) {
+          return {
+            ok: true,
+            json: async () => ({
+              candidates: [
+                {
+                  content: {
+                    parts: [{ functionCall: { name: 'search_games', args: { keyword: 'Valorant' } } }]
+                  }
+                }
+              ]
+            })
+          };
+        }
+        secondPayload = JSON.parse(options.body);
+        return {
+          ok: true,
+          json: async () => ({
+            candidates: [{ content: { parts: [{ text: 'Quán có sẵn game Valorant nhé!' }] } }]
+          })
+        };
+      };
+
+      const reply = await generateAiReply({
+        memberId: 7,
+        message: 'Quán có game valorent không?',
+        stream: false,
+        fetchImpl: mockFetch
+      });
+
+      assert.equal(reply, 'Quán có sẵn game Valorant nhé!');
+      const fnRespPart = secondPayload.contents[secondPayload.contents.length - 1].parts[0];
+      assert.equal(fnRespPart.functionResponse.name, 'search_games');
+      assert.equal(fnRespPart.functionResponse.response.found, true);
+    });
+
+    it('executes get_fnb_menu, excludes out-of-stock tracked items, and computes cheapest item', async () => {
+      const findAllStub = sinon.stub(db.ServiceItem, 'findAll');
+      findAllStub.onFirstCall().resolves([
+        {
+          name: 'Sting Dâu',
+          price: '15000.00',
+          track_inventory: true,
+          stock_quantity: 12,
+          ServiceCategory: { name: 'Nước uống' }
+        },
+        {
+          name: 'Bánh mì chả (hết hàng)',
+          price: '10000.00',
+          track_inventory: true,
+          stock_quantity: 0,
+          ServiceCategory: { name: 'Đồ ăn' }
+        },
+        {
+          name: 'Mì trộn đặc biệt',
+          price: '35000.00',
+          track_inventory: false,
+          stock_quantity: 0,
+          ServiceCategory: { name: 'Đồ ăn' }
+        }
+      ]);
+
+      const menuRes = await aiChatContextService.executeReadOnlyTool('get_fnb_menu', 7);
+      assert.equal(menuRes.found, true);
+      assert.equal(menuRes.count, 2);
+      assert.equal(menuRes.cheapestItemVnd, '15.000đ');
+      assert.deepEqual(
+        menuRes.items.map((i) => i.name),
+        ['Sting Dâu', 'Mì trộn đặc biệt']
+      );
+
+      findAllStub.onSecondCall().resolves([]);
+      findAllStub.onThirdCall().resolves([
+        { name: 'Sting Dâu', price: '15000.00', track_inventory: true, stock_quantity: 12 }
+      ]);
+      const notFound = await aiChatContextService.executeReadOnlyTool('get_fnb_menu', 7, {
+        keyword: 'Phở bò'
+      });
+      assert.equal(notFound.found, false);
+      assert.deepEqual(notFound.availableSamples, ['Sting Dâu (15.000đ)']);
+    });
+  });
 });
