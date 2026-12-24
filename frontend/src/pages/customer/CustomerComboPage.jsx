@@ -376,7 +376,7 @@ export default function CustomerComboPage({ user, onLogout }) {
           </div>
         )}
 
-        {/* SECTION 2: PENDING UN-ACTIVATED COMBOS (CHƯA KÍCH HOẠT) */}
+        {/* SECTION 2: PENDING COMBOS CHỜ GÁN MÁY TRẠM */}
         {activeCombo && activeCombo.status === 'PENDING' && (
           <div className="p-5 rounded-2xl bg-amber-50 border border-amber-200/90 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="flex items-center gap-3">
@@ -385,13 +385,13 @@ export default function CustomerComboPage({ user, onLogout }) {
               </div>
               <div>
                 <span className="text-[10px] font-mono font-bold uppercase text-amber-800 bg-amber-200/70 px-2 py-0.5 rounded">
-                  ĐÃ MUA — CHƯA TÍNH GIỜ
+                  ĐÃ MUA — CHỜ CHỌN MÁY TRẠM
                 </span>
                 <h3 className="text-base font-extrabold text-slate-900 mt-1">
                   {activeCombo.comboPackage?.name || 'Gói Combo Time'} ({activeCombo.duration_minutes} phút)
                 </h3>
                 <p className="text-xs text-slate-600 mt-0.5">
-                  Thời gian chỉ bắt đầu đếm khi bạn kích hoạt vào một máy trạm tại phòng máy.
+                  Gói Combo đã sẵn sàng. Hãy chọn một máy trạm phù hợp để bắt đầu phiên chơi ngay.
                 </p>
               </div>
             </div>
