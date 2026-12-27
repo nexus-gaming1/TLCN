@@ -188,6 +188,12 @@ jobs:
           severity: 'CRITICAL'
           exit-code: '1'
 
+      - name: Run Gitleaks Secret Scanner
+        run: |
+          echo "Quét lộ thông tin bí mật (API key, token, secret) bằng Gitleaks..."
+          docker run --rm -v "${{ github.workspace }}:/repo" ghcr.io/gitleaks/gitleaks:v8.24.2 \
+            dir /repo --redact --exit-code 1
+
       - name: Download Backend Coverage Report Artifact
         uses: actions/download-artifact@fa0a91b85d4f404e444e00e005971372dc801d16 # v4.1.8
         with:
@@ -365,16 +371,64 @@ jobs:
             echo "NEXUS runner is offline or not found."
           fi
   # =========================================================================
-  # CHẶNG 6: TRIỂN KHAI TỰ ĐỘNG & AUTOMATIC ROLLBACK
+  # CHẶNG 6A: TRIỂN KHAI & KIỂM CHỨNG STAGING CLOUD (RENDER)
+  # =========================================================================
+  stage-6-deploy-staging:
+    name: "Chặng 6A - Deploy & Verify Staging (Render)"
+
+    needs:
+      - stage-5-package-docker
+
+    runs-on: ubuntu-latest
+
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+
+    permissions:
+      contents: read
+
+    environment:
+      name: staging
+      url: https://nexus-cyber-api.onrender.com
+
+    steps:
+      - name: Trigger Render Deploy Hook (Optional)
+        env:
+          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -n "$RENDER_DEPLOY_HOOK_URL" ]; then
+            echo "Triggering Render staging deploy hook..."
+            curl -fsS -X POST "$RENDER_DEPLOY_HOOK_URL"
+          else
+            echo "RENDER_DEPLOY_HOOK_URL not configured; relying on Render auto-deploy from main."
+          fi
+
+      - name: Verify Staging Health Check
+        run: |
+          MAX_ATTEMPTS=12
+          SLEEP_SECONDS=15
+          for i in $(seq 1 $MAX_ATTEMPTS); do
+            echo "Health check attempt $i/$MAX_ATTEMPTS..."
+            if curl -fsS --max-time 15 https://nexus-cyber-api.onrender.com/health; then
+              echo ""
+              echo "Staging health check passed."
+              exit 0
+            fi
+            sleep $SLEEP_SECONDS
+          done
+          echo "::error::Staging health check failed after $MAX_ATTEMPTS attempts."
+          exit 1
+
+  # =========================================================================
+  # CHẶNG 6B: TRIỂN KHAI TỰ ĐỘNG PRODUCTION & AUTOMATIC ROLLBACK
   # =========================================================================
   stage-6-deploy:
-    name: "Chặng 6 - Automated Deployment & Rollback"
+    name: "Chặng 6B - Automated Production Deployment & Rollback"
 
     needs: 
       - stage-5-package-docker
       - check-staging-runner
 
-    # Chạy trực tiếp trên Windows Staging Server
+    # Chạy trực tiếp trên Windows Production Server (Self-hosted)
     runs-on: [self-hosted, Windows, X64, NEXUS]
 
     defaults:
@@ -388,11 +442,14 @@ jobs:
       contents: read
       packages: read
 
+    environment:
+      name: production
+      url: https://production.nexuscyber.io.vn/
+
     env:
       IMAGE_TAG: v${{ github.sha }}
 
     steps:
-
       # ---------------------------------------------------------
       # 1. Verify Deployment Environment
       # ---------------------------------------------------------
