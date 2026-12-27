@@ -14,4 +14,5 @@ paths = [
   '''(^|/)NetClient/publish/''',
   '''(^|/)NetClient/(.*/)?(bin|obj)/''',
   '''(^|/)package-lock\.json$''',
+  '''(^|/)sonar-project\.properties$''',
 ]
