@@ -8,6 +8,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import FloatingToast from '../../shared/ui/FloatingToast';
+import PageHeader from '../../shared/ui/PageHeader';
 import { useCustomerFoodOrders } from '../../features/orders/model/useCustomerFoodOrders';
 import MenuCard from '../../features/orders/ui/customer/MenuCard';
 import CartDrawer from '../../features/orders/ui/customer/CartDrawer';
@@ -101,44 +102,35 @@ export default function CustomerFoodPage({ user, onLogout }) {
   return (
     <CustomerLayout user={user} onLogout={onLogout} activeTab="orders">
       <div className="max-w-7xl mx-auto space-y-6">
-        {/* Banner tiêu đề trang + Trạng thái máy trạm */}
-        <div className="p-6 rounded-2xl bg-white border border-slate-200/80 shadow-xs flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-cyan-600 to-sky-500 text-white flex items-center justify-center shadow-md shadow-cyan-500/20">
-              <UtensilsCrossed className="w-6 h-6" />
-            </div>
-            <div>
-              <h2 className="text-xl font-extrabold text-slate-900 tracking-tight">
-                Đặt Đơn Hàng
-              </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Đồ ăn, nước uống và sản phẩm tại quán — phục vụ tận máy trong vài phút
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <div className="px-4 py-2 rounded-xl bg-slate-50 border border-slate-200 flex items-center gap-2">
-              <Monitor className="w-4 h-4 text-cyan-600" />
-              <div className="text-left text-xs">
-                <span className="text-[10px] text-slate-400 font-mono block">VỊ TRÍ PHỤC VỤ</span>
-                <span className="font-extrabold text-slate-800 font-mono">
-                  {getStationDisplayLabel(sessionInfo)}
-                </span>
+      {/* Banner tiêu đề trang + Trạng thái máy trạm */}
+        <PageHeader
+          icon={UtensilsCrossed}
+          title="Đặt Đơn Hàng"
+          subtitle="Đồ ăn, nước uống và sản phẩm tại quán — phục vụ tận máy trong vài phút"
+          actions={
+            <>
+              <div className="px-4 py-2 rounded-xl bg-slate-50 border border-slate-200 flex items-center gap-2">
+                <Monitor className="w-4 h-4 text-cyan-600" />
+                <div className="text-left text-xs">
+                  <span className="text-[10px] text-slate-400 font-semibold block">VỊ TRÍ PHỤC VỤ</span>
+                  <span className="font-extrabold text-slate-800 font-mono">
+                    {getStationDisplayLabel(sessionInfo)}
+                  </span>
+                </div>
               </div>
-            </div>
 
-            <div className="px-4 py-2 rounded-xl bg-slate-50 border border-slate-200 flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-amber-500" />
-              <div className="text-left text-xs">
-                <span className="text-[10px] text-slate-400 font-mono block">SỐ DƯ VÍ</span>
-                <span className="font-black text-emerald-600 font-mono">
-                  {walletBalance.toLocaleString('vi-VN')} đ
-                </span>
+              <div className="px-4 py-2 rounded-xl bg-slate-50 border border-slate-200 flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-amber-500" />
+                <div className="text-left text-xs">
+                  <span className="text-[10px] text-slate-400 font-semibold block">SỐ DƯ VÍ</span>
+                  <span className="font-black text-emerald-600 font-mono">
+                    {walletBalance.toLocaleString('vi-VN')} đ
+                  </span>
+                </div>
               </div>
-            </div>
-          </div>
-        </div>
+            </>
+          }
+        />
 
         {/* Cảnh báo nếu không có phiên chơi trực tiếp */}
         {!sessionInfo?.can_order && (

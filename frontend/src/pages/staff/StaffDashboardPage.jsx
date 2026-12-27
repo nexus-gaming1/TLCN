@@ -4,6 +4,7 @@ import Sidebar from '../../widgets/sidebar/Sidebar';
 import Footer from '../../widgets/footer/Footer';
 import authService from '../../shared/api/auth.service';
 import FloatingToast from '../../shared/ui/FloatingToast';
+import PageHeader from '../../shared/ui/PageHeader';
 import CreateTopUpModal from '../../features/transactions/ui/CreateTopUpModal';
 import { useStaffOrdersBoard } from '../../features/orders/model/useStaffOrdersBoard';
 import {
@@ -82,28 +83,19 @@ export default function StaffDashboardPage({ user, onLogout }) {
   };
 
   return (
-    <div className="bg-[#F8F9FA] min-h-screen text-slate-800 font-sans antialiased">
+    <div className="bg-[#F8F9FA] min-h-screen text-slate-900 font-sans antialiased">
       <Header user={user} onLogout={handleLogout} />
       <Sidebar activeNav="pos" />
 
       <div className="lg:pl-[240px]">
-        <main className="pt-20 pb-16 px-6 max-w-7xl mx-auto space-y-4">
-          <div className="p-4 sm:p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-cyan-600 to-sky-500 text-white flex items-center justify-center shrink-0 shadow-md shadow-cyan-500/20">
-                <Store className="w-5 h-5" />
-              </div>
-              <div>
-                <h1 className="text-xl font-extrabold text-slate-900 tracking-tight">Quầy Nhân Viên</h1>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Tiếp nhận đơn hàng, hỗ trợ máy trạm và nạp tiền trực tiếp trong ca.
-                </p>
-              </div>
-            </div>
-            <div className="flex items-center gap-3 shrink-0">
-              <ConnectionStatusBadge isConnected={isSocketConnected} />
-            </div>
-          </div>
+        <main className="relative pt-20 sm:pt-[88px] pb-20 min-h-screen bg-[#F8F9FA] w-full px-4 sm:px-6 lg:px-8 flex flex-col justify-between">
+          <div className="flex flex-col w-full max-w-[1440px] mx-auto gap-5">
+            <PageHeader
+              icon={Store}
+              title="Quầy Nhân Viên"
+              subtitle="Tiếp nhận đơn hàng, hỗ trợ máy trạm và nạp tiền trực tiếp trong ca."
+              actions={<ConnectionStatusBadge isConnected={isSocketConnected} />}
+            />
 
           <StaffQuickToolbar
             onOpenCounterOrder={() => setIsCreateCounterModalOpen(true)}
@@ -157,6 +149,7 @@ export default function StaffDashboardPage({ user, onLogout }) {
                 onOpenIncidentModal={setIncidentModalOrder}
               />
             )}
+            </div>
           </div>
         </main>
 

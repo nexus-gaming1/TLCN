@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Lock, Eye, EyeOff, KeyRound, ShieldCheck, Loader2, X } from 'lucide-react';
 import { validatePasswordFields } from '../utils/profileValidation';
 
@@ -211,7 +211,7 @@ export default function ChangePasswordCard({ profile, changingPassword, onChange
                 <button
                   type="submit"
                   disabled={changingPassword}
-                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-600 via-sky-600 to-blue-600 hover:brightness-110 text-white font-extrabold text-xs shadow-md shadow-cyan-500/20 transition-all cursor-pointer flex items-center gap-2 disabled:opacity-60"
+                  className="px-5 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white font-extrabold text-xs shadow-xs transition-all cursor-pointer flex items-center gap-2 disabled:opacity-60"
                 >
                   {changingPassword ? (
                     <>

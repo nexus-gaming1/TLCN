@@ -74,7 +74,7 @@ function MenuCardAction({
     <button
       type="button"
       onClick={() => onAddToCart(item)}
-      className="w-full py-2 rounded-xl bg-gradient-to-r from-cyan-600 to-sky-600 hover:from-cyan-700 hover:to-sky-700 text-white font-extrabold text-xs shadow-xs transition flex items-center justify-center gap-1.5 active:scale-98 cursor-pointer"
+      className="w-full py-2 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white font-extrabold text-xs shadow-xs transition flex items-center justify-center gap-1.5 active:scale-98 cursor-pointer"
     >
       <Plus className="w-3.5 h-3.5" />
       <span>Thêm vào giỏ</span>

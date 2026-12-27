@@ -561,7 +561,7 @@ export default function AdminDashboardPage({ user, onLogout }) {
 
                     <div className="p-6 space-y-6">
                         {loading ? (
-                            <div className="p-12 text-center text-slate-400 font-mono text-xs">
+                            <div className="p-12 text-center text-slate-400 text-xs">
                                 ⏳ Đang nạp dữ liệu trạm máy từ CSDL Sequelize...
                             </div>
                         ) : viewMode === 'list' ? (

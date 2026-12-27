@@ -82,8 +82,9 @@ export default function PricingPlanFilterBar({
         {/* Cụm 2: Nút Thêm Bảng Giá */}
         <div className="flex items-center gap-2 w-full lg:w-auto justify-end">
           <button
+            type="button"
             onClick={onOpenCreateModal}
-            className="h-10 px-4 bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs rounded-lg shadow-sm hover:shadow-md transition flex items-center gap-2 cursor-pointer shrink-0"
+            className="h-10 px-4 bg-cyan-600 hover:bg-cyan-700 text-white font-extrabold text-xs rounded-lg shadow-xs transition flex items-center gap-2 cursor-pointer shrink-0"
           >
             <PlusCircle className="w-4 h-4" />
             <span>Thêm Bảng Giá Mới</span>

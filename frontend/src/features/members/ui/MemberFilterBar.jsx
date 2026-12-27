@@ -67,16 +67,16 @@ export default function MemberFilterBar({
           <button
             type="button"
             onClick={onOpenExportModal}
-            className="flex items-center gap-1.5 px-3.5 py-2 bg-slate-100 hover:bg-slate-200/80 active:bg-slate-300 text-slate-700 rounded-md text-xs font-semibold transition-colors cursor-pointer"
+            className="flex items-center gap-1.5 px-3.5 py-2 bg-slate-100 hover:bg-slate-200/80 active:bg-slate-300 text-slate-700 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
             title="Mở hộp thoại xuất báo cáo Excel/PDF"
           >
-            <Download className="w-4 h-4 text-sky-600" />
+            <Download className="w-4 h-4 text-cyan-600" />
             <span>Xuất Báo Cáo</span>
           </button>
           <button
             type="button"
             onClick={onPrintList}
-            className="flex items-center gap-1.5 px-3.5 py-2 bg-slate-100 hover:bg-slate-200/80 active:bg-slate-300 text-slate-700 rounded-md text-xs font-semibold transition-colors cursor-pointer"
+            className="flex items-center gap-1.5 px-3.5 py-2 bg-slate-100 hover:bg-slate-200/80 active:bg-slate-300 text-slate-700 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
             title="In danh sách hội viên qua trình duyệt (A4)"
           >
             <Printer className="w-4 h-4 text-slate-600" />
@@ -85,10 +85,10 @@ export default function MemberFilterBar({
           <button
             type="button"
             onClick={onOpenCreateModal}
-            className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-cyan-600 via-sky-600 to-blue-700 hover:from-cyan-500 hover:to-blue-600 text-white rounded-md text-xs font-bold shadow-flat shadow-sky-500/20 hover:shadow-sky-500/35 transition-all transform hover:-translate-y-0.5 border border-cyan-300/40 relative overflow-hidden group"
+            className="flex items-center gap-2 px-4 py-2 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-xs font-extrabold shadow-xs transition-all cursor-pointer"
           >
-            <UserPlus className="w-4 h-4 text-cyan-100" />
-            <span className="tracking-wide">+ Thêm Hội Viên Mới</span>
+            <UserPlus className="w-4 h-4 text-white" />
+            <span>Thêm Hội Viên Mới</span>
           </button>
         </div>
       </div>
@@ -98,7 +98,7 @@ export default function MemberFilterBar({
         <div className="flex items-center gap-4 flex-wrap">
           {/* Dropdown Tầng Hạng */}
           <div className="flex items-center gap-2">
-            <span className="font-mono text-[11px] uppercase text-slate-600 font-bold">Tầng Hạng:</span>
+            <span className="text-[11px] uppercase text-slate-600 font-bold">Tầng Hạng:</span>
             <select
               value={selectedTier || 'all'}
               onChange={(e) => setSelectedTier && setSelectedTier(e.target.value)}
@@ -115,7 +115,7 @@ export default function MemberFilterBar({
 
           {/* Dropdown Trạng Thái */}
           <div className="flex items-center gap-2">
-            <span className="font-mono text-[11px] uppercase text-slate-600 font-bold">Trạng thái:</span>
+            <span className="text-[11px] uppercase text-slate-600 font-bold">Trạng thái:</span>
             <select
               value={selectedStatus || 'all'}
               onChange={(e) => setSelectedStatus && setSelectedStatus(e.target.value)}

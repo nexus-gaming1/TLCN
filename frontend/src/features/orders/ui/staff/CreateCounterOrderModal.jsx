@@ -63,13 +63,16 @@ function filterMenuItems(menu, selectedCategory, searchItem) {
   });
 }
 
-function mapLockedMemberSnapshot(currentLocked, res) {
+const LOW_BALANCE_WARNING_THRESHOLD = 15000;
+
+function mapMemberBalanceSnapshot(currentMember, res) {
   const m = res.data || res;
   return {
-    ...currentLocked,
-    username: m.userInfo?.username || currentLocked.username || '',
-    full_name: m.userInfo?.full_name || currentLocked.full_name || '',
-    real_balance: Number.parseFloat(m.real_balance ?? currentLocked.real_balance ?? 0),
+    ...currentMember,
+    username: m.userInfo?.username || currentMember.username || '',
+    full_name: m.userInfo?.full_name || currentMember.full_name || '',
+    real_balance: Number.parseFloat(m.real_balance ?? currentMember.real_balance ?? 0),
+    bonus_balance: Number.parseFloat(m.bonus_balance ?? currentMember.bonus_balance ?? 0),
   };
 }
 
@@ -79,6 +82,8 @@ function validateCounterOrderSubmit({
   isWalletInsufficient,
   activeRealBalance,
   totalAmount,
+  needsLowBalanceConfirm,
+  lowBalanceConfirmed,
 }) {
   if (!activeMember?.member_id) {
     return 'Vui lòng chọn tài khoản hội viên mua hàng.';
@@ -87,7 +92,10 @@ function validateCounterOrderSubmit({
     return 'Vui lòng chọn ít nhất 1 món dịch vụ.';
   }
   if (isWalletInsufficient) {
-    return `Số dư tài khoản (${activeRealBalance.toLocaleString('vi-VN')}đ) không đủ để trừ ví (${totalAmount.toLocaleString('vi-VN')}đ).`;
+    return `Số dư Ví chính (${activeRealBalance.toLocaleString('vi-VN')}đ) không đủ để trừ ví (${totalAmount.toLocaleString('vi-VN')}đ).`;
+  }
+  if (needsLowBalanceConfirm && !lowBalanceConfirmed) {
+    return 'Vui lòng tích xác nhận đã thông báo số dư Ví chính còn thấp cho khách trước khi chốt đơn.';
   }
   return '';
 }
@@ -141,7 +149,7 @@ function useCounterOrderResources({
         .getMemberById(lockedMemberId)
         .then((res) => {
           if (isMounted && res) {
-            setFreshLockedMember(mapLockedMemberSnapshot(currentLocked, res));
+            setFreshLockedMember(mapMemberBalanceSnapshot(currentLocked, res));
           }
         })
         .catch(() => {
@@ -262,13 +270,19 @@ function CounterCheckoutColumn({
   instantMethod,
   onSelectMode,
   onSelectInstantMethod,
-  isWalletInsufficient,
-  activeRealBalance,
+  walletCheck,
+  lowBalanceConfirmed,
+  onToggleLowBalanceConfirm,
   errorMsg,
   totalAmount,
   submitting,
   onClose,
 }) {
+  const isSubmitBlocked =
+    submitting ||
+    walletCheck.isWalletInsufficient ||
+    (walletCheck.needsLowBalanceConfirm && !lowBalanceConfirmed);
+
   return (
     <div className="w-full lg:w-[420px] shrink-0 flex flex-col lg:min-h-0 bg-slate-50/40 border-t lg:border-t-0 lg:border-l border-slate-200 rounded-b-xl lg:rounded-bl-none lg:rounded-br-xl">
       {/* Phần 1: Hội viên (không overflow-hidden để dropdown MemberSearchCombobox không bị cắt mép) */}
@@ -317,8 +331,15 @@ function CounterCheckoutColumn({
           instantMethod={instantMethod}
           onSelectMode={onSelectMode}
           onSelectInstantMethod={onSelectInstantMethod}
-          isWalletInsufficient={isWalletInsufficient}
-          activeRealBalance={activeRealBalance}
+          isWalletInsufficient={walletCheck.isWalletInsufficient}
+          activeRealBalance={walletCheck.activeRealBalance}
+          activeBonusBalance={walletCheck.activeBonusBalance}
+          totalAmount={totalAmount}
+          remainingRealBalance={walletCheck.remainingRealBalance}
+          needsLowBalanceConfirm={walletCheck.needsLowBalanceConfirm}
+          activeStationName={walletCheck.activeStationName}
+          lowBalanceConfirmed={lowBalanceConfirmed}
+          onToggleLowBalanceConfirm={onToggleLowBalanceConfirm}
         />
 
         {errorMsg && (
@@ -346,8 +367,8 @@ function CounterCheckoutColumn({
           </button>
           <button
             type="submit"
-            disabled={submitting || isWalletInsufficient}
-            className="flex-1 py-2 px-4 rounded-lg bg-cyan-700 hover:bg-cyan-800 disabled:opacity-50 text-white font-bold text-xs shadow-xs flex items-center justify-center gap-1.5 transition cursor-pointer"
+            disabled={isSubmitBlocked}
+            className="flex-1 py-2 px-4 rounded-lg bg-cyan-700 hover:bg-cyan-800 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold text-xs shadow-xs flex items-center justify-center gap-1.5 transition cursor-pointer"
           >
             <ShoppingBag className="w-4 h-4 shrink-0" />
             <span>{submitting ? 'Đang tạo đơn...' : 'Xác nhận tạo đơn'}</span>
@@ -375,6 +396,7 @@ export default function CreateCounterOrderModal({
   const [selectedItems, setSelectedItems] = useState([]);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const [lowBalanceConfirmed, setLowBalanceConfirmed] = useState(false);
 
   const lockedMemberId = lockedMember?.member_id ?? null;
   const lockedMemberRef = useRef(lockedMember);
@@ -389,6 +411,7 @@ export default function CreateCounterOrderModal({
     setPaymentMode('PAY_LATER');
     setInstantMethod('CASH');
     setErrorMsg('');
+    setLowBalanceConfirmed(false);
   }, []);
 
   useCounterOrderResources({
@@ -401,6 +424,27 @@ export default function CreateCounterOrderModal({
     setErrorMsg,
     setFreshLockedMember,
   });
+
+  // Làm mới số dư Ví chính & Ví khuyến mãi thời gian thực khi chọn khách từ ô tìm kiếm
+  const selectedMemberId = selectedMember?.member_id ?? null;
+  useEffect(() => {
+    if (!isOpen || lockedMemberId || !selectedMemberId) return undefined;
+    let isMounted = true;
+    void memberService
+      .getMemberById(selectedMemberId)
+      .then((res) => {
+        if (!isMounted || !res) return;
+        setSelectedMember((prev) =>
+          prev && prev.member_id === selectedMemberId ? mapMemberBalanceSnapshot(prev, res) : prev
+        );
+      })
+      .catch(() => {
+        // Giữ nguyên snapshot số dư vừa tải từ danh sách tìm kiếm
+      });
+    return () => {
+      isMounted = false;
+    };
+  }, [isOpen, lockedMemberId, selectedMemberId]);
 
   useEscapeCloseModal(isOpen, submitting, onClose);
 
@@ -437,8 +481,35 @@ export default function CreateCounterOrderModal({
 
   const activeMember = lockedMember ? (freshLockedMember || lockedMember) : selectedMember;
   const activeRealBalance = Number.parseFloat(activeMember?.real_balance || 0);
+  const activeBonusBalance = Number.parseFloat(activeMember?.bonus_balance || 0);
+  const activeStationName =
+    activeMember?.active_session?.computer_name || activeMember?.computer_name || '';
+  const hasActiveSession = Boolean(activeStationName);
   const isWalletInsufficient =
     paymentMode === 'WALLET' && Boolean(activeMember) && totalAmount > activeRealBalance;
+  const remainingRealBalance = Math.max(0, activeRealBalance - totalAmount);
+  const needsLowBalanceConfirm =
+    paymentMode === 'WALLET' &&
+    Boolean(activeMember) &&
+    !isWalletInsufficient &&
+    totalAmount > 0 &&
+    hasActiveSession &&
+    remainingRealBalance < LOW_BALANCE_WARNING_THRESHOLD;
+
+  // Tự bỏ tích xác nhận cảnh báo nếu đổi hội viên, đổi tổng tiền hoặc đổi hình thức thanh toán
+  const activeMemberId = activeMember?.member_id ?? null;
+  useEffect(() => {
+    setLowBalanceConfirmed(false);
+  }, [activeMemberId, totalAmount, paymentMode]);
+
+  const walletCheck = {
+    isWalletInsufficient,
+    activeRealBalance,
+    activeBonusBalance,
+    remainingRealBalance,
+    needsLowBalanceConfirm,
+    activeStationName,
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -448,6 +519,8 @@ export default function CreateCounterOrderModal({
       isWalletInsufficient,
       activeRealBalance,
       totalAmount,
+      needsLowBalanceConfirm,
+      lowBalanceConfirmed,
     });
     if (validationError) {
       setErrorMsg(validationError);
@@ -558,8 +631,9 @@ export default function CreateCounterOrderModal({
               setInstantMethod(method);
               setErrorMsg('');
             }}
-            isWalletInsufficient={isWalletInsufficient}
-            activeRealBalance={activeRealBalance}
+            walletCheck={walletCheck}
+            lowBalanceConfirmed={lowBalanceConfirmed}
+            onToggleLowBalanceConfirm={setLowBalanceConfirmed}
             errorMsg={errorMsg}
             totalAmount={totalAmount}
             submitting={submitting}

@@ -1,9 +1,10 @@
 import { useState, useEffect, useMemo } from 'react';
-import { AlertCircle } from 'lucide-react';
+import { AlertCircle, UserCheck } from 'lucide-react';
 import Header from '../../widgets/header/Header';
 import Sidebar from '../../widgets/sidebar/Sidebar';
 import Footer from '../../widgets/footer/Footer';
 import FloatingToast from '../../shared/ui/FloatingToast';
+import PageHeader from '../../shared/ui/PageHeader';
 
 // Member Service & FSD UI Components
 import memberService from '../../shared/api/member.service';
@@ -271,7 +272,7 @@ export default function AccountManagementPage({ user, onLogout }) {
   };
 
   return (
-    <div className="bg-background font-sans text-on-surface antialiased min-h-screen">
+    <div className="bg-[#F8F9FA] font-sans text-slate-900 antialiased min-h-screen">
       {/* Header & Sidebar: ẩn hoàn toàn khi in */}
       <div className="print:hidden">
         <Header
@@ -288,20 +289,25 @@ export default function AccountManagementPage({ user, onLogout }) {
 
       {/* Main Content Area: ẩn khi in để nhường chỗ cho bản in A4 */}
       <div className="lg:pl-[240px] print:hidden">
-        <main className="relative pt-16 min-h-screen bg-slate-50/50 w-full px-6 py-6 pb-24 flex flex-col justify-between">
-          <div className="flex flex-col w-full gap-6">
+        <main className="relative pt-20 sm:pt-[88px] pb-20 min-h-screen bg-[#F8F9FA] w-full px-4 sm:px-6 lg:px-8 flex flex-col justify-between">
+          <div className="flex flex-col w-full max-w-[1440px] mx-auto gap-5 sm:gap-6">
+            <PageHeader
+              icon={UserCheck}
+              title="Quản Lý Hội Viên"
+              subtitle="Theo dõi danh sách tài khoản, số dư hai ví, hạng thành viên và trạng thái hoạt động"
+            />
 
             {/* Error Banner khi mất kết nối backend / timeout */}
             {error && (
-              <div className="p-4 bg-red-50 border border-red-200 text-red-700 text-sm rounded-xl flex items-center justify-between gap-3">
+              <div className="p-4 bg-rose-50 border border-rose-200 text-rose-700 text-sm rounded-xl flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  <AlertCircle className="w-5 h-5 text-red-600 shrink-0" />
+                  <AlertCircle className="w-5 h-5 text-rose-600 shrink-0" />
                   <span>{error}</span>
                 </div>
                 <button
                   type="button"
                   onClick={fetchMemberData}
-                  className="px-3 py-1.5 bg-red-600 text-white rounded-lg text-xs font-bold hover:bg-red-700 transition-colors shrink-0"
+                  className="px-3 py-1.5 bg-rose-600 text-white rounded-lg text-xs font-bold hover:bg-rose-700 transition-colors cursor-pointer shrink-0"
                 >
                   Thử lại
                 </button>

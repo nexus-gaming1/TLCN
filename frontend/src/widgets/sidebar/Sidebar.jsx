@@ -69,7 +69,7 @@ export default function Sidebar({ activeNav, setActiveNav, role: propRole }) {
                     }`}
             >
                 <div className="px-5 py-3 flex items-center justify-between">
-                    <span className="font-mono text-[10px] tracking-wider uppercase text-slate-400 font-semibold">
+                    <span className="text-[10px] tracking-wider uppercase text-slate-400 font-semibold">
                         {isStaff ? 'NGHIỆP VỤ CA TRỰC' : 'ĐIỀU HÀNH & PHÂN KHU'}
                     </span>
                     <button

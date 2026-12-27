@@ -13,13 +13,23 @@ function parseValidBalance(value) {
   return Number.isNaN(num) ? null : num;
 }
 
-async function fetchMemberRealBalance(memberId) {
+function parseValidRankName(value) {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : null;
+}
+
+async function fetchMemberHeaderSnapshot(memberId) {
   const data = await profileService.getProfile(memberId);
-  return parseValidBalance(data?.balances?.real_balance);
+  return {
+    realBalance: parseValidBalance(data?.balances?.real_balance),
+    rankName: parseValidRankName(data?.rank?.name),
+  };
 }
 
 export function useCustomerHeaderWallet(memberId) {
   const [realBalance, setRealBalance] = useState(null);
+  const [rankName, setRankName] = useState(null);
   const [isTopUpModalOpen, setIsTopUpModalOpen] = useState(false);
 
   const hasValidMemberId = memberId !== undefined && memberId !== null && memberId !== '';
@@ -27,9 +37,12 @@ export function useCustomerHeaderWallet(memberId) {
   const refreshBalance = useCallback(async () => {
     if (!hasValidMemberId) return;
     try {
-      const nextReal = await fetchMemberRealBalance(memberId);
-      if (nextReal !== null) {
-        setRealBalance(nextReal);
+      const snapshot = await fetchMemberHeaderSnapshot(memberId);
+      if (snapshot.realBalance !== null) {
+        setRealBalance(snapshot.realBalance);
+      }
+      if (snapshot.rankName !== null) {
+        setRankName(snapshot.rankName);
       }
     } catch (err) {
       console.warn('[CustomerHeader] Không thể tải số dư ví:', err?.message);
@@ -39,15 +52,20 @@ export function useCustomerHeaderWallet(memberId) {
   useEffect(() => {
     if (!hasValidMemberId) {
       setRealBalance(null);
+      setRankName(null);
       return undefined;
     }
 
     let active = true;
     const loadInitial = async () => {
       try {
-        const nextReal = await fetchMemberRealBalance(memberId);
-        if (active && nextReal !== null) {
-          setRealBalance(nextReal);
+        const snapshot = await fetchMemberHeaderSnapshot(memberId);
+        if (!active) return;
+        if (snapshot.realBalance !== null) {
+          setRealBalance(snapshot.realBalance);
+        }
+        if (snapshot.rankName !== null) {
+          setRankName(snapshot.rankName);
         }
       } catch (err) {
         console.warn('[CustomerHeader] Không thể tải số dư ví ban đầu:', err?.message);
@@ -113,6 +131,7 @@ export function useCustomerHeaderWallet(memberId) {
 
   return {
     realBalance,
+    rankName,
     isTopUpModalOpen,
     openTopUpModal,
     closeTopUpModal,

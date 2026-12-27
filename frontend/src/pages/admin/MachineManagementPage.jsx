@@ -1,9 +1,10 @@
 import { useState, useEffect, useMemo } from 'react';
-import { AlertCircle, RefreshCw } from 'lucide-react';
+import { AlertCircle, RefreshCw, Cpu } from 'lucide-react';
 import Header from '../../widgets/header/Header';
 import Sidebar from '../../widgets/sidebar/Sidebar';
 import Footer from '../../widgets/footer/Footer';
 import FloatingToast from '../../shared/ui/FloatingToast';
+import PageHeader from '../../shared/ui/PageHeader';
 import machineService from '../../shared/api/machine.service';
 import MachineKpiCards from '../../features/machines/ui/MachineKpiCards';
 import MachineFilterBar from '../../features/machines/ui/MachineFilterBar';
@@ -444,7 +445,7 @@ export default function MachineManagementPage({ user, onLogout }) {
   };
 
   return (
-    <div className="bg-background font-sans text-slate-900 antialiased min-h-screen">
+    <div className="bg-[#F8F9FA] font-sans text-slate-900 antialiased min-h-screen">
       {/* Header */}
       <Header
         user={user}
@@ -461,8 +462,14 @@ export default function MachineManagementPage({ user, onLogout }) {
 
       {/* Main Content */}
       <div className="lg:pl-[240px]">
-        <main className="relative pt-16 min-h-screen bg-slate-100 w-full px-6 py-6 pb-24 flex flex-col justify-between">
-          <div className="flex flex-col w-full gap-6">
+        <main className="relative pt-20 sm:pt-[88px] pb-20 min-h-screen bg-[#F8F9FA] w-full px-4 sm:px-6 lg:px-8 flex flex-col justify-between">
+          <div className="flex flex-col w-full max-w-[1440px] mx-auto gap-5 sm:gap-6">
+            <PageHeader
+              icon={Cpu}
+              title="Quản Lý Danh Sách Máy Trạm"
+              subtitle="Giám sát trạng thái hoạt động, phân khu, cấu hình phần cứng và điều khiển hàng loạt máy trạm"
+            />
+
             {/* Network / Server Disconnection Banner */}
             {errorMessage && (
               <div className="p-4 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-800 flex items-center justify-between shadow-xs">
@@ -519,7 +526,7 @@ export default function MachineManagementPage({ user, onLogout }) {
 
             {/* Content: Dedicated Professional Machine Table with Dynamic Pagination */}
             {loading ? (
-              <div className="p-12 text-center text-slate-500 font-mono text-xs bg-white rounded-xl border border-slate-200 shadow-xs flex items-center justify-center gap-2">
+              <div className="p-12 text-center text-slate-500 text-xs bg-white rounded-xl border border-slate-200 shadow-xs flex items-center justify-center gap-2">
                 <span className="animate-spin text-slate-700">⏳</span> Đang tải danh sách máy trạm...
               </div>
             ) : (
