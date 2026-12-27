@@ -192,7 +192,7 @@ jobs:
         run: |
           echo "Quét lộ thông tin bí mật (API key, token, secret) bằng Gitleaks..."
           docker run --rm -v "${{ github.workspace }}:/repo" ghcr.io/gitleaks/gitleaks:v8.24.2 \
-            dir /repo --redact --exit-code 1
+            dir /repo --config /repo/.gitleaks.toml --redact --verbose --max-target-megabytes 5 --exit-code 1
 
       - name: Download Backend Coverage Report Artifact
         uses: actions/download-artifact@fa0a91b85d4f404e444e00e005971372dc801d16 # v4.1.8
