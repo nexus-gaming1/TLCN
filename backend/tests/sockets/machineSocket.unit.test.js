@@ -544,6 +544,12 @@ test('[MACHINE-SOCKET-UNIT-11] login ACK rejects stale machine, missing machine,
   t.mock.method(db.Computer, 'findOne', async () => mode === 'missing-computer' ? null : computer);
   t.mock.method(db.User, 'findOne', async () =>
     mode === 'missing-member' ? null : { memberProfile: { member_id: 510 } });
+  let rolledBack = 0;
+  t.mock.method(db.sequelize, 'transaction', async () => ({
+    LOCK: { UPDATE: 'UPDATE' },
+    async commit() {},
+    async rollback() { rolledBack += 1; }
+  }));
   t.mock.method(billingService, 'authorizeLogin', async () => ({
     allowed: false,
     code: 'INSUFFICIENT_BALANCE',
@@ -577,17 +583,28 @@ test('[MACHINE-SOCKET-UNIT-11] login ACK rejects stale machine, missing machine,
     code: 'INSUFFICIENT_BALANCE',
     message: 'Insufficient balance'
   });
+  assert.equal(rolledBack, 1);
   assert.equal(startSession.mock.callCount(), 0);
 });
 
 test('[MACHINE-SOCKET-UNIT-12] login ACK starts an authorized session and updates computer and machine state', async (t) => {
   const { io, socket } = register(t);
+  let committed = 0;
+  const mockTx = {
+    LOCK: { UPDATE: 'UPDATE' },
+    async commit() { committed += 1; },
+    async rollback() {}
+  };
+  t.mock.method(db.sequelize, 'transaction', async () => mockTx);
   const computer = {
     computer_id: 52,
     computer_name: 'PC-LOGIN-OK',
     ip_address: '10.0.0.52',
     status: ComputerStatus.ONLINE,
-    async save() { this.saved = true; }
+    async save(opts) {
+      this.saved = true;
+      this.savedTx = opts?.transaction;
+    }
   };
   const machine = { machineId: computer.computer_name, localIp: computer.ip_address, socketId: socket.id };
   machineStore.machines.set(machine.machineId, machine);
@@ -624,6 +641,8 @@ test('[MACHINE-SOCKET-UNIT-12] login ACK starts an authorized session and update
   assert.equal(machine.sessionStartedAt, sessionStart);
   assert.equal(computer.status, ComputerStatus.IN_USE);
   assert.equal(computer.saved, true);
+  assert.equal(computer.savedTx, mockTx);
+  assert.equal(committed, 1);
   assert.equal(statusLog.mock.callCount(), 1);
   assert.deepEqual(syncTime.mock.calls[0].arguments, [520]);
   assert.equal(io.emitted.at(-1).payload.machineId, machine.machineId);

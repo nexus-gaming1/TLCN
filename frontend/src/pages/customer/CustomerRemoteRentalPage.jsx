@@ -117,12 +117,12 @@ export default function RentalPage({ user, onLogout }) {
                 <div className="max-w-7xl mx-auto">
 
                     {/* Header Card */}
-                    <div className="flex items-center gap-3">
-
-                        <div className="p-6 rounded-2xl bg-white border border-slate-200/80 shadow-xs mb-6">
-                            <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-cyan-600 to-sky-500 text-white flex items-center justify-center shadow-md shadow-cyan-500/20">
+                    <div className="p-6 rounded-2xl bg-white border border-slate-200/80 shadow-xs mb-6 flex flex-wrap items-center justify-between gap-4">
+                        <div className="flex items-center gap-3">
+                            <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-cyan-600 to-sky-500 text-white flex items-center justify-center shadow-md shadow-cyan-500/20 shrink-0">
                                 <Radio className="w-6 h-6" />
-                            </div>        <div>
+                            </div>
+                            <div>
                                 <h1 className="text-2xl font-black text-slate-900">
                                     Thuê máy từ xa
                                 </h1>
@@ -130,19 +130,20 @@ export default function RentalPage({ user, onLogout }) {
                                     Chọn máy và kết nối để bắt đầu trải nghiệm.
                                 </p>
                             </div>
-                            
-                            <button
-                                onClick={() => refetch()}
-                                disabled={isFetching}
-                                className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-sm font-bold text-slate-700 hover:bg-slate-100 transition-colors disabled:opacity-50"
-                            >
-                                <RefreshCw
-                                    size={16}
-                                    className={isFetching ? 'animate-spin' : ''}
-                                />
-                                Làm mới
-                            </button>
                         </div>
+
+                        <button
+                            type="button"
+                            onClick={() => refetch()}
+                            disabled={isFetching}
+                            className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-sm font-bold text-slate-700 hover:bg-slate-100 transition-colors disabled:opacity-50 shrink-0 cursor-pointer"
+                        >
+                            <RefreshCw
+                                size={16}
+                                className={isFetching ? 'animate-spin' : ''}
+                            />
+                            Làm mới
+                        </button>
                     </div>
 
                     {/* Search & Availability Card */}
