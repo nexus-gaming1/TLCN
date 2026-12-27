@@ -1,4 +1,3 @@
-import React from 'react';
 import { Award, Gift } from 'lucide-react';
 
 /**
@@ -10,7 +9,7 @@ export default function RankRewardsWidget({ profile }) {
   const rank = profile?.rank || {};
   const rankName = rank.name || 'Đồng';
   const rankLevel = Number(rank.rank_level || 1);
-  const discountPercent = parseFloat(rank.discount_percent || 0);
+  const discountPercent = Number.parseFloat(rank.discount_percent || 0);
 
   const points = Number(profile?.balances?.points ?? profile?.point ?? 0);
 
@@ -90,8 +89,7 @@ export default function RankRewardsWidget({ profile }) {
                 : 'Ưu đãi giờ chơi & tích điểm hội viên'}
             </span>
           </div>
-          <span className="font-mono text-[10px] font-bold text-green-700 bg-green-50 px-2 py-0.5 rounded-full whitespace-nowrap shrink-0">Đang kích hoạt</span>
-        </div>
+          <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200/70 px-2 py-0.5 rounded-full whitespace-nowrap shrink-0">Đang kích hoạt</span>        </div>
       </div>
     </div>
   );

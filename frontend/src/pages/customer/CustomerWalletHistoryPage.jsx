@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { Receipt } from 'lucide-react';
 import CustomerLayout from '../../widgets/layouts/customer/CustomerLayout';
 import transactionService from '../../shared/api/transaction.service';
+import PageHeader from '../../shared/ui/PageHeader';
 import Pagination from '../../shared/ui/Pagination';
 import { socket, connectSocket } from '../../shared/socket/socket';
 import { subscribeCustomerWalletSync } from '../../shared/utils/customerWalletEvents';
@@ -120,21 +121,11 @@ export default function CustomerWalletHistoryPage({ user, onLogout }) {
     <CustomerLayout user={user} onLogout={onLogout} activeTab="wallet-history">
       <div className="max-w-7xl mx-auto space-y-6">
         {/* Banner tiêu đề trang */}
-        <div className="p-6 rounded-2xl bg-white border border-slate-200/80 shadow-xs flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-cyan-600 to-sky-500 text-white flex items-center justify-center shadow-md shadow-cyan-500/20">
-              <Receipt className="w-6 h-6" />
-            </div>
-            <div>
-              <h2 className="text-xl font-extrabold text-slate-900 tracking-tight">
-                Lịch Sử Giao Dịch &amp; Biến Động Ví
-              </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Theo dõi chi tiết nạp ví, chi tiêu qua ví, đơn thanh toán trực tiếp và hoàn tiền của bạn
-              </p>
-            </div>
-          </div>
-        </div>
+        <PageHeader
+          icon={Receipt}
+          title="Lịch Sử Giao Dịch & Biến Động Ví"
+          subtitle="Theo dõi chi tiết nạp ví, chi tiêu qua ví, đơn thanh toán trực tiếp và hoàn tiền của bạn"
+        />
 
         {/* Thanh bộ lọc */}
         <WalletFilterBar

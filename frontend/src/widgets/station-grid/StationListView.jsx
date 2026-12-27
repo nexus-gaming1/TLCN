@@ -1,11 +1,10 @@
-import React from 'react';
-import { User, Gamepad2, Clock, Monitor, ExternalLink } from 'lucide-react';
+import { User, Gamepad2, Clock, ExternalLink } from 'lucide-react';
 import { STATION_TYPES } from '../../shared/constants/stationConstants';
 
 export default function StationListView({ stations = [], onSelectStation, onContextMenu }) {
     if (!stations || stations.length === 0) {
         return (
-            <div className="p-12 text-center text-slate-400 font-mono text-xs bg-white rounded-2xl border border-slate-200">
+            <div className="p-12 text-center text-slate-400 text-xs bg-white rounded-2xl border border-slate-200">
                 Không tìm thấy máy trạm phù hợp với bộ lọc.
             </div>
         );
@@ -16,7 +15,7 @@ export default function StationListView({ stations = [], onSelectStation, onCont
             <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                     <thead>
-                        <tr className="bg-slate-100/80 text-[11px] font-mono font-bold uppercase text-slate-600 border-b border-slate-200">
+                        <tr className="bg-slate-100/80 text-[11px] font-bold uppercase text-slate-600 border-b border-slate-200">
                             <th className="p-3.5">Trạm Máy</th>
                             <th className="p-3.5">Phân Khu & Giá Tiền</th>
                             <th className="p-3.5">Trạng Thái</th>

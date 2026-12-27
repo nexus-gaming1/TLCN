@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { X, Play, Monitor, Layers, AlertCircle, CheckCircle, ShieldAlert, Cpu } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { X, Play, AlertCircle, CheckCircle, ShieldAlert} from 'lucide-react';
 import comboService from '../../../shared/api/combo.service';
 import machineService from '../../../shared/api/machine.service';
 
@@ -100,7 +100,7 @@ export default function ActivateComboModal({
           {/* Package Info Card */}
           <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
             <div>
-              <span className="text-[10px] font-mono font-bold uppercase text-slate-400 block">GÓI SẮP KÍCH HOẠT</span>
+              <span className="text-[10px] font-bold uppercase text-slate-400 block">GÓI SẮP KÍCH HOẠT</span>
               <h4 className="text-sm font-extrabold text-slate-900 mt-0.5">{comboName}</h4>
               <p className="text-xs text-slate-500">
                 Thời lượng: <strong className="font-mono text-slate-800">{comboTime.duration_minutes} phút</strong>
@@ -108,7 +108,7 @@ export default function ActivateComboModal({
             </div>
 
             <div className="text-right">
-              <span className="text-[10px] font-mono font-bold uppercase text-slate-400 block">CẤP ZONE TỐI ĐA</span>
+              <span className="text-[10px] font-bold uppercase text-slate-400 block">CẤP ZONE TỐI ĐA</span>
               <span className="inline-block mt-0.5 px-2.5 py-1 rounded-full text-xs font-black bg-amber-100 text-amber-800 border border-amber-300">
                 Zone Tier ≤ {allowedTier}
               </span>

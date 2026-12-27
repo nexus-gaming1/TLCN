@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import supportService from '../../../shared/api/support.service';
 import { socket, connectSocket } from '../../../shared/socket/socket';
@@ -129,7 +129,7 @@ export default function CustomerSupportModal({ isOpen, onClose }) {
             </div>
             <div>
               <h3 className="text-sm font-black text-slate-900">Trung Tâm Hỗ Trợ & Đánh Giá</h3>
-              <p className="text-[11px] text-slate-400 font-mono">NEXUS Cyber Care Desk</p>
+              <p className="text-[11px] text-slate-400 font-medium">NEXUS Cyber Care Desk</p>
             </div>
           </div>
           <button type="button" onClick={onClose} className="p-1 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-700 cursor-pointer">
@@ -138,7 +138,7 @@ export default function CustomerSupportModal({ isOpen, onClose }) {
         </div>
 
         {/* Tabs */}
-        <div className="flex p-1 rounded-xl bg-slate-100 font-mono text-xs font-bold gap-1">
+        <div className="flex p-1 rounded-xl bg-slate-100 text-xs font-bold gap-1">
           <button
             type="button"
             onClick={() => setActiveTab('ASSIST')}

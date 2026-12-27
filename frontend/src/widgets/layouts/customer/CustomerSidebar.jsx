@@ -63,7 +63,7 @@ export default function CustomerSidebar({ activeTab, onTabChange, isOpen = false
                 <span className="font-extrabold text-base text-slate-900 uppercase tracking-wider font-sans">
                   NEXUS
                 </span>
-                <span className="text-[11px] font-mono font-bold text-cyan-600 uppercase tracking-widest">
+                <span className="text-[11px] font-bold text-cyan-600 uppercase tracking-widest">
                   Cloud Gaming
                 </span>
               </div>

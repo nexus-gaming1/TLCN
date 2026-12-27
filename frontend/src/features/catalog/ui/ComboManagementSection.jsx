@@ -83,12 +83,12 @@ function ComboToolbar({
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder="Tìm kiếm gói Combo Time..."
-            className="w-full h-[38px] pl-9 pr-4 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-800 placeholder-slate-400 focus:outline-none focus:border-amber-500"
+            className="w-full h-[38px] pl-9 pr-4 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-800 placeholder-slate-400 focus:outline-none focus:border-cyan-500"
           />
         </div>
 
-        <div className="h-[38px] flex items-center gap-2 px-3 rounded-xl border border-slate-200 bg-white focus-within:border-amber-500">
-          <Layers className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+        <div className="h-[38px] flex items-center gap-2 px-3 rounded-xl border border-slate-200 bg-white focus-within:border-cyan-500">
+          <Layers className="w-3.5 h-3.5 text-cyan-600 shrink-0" />
           <select
             value={zoneFilter}
             onChange={(e) => onZoneChange(e.target.value)}
@@ -103,7 +103,7 @@ function ComboToolbar({
           </select>
         </div>
 
-        <div className="h-[38px] flex items-center gap-2 px-3 rounded-xl border border-slate-200 bg-white focus-within:border-amber-500">
+        <div className="h-[38px] flex items-center gap-2 px-3 rounded-xl border border-slate-200 bg-white focus-within:border-cyan-500">
           <Filter className="w-3.5 h-3.5 text-slate-500 shrink-0" />
           <select
             value={statusFilter}
@@ -145,7 +145,7 @@ function ComboToolbar({
             <button
               type="button"
               onClick={onCreate}
-              className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-extrabold text-xs flex items-center gap-2 shadow-xs transition-all cursor-pointer"
+              className="px-4 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white font-extrabold text-xs flex items-center gap-2 shadow-xs transition-all cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               <span>+ Tạo Gói Combo Mới</span>
@@ -173,7 +173,7 @@ function ComboEmptyState({ readOnly, hasActiveFilters, onCreate }) {
         <button
           type="button"
           onClick={onCreate}
-          className="mt-4 px-4 py-2 rounded-xl bg-amber-600 text-white font-bold text-xs inline-flex items-center gap-1.5 shadow-sm cursor-pointer"
+          className="mt-4 px-4 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white font-bold text-xs inline-flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer"
         >
           <Plus className="w-4 h-4" />
           <span>Tạo Gói Đầu Tiên</span>

@@ -129,7 +129,7 @@ function CustomerUserDropdown({
         <div className="flex flex-col min-w-0">
           <p className="text-xs font-extrabold text-slate-900 truncate">{profileName}</p>
           <p className="text-[11px] text-slate-500 font-mono truncate mt-0.5">@{usernameText}</p>
-          <div className="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-mono font-bold w-fit max-w-full">
+          <div className="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-bold w-fit max-w-full">
             <Award className="w-3 h-3 text-amber-600 shrink-0" />
             <span className="truncate">{rankBadgeText}</span>
           </div>
@@ -217,7 +217,7 @@ export default function CustomerHeader({ user, onLogout, onMenuClick }) {
   return (
     <>
       <header className="fixed top-0 left-0 lg:left-[17.5rem] right-0 h-16 bg-white/90 backdrop-blur-md z-40 flex items-center justify-between gap-2 sm:gap-3 px-3 sm:px-6 lg:px-8 border-b border-slate-200/80 text-slate-800 shadow-xs">
-        <div className="flex items-center gap-2 sm:gap-3 text-xs font-mono min-w-0">
+        <div className="flex items-center gap-2 sm:gap-3 text-xs min-w-0">
           {onMenuClick && (
             <button
               type="button"

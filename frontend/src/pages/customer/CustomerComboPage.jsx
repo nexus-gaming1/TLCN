@@ -18,6 +18,7 @@ import {
 import comboService from '../../shared/api/combo.service';
 import profileService from '../../shared/api/profile.service';
 import machineService from '../../shared/api/machine.service';
+import PageHeader from '../../shared/ui/PageHeader';
 import { socket, connectSocket } from '../../shared/socket/socket';
 import {
   notifyCustomerWalletSync,
@@ -229,35 +230,21 @@ export default function CustomerComboPage({ user, onLogout }) {
         )}
 
         {/* Page Header Strip */}
-        <div className="p-6 rounded-2xl bg-white border border-slate-200/80 shadow-xs items-center justify-between gap-4">
-
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-cyan-600 to-sky-500 text-white flex items-center justify-center shadow-md shadow-cyan-500/20">
-                  <Clock className="w-6 h-6" />
-                </div>
-
-                <div>
-                  <h1 className="text-2xl font-black text-slate-900 tracking-tight">
-                    Gói Combo Time &amp; Giờ Chơi Ưu Đãi
-                  </h1>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    Mua gói trả trước trọn gói, miễn phí đồ uống và chơi game mượt mà không phụ thu tiền giờ.
-                  </p>
-                </div>
-              </div>
-            </div>
-
+        <PageHeader
+          icon={Clock}
+          title="Gói Combo Time & Giờ Chơi Ưu Đãi"
+          subtitle="Mua gói trả trước trọn gói, miễn phí đồ uống và chơi game mượt mà không phụ thu tiền giờ."
+          actions={
             <button
+              type="button"
               onClick={loadData}
-              className="self-start sm:self-center px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold border border-slate-200 shadow-2xs flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold border border-slate-200 shadow-2xs flex items-center gap-1.5 transition-colors cursor-pointer"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
               <span>Làm Mới</span>
             </button>
-          </div>
-        </div>
+          }
+        />
 
         {/* SECTION 1: ACTIVE COMBO TIME CARD (IF ANY) */}
         {activeCombo && activeCombo.status === 'ACTIVE' && (
@@ -271,7 +258,7 @@ export default function CustomerComboPage({ user, onLogout }) {
                 <div className="flex items-center gap-3">
                   <div className="w-3 h-3 rounded-full bg-emerald-400 animate-ping" />
                   <div>
-                    <span className="text-[10px] font-mono font-bold tracking-widest uppercase text-emerald-400 block">
+                    <span className="text-[10px] font-bold tracking-widest uppercase text-emerald-400 block">
                       PHIÊN COMBO TIME ĐANG HOẠT ĐỘNG
                     </span>
                     <h2 className="text-xl font-black mt-0.5">
@@ -384,7 +371,7 @@ export default function CustomerComboPage({ user, onLogout }) {
                 <Clock className="w-5 h-5 text-amber-700" />
               </div>
               <div>
-                <span className="text-[10px] font-mono font-bold uppercase text-amber-800 bg-amber-200/70 px-2 py-0.5 rounded">
+                <span className="text-[10px] font-bold uppercase text-amber-800 bg-amber-200/70 px-2 py-0.5 rounded">
                   ĐÃ MUA — CHỜ CHỌN MÁY TRẠM
                 </span>
                 <h3 className="text-base font-extrabold text-slate-900 mt-1">
@@ -502,7 +489,7 @@ export default function CustomerComboPage({ user, onLogout }) {
                       <button
                         type="button"
                         onClick={() => setSelectedComboForPurchase(combo)}
-                        className="w-full py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-extrabold text-xs shadow-xs transition-all cursor-pointer flex items-center justify-center gap-1.5"
+                        className="w-full py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white font-extrabold text-xs shadow-xs transition-all cursor-pointer flex items-center justify-center gap-1.5"
                       >
                         <PlusCircle className="w-4 h-4" />
                         <span>Mua Gói Combo Này</span>
