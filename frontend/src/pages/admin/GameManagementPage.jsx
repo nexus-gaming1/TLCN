@@ -11,6 +11,7 @@ import GameFormModal from '../../features/games/ui/GameFormModal';
 import GameComputerAssignmentModal from '../../features/games/ui/GameComputerAssignmentModal';
 import Pagination from '../../shared/ui/Pagination';
 import FloatingToast from '../../shared/ui/FloatingToast';
+import PageHeader from '../../shared/ui/PageHeader';
 import { useAuth } from '../../shared/context/AuthContext';
 import { AlertCircle, X, Gamepad2, FolderOpen } from 'lucide-react';
 
@@ -290,7 +291,7 @@ export default function GameManagementPage({ user, onLogout }) {
   };
 
   return (
-    <div className="min-h-screen w-full bg-slate-50 font-sans text-slate-800 antialiased overflow-x-hidden">
+    <div className="min-h-screen w-full bg-[#F8F9FA] font-sans text-slate-900 antialiased overflow-x-hidden">
       {/* Top Header */}
       <Header user={user} onLogout={onLogout} />
 
@@ -302,17 +303,21 @@ export default function GameManagementPage({ user, onLogout }) {
 
       {/* Main Content Area - Thêm pl-[240px] để tránh hoàn toàn bị Sidebar che khuất & triệt tiêu thanh cuộn ngang */}
       <div className="lg:pl-[240px] w-full min-h-screen overflow-x-hidden">
-        <main className="relative pt-16 pb-20 min-h-screen w-full px-6 py-6 flex flex-col justify-between overflow-x-hidden">
-          <div className="flex flex-col gap-6 max-w-7xl mx-auto w-full">
+        <main className="relative pt-20 sm:pt-[88px] pb-20 min-h-screen bg-[#F8F9FA] w-full px-4 sm:px-6 lg:px-8 flex flex-col justify-between overflow-x-hidden">
+          <div className="flex flex-col w-full max-w-[1440px] mx-auto gap-5 sm:gap-6">
+            <PageHeader
+              icon={Gamepad2}
+              title="Quản Lý Kho Game"
+              subtitle="Quản lý danh mục trò chơi, cấu hình chạy game, hỗ trợ Remote Play và phân bổ máy trạm"
+            />
 
             {/* Error Banner */}
             {error && (
-              <div className="p-4 bg-red-50 border border-red-200 text-red-700 text-sm rounded-xl flex items-center gap-3">
-                <AlertCircle className="w-5 h-5 text-red-600 shrink-0" />
+              <div className="p-4 bg-rose-50 border border-rose-200 text-rose-700 text-sm rounded-xl flex items-center gap-3">
+                <AlertCircle className="w-5 h-5 text-rose-600 shrink-0" />
                 <span>{error}</span>
               </div>
             )}
-
             {/* 4 Cards KPI Metrics */}
             <GameKpiCards metrics={metrics} games={allGames} />
 

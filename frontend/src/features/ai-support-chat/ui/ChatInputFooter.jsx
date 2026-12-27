@@ -1,6 +1,14 @@
 import React from 'react';
 import { ShieldCheck } from 'lucide-react';
 
+function formatRemainingWait(seconds) {
+  const safeSeconds = Math.max(1, Number(seconds) || 1);
+  if (safeSeconds >= 60) {
+    return `${Math.ceil(safeSeconds / 60)} phút`;
+  }
+  return `${safeSeconds}s`;
+}
+
 /**
  * Bottom message composer with rounded input box, filled blue paper-plane send button,
  * remaining message quota badge, and security assurance footer note.
@@ -37,7 +45,7 @@ export default function ChatInputFooter({
           disabled={isOutOfQuota}
           placeholder={
             isOutOfQuota
-              ? `Hết lượt, vui lòng chờ ${quota.resetInSeconds || 60}s...`
+              ? `Hết lượt, vui lòng chờ ${formatRemainingWait(quota.resetInSeconds)}...`
               : 'Nhập tin nhắn của bạn...'
           }
           aria-label="Nhập tin nhắn của bạn"
@@ -67,10 +75,10 @@ export default function ChatInputFooter({
         {quota && typeof quota.remaining === 'number' && (
           <span
             className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border shrink-0 leading-tight ${quotaColorClass}`}
-            title="Số lượt nhắn tin còn lại trong phút"
+            title="Số lượt nhắn tin còn lại trong giờ"
           >
             {isOutOfQuota
-              ? `Hết lượt (${quota.resetInSeconds}s)`
+              ? `Hết lượt (${formatRemainingWait(quota.resetInSeconds)})`
               : `Còn ${quota.remaining}/${quota.limit} lượt`}
           </span>
         )}

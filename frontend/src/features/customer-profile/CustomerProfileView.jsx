@@ -44,7 +44,7 @@ export default function CustomerProfileView({ user, memberId }) {
         </div>
         <div className="flex flex-col gap-1">
           <h3 className="text-lg font-bold text-slate-800 font-sans">Xác Thực Nguồn Gốc Hồ Sơ Thất Bại</h3>
-          <p className="text-xs text-slate-500 font-mono">
+          <p className="text-xs text-slate-500">
             Hệ thống NEXUS Cyber OS không thể trích xuất định danh tài khoản từ phiên làm việc.
           </p>
         </div>
@@ -53,8 +53,9 @@ export default function CustomerProfileView({ user, memberId }) {
         </p>
         <div className="flex items-center gap-3 mt-2">
           <button
+            type="button"
             onClick={() => navigate('/login')}
-            className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-cyan-600 to-blue-600 text-white font-medium text-sm flex items-center gap-2 hover:brightness-110 shadow-md transition-all active:scale-95 cursor-pointer"
+            className="px-6 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white font-bold text-sm flex items-center gap-2 shadow-xs transition-all active:scale-95 cursor-pointer"
           >
             <LogIn className="w-4 h-4" />
             <span>Đăng Nhập Lại</span>
@@ -69,7 +70,7 @@ export default function CustomerProfileView({ user, memberId }) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[400px] gap-3">
         <Loader2 className="w-8 h-8 text-cyan-600 animate-spin" />
-        <p className="text-sm font-medium text-slate-500 font-mono">Đang tải hồ sơ NEXUS Cloud Gaming...</p>
+        <p className="text-sm font-medium text-slate-500">Đang tải hồ sơ NEXUS Cloud Gaming...</p>
       </div>
     );
   }
@@ -83,7 +84,7 @@ export default function CustomerProfileView({ user, memberId }) {
         </div>
         <div className="flex flex-col gap-1">
           <h3 className="text-lg font-bold text-slate-800 font-sans">Không Thể Tải Hồ Sơ Cá Nhân</h3>
-          <p className="text-xs text-rose-600 font-mono font-semibold">{error}</p>
+          <p className="text-xs text-rose-600 font-semibold">{error}</p>
         </div>
         <p className="text-sm text-slate-600 font-sans">
           Yêu cầu của bạn đã bị từ chối do từ chối truy cập hoặc tài khoản không tồn tại.
@@ -102,7 +103,7 @@ export default function CustomerProfileView({ user, memberId }) {
   }
 
   return (
-    <div className="flex flex-col w-full gap-6">
+    <div className="flex flex-col w-full max-w-7xl mx-auto gap-6">
       {/* Global Toast Notification */}
       {(message || error) && (
         <div className="fixed bottom-8 right-8 z-[9999] animate-slide-up flex items-center">
@@ -161,7 +162,7 @@ export default function CustomerProfileView({ user, memberId }) {
               <button
                 type="submit"
                 disabled={saving || !isDirty}
-                className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-cyan-600 via-sky-600 to-blue-600 hover:brightness-110 text-white font-extrabold text-xs shadow-md shadow-cyan-500/20 transition-all cursor-pointer flex items-center justify-center gap-2 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="px-6 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white font-extrabold text-xs shadow-xs transition-all cursor-pointer flex items-center justify-center gap-2 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {saving ? (
                   <>

@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo } from 'react';
 import Header from '../../widgets/header/Header';
 import Sidebar from '../../widgets/sidebar/Sidebar';
 import Footer from '../../widgets/footer/Footer';
+import PageHeader from '../../shared/ui/PageHeader';
 import { useAuth } from '../../shared/context/AuthContext';
 
 import catalogService from '../../shared/api/catalog.service';
@@ -172,7 +173,7 @@ export default function ServiceCatalogPage({ user, onLogout }) {
   const hasActiveFnbFilters = Boolean(searchQuery.trim()) || categoryFilter !== 'all' || statusFilter !== 'all';
 
   return (
-    <div className="bg-background font-sans text-on-surface antialiased min-h-screen">
+    <div className="bg-[#F8F9FA] font-sans text-slate-900 antialiased min-h-screen">
       {/* Shared Header */}
       <Header
         user={user}
@@ -186,24 +187,14 @@ export default function ServiceCatalogPage({ user, onLogout }) {
 
       {/* Vùng nội dung chính */}
       <div className="lg:pl-[240px]">
-        <main className="relative pt-20 sm:pt-[88px] pb-20 min-h-screen bg-background w-full px-4 sm:px-6 lg:px-8 flex flex-col justify-between">
-          <div className="flex flex-col w-full gap-6">
+        <main className="relative pt-20 sm:pt-[88px] pb-20 min-h-screen bg-[#F8F9FA] w-full px-4 sm:px-6 lg:px-8 flex flex-col justify-between">
+          <div className="flex flex-col w-full max-w-[1440px] mx-auto gap-5 sm:gap-6">
             {/* Banner tiêu đề trang */}
-            <div className="p-5 sm:p-6 rounded-2xl bg-white border border-slate-200/80 shadow-xs flex flex-wrap items-center justify-between gap-4">
-              <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-cyan-600 to-sky-500 text-white flex items-center justify-center shadow-md shadow-cyan-500/20 shrink-0">
-                  <Package className="w-6 h-6" />
-                </div>
-                <div>
-                  <h1 className="text-xl font-extrabold text-slate-900 tracking-tight">
-                    Sản Phẩm &amp; Combo
-                  </h1>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    Quản lý danh mục sản phẩm, giá bán, tồn kho và các gói Combo giờ chơi tại phòng máy
-                  </p>
-                </div>
-              </div>
-            </div>
+            <PageHeader
+              icon={Package}
+              title="Sản Phẩm & Combo"
+              subtitle="Quản lý danh mục sản phẩm, giá bán, tồn kho và các gói Combo giờ chơi tại phòng máy"
+            />
 
             {/* TAB SELECTOR & ACTIONS */}
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-slate-200 pb-3 min-h-[54px]">
@@ -212,7 +203,7 @@ export default function ServiceCatalogPage({ user, onLogout }) {
                   type="button"
                   onClick={() => setActiveTab('fnb')}
                   className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${activeTab === 'fnb'
-                    ? 'bg-sky-50 text-sky-700 border border-sky-200 shadow-2xs'
+                    ? 'bg-cyan-50 text-cyan-700 border border-cyan-200 shadow-2xs'
                     : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                     }`}
                 >
@@ -227,11 +218,11 @@ export default function ServiceCatalogPage({ user, onLogout }) {
                   type="button"
                   onClick={() => setActiveTab('combo')}
                   className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${activeTab === 'combo'
-                    ? 'bg-amber-50 text-amber-800 border border-amber-200 shadow-2xs'
+                    ? 'bg-cyan-50 text-cyan-700 border border-cyan-200 shadow-2xs'
                     : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                     }`}
                 >
-                  <Clock className="w-4 h-4 text-amber-600" />
+                  <Clock className="w-4 h-4" />
                   <span>Gói Combo Time &amp; Giờ Chơi</span>
                 </button>
               </div>
@@ -260,7 +251,7 @@ export default function ServiceCatalogPage({ user, onLogout }) {
                         }}
                         className="bg-white hover:bg-slate-50 text-slate-800 font-bold text-xs px-4 py-2.5 rounded-lg border border-slate-200 shadow-2xs flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap shrink-0"
                       >
-                        <FolderPlus className="w-4 h-4 text-sky-600 shrink-0" />
+                        <FolderPlus className="w-4 h-4 text-cyan-600 shrink-0" />
                         <span> Thêm Danh Mục</span>
                       </button>
 
@@ -271,7 +262,7 @@ export default function ServiceCatalogPage({ user, onLogout }) {
                           setSelectedCategoryId('');
                           setIsItemModalOpen(true);
                         }}
-                        className="bg-sky-600 hover:bg-sky-700 text-white font-extrabold text-xs px-4 py-2.5 rounded-lg shadow-xs flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap shrink-0"
+                        className="bg-cyan-600 hover:bg-cyan-700 text-white font-extrabold text-xs px-4 py-2.5 rounded-lg shadow-xs flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap shrink-0"
                       >
                         <Plus className="w-4 h-4 shrink-0" />
                         <span> Thêm Món Mới</span>
@@ -295,7 +286,7 @@ export default function ServiceCatalogPage({ user, onLogout }) {
                     <button
                       type="button"
                       onClick={() => setComboCreateKey((prev) => prev + 1)}
-                      className="bg-amber-600 hover:bg-amber-700 text-white font-extrabold text-xs px-4 py-2.5 rounded-lg shadow-xs flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap shrink-0"
+                      className="bg-cyan-600 hover:bg-cyan-700 text-white font-extrabold text-xs px-4 py-2.5 rounded-lg shadow-xs flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap shrink-0"
                     >
                       <Plus className="w-4 h-4 shrink-0" />
                       <span> Tạo Gói Combo Mới</span>
@@ -331,12 +322,12 @@ export default function ServiceCatalogPage({ user, onLogout }) {
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                         placeholder="Tìm kiếm món ăn, đồ uống, danh mục..."
-                        className="w-full h-[38px] pl-9 pr-4 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-800 placeholder-slate-400 focus:outline-none focus:border-sky-500"
+                        className="w-full h-[38px] pl-9 pr-4 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-800 placeholder-slate-400 focus:outline-none focus:border-cyan-500"
                       />
                     </div>
 
-                    <div className="h-[38px] flex items-center gap-2 px-3 rounded-xl border border-slate-200 bg-white focus-within:border-sky-500">
-                      <Tag className="w-3.5 h-3.5 text-sky-600 shrink-0" />
+                    <div className="h-[38px] flex items-center gap-2 px-3 rounded-xl border border-slate-200 bg-white focus-within:border-cyan-500">
+                      <Tag className="w-3.5 h-3.5 text-cyan-600 shrink-0" />
                       <select
                         value={categoryFilter}
                         onChange={(e) => setCategoryFilter(e.target.value)}
@@ -352,7 +343,7 @@ export default function ServiceCatalogPage({ user, onLogout }) {
                       </select>
                     </div>
 
-                    <div className="h-[38px] flex items-center gap-2 px-3 rounded-xl border border-slate-200 bg-white focus-within:border-sky-500">
+                    <div className="h-[38px] flex items-center gap-2 px-3 rounded-xl border border-slate-200 bg-white focus-within:border-cyan-500">
                       <Filter className="w-3.5 h-3.5 text-slate-500 shrink-0" />
                       <select
                         value={statusFilter}

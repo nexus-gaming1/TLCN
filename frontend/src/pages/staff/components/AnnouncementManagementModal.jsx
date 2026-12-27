@@ -90,7 +90,7 @@ const handleDelete = async (id) => {
             </div>
             <div>
               <h3 className="text-sm font-black text-slate-900">Quản Lý Banner Thông Báo Quán</h3>
-              <p className="text-[11px] text-slate-400 font-mono">Phát sóng thời gian thực cho mọi khách hàng</p>
+              <p className="text-[11px] text-slate-400 font-medium">Phát sóng thời gian thực cho mọi khách hàng</p>
             </div>
           </div>
           <button type="button" onClick={onClose} className="p-1 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-700 cursor-pointer">

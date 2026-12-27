@@ -39,9 +39,9 @@ export function StaffQuickToolbar({ onOpenCounterOrder, onOpenTopUp }) {
       <button
         type="button"
         onClick={onOpenTopUp}
-        className="h-9 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition shadow-xs flex items-center gap-1.5 cursor-pointer"
+        className="h-9 px-4 rounded-xl bg-cyan-50 hover:bg-cyan-100 text-cyan-800 border border-cyan-200 font-bold text-xs transition shadow-2xs flex items-center gap-1.5 cursor-pointer"
       >
-        <CreditCard className="w-3.5 h-3.5 text-cyan-400" />
+        <CreditCard className="w-3.5 h-3.5 text-cyan-600" />
         <span>Nạp tiền hội viên</span>
       </button>
     </div>

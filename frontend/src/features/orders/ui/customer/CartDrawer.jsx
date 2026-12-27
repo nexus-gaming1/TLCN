@@ -212,7 +212,7 @@ export default function CartDrawer({
           onClick={onSubmitOrder}
           className={`w-full py-3 rounded-xl font-extrabold text-xs shadow-sm transition flex items-center justify-center gap-2 ${
             canSubmit
-              ? 'bg-gradient-to-r from-cyan-600 to-sky-600 hover:from-cyan-700 hover:to-sky-700 text-white cursor-pointer active:scale-98'
+              ? 'bg-cyan-600 hover:bg-cyan-700 text-white cursor-pointer active:scale-98'
               : 'bg-slate-200 text-slate-400 cursor-not-allowed'
           }`}
         >

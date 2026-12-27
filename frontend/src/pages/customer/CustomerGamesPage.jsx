@@ -20,6 +20,7 @@ import MenuItemImage from '../../shared/ui/MenuItemImage';
 import MachineService from '../../shared/api/machine.service';
 import { findPricingPlan, formatCurrency } from '../../shared/utils/pricing';
 import FloatingToast from '../../shared/ui/FloatingToast';
+import PageHeader from '../../shared/ui/PageHeader';
 import SupportedComputersBadgeList from '../../features/games/ui/SupportedComputersBadgeList';
 import { socket, connectSocket } from '../../shared/socket/socket';
 
@@ -223,32 +224,22 @@ export default function CustomerGamesPage({ user, onLogout }) {
 
       <div className="max-w-7xl mx-auto space-y-6">
         {/* Header */}
-        <div className="p-6 rounded-2xl bg-white border border-slate-200/80 shadow-xs items-center justify-between gap-4">
-
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <h1 className="text-2xl font-black text-slate-900 flex items-center gap-2.5">
-                <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-cyan-600 to-sky-500 text-white flex items-center justify-center shadow-md shadow-cyan-500/20">
-                  <Gamepad2 className="w-6 h-6" />
-                </div>
-                <span>Kho Game NEXUS</span>
-              </h1>
-              <p className="text-sm text-slate-500 mt-1">
-                Khám phá kho trò chơi và khởi chạy trực tiếp trên máy trạm bạn đang thuê.
-              </p>
-            </div>
-
+        <PageHeader
+          icon={Gamepad2}
+          title="Kho Game NEXUS"
+          subtitle="Khám phá kho trò chơi và khởi chạy trực tiếp trên máy trạm bạn đang thuê."
+          actions={
             <button
               type="button"
               onClick={() => loadCatalog(sessionContext.hasActiveSession ? (showOnlyAssignedGames ? 'assigned' : 'all') : undefined)}
               disabled={loading}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer disabled:opacity-50 self-start sm:self-center"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer disabled:opacity-50"
             >
               <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
               Làm mới
             </button>
-          </div>
-        </div>
+          }
+        />
         {/* Session Status Banner */}
         {sessionContext.hasActiveSession ? (
           <div
@@ -293,7 +284,7 @@ export default function CustomerGamesPage({ user, onLogout }) {
             <button
               type="button"
               onClick={() => navigate('/customer/remote-rental')}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition-colors cursor-pointer shrink-0"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-bold transition-colors cursor-pointer shrink-0"
             >
               <span>Thuê máy ngay</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -428,7 +419,7 @@ export default function CustomerGamesPage({ user, onLogout }) {
                       onClick={() => handleLaunchGame(game)}
                       className={`w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed ${!sessionContext.hasActiveSession
                         ? 'bg-slate-100 hover:bg-slate-200 text-slate-700'
-                        : 'bg-gradient-to-r from-cyan-600 to-sky-600 hover:from-cyan-700 hover:to-sky-700 text-white shadow-xs'
+                        : 'bg-cyan-600 hover:bg-cyan-700 text-white shadow-xs'
                         }`}
                     >
                       {isLaunchingThis ? (

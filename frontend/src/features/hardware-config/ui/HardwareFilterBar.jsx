@@ -89,14 +89,14 @@ export default function HardwareFilterBar({
             onClick={onExportReport}
             className="h-10 flex items-center gap-1.5 px-3.5 py-2 bg-slate-100 hover:bg-slate-200/70 text-slate-800 font-bold rounded-lg text-xs transition-all border border-slate-200/80 shadow-xs cursor-pointer"
           >
-            <Download className="w-3.5 h-3.5 text-sky-600" />
+            <Download className="w-3.5 h-3.5 text-cyan-600" />
             <span>Xuất Báo Cáo</span>
           </button>
 
           <button
             type="button"
             onClick={onOpenCreateModal}
-            className="h-10 flex items-center gap-1.5 px-4 py-2 bg-sky-600 hover:bg-sky-700 text-white font-extrabold rounded-lg text-xs shadow-xs transition-all cursor-pointer"
+            className="h-10 flex items-center gap-1.5 px-4 py-2 bg-cyan-600 hover:bg-cyan-700 text-white font-extrabold rounded-lg text-xs shadow-xs transition-all cursor-pointer"
           >
             <PlusCircle className="w-4 h-4 text-white" />
             <span>Tạo Mẫu Cấu Hình</span>

@@ -16,7 +16,7 @@ router.post('/topup', authenticateToken, authorizeRoles(UserRole.ADMIN, UserRole
 router.post('/withdraw', authenticateToken, authorizeRoles(UserRole.ADMIN, UserRole.EMPLOYEE), transactionController.createWithdraw);
 router.post('/bonus-topup', authenticateToken, authorizeRoles(UserRole.ADMIN, UserRole.EMPLOYEE), transactionController.createBonusTopUp);
 router.post('/bonus-withdraw', authenticateToken, authorizeRoles(UserRole.ADMIN, UserRole.EMPLOYEE), transactionController.createBonusWithdraw);
-router.post('/:id/refund', authenticateToken, authorizeRoles(UserRole.ADMIN), transactionController.refundTransaction);
+router.post('/:id/refund', authenticateToken, authorizeRoles(UserRole.ADMIN, UserRole.EMPLOYEE), transactionController.refundTransaction);
 
 // Alias tương thích ngược cho Webhook SePay (Khuyến nghị dùng route chính /api/webhooks/sepay)
 router.post('/webhook/sepay', verifySePayWebhook, webhookController.handleSePay.bind(webhookController));
