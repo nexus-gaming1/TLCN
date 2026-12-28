@@ -1,8 +1,17 @@
 /**
  * In-memory sliding-window rate limiter per authenticated account for AI chat.
- * Default: max 20 messages per 60 seconds per user_id.
+ * Default: max 20 messages per 1 hour (3600s) per user_id.
  */
-function createAiChatRateLimiter({ maxRequests = 20, windowMs = 60 * 1000 } = {}) {
+function formatWaitDuration(seconds) {
+  const safeSeconds = Math.max(1, Number(seconds) || 1);
+  if (safeSeconds >= 60) {
+    const minutes = Math.ceil(safeSeconds / 60);
+    return `${minutes} phút`;
+  }
+  return `${safeSeconds} giây`;
+}
+
+function createAiChatRateLimiter({ maxRequests = 20, windowMs = 60 * 60 * 1000 } = {}) {
   const requestTimestamps = new Map();
 
   const getQuotaStatus = (userKey) => {
@@ -37,9 +46,10 @@ function createAiChatRateLimiter({ maxRequests = 20, windowMs = 60 * 1000 } = {}
     const currentStatus = getQuotaStatus(userKey);
 
     if (currentStatus.remaining <= 0) {
+      const waitText = formatWaitDuration(currentStatus.resetInSeconds);
       return res.status(429).json({
         status: 'error',
-        message: `Bạn đã dùng hết lượt gửi trong phút này. Vui lòng chờ ${currentStatus.resetInSeconds} giây rồi thử lại nhé.`,
+        message: `Bạn đã dùng hết lượt gửi trong giờ này. Vui lòng chờ ${waitText} rồi thử lại nhé.`,
         data: { quota: currentStatus },
         error: {
           code: 'RATE_LIMIT_EXCEEDED',

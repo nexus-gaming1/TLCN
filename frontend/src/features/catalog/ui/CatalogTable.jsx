@@ -23,7 +23,7 @@ function CatalogFilterBar({
           onClick={() => onSelectCategory('ALL')}
           className={`px-3 py-1 rounded-full text-xs font-bold border transition-colors cursor-pointer ${
             activeCategoryId === 'ALL'
-              ? 'bg-sky-600 text-white border-sky-600 shadow-2xs'
+              ? 'bg-cyan-600 text-white border-cyan-600 shadow-2xs'
               : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
           }`}
         >
@@ -40,7 +40,7 @@ function CatalogFilterBar({
               onClick={() => onSelectCategory(catId)}
               className={`px-3 py-1 rounded-full text-xs font-bold border transition-colors cursor-pointer ${
                 isSelected
-                  ? 'bg-sky-600 text-white border-sky-600 shadow-2xs'
+                  ? 'bg-cyan-600 text-white border-cyan-600 shadow-2xs'
                   : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
               }`}
             >
@@ -62,8 +62,8 @@ function CatalogFilterBar({
               onClick={() => onSelectStatus(opt.value)}
               className={`px-3 py-1 rounded-full text-xs font-bold border transition-colors cursor-pointer ${
                 isSelected
-                  ? 'bg-cyan-700 text-white border-cyan-700 shadow-2xs'
-                  : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50 hover:text-slate-900'
+                  ? 'bg-cyan-600 text-white border-cyan-600 shadow-2xs'
+                  : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
               }`}
             >
               {opt.label}

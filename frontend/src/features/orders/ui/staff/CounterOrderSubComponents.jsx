@@ -1,4 +1,4 @@
-import { Plus, Minus, Monitor } from 'lucide-react';
+import { Plus, Minus, Monitor, AlertTriangle } from 'lucide-react';
 import MenuItemImage from '../../../../shared/ui/MenuItemImage';
 
 const COUNTER_PAYMENT_MODES = [
@@ -155,14 +155,20 @@ export function SelectedOrderItemRow({ item, onUpdateQuantity }) {
 export function LockedOrderMemberCard({ member }) {
   const displayName = member.full_name || member.username || `Hội viên #${member.member_id}`;
   const realBal = Number.parseFloat(member.real_balance || 0);
+  const bonusBal = Number.parseFloat(member.bonus_balance || 0);
 
   return (
     <div className="px-3 py-2 rounded-lg bg-white border border-slate-200 flex items-center justify-between gap-2.5">
       <div className="min-w-0 space-y-0.5">
         <p className="text-xs font-bold text-slate-900 truncate">{displayName}</p>
-        <p className="text-xs font-mono text-slate-600">
-          Ví: <strong className="text-slate-900">{realBal.toLocaleString('vi-VN')}đ</strong>
-        </p>
+        <div className="flex items-center gap-3 flex-wrap text-xs font-mono text-slate-600">
+          <span>
+            Ví chính: <strong className="text-slate-900">{realBal.toLocaleString('vi-VN')}đ</strong>
+          </span>
+          <span>
+            Ví KM: <strong className="text-cyan-700">{bonusBal.toLocaleString('vi-VN')}đ</strong>
+          </span>
+        </div>
       </div>
       {member.computer_name && (
         <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-900 text-cyan-300 font-mono text-xs font-bold shrink-0">
@@ -199,6 +205,93 @@ function InstantCollectionMethodBar({ instantMethod, onSelectInstantMethod }) {
   );
 }
 
+function WalletPaymentNotice({
+  isWalletInsufficient,
+  activeRealBalance,
+  activeBonusBalance,
+  totalAmount,
+  remainingRealBalance,
+  needsLowBalanceConfirm,
+  activeStationName,
+  lowBalanceConfirmed,
+  onToggleLowBalanceConfirm,
+  onSelectMode,
+}) {
+  if (isWalletInsufficient) {
+    const shortage = Math.max(0, totalAmount - activeRealBalance);
+    return (
+      <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-800 space-y-2">
+        <div className="flex items-start gap-1.5">
+          <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+          <p className="leading-snug">
+            <strong>Ví chính không đủ</strong> ({activeRealBalance.toLocaleString('vi-VN')}đ &lt;{' '}
+            {totalAmount.toLocaleString('vi-VN')}đ, thiếu{' '}
+            <strong className="font-mono">{shortage.toLocaleString('vi-VN')}đ</strong>). Vui lòng đổi sang phương thức khác hoặc nạp thêm tiền cho khách.
+          </p>
+        </div>
+        <div className="flex items-center gap-1.5 flex-wrap">
+          <button
+            type="button"
+            onClick={() => onSelectMode('PAY_NOW')}
+            className="px-2.5 py-1 rounded-md bg-white border border-rose-300 hover:bg-rose-100 text-rose-800 font-bold text-[11px] cursor-pointer transition"
+          >
+            Đổi sang Đã thu tiền ngay
+          </button>
+          <button
+            type="button"
+            onClick={() => onSelectMode('PAY_LATER')}
+            className="px-2.5 py-1 rounded-md bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 font-bold text-[11px] cursor-pointer transition"
+          >
+            Đổi sang Thanh toán sau
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (needsLowBalanceConfirm) {
+    return (
+      <div className="p-2.5 rounded-lg bg-amber-50 border border-amber-300 text-xs text-amber-900 space-y-2">
+        <div className="flex items-start gap-1.5">
+          <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+          <div className="leading-snug space-y-0.5">
+            <p className="font-bold">
+              Cảnh báo giờ chơi ({activeStationName || 'Phiên đang hoạt động'}):
+            </p>
+            <p>
+              Sau khi trừ đơn này, <strong>Ví chính</strong> chỉ còn{' '}
+              <strong className="font-mono text-rose-700">
+                {remainingRealBalance.toLocaleString('vi-VN')}đ
+              </strong>
+              {activeBonusBalance > 0
+                ? ` (Ví khuyến mãi còn ${activeBonusBalance.toLocaleString('vi-VN')}đ).`
+                : ' — máy có thể sớm tự đăng xuất khi hết tiền giờ.'}
+            </p>
+          </div>
+        </div>
+
+        <label
+          htmlFor="confirm-low-balance-counter-order"
+          className="flex items-start gap-2 pt-1 border-t border-amber-200/80 cursor-pointer select-none"
+        >
+          <input
+            id="confirm-low-balance-counter-order"
+            type="checkbox"
+            checked={lowBalanceConfirmed}
+            onChange={(e) => onToggleLowBalanceConfirm(e.target.checked)}
+            className="mt-0.5 rounded border-amber-400 text-cyan-700 focus:ring-cyan-600 cursor-pointer"
+          />
+          <span className="text-[11px] font-semibold text-amber-950 leading-snug">
+            Tôi đã thông báo số dư Ví chính còn lại cho khách và xác nhận chốt đơn.
+          </span>
+        </label>
+      </div>
+    );
+  }
+
+  return null;
+}
+
 export function CounterPaymentSelector({
   paymentMode,
   instantMethod,
@@ -206,6 +299,13 @@ export function CounterPaymentSelector({
   onSelectInstantMethod,
   isWalletInsufficient,
   activeRealBalance,
+  activeBonusBalance = 0,
+  totalAmount = 0,
+  remainingRealBalance = 0,
+  needsLowBalanceConfirm = false,
+  activeStationName = '',
+  lowBalanceConfirmed = false,
+  onToggleLowBalanceConfirm,
 }) {
   return (
     <div className="space-y-2">
@@ -241,10 +341,19 @@ export function CounterPaymentSelector({
         <p className="text-xs text-slate-500">Thu Tiền mặt hoặc VietQR khi giao đồ.</p>
       )}
 
-      {isWalletInsufficient && (
-        <p className="text-xs font-semibold text-rose-700">
-          Số dư Ví hội viên ({activeRealBalance.toLocaleString('vi-VN')}đ) chưa đủ thanh toán đơn này.
-        </p>
+      {paymentMode === 'WALLET' && (
+        <WalletPaymentNotice
+          isWalletInsufficient={isWalletInsufficient}
+          activeRealBalance={activeRealBalance}
+          activeBonusBalance={activeBonusBalance}
+          totalAmount={totalAmount}
+          remainingRealBalance={remainingRealBalance}
+          needsLowBalanceConfirm={needsLowBalanceConfirm}
+          activeStationName={activeStationName}
+          lowBalanceConfirmed={lowBalanceConfirmed}
+          onToggleLowBalanceConfirm={onToggleLowBalanceConfirm}
+          onSelectMode={onSelectMode}
+        />
       )}
     </div>
   );

@@ -36,11 +36,11 @@ export default function SubHeader({
     return (
         <div className="flex flex-wrap items-center justify-between gap-4 pb-5 mb-6 border-b border-slate-200/80">
             <div className="flex items-center gap-4">
-                <div className="flex items-center gap-2 px-3 py-1.5 bg-slate-900 text-white rounded-md text-xs font-mono font-bold shadow-flat">
+                <div className="flex items-center gap-2 px-3 py-1.5 bg-slate-900 text-white rounded-md text-xs font-bold shadow-flat">
                     <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
                     THỜI GIAN THỰC
                 </div>
-                <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-slate-900">
+                <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900">
                     Sơ Đồ Phòng Máy
                 </h1>
             </div>
@@ -84,7 +84,7 @@ export default function SubHeader({
 
                         {isSortOpen && (
                             <div className="absolute right-0 mt-2 w-56 bg-white rounded-lg shadow-flat border border-slate-200 py-1.5 z-40 animate-in fade-in zoom-in-95 duration-150">
-                                <div className="px-3 py-1.5 text-[10px] font-mono font-bold uppercase text-slate-400 border-b border-slate-100">
+                                <div className="px-3 py-1.5 text-[10px] font-bold uppercase text-slate-400 border-b border-slate-100">
                                     Tiêu chí sắp xếp
                                 </div>
                                 {sortOptions.map((opt) => (

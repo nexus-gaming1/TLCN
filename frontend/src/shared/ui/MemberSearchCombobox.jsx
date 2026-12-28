@@ -89,10 +89,10 @@ function MemberOptionButton({ member, blockRemoteSession, onPick }) {
 
       <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-slate-600">
         <span>
-          Tài khoản: <strong className="text-slate-900">{realBal.toLocaleString('vi-VN')}đ</strong>
+          Ví chính: <strong className="text-slate-900">{realBal.toLocaleString('vi-VN')}đ</strong>
         </span>
         <span>
-          Khuyến mãi: <strong className="text-cyan-700">{bonusBal.toLocaleString('vi-VN')}đ</strong>
+          Ví khuyến mãi: <strong className="text-cyan-700">{bonusBal.toLocaleString('vi-VN')}đ</strong>
         </span>
       </div>
 
@@ -164,10 +164,10 @@ function SelectedMemberSummaryCard({ member, blockRemoteSession, onClear }) {
 
         <div className="flex items-center gap-3 text-[11px] font-mono text-slate-600 flex-wrap">
           <span>
-            Tài khoản: <strong className="text-slate-900">{realBal.toLocaleString('vi-VN')}đ</strong>
+            Ví chính: <strong className="text-slate-900">{realBal.toLocaleString('vi-VN')}đ</strong>
           </span>
           <span>
-            Khuyến mãi: <strong className="text-cyan-700">{bonusBal.toLocaleString('vi-VN')}đ</strong>
+            Ví khuyến mãi: <strong className="text-cyan-700">{bonusBal.toLocaleString('vi-VN')}đ</strong>
           </span>
           {member.phone && <span className="text-slate-400">SĐT: {member.phone}</span>}
         </div>

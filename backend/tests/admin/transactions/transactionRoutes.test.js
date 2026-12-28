@@ -120,13 +120,14 @@ test('[TRANSACTION-ROUTES-02] transactionRoutes - API E2E HTTP RBAC, Validation,
     assert.strictEqual(empWithdraw.status, 201);
     createdTxnIds.push(empWithdraw.json.data.transaction_id);
 
-    // 4. EMPLOYEE blocked (403) on refund; ADMIN allowed (200) + 400 + 404
+    // 4. EMPLOYEE & ADMIN allowed (200) on refund + validation 400 + not found 404
     const empRefund = await requestJson(`${baseUrl}/${createdTxnIds[0]}/refund`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${employeeToken}` },
-      body: JSON.stringify({ reason: 'Unauthorized attempt' })
+      body: JSON.stringify({ reason: 'Nhân viên hoàn tiền nạp nhầm kiểm thử API' })
     });
-    assert.strictEqual(empRefund.status, 403);
+    assert.strictEqual(empRefund.status, 200);
+    assert.strictEqual(empRefund.json.data.status, 'REFUNDED');
 
     const badTopUp = await requestJson(`${baseUrl}/topup`, {
       method: 'POST',
@@ -142,10 +143,18 @@ test('[TRANSACTION-ROUTES-02] transactionRoutes - API E2E HTTP RBAC, Validation,
     });
     assert.strictEqual(missingRefund.status, 404);
 
-    const adminRefund = await requestJson(`${baseUrl}/${createdTxnIds[0]}/refund`, {
+    const adminTopUp = await requestJson(`${baseUrl}/topup`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
-      body: JSON.stringify({ reason: 'Hoàn tiền kiểm thử API' })
+      body: JSON.stringify({ member_id: testMember.member_id, amount: 20000, payment_method: 'CASH' })
+    });
+    assert.strictEqual(adminTopUp.status, 201);
+    createdTxnIds.push(adminTopUp.json.data.transaction_id);
+
+    const adminRefund = await requestJson(`${baseUrl}/${adminTopUp.json.data.transaction_id}/refund`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
+      body: JSON.stringify({ reason: 'Admin hoàn tiền kiểm thử API' })
     });
     assert.strictEqual(adminRefund.status, 200);
     assert.strictEqual(adminRefund.json.data.status, 'REFUNDED');
