@@ -33,7 +33,7 @@ namespace NetClient.UI
                     Text = group.UnreadCount > 0
                         ? $"{group.Title} ({group.UnreadCount})"
                         : group.Title,
-                    Expand = false,
+                    Expand = true,
                     Full = true
                 };
 
@@ -70,6 +70,8 @@ namespace NetClient.UI
             }
 
             LoadNotification();
+            TopMost = false;
+            TopMost = true;
             if (!Visible)
             {
                 Show();
@@ -81,6 +83,7 @@ namespace NetClient.UI
             }
 
             BringToFront();
+            Activate();
             _taskbarNotifier.Update(_notificationStore.TotalUnread);
         }
 
@@ -101,12 +104,6 @@ namespace NetClient.UI
             }
 
             LoadNotification();
-            if (!Visible && _notificationStore.TotalUnread > 0)
-            {
-                Show();
-                BringToFront();
-            }
-
             _taskbarNotifier.Update(_notificationStore.TotalUnread);
         }
 

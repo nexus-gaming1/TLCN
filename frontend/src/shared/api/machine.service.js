@@ -269,8 +269,8 @@ class MachineService {
    * Phát thông báo đến tất cả máy trạm
    */
   async broadcastNotification({ title, message, type = 'SYSTEM', groupType = 'BROADCAST_MESSAGE', groupTitle = 'Thông báo phòng máy' }) {
-    const response = await apiClient.post('/computers/notifications/broadcast', {
-      type,
+    const response = await apiClient.post('/computers/commands/broadcast', {
+      type: type || 'notification',
       title,
       message,
       groupType,
