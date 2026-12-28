@@ -234,7 +234,7 @@ export default function TransactionTable({
             <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
           </span>
           <span>
-            Kiểm toán MySQL: <strong className="text-emerald-700 font-bold">Trực tiếp (Realtime)</strong>
+            Đồng bộ dữ liệu: <strong className="text-emerald-700 font-bold">Trực tiếp (Realtime)</strong>
           </span>
         </div>
       </div>
@@ -244,7 +244,7 @@ export default function TransactionTable({
         {loading ? (
           <div className="py-12 text-center text-slate-400 flex flex-col items-center gap-2 text-xs">
             <div className="w-6 h-6 border-2 border-sky-500 border-t-transparent rounded-full animate-spin" />
-            <span>Đang tải dữ liệu sổ cái từ CSDL MySQL...</span>
+            <span>Đang tải dữ liệu sổ cái giao dịch...</span>
           </div>
         ) : transactions.length === 0 ? (
           <EmptyTransactionsState onResetFilters={onResetFilters} />
