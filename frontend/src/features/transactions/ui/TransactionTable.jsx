@@ -34,9 +34,9 @@ function PaymentBadge({ method }) {
   const lower = String(method || '').toLowerCase();
   let cfg = { label: 'Khác', icon: CreditCard, color: 'text-slate-500' };
   if (lower.includes('vietqr') || lower.includes('qr')) {
-    cfg = { label: 'VietQR Pro', icon: QrCode, color: 'text-sky-600' };
+    cfg = { label: 'VietQR', icon: QrCode, color: 'text-sky-600' };
   } else if (lower.includes('cash') || lower.includes('tiền mặt')) {
-    cfg = { label: 'Tiền Mặt (Cash)', icon: Banknote, color: 'text-amber-600' };
+    cfg = { label: 'Tiền mặt', icon: Banknote, color: 'text-amber-600' };
   } else if (lower.includes('wallet') || lower.includes('momo') || lower.includes('ví')) {
     cfg = { label: 'Ví Hội Viên', icon: Wallet, color: 'text-pink-600' };
   }
@@ -296,17 +296,17 @@ export default function TransactionTable({
 
       {/* Desktop High-Density Table (>= md) */}
       <div className="hidden md:block overflow-x-auto w-full">
-        <table className="w-full text-left border-collapse min-w-[1050px]">
+        <table className="w-full text-left border-collapse min-w-[920px]">
           <thead>
             <tr className="bg-slate-100 text-slate-700 text-[11px] uppercase tracking-wider select-none border-b-2 border-slate-300 font-extrabold">
-              <th className="py-3 px-4 font-extrabold text-slate-800">Mã GD</th>
-              <th className="py-3 px-4 font-extrabold text-slate-800">Thời Gian</th>
-              <th className="py-3 px-4 font-extrabold text-slate-800">Hội Viên / Khách Hàng</th>
-              <th className="py-3 px-4 font-extrabold text-slate-800">Khoản Mục</th>
-              <th className="py-3 px-4 font-extrabold text-slate-800 text-right">Số Tiền</th>
-              <th className="py-3 px-4 font-extrabold text-slate-800">Phương Thức</th>
-              <th className="py-3 px-4 font-extrabold text-slate-800 text-center">Trạng Thái</th>
-              <th className="py-3 px-4 font-extrabold text-slate-800 text-center">Thao Tác</th>
+              <th className="py-3 px-3 xl:px-4 font-extrabold text-slate-800">Mã GD</th>
+              <th className="py-3 px-3 xl:px-4 font-extrabold text-slate-800">Thời Gian</th>
+              <th className="py-3 px-3 xl:px-4 font-extrabold text-slate-800">Hội Viên / Khách Hàng</th>
+              <th className="py-3 px-3 xl:px-4 font-extrabold text-slate-800">Khoản Mục</th>
+              <th className="py-3 px-3 xl:px-4 font-extrabold text-slate-800 text-right">Số Tiền</th>
+              <th className="py-3 px-3 xl:px-4 font-extrabold text-slate-800">Phương Thức</th>
+              <th className="py-3 px-3 xl:px-4 font-extrabold text-slate-800 text-center">Trạng Thái</th>
+              <th className="py-3 px-3 xl:px-4 font-extrabold text-slate-800 text-center">Thao Tác</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-200 text-xs font-medium text-slate-800">
@@ -315,7 +315,7 @@ export default function TransactionTable({
                 <td colSpan="8" className="py-12 text-center text-slate-400">
                   <div className="flex flex-col items-center justify-center gap-2">
                     <div className="w-6 h-6 border-2 border-sky-500 border-t-transparent rounded-full animate-spin" />
-                    <span>Đang tải dữ liệu sổ cái từ CSDL MySQL...</span>
+                    <span>Đang tải dữ liệu sổ cái giao dịch...</span>
                   </div>
                 </td>
               </tr>
@@ -333,13 +333,13 @@ export default function TransactionTable({
                 const isCopied = copiedId === id;
                 const memberName = txn.memberName || txn.member_name || txn.customer_name || 'Khách Vãng Lai';
                 const rankName = txn.rankName || txn.member_rank;
-                const phone = txn.phone || txn.member_phone || 'POS';
+                const phone = txn.phone || txn.member_phone || '—';
                 const computerName = txn.computerName || txn.computer_name;
                 const amtMeta = getAmountMeta(txn);
 
                 return (
                   <tr key={id} className="hover:bg-slate-50/80 transition-colors">
-                    <td className="py-3.5 px-4 whitespace-nowrap">
+                    <td className="py-3.5 px-3 xl:px-4 whitespace-nowrap">
                       <div className="flex items-center gap-1.5">
                         <span className="font-mono text-xs font-bold text-sky-700 bg-sky-50 px-2 py-0.5 rounded border border-sky-200/60">
                           {txnCode}
@@ -348,21 +348,21 @@ export default function TransactionTable({
                           type="button"
                           onClick={() => handleCopy(txnCode, id)}
                           className="text-slate-400 hover:text-sky-600 transition-colors p-0.5 cursor-pointer"
-                          title="Sao chép mã TXN"
+                          title="Sao chép mã GD"
                         >
                           {isCopied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
                         </button>
                       </div>
                     </td>
 
-                    <td className="py-3.5 px-4 whitespace-nowrap">
+                    <td className="py-3.5 px-3 xl:px-4 whitespace-nowrap">
                       <div className="flex flex-col">
                         <span className="font-mono text-xs font-semibold text-slate-800">{time}</span>
                         <span className="text-[11px] text-slate-400">{date}</span>
                       </div>
                     </td>
 
-                    <td className="py-3.5 px-4 whitespace-nowrap">
+                    <td className="py-3.5 px-3 xl:px-4 whitespace-nowrap">
                       <div className="flex items-center gap-3">
                         <div className="w-9 h-9 rounded-full bg-sky-100 text-sky-700 flex items-center justify-center font-bold text-xs shadow-xs border border-sky-200 shrink-0">
                           {memberName.substring(0, 2).toUpperCase()}
@@ -389,25 +389,25 @@ export default function TransactionTable({
                       </div>
                     </td>
 
-                    <td className="py-3.5 px-4 whitespace-nowrap">
+                    <td className="py-3.5 px-3 xl:px-4 whitespace-nowrap">
                       <CategoryBadge category={txn.category} />
                     </td>
 
-                    <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                    <td className="py-3.5 px-3 xl:px-4 text-right whitespace-nowrap">
                       <span className={`font-mono text-base font-bold ${amtMeta.colorClass}`}>
                         {amtMeta.prefix}{formatCurrency(txn.amount)}
                       </span>
                     </td>
 
-                    <td className="py-3.5 px-4 whitespace-nowrap">
+                    <td className="py-3.5 px-3 xl:px-4 whitespace-nowrap">
                       <PaymentBadge method={txn.paymentMethod || txn.payment_method} />
                     </td>
 
-                    <td className="py-3.5 px-4 text-center whitespace-nowrap">
+                    <td className="py-3.5 px-3 xl:px-4 text-center whitespace-nowrap">
                       <StatusBadge status={txn.status} />
                     </td>
 
-                    <td className="py-3.5 px-4 text-center whitespace-nowrap">
+                    <td className="py-3.5 px-3 xl:px-4 text-center whitespace-nowrap">
                       <RowActions
                         txn={txn}
                         onSelectReceipt={onSelectReceipt}

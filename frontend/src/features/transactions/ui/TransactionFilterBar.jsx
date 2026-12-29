@@ -6,7 +6,8 @@ import {
   Tag,
   CreditCard,
   Activity,
-  ChevronDown
+  ChevronDown,
+  RotateCcw
 } from 'lucide-react';
 
 const FILTER_DROPDOWNS = [
@@ -66,15 +67,26 @@ const FILTER_DROPDOWNS = [
   }
 ];
 
+function hasAnyActiveFilter(filters = {}) {
+  const dropdownKeys = ['dateRange', 'category', 'paymentMethod', 'status'];
+  const hasDropdown = dropdownKeys.some((key) => filters[key] && filters[key] !== 'all');
+  const hasSearch = Boolean(String(filters.search || '').trim());
+  const hasCustomDates = Boolean(filters.startDate || filters.endDate);
+  return hasDropdown || hasSearch || hasCustomDates;
+}
+
 export default function TransactionFilterBar({
   filters,
   onFilterChange,
+  onResetFilters,
   onExport,
   onOpenCreateModal
 }) {
+  const isFiltered = hasAnyActiveFilter(filters);
+
   return (
     <div className="flex flex-col gap-3.5 bg-white p-4 sm:p-5 rounded-xl shadow-xs border border-slate-200/90">
-      {/* HÀNG 1: Ô TÌM KIẾM & 2 NÚT HÀNH ĐỘNG */}
+      {/* HÀNG 1: Ô TÌM KIẾM & NÚT HÀNH ĐỘNG */}
       <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
         <div className="relative w-full lg:flex-1 lg:min-w-[240px] max-w-lg">
           <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -91,6 +103,17 @@ export default function TransactionFilterBar({
         </div>
 
         <div className="flex flex-wrap items-center justify-end gap-2.5 shrink-0">
+          {isFiltered && onResetFilters && (
+            <button
+              type="button"
+              onClick={onResetFilters}
+              className="h-10 flex items-center gap-1.5 px-3 py-2 bg-white hover:bg-slate-100 text-slate-600 hover:text-slate-900 font-bold rounded-lg text-xs transition-all border border-slate-200 cursor-pointer whitespace-nowrap"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>Đặt lại</span>
+            </button>
+          )}
+
           <button
             type="button"
             onClick={onExport}
@@ -118,7 +141,7 @@ export default function TransactionFilterBar({
           return (
             <div
               key={dd.key}
-              className="relative flex items-center bg-slate-50 hover:bg-slate-100/70 rounded-lg border border-slate-200 focus-within:border-sky-500 focus-within:ring-2 focus-within:ring-sky-500/30 transition-all"
+              className="relative flex items-center min-w-0 bg-slate-50 hover:bg-slate-100/70 rounded-lg border border-slate-200 focus-within:border-sky-500 focus-within:ring-2 focus-within:ring-sky-500/30 transition-all"
             >
               <IconComponent className={`w-3.5 h-3.5 ${dd.iconColor} ml-3 shrink-0 pointer-events-none`} />
               <span className="pl-1.5 text-xs text-slate-900 font-bold select-none pointer-events-none shrink-0">
@@ -127,7 +150,7 @@ export default function TransactionFilterBar({
               <select
                 value={filters[dd.key] || 'all'}
                 onChange={(e) => onFilterChange(dd.key, e.target.value)}
-                className="w-full py-2 pl-1 pr-8 bg-transparent border-none outline-none appearance-none shadow-none focus:ring-0 focus:outline-none text-xs font-bold text-slate-900 cursor-pointer"
+                className="w-full min-w-0 truncate py-2 pl-1 pr-7 bg-transparent border-none outline-none appearance-none shadow-none focus:ring-0 focus:outline-none text-xs font-bold text-slate-900 cursor-pointer"
               >
                 {dd.options.map((opt) => (
                   <option key={opt.value} value={opt.value}>

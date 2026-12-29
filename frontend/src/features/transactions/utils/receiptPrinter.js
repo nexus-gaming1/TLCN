@@ -21,11 +21,30 @@ export const DEFAULT_RECEIPT_CONFIG = Object.freeze({
   policyNotice: 'Phiếu thu có giá trị đối soát trong vòng 24 giờ.',
   thankYouMessage: 'Cảm ơn quý khách đã đồng hành cùng NEXUS! Chúc bạn leo rank vui vẻ.',
   categories: Object.freeze({
-    MEMBER_TOPUP: 'Nạp tiền giờ chơi tài khoản',
+    MEMBER_TOPUP: 'Nạp tiền vào ví chính',
+    MEMBER_WITHDRAW: 'Điều chỉnh giảm số dư',
     SERVICE_SALE: 'Bán hàng',
-    COMBO_PURCHASE: 'Gói Combo đêm / Khuyến mãi',
+    COMBO_PURCHASE: 'Mua gói Combo',
+    BONUS_TOPUP: 'Tặng tiền khuyến mãi',
+    BONUS_WITHDRAW: 'Thu hồi tiền khuyến mãi',
+    REFUND: 'Hoàn tiền',
+    REFUND_REVERSAL: 'Thu hồi tiền hoàn',
+    OTHER: 'Giao dịch khác',
     EXPENSE: 'Chi phí phát sinh phòng máy'
   })
+});
+
+const PAYMENT_METHOD_LABELS = Object.freeze({
+  CASH: 'Tiền mặt tại quầy',
+  VIETQR: 'Chuyển khoản VietQR',
+  WALLET: 'Ví hội viên'
+});
+
+const STATUS_LABELS = Object.freeze({
+  COMPLETED: 'Đã thanh toán (Thành công)',
+  PENDING: 'Đang xử lý',
+  FAILED: 'Thất bại',
+  REFUNDED: 'Đã hoàn tiền'
 });
 
 /**
@@ -125,9 +144,10 @@ export function formatReceiptData(txn = {}, config = DEFAULT_RECEIPT_CONFIG) {
   const rawRankName = txn.rankName || txn.rank_name || 'Hội Viên';
   const rawComputerName = txn.computerName || txn.computer_name || 'Quầy Thu Ngân POS';
   const rawStaffName = txn.staffName || txn.staff_name || 'Thu Ngân Quầy';
-  const rawPaymentMethod = (txn.paymentMethod || txn.payment_method || 'CASH').toUpperCase();
+  const rawPaymentMethod = String(txn.paymentMethod || txn.payment_method || 'CASH').toUpperCase().trim();
   const rawNotes = txn.notes || txn.description || '';
-  const rawStatus = (txn.status || 'COMPLETED').toUpperCase();
+  const rawStatus = String(txn.status || 'COMPLETED').toUpperCase().trim();
+  const rawCategory = String(txn.category || '').toUpperCase().trim();
 
   return {
     txnCode: escapeHtml(rawTxnCode),
@@ -144,10 +164,10 @@ export function formatReceiptData(txn = {}, config = DEFAULT_RECEIPT_CONFIG) {
     rankName: escapeHtml(rawRankName),
     computerName: escapeHtml(rawComputerName),
     staffName: escapeHtml(rawStaffName),
-    paymentMethod: escapeHtml(rawPaymentMethod),
+    paymentMethod: escapeHtml(PAYMENT_METHOD_LABELS[rawPaymentMethod] || rawPaymentMethod),
     notes: escapeHtml(rawNotes),
-    status: escapeHtml(rawStatus === 'COMPLETED' ? 'Đã Thanh Toán (Thành công)' : rawStatus),
-    categoryName: escapeHtml(categoryMap[txn.category] || txn.category || 'Giao dịch tài chính')
+    status: escapeHtml(STATUS_LABELS[rawStatus] || rawStatus),
+    categoryName: escapeHtml(categoryMap[rawCategory] || txn.category || 'Giao dịch tài chính')
   };
 }
 

@@ -156,7 +156,7 @@ export default function TransactionManagementPage({ user, onLogout }) {
       setMetrics(data.metrics || null);
     } catch (err) {
       console.error('Lỗi khi tải giao dịch:', err);
-      const errMsg = err?.message || 'Không thể kết nối máy chủ backend. Vui lòng kiểm tra lại dịch vụ.';
+      const errMsg = err?.message || 'Không thể kết nối máy chủ hệ thống. Vui lòng kiểm tra lại dịch vụ.';
       setError(errMsg);
       showToast(errMsg, 'error');
     } finally {
@@ -232,10 +232,10 @@ export default function TransactionManagementPage({ user, onLogout }) {
   const handleCreateTopUpSubmit = async (formData) => {
     const { actionType = 'TOPUP', ...payload } = formData;
     const actionMap = {
-      TOPUP: { fn: () => TransactionService.createTopUp(payload), msg: 'Nạp tiền tài khoản (Real) tại quầy thành công!' },
-      WITHDRAW: { fn: () => TransactionService.createWithdraw(payload), msg: 'Rút điều chỉnh tiền tài khoản (Real) thành công!' },
-      BONUS_ADD: { fn: () => TransactionService.createBonusTopUp(payload), msg: 'Tặng tiền Bonus cho hội viên thành công!' },
-      BONUS_DEDUCT: { fn: () => TransactionService.createBonusWithdraw(payload), msg: 'Thu hồi tiền Bonus của hội viên thành công!' },
+      TOPUP: { fn: () => TransactionService.createTopUp(payload), msg: 'Nạp tiền vào ví chính tại quầy thành công!' },
+      WITHDRAW: { fn: () => TransactionService.createWithdraw(payload), msg: 'Điều chỉnh giảm số dư ví chính thành công!' },
+      BONUS_ADD: { fn: () => TransactionService.createBonusTopUp(payload), msg: 'Tặng tiền khuyến mãi cho hội viên thành công!' },
+      BONUS_DEDUCT: { fn: () => TransactionService.createBonusWithdraw(payload), msg: 'Thu hồi tiền khuyến mãi của hội viên thành công!' },
     };
     const handler = actionMap[actionType] || actionMap.TOPUP;
     await handler.fn();
@@ -349,11 +349,10 @@ export default function TransactionManagementPage({ user, onLogout }) {
               </div>
             )}
 
-            <TransactionKpiCards metrics={metrics} loading={loading} dateRange={filters.dateRange} />
-
             <TransactionFilterBar
               filters={filters}
               onFilterChange={handleFilterChange}
+              onResetFilters={handleResetFilters}
               onExport={handleExportCsv}
               onOpenCreateModal={() => setIsCreateModalOpen(true)}
             />
@@ -379,6 +378,8 @@ export default function TransactionManagementPage({ user, onLogout }) {
                 </button>
               </div>
             )}
+
+            <TransactionKpiCards metrics={metrics} loading={loading} dateRange={filters.dateRange} />
 
             <TransactionTable
               transactions={transactions}
