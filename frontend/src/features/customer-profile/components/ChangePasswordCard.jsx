@@ -1,12 +1,72 @@
 import { useState } from 'react';
 import { Lock, Eye, EyeOff, KeyRound, ShieldCheck, Loader2, X } from 'lucide-react';
-import { validatePasswordFields } from '../utils/profileValidation';
+import { getPasswordFieldErrors, validatePasswordFields } from '../utils/profileValidation';
 
 const INITIAL_PASSWORDS = {
   current_password: '',
   new_password: '',
   confirm_password: ''
 };
+
+const INITIAL_TOUCHED = {
+  current_password: false,
+  new_password: false,
+  confirm_password: false
+};
+
+const ALL_TOUCHED = {
+  current_password: true,
+  new_password: true,
+  confirm_password: true
+};
+
+function PasswordField({
+  label,
+  name,
+  value,
+  placeholder,
+  autoComplete,
+  toggleAriaLabel,
+  visible,
+  error,
+  onToggleVisible,
+  onChange,
+  onBlur
+}) {
+  const borderClass = error
+    ? 'border-rose-400 focus:ring-rose-500/20 focus:border-rose-500'
+    : 'border-slate-200 focus:ring-sky-500/20 focus:border-sky-500';
+
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label className="text-xs font-semibold text-slate-600 flex items-center gap-1.5">
+        <Lock className="w-3.5 h-3.5 text-slate-500" />
+        {label}
+      </label>
+      <div className="relative">
+        <input
+          name={name}
+          type={visible ? 'text' : 'password'}
+          value={value}
+          onChange={onChange}
+          onBlur={onBlur}
+          placeholder={placeholder}
+          className={`w-full rounded-lg border bg-white px-3.5 py-2.5 pr-10 text-sm font-medium text-slate-900 placeholder:text-slate-400 transition-all focus:outline-none focus:ring-2 ${borderClass}`}
+          autoComplete={autoComplete}
+        />
+        <button
+          type="button"
+          onClick={onToggleVisible}
+          className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+          aria-label={toggleAriaLabel}
+        >
+          {visible ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+        </button>
+      </div>
+      {error && <p className="text-xs text-rose-600 font-semibold">{error}</p>}
+    </div>
+  );
+}
 
 /**
  * ChangePasswordCard Component
@@ -18,11 +78,13 @@ export default function ChangePasswordCard({ profile, changingPassword, onChange
   const [showCurrent, setShowCurrent] = useState(false);
   const [showNew, setShowNew] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
-  const [formError, setFormError] = useState('');
+  const [touched, setTouched] = useState(INITIAL_TOUCHED);
+
+  const allFieldErrors = getPasswordFieldErrors(passwords);
 
   const handleOpenModal = () => {
     setPasswords(INITIAL_PASSWORDS);
-    setFormError('');
+    setTouched(INITIAL_TOUCHED);
     setShowCurrent(false);
     setShowNew(false);
     setShowConfirm(false);
@@ -33,20 +95,24 @@ export default function ChangePasswordCard({ profile, changingPassword, onChange
     if (changingPassword) return;
     setIsModalOpen(false);
     setPasswords(INITIAL_PASSWORDS);
-    setFormError('');
+    setTouched(INITIAL_TOUCHED);
   };
 
   const handleChange = (e) => {
     const { name, value } = e.target;
     setPasswords((prev) => ({ ...prev, [name]: value }));
-    if (formError) setFormError('');
+  };
+
+  const handleBlur = (e) => {
+    const { name } = e.target;
+    setTouched((prev) => ({ ...prev, [name]: true }));
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setTouched(ALL_TOUCHED);
     const validationError = validatePasswordFields(passwords);
     if (validationError) {
-      setFormError(validationError);
       return;
     }
 
@@ -54,12 +120,9 @@ export default function ChangePasswordCard({ profile, changingPassword, onChange
     if (ok) {
       setIsModalOpen(false);
       setPasswords(INITIAL_PASSWORDS);
-      setFormError('');
+      setTouched(INITIAL_TOUCHED);
     }
   };
-
-  const passwordInputClass =
-    'w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 pr-10 text-sm font-medium text-slate-900 placeholder:text-slate-400 transition-all focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500';
 
   return (
     <>
@@ -116,88 +179,47 @@ export default function ChangePasswordCard({ profile, changingPassword, onChange
             </div>
 
             <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-              {/* Current Password */}
-              <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-semibold text-slate-600 flex items-center gap-1.5">
-                  <Lock className="w-3.5 h-3.5 text-slate-500" />
-                  Mật khẩu hiện tại
-                </label>
-                <div className="relative">
-                  <input
-                    name="current_password"
-                    type={showCurrent ? 'text' : 'password'}
-                    value={passwords.current_password}
-                    onChange={handleChange}
-                    placeholder="Nhập mật khẩu cũ"
-                    className={passwordInputClass}
-                    autoComplete="current-password"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowCurrent((v) => !v)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
-                    aria-label="Hiện/ẩn mật khẩu hiện tại"
-                  >
-                    {showCurrent ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
-                </div>
-              </div>
+              <PasswordField
+                label="Mật khẩu hiện tại"
+                name="current_password"
+                value={passwords.current_password}
+                placeholder="Nhập mật khẩu cũ"
+                autoComplete="current-password"
+                toggleAriaLabel="Hiện/ẩn mật khẩu hiện tại"
+                visible={showCurrent}
+                error={touched.current_password ? allFieldErrors.current_password : ''}
+                onToggleVisible={() => setShowCurrent((v) => !v)}
+                onChange={handleChange}
+                onBlur={handleBlur}
+              />
 
-              {/* New Password */}
-              <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-semibold text-slate-600 flex items-center gap-1.5">
-                  <Lock className="w-3.5 h-3.5 text-slate-500" />
-                  Mật khẩu mới
-                </label>
-                <div className="relative">
-                  <input
-                    name="new_password"
-                    type={showNew ? 'text' : 'password'}
-                    value={passwords.new_password}
-                    onChange={handleChange}
-                    placeholder="Tối thiểu 6 ký tự"
-                    className={passwordInputClass}
-                    autoComplete="new-password"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowNew((v) => !v)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
-                    aria-label="Hiện/ẩn mật khẩu mới"
-                  >
-                    {showNew ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
-                </div>
-              </div>
+              <PasswordField
+                label="Mật khẩu mới"
+                name="new_password"
+                value={passwords.new_password}
+                placeholder="Tối thiểu 6 ký tự"
+                autoComplete="new-password"
+                toggleAriaLabel="Hiện/ẩn mật khẩu mới"
+                visible={showNew}
+                error={touched.new_password ? allFieldErrors.new_password : ''}
+                onToggleVisible={() => setShowNew((v) => !v)}
+                onChange={handleChange}
+                onBlur={handleBlur}
+              />
 
-              {/* Confirm Password */}
-              <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-semibold text-slate-600 flex items-center gap-1.5">
-                  <Lock className="w-3.5 h-3.5 text-slate-500" />
-                  Xác nhận mật khẩu mới
-                </label>
-                <div className="relative">
-                  <input
-                    name="confirm_password"
-                    type={showConfirm ? 'text' : 'password'}
-                    value={passwords.confirm_password}
-                    onChange={handleChange}
-                    placeholder="Nhập lại mật khẩu mới"
-                    className={passwordInputClass}
-                    autoComplete="new-password"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowConfirm((v) => !v)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
-                    aria-label="Hiện/ẩn xác nhận mật khẩu mới"
-                  >
-                    {showConfirm ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
-                </div>
-              </div>
-
-              {formError && <p className="text-xs text-rose-600 font-semibold">{formError}</p>}
+              <PasswordField
+                label="Xác nhận mật khẩu mới"
+                name="confirm_password"
+                value={passwords.confirm_password}
+                placeholder="Nhập lại mật khẩu mới"
+                autoComplete="new-password"
+                toggleAriaLabel="Hiện/ẩn xác nhận mật khẩu mới"
+                visible={showConfirm}
+                error={touched.confirm_password ? allFieldErrors.confirm_password : ''}
+                onToggleVisible={() => setShowConfirm((v) => !v)}
+                onChange={handleChange}
+                onBlur={handleBlur}
+              />
 
               <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-100">
                 <button

@@ -4,6 +4,8 @@ import {
   Printer,
   RotateCcw,
   CheckCircle2,
+  Clock,
+  XCircle,
   User,
   Monitor,
   Calendar,
@@ -21,8 +23,8 @@ const CATEGORY_LABELS = Object.freeze({
   COMBO_PURCHASE: 'Mua gói Combo',
   BONUS_TOPUP: 'Tặng tiền khuyến mãi',
   BONUS_WITHDRAW: 'Thu hồi tiền khuyến mãi',
-  REFUND: 'Hoàn tiền',
-  REFUND_REVERSAL: 'Thu hồi tiền hoàn',
+  REFUND: 'Hoàn tiền đơn hàng',
+  REFUND_REVERSAL: 'Thu hồi hoàn đơn hàng',
   OTHER: 'Giao dịch khác'
 });
 
@@ -189,17 +191,30 @@ function RefundAuditSection({ transaction, categoryUpper, orderId }) {
   );
 }
 
-function resolveDrawerAmountStyle(categoryUpper, typeUpper, isRefundedStatus) {
+function resolveDrawerAmountStyle(categoryUpper, typeUpper, isStrikeThrough) {
   if (categoryUpper === 'REFUND') {
     return { prefix: '-', colorClass: 'text-rose-600' };
   }
-  if (isRefundedStatus) {
+  if (isStrikeThrough) {
     return { prefix: '', colorClass: 'text-slate-400 line-through' };
   }
   if (typeUpper === 'EXPENSE' || categoryUpper === 'MEMBER_WITHDRAW') {
     return { prefix: '-', colorClass: 'text-rose-600' };
   }
-  return { prefix: '+', colorClass: 'text-sky-700' };
+  return { prefix: '+', colorClass: 'text-emerald-700' };
+}
+
+function resolveDrawerStatusMeta(statusUpper) {
+  if (statusUpper === 'REFUNDED' || statusUpper === 'HOÀN TIỀN') {
+    return { icon: RotateCcw, iconClass: 'text-purple-600', label: 'Đã hoàn nạp trên sổ cái' };
+  }
+  if (statusUpper === 'PENDING' || statusUpper === 'ĐANG XỬ LÝ') {
+    return { icon: Clock, iconClass: 'text-amber-600', label: 'Đang chờ xử lý' };
+  }
+  if (statusUpper === 'FAILED' || statusUpper === 'THẤT BẠI') {
+    return { icon: XCircle, iconClass: 'text-rose-600', label: 'Giao dịch thất bại' };
+  }
+  return { icon: CheckCircle2, iconClass: 'text-emerald-600', label: 'Đã xác nhận & ghi sổ kế toán' };
 }
 
 export default function TransactionDetailDrawer({ transaction, onClose, onRefund }) {
@@ -219,13 +234,18 @@ export default function TransactionDetailDrawer({ transaction, onClose, onRefund
   const orderId = transaction.orderId ?? transaction.order_id ?? null;
 
   const isRefundCategory = REFUND_CATEGORIES.has(categoryUpper);
-  const isRefundedStatus = statusUpper === 'REFUNDED' || statusUpper === 'HOÀN TIỀN';
-  const amountStyle = resolveDrawerAmountStyle(categoryUpper, typeUpper, isRefundedStatus);
+  const isStrikeThrough =
+    statusUpper === 'REFUNDED' ||
+    statusUpper === 'HOÀN TIỀN' ||
+    statusUpper === 'FAILED' ||
+    statusUpper === 'THẤT BẠI';
+  const amountStyle = resolveDrawerAmountStyle(categoryUpper, typeUpper, isStrikeThrough);
+  const statusMeta = resolveDrawerStatusMeta(statusUpper);
+  const StatusIcon = statusMeta.icon;
   const canRefund = statusUpper === 'COMPLETED' && categoryUpper === 'MEMBER_TOPUP';
 
   const formattedDate = formatTransactionDate(transaction.createdAt || transaction.created_at);
   const detailRows = buildDetailRows(transaction, categoryUpper, methodUpper, orderId, formattedDate);
-
   return (
     <div
       className="fixed inset-0 z-50 flex justify-end"
@@ -275,10 +295,8 @@ export default function TransactionDetailDrawer({ transaction, onClose, onRefund
               {amountStr}
             </span>
             <span className="text-xs text-slate-500 flex items-center gap-1 mt-1">
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-              <span>
-                {isRefundedStatus ? 'Đã hoàn nạp trên sổ cái' : 'Đã xác nhận & ghi sổ kế toán'}
-              </span>
+              <StatusIcon className={`w-3.5 h-3.5 ${statusMeta.iconClass}`} />
+              <span>{statusMeta.label}</span>
             </span>
           </div>
 

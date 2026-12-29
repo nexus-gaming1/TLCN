@@ -12,7 +12,7 @@ import CreateTopUpModal from '../../features/transactions/ui/CreateTopUpModal';
 import RefundConfirmModal from '../../features/transactions/ui/RefundConfirmModal';
 import TransactionDetailDrawer from '../../features/transactions/ui/TransactionDetailDrawer';
 import TransactionService from '../../shared/api/transaction.service';
-import { AlertCircle, WifiOff, RefreshCw, Calendar, X, Receipt } from 'lucide-react';
+import { AlertCircle, WifiOff, RefreshCw, Receipt } from 'lucide-react';
 
 const VALID_TXN_CATEGORIES = new Set([
   'MEMBER_TOPUP',
@@ -47,26 +47,70 @@ function parseSafeIsoDay(rawValue) {
     : '';
 }
 
-function formatIsoDayVN(isoDay) {
-  if (!isoDay) return '';
-  const [y, m, d] = isoDay.split('-');
-  return `${d}/${m}/${y}`;
-}
-
 function buildInitialFiltersFromSearchParams(searchParams) {
   const rawCategory = String(searchParams.get('category') || '').trim().toUpperCase();
   const category = VALID_TXN_CATEGORIES.has(rawCategory) ? rawCategory : 'all';
   const startDate = parseSafeIsoDay(searchParams.get('startDate'));
   const endDate = parseSafeIsoDay(searchParams.get('endDate'));
   const hasInvalidOrder = Boolean(startDate && endDate && startDate > endDate);
+  const safeStartDate = hasInvalidOrder ? '' : startDate;
+  const safeEndDate = hasInvalidOrder ? '' : endDate;
+  const hasCustomDates = Boolean(safeStartDate || safeEndDate);
 
   return {
     ...INITIAL_FILTERS,
     category,
-    dateRange: 'all',
-    startDate: hasInvalidOrder ? '' : startDate,
-    endDate: hasInvalidOrder ? '' : endDate
+    dateRange: hasCustomDates ? 'custom' : 'all',
+    startDate: safeStartDate,
+    endDate: safeEndDate
   };
+}
+
+function getYesterdayIsoDay() {
+  const yesterday = new Date();
+  yesterday.setDate(yesterday.getDate() - 1);
+  const year = yesterday.getFullYear();
+  const month = String(yesterday.getMonth() + 1).padStart(2, '0');
+  const day = String(yesterday.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+function resolveDateQueryParams(filters) {
+  if (filters.startDate || filters.endDate) {
+    return {
+      dateRange: undefined,
+      startDate: filters.startDate || undefined,
+      endDate: filters.endDate || undefined
+    };
+  }
+  if (filters.dateRange === 'yesterday') {
+    const yesterdayIso = getYesterdayIsoDay();
+    return { dateRange: undefined, startDate: yesterdayIso, endDate: yesterdayIso };
+  }
+  const isPreset = filters.dateRange !== 'all' && filters.dateRange !== 'custom';
+  return {
+    dateRange: isPreset ? filters.dateRange : undefined,
+    startDate: undefined,
+    endDate: undefined
+  };
+}
+
+function applyNextFilterState(prev, key, value) {
+  if (key === 'dateRange') {
+    if (value === 'custom') {
+      return { ...prev, dateRange: 'custom' };
+    }
+    return { ...prev, dateRange: value, startDate: '', endDate: '' };
+  }
+  if (key === 'startDate') {
+    const nextEnd = value && prev.endDate && value > prev.endDate ? value : prev.endDate;
+    return { ...prev, dateRange: 'custom', startDate: value, endDate: nextEnd };
+  }
+  if (key === 'endDate') {
+    const nextStart = value && prev.startDate && value < prev.startDate ? value : prev.startDate;
+    return { ...prev, dateRange: 'custom', startDate: nextStart, endDate: value };
+  }
+  return { ...prev, [key]: value };
 }
 
 export default function TransactionManagementPage({ user, onLogout }) {
@@ -138,14 +182,12 @@ export default function TransactionManagementPage({ user, onLogout }) {
     setLoading(true);
     setError(null);
     try {
-      const hasCustomDateRange = Boolean(filters.startDate || filters.endDate);
+      const dateQuery = resolveDateQueryParams(filters);
       const queryParams = {
         page: currentPage,
         limit: pageSize,
         search: debouncedSearch || undefined,
-        dateRange: !hasCustomDateRange && filters.dateRange !== 'all' ? filters.dateRange : undefined,
-        startDate: filters.startDate || undefined,
-        endDate: filters.endDate || undefined,
+        ...dateQuery,
         category: filters.category !== 'all' ? filters.category : undefined,
         paymentMethod: filters.paymentMethod !== 'all' ? filters.paymentMethod : undefined,
         status: filters.status !== 'all' ? filters.status : undefined
@@ -156,7 +198,7 @@ export default function TransactionManagementPage({ user, onLogout }) {
       setMetrics(data.metrics || null);
     } catch (err) {
       console.error('Lỗi khi tải giao dịch:', err);
-      const errMsg = err?.message || 'Không thể kết nối máy chủ backend. Vui lòng kiểm tra lại dịch vụ.';
+      const errMsg = err?.message || 'Không thể kết nối máy chủ hệ thống. Vui lòng kiểm tra lại dịch vụ.';
       setError(errMsg);
       showToast(errMsg, 'error');
     } finally {
@@ -206,19 +248,10 @@ export default function TransactionManagementPage({ user, onLogout }) {
   };
 
   const handleFilterChange = (key, value) => {
-    if (key === 'dateRange') {
-      setFilters((prev) => ({ ...prev, dateRange: value, startDate: '', endDate: '' }));
+    setFilters((prev) => applyNextFilterState(prev, key, value));
+    if (key === 'dateRange' && value !== 'custom') {
       clearDateSearchParams();
-      setCurrentPage(1);
-      return;
     }
-    setFilters((prev) => ({ ...prev, [key]: value }));
-    setCurrentPage(1);
-  };
-
-  const handleClearCustomDateRange = () => {
-    setFilters((prev) => ({ ...prev, startDate: '', endDate: '' }));
-    clearDateSearchParams();
     setCurrentPage(1);
   };
 
@@ -232,10 +265,10 @@ export default function TransactionManagementPage({ user, onLogout }) {
   const handleCreateTopUpSubmit = async (formData) => {
     const { actionType = 'TOPUP', ...payload } = formData;
     const actionMap = {
-      TOPUP: { fn: () => TransactionService.createTopUp(payload), msg: 'Nạp tiền tài khoản (Real) tại quầy thành công!' },
-      WITHDRAW: { fn: () => TransactionService.createWithdraw(payload), msg: 'Rút điều chỉnh tiền tài khoản (Real) thành công!' },
-      BONUS_ADD: { fn: () => TransactionService.createBonusTopUp(payload), msg: 'Tặng tiền Bonus cho hội viên thành công!' },
-      BONUS_DEDUCT: { fn: () => TransactionService.createBonusWithdraw(payload), msg: 'Thu hồi tiền Bonus của hội viên thành công!' },
+      TOPUP: { fn: () => TransactionService.createTopUp(payload), msg: 'Nạp tiền vào ví chính tại quầy thành công!' },
+      WITHDRAW: { fn: () => TransactionService.createWithdraw(payload), msg: 'Điều chỉnh giảm số dư ví chính thành công!' },
+      BONUS_ADD: { fn: () => TransactionService.createBonusTopUp(payload), msg: 'Tặng tiền khuyến mãi cho hội viên thành công!' },
+      BONUS_DEDUCT: { fn: () => TransactionService.createBonusWithdraw(payload), msg: 'Thu hồi tiền khuyến mãi của hội viên thành công!' },
     };
     const handler = actionMap[actionType] || actionMap.TOPUP;
     await handler.fn();
@@ -349,36 +382,15 @@ export default function TransactionManagementPage({ user, onLogout }) {
               </div>
             )}
 
-            <TransactionKpiCards metrics={metrics} loading={loading} dateRange={filters.dateRange} />
-
             <TransactionFilterBar
               filters={filters}
               onFilterChange={handleFilterChange}
+              onResetFilters={handleResetFilters}
               onExport={handleExportCsv}
               onOpenCreateModal={() => setIsCreateModalOpen(true)}
             />
 
-            {(filters.startDate || filters.endDate) && (
-              <div className="px-4 py-2.5 rounded-xl bg-sky-50 border border-sky-200 text-sky-900 text-xs flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2 font-semibold">
-                  <Calendar className="w-4 h-4 text-sky-700 shrink-0" />
-                  <span>
-                    Đang lọc khoảng ngày tùy chỉnh:{' '}
-                    <strong className="font-mono font-bold">
-                      {formatIsoDayVN(filters.startDate) || '...'} → {formatIsoDayVN(filters.endDate) || '...'}
-                    </strong>
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={handleClearCustomDateRange}
-                  className="px-2.5 py-1 rounded-lg bg-white hover:bg-sky-100 border border-sky-200 text-sky-800 font-bold text-xs inline-flex items-center gap-1 transition-colors cursor-pointer"
-                >
-                  <X className="w-3.5 h-3.5" />
-                  <span>Xóa khoảng ngày</span>
-                </button>
-              </div>
-            )}
+            <TransactionKpiCards metrics={metrics} loading={loading} dateRange={filters.dateRange} />
 
             <TransactionTable
               transactions={transactions}

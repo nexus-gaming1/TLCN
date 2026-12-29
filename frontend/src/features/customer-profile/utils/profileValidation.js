@@ -30,19 +30,28 @@ export function validateAccountFields(data = {}) {
   return errors;
 }
 
-export function validatePasswordFields(passwords = {}) {
+export function getPasswordFieldErrors(passwords = {}) {
   const { current_password, new_password, confirm_password } = passwords;
+  const errors = {};
+
   if (!current_password) {
-    return 'Vui lòng nhập mật khẩu hiện tại.';
+    errors.current_password = 'Vui lòng nhập mật khẩu hiện tại.';
   }
+
   if (!new_password || new_password.length < 6 || new_password.length > 100) {
-    return 'Mật khẩu mới phải có từ 6 đến 100 ký tự.';
+    errors.new_password = 'Mật khẩu mới phải có từ 6 đến 100 ký tự.';
+  } else if (new_password === current_password) {
+    errors.new_password = 'Mật khẩu mới phải khác mật khẩu hiện tại.';
   }
-  if (new_password === current_password) {
-    return 'Mật khẩu mới phải khác mật khẩu hiện tại.';
-  }
+
   if (new_password !== confirm_password) {
-    return 'Mật khẩu xác nhận không khớp.';
+    errors.confirm_password = 'Mật khẩu xác nhận không khớp.';
   }
-  return '';
+
+  return errors;
+}
+
+export function validatePasswordFields(passwords = {}) {
+  const errors = getPasswordFieldErrors(passwords);
+  return errors.current_password || errors.new_password || errors.confirm_password || '';
 }

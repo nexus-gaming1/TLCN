@@ -275,7 +275,9 @@ class TransactionService {
       category: filterParams.category,
       paymentMethod: filterParams.paymentMethod,
       status: filterParams.status,
-      dateRange: filterParams.dateRange || 'all'
+      dateRange: filterParams.dateRange || 'all',
+      startDate: filterParams.startDate,
+      endDate: filterParams.endDate
     };
     const kpiWhere = typeof this.transactionRepo.buildSearchFilters === 'function'
       ? this.transactionRepo.buildSearchFilters(kpiFilterInput)
