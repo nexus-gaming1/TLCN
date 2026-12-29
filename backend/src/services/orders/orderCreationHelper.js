@@ -1,3 +1,4 @@
+const { Op } = require('sequelize');
 const {
   UserRole,
   UserStatus,
@@ -7,7 +8,8 @@ const {
   TransactionType,
   TransactionCategory,
   TransactionStatusEnum,
-  ComputerStatus
+  ComputerStatus,
+  RemotePairingStatus
 } = require('../../constants/enums');
 const { ValidationError, NotFoundError, BusinessLogicError } = require('../../utils/errors');
 
@@ -49,15 +51,29 @@ function assertMemberAccountActive(member, parsedMemberId) {
 
 // Xác định vị trí phục vụ — CHẶN CỨNG phiên REMOTE cho cả khách lẫn nhân viên tại quầy (CC = 5)
 async function resolveOrderComputerName(orderRepo, parsedMemberId, isStaffOrAdmin) {
+  const sessionIncludes = [{ model: orderRepo.models.Computer, as: 'computer' }];
+  if (orderRepo.models.RemotePairing) {
+    sessionIncludes.push({
+      model: orderRepo.models.RemotePairing,
+      as: 'remotePairings',
+      where: {
+        status: { [Op.in]: [RemotePairingStatus.PENDING, RemotePairingStatus.CONFIRMING, RemotePairingStatus.PAIRED] }
+      },
+      required: false
+    });
+  }
+
   const activeSession = await orderRepo.models.RentalSession.findOne({
     where: {
       member_id: parsedMemberId,
       status: orderRepo.models.RentalSession.Status.ACTIVE
     },
-    include: [{ model: orderRepo.models.Computer, as: 'computer' }]
+    include: sessionIncludes
   });
 
-  const isRemoteSession = activeSession?.computer?.status === ComputerStatus.REMOTE;
+  const activePairings = activeSession?.remotePairings || [];
+  const isRemoteSession =
+    activePairings.length > 0 || activeSession?.computer?.status === ComputerStatus.REMOTE;
   if (isRemoteSession) {
     throw new BusinessLogicError(
       'Dịch vụ chỉ phục vụ trực tiếp tại quán. Tài khoản đang trong phiên thuê máy từ xa (REMOTE) nên không thể tạo đơn dịch vụ.'
