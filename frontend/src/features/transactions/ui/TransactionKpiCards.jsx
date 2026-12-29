@@ -1,17 +1,18 @@
-import { Receipt, CheckCircle2, Clock, RotateCcw } from 'lucide-react';
+import { Receipt, CheckCircle2, RotateCcw } from 'lucide-react';
 
 /**
  * TransactionKpiCards
- * Hiển thị 4 thẻ trạng thái vận hành của Sổ cái giao dịch theo bộ lọc hiện tại
+ * Hiển thị 3 thẻ trạng thái vận hành của Sổ cái giao dịch theo bộ lọc hiện tại
  */
 const RANGE_SCOPE_MAP = {
   today: 'Phạm vi: Hôm nay',
+  yesterday: 'Phạm vi: Hôm qua',
   '7days': 'Phạm vi: 7 ngày qua',
   '30days': 'Phạm vi: Tháng này',
   all: 'Theo bộ lọc hiện tại'
 };
 
-const SKELETON_ITEMS = [1, 2, 3, 4];
+const SKELETON_ITEMS = [1, 2, 3];
 
 function toSafeCount(value) {
   return Number(value) || 0;
@@ -30,12 +31,9 @@ function resolveSuccessRate(metrics, totalTxnCount) {
 function buildOperationalCards(metrics, dateRange) {
   const totalTxnCount = toSafeCount(metrics?.totalTxnCount);
   const successCount = toSafeCount(metrics?.successCount);
-  const pendingCount = toSafeCount(metrics?.pendingCount);
   const refundedCount = toSafeCount(metrics?.refundedCount);
-  const failedCount = toSafeCount(metrics?.failedCount);
-  const issueCount = refundedCount + failedCount;
   const successRate = resolveSuccessRate(metrics, totalTxnCount);
-  const pendingNote = pendingCount > 0 ? 'Cần đối soát / xác nhận' : 'Không có giao dịch chờ soát';
+  const refundedNote = refundedCount > 0 ? 'Giao dịch nạp ví đã hoàn nạp' : 'Không có giao dịch nạp ví hoàn';
 
   return [
     {
@@ -61,25 +59,14 @@ function buildOperationalCards(metrics, dateRange) {
       barPercent: Math.min(Math.max(successRate, 0), 100)
     },
     {
-      id: 'pending',
-      label: 'Đang chờ xử lý',
-      value: pendingCount.toLocaleString('vi-VN'),
-      unit: 'giao dịch',
-      icon: Clock,
-      iconWrap: 'bg-amber-50 text-amber-600 border-amber-100',
-      subLabel: pendingNote,
-      subTextColor: pendingCount > 0 ? 'text-amber-700' : 'text-slate-500',
-      barPercent: null
-    },
-    {
-      id: 'issues',
-      label: 'Hoàn tiền / Thất bại',
-      value: issueCount.toLocaleString('vi-VN'),
+      id: 'refunded',
+      label: 'Nạp ví đã hoàn',
+      value: refundedCount.toLocaleString('vi-VN'),
       unit: 'giao dịch',
       icon: RotateCcw,
       iconWrap: 'bg-rose-50 text-rose-600 border-rose-100',
-      subLabel: `${refundedCount} hoàn tiền • ${failedCount} thất bại`,
-      subTextColor: issueCount > 0 ? 'text-rose-700' : 'text-slate-500',
+      subLabel: refundedNote,
+      subTextColor: refundedCount > 0 ? 'text-rose-700' : 'text-slate-500',
       barPercent: null
     }
   ];
@@ -87,7 +74,7 @@ function buildOperationalCards(metrics, dateRange) {
 
 function KpiSkeletonGrid() {
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
       {SKELETON_ITEMS.map((idx) => (
         <div
           key={idx}
@@ -117,7 +104,7 @@ export default function TransactionKpiCards({ metrics, loading = false, dateRang
   const cards = buildOperationalCards(metrics, dateRange);
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
       {cards.map((card) => {
         const Icon = card.icon;
         return (

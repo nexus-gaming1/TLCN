@@ -27,8 +27,8 @@ export const DEFAULT_RECEIPT_CONFIG = Object.freeze({
     COMBO_PURCHASE: 'Mua gói Combo',
     BONUS_TOPUP: 'Tặng tiền khuyến mãi',
     BONUS_WITHDRAW: 'Thu hồi tiền khuyến mãi',
-    REFUND: 'Hoàn tiền',
-    REFUND_REVERSAL: 'Thu hồi tiền hoàn',
+    REFUND: 'Hoàn tiền đơn hàng',
+    REFUND_REVERSAL: 'Thu hồi hoàn đơn hàng',
     OTHER: 'Giao dịch khác',
     EXPENSE: 'Chi phí phát sinh phòng máy'
   })

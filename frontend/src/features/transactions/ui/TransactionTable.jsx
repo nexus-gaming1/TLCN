@@ -14,8 +14,8 @@ const CATEGORY_MAP = {
   COMBO_PURCHASE: { label: 'Mua Combo', cls: 'bg-purple-100 text-purple-700', icon: Moon },
   BONUS_TOPUP: { label: 'Tặng tiền khuyến mãi', cls: 'bg-cyan-100 text-cyan-800', icon: Gift },
   BONUS_WITHDRAW: { label: 'Thu hồi tiền khuyến mãi', cls: 'bg-rose-100 text-rose-700', icon: Gift },
-  REFUND: { label: 'Hoàn Tiền', cls: 'bg-rose-100 text-rose-700', icon: RotateCcw },
-  REFUND_REVERSAL: { label: 'Thu hồi tiền hoàn', cls: 'bg-slate-200 text-slate-700', icon: RotateCcw }
+  REFUND: { label: 'Hoàn tiền đơn hàng', cls: 'bg-rose-100 text-rose-700', icon: RotateCcw },
+  REFUND_REVERSAL: { label: 'Thu hồi hoàn đơn hàng', cls: 'bg-slate-200 text-slate-700', icon: RotateCcw }
 };
 
 function CategoryBadge({ category }) {
@@ -71,7 +71,7 @@ function StatusBadge({ status }) {
     return (
       <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-purple-50 text-purple-700 text-xs font-semibold border border-purple-200/50">
         <RotateCcw className="w-3 h-3 text-purple-600" />
-        <span>Hoàn tiền</span>
+        <span>Đã hoàn nạp</span>
       </span>
     );
   }

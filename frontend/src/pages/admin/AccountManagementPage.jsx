@@ -118,8 +118,8 @@ export default function AccountManagementPage({ user, onLogout }) {
   };
 
   useEffect(() => {
-    fetchMemberData();
-    fetchRanksData();
+    void fetchMemberData();
+    void fetchRanksData();
   }, []);
   const { data: machines = {} } = useMachines();
   // Filtered members calculation
