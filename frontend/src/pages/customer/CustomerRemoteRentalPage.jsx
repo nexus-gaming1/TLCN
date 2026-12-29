@@ -136,8 +136,38 @@ export default function RentalPage({ user, onLogout }) {
                     }
                 />
 
-                {/* Search & Availability Card */}
-                <div className="p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs">
+                    {/* Header Card */}
+                    <div className="p-6 rounded-2xl bg-white border border-slate-200/80 shadow-xs mb-6 flex flex-wrap items-center justify-between gap-4">
+                        <div className="flex items-center gap-3">
+                            <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-cyan-600 to-sky-500 text-white flex items-center justify-center shadow-md shadow-cyan-500/20 shrink-0">
+                                <Radio className="w-6 h-6" />
+                            </div>
+                            <div>
+                                <h1 className="text-2xl font-black text-slate-900">
+                                    Thuê máy từ xa
+                                </h1>
+                                <p className="text-sm text-slate-500 mt-1">
+                                    Chọn máy và kết nối để bắt đầu trải nghiệm.
+                                </p>
+                            </div>
+                        </div>
+
+                        <button
+                            type="button"
+                            onClick={() => refetch()}
+                            disabled={isFetching}
+                            className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-sm font-bold text-slate-700 hover:bg-slate-100 transition-colors disabled:opacity-50 shrink-0 cursor-pointer"
+                        >
+                            <RefreshCw
+                                size={16}
+                                className={isFetching ? 'animate-spin' : ''}
+                            />
+                            Làm mới
+                        </button>
+                    </div>
+
+                    {/* Search & Availability Card */}
+                    <div className="p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs mb-6">
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                             <div className="relative flex-1 max-w-sm">
                                 <Search

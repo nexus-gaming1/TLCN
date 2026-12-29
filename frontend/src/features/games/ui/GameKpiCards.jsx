@@ -8,7 +8,7 @@ export default function GameKpiCards({ metrics, games = [] }) {
   const remoteSupportedGames = metrics?.remoteSupportedGames ?? games.filter((g) => g.is_remote_supported).length;
   const availabilityRate = metrics?.availabilityRate ?? (totalGames > 0 ? ((availableGames / totalGames) * 100).toFixed(1) : '100.0');
   const remoteRate = metrics?.remoteRate ?? (totalGames > 0 ? ((remoteSupportedGames / totalGames) * 100).toFixed(1) : '0.0');
-  
+
   const categoryDistribution = metrics?.categoryDistribution || {};
   const totalCategories = metrics?.totalCategories ?? Object.keys(categoryDistribution).length;
   const totalInstallations = metrics?.totalInstallations ?? 0;
@@ -27,9 +27,6 @@ export default function GameKpiCards({ metrics, games = [] }) {
             <div className="flex items-baseline gap-2 mt-1">
               <span className="text-3xl font-black text-slate-900 tracking-tight font-mono">
                 {totalGames}
-              </span>
-              <span className="text-[11px] font-extrabold px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 border border-sky-200">
-                {totalInstallations > 0 ? `${totalInstallations} máy cài đặt` : 'Kho CSDL'}
               </span>
             </div>
           </div>

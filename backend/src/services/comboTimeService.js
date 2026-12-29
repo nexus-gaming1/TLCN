@@ -710,7 +710,6 @@ class ComboTimeService {
         where: {
           combo_time_id: { [Op.ne]: comboTimeId },
           status: ComboTimeStatus.ACTIVE,
-          computer_id: { [Op.ne]: null },
           end_time: { [Op.gt]: new Date() }
         },
         transaction,
