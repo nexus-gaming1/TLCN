@@ -69,9 +69,9 @@ jobs:
           npm ci
           npm run lint
 
-      - name: Run Frontend Oxlint / ESLint
+      - name: Run Frontend ESLint
         run: |
-          echo "🔍 Phân tích tĩnh code Frontend với Oxlint..."
+          echo "🔍 Phân tích tĩnh code Frontend với Eslint..."
           cd frontend
           npm ci
           npm run lint
