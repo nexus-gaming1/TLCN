@@ -1,11 +1,12 @@
 
-import React, { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Monitor, RefreshCw, Search, Layers, Radio } from 'lucide-react';
 
 import { useStations } from '../../shared/hooks/useRemoteMachine';
 import { findPricingPlan } from '../../shared/utils/pricing';
 import { socket, connectSocket } from '../../shared/socket/socket';
+import PageHeader from '../../shared/ui/PageHeader';
 import UserStationCard from '../../entities/station/ui/UserStationCard';
 import RentalModal from '../../entities/station/ui/RentalModal';
 import CustomerLayout from '../../widgets/layouts/customer/CustomerLayout';
@@ -113,16 +114,35 @@ export default function RentalPage({ user, onLogout }) {
 
     return (
         <CustomerLayout user={user} onLogout={onLogout} activeTab="remote-rental">
-            <div className="min-h-screen p-6">
-                <div className="max-w-7xl mx-auto">
+            <div className="max-w-7xl mx-auto space-y-6">
+                {/* Header Card */}
+                <PageHeader
+                    icon={Radio}
+                    title="Thuê máy từ xa"
+                    subtitle="Chọn máy và kết nối để bắt đầu trải nghiệm."
+                    actions={
+                        <button
+                            type="button"
+                            onClick={() => refetch()}
+                            disabled={isFetching}
+                            className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-sm font-bold text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer disabled:opacity-50"
+                        >
+                            <RefreshCw
+                                size={16}
+                                className={isFetching ? 'animate-spin' : ''}
+                            />
+                            Làm mới
+                        </button>
+                    }
+                />
 
                     {/* Header Card */}
-                    <div className="flex items-center gap-3">
-
-                        <div className="p-6 rounded-2xl bg-white border border-slate-200/80 shadow-xs mb-6">
-                            <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-cyan-600 to-sky-500 text-white flex items-center justify-center shadow-md shadow-cyan-500/20">
+                    <div className="p-6 rounded-2xl bg-white border border-slate-200/80 shadow-xs mb-6 flex flex-wrap items-center justify-between gap-4">
+                        <div className="flex items-center gap-3">
+                            <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-cyan-600 to-sky-500 text-white flex items-center justify-center shadow-md shadow-cyan-500/20 shrink-0">
                                 <Radio className="w-6 h-6" />
-                            </div>        <div>
+                            </div>
+                            <div>
                                 <h1 className="text-2xl font-black text-slate-900">
                                     Thuê máy từ xa
                                 </h1>
@@ -130,19 +150,20 @@ export default function RentalPage({ user, onLogout }) {
                                     Chọn máy và kết nối để bắt đầu trải nghiệm.
                                 </p>
                             </div>
-                            
-                            <button
-                                onClick={() => refetch()}
-                                disabled={isFetching}
-                                className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-sm font-bold text-slate-700 hover:bg-slate-100 transition-colors disabled:opacity-50"
-                            >
-                                <RefreshCw
-                                    size={16}
-                                    className={isFetching ? 'animate-spin' : ''}
-                                />
-                                Làm mới
-                            </button>
                         </div>
+
+                        <button
+                            type="button"
+                            onClick={() => refetch()}
+                            disabled={isFetching}
+                            className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-sm font-bold text-slate-700 hover:bg-slate-100 transition-colors disabled:opacity-50 shrink-0 cursor-pointer"
+                        >
+                            <RefreshCw
+                                size={16}
+                                className={isFetching ? 'animate-spin' : ''}
+                            />
+                            Làm mới
+                        </button>
                     </div>
 
                     {/* Search & Availability Card */}
@@ -180,7 +201,7 @@ export default function RentalPage({ user, onLogout }) {
                     </div>
                     {/* Station count */}
                     {!isLoading && !isError && (
-                        <div className="flex items-center gap-2 mb-5">
+                        <div className="flex items-center gap-2">
                             <Monitor size={17} className="text-slate-500" />
                             <span className="text-sm font-bold text-slate-700">
                                 {filteredStations.length} máy • {groupedZones.length} khu vực
@@ -267,8 +288,6 @@ export default function RentalPage({ user, onLogout }) {
                             refetch();
                         }}
                     />
-
-                </div>
             </div>
         </CustomerLayout>
     );

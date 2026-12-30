@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import  { useState, useRef, useEffect } from 'react';
 import {
   Search,
   PlusCircle,
@@ -233,7 +233,7 @@ export default function GameFilterBar({
             <button
               type="button"
               onClick={onOpenCreateModal}
-              className="flex items-center gap-1.5 px-4 py-2.5 bg-sky-600 hover:bg-sky-700 text-white font-extrabold rounded-xl text-xs shadow-xs transition-all cursor-pointer whitespace-nowrap"
+              className="flex items-center gap-1.5 px-4 py-2.5 bg-cyan-600 hover:bg-cyan-700 text-white font-extrabold rounded-xl text-xs shadow-xs transition-all cursor-pointer whitespace-nowrap"
             >
               <PlusCircle className="w-4 h-4 text-white" />
               <span>Thêm Game Mới</span>

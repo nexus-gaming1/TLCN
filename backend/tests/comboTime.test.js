@@ -865,7 +865,13 @@ test('[COMBO-TIME-29] 18. Client offline tại thời điểm combo hết hạn,
 
   // Giả lập sự kiện register từ agent
   const activeSession = await db.ComboTime.findOne({
-    where: { computer_id: comp.computer_id, status: ComboTimeStatus.ACTIVE, end_time: { [db.Sequelize.Op.gt]: new Date() } }
+    where: { status: ComboTimeStatus.ACTIVE, end_time: { [db.Sequelize.Op.gt]: new Date() } },
+    include: [{
+      model: db.RentalSession,
+      as: 'rentalSessions',
+      where: { computer_id: comp.computer_id, status: db.RentalSession.Status.ACTIVE },
+      required: true
+    }]
   });
   assert.strictEqual(activeSession, null);
 });

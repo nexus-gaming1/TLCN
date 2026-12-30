@@ -4,6 +4,7 @@ import Header from '../../widgets/header/Header';
 import Sidebar from '../../widgets/sidebar/Sidebar';
 import Footer from '../../widgets/footer/Footer';
 import FloatingToast from '../../shared/ui/FloatingToast';
+import PageHeader from '../../shared/ui/PageHeader';
 import TransactionKpiCards from '../../features/transactions/ui/TransactionKpiCards';
 import TransactionFilterBar from '../../features/transactions/ui/TransactionFilterBar';
 import TransactionTable from '../../features/transactions/ui/TransactionTable';
@@ -307,30 +308,20 @@ export default function TransactionManagementPage({ user, onLogout }) {
   };
 
   return (
-    <div className="bg-slate-50 font-sans text-slate-900 antialiased min-h-screen overflow-x-hidden">
+    <div className="bg-[#F8F9FA] font-sans text-slate-900 antialiased min-h-screen overflow-x-hidden">
       <Header user={user} onLogout={onLogout} />
       <Sidebar activeNav="transactions" />
       <FloatingToast toast={toast} onClose={() => setToast(null)} />
 
       <div className="lg:pl-[240px] w-full min-h-screen overflow-x-hidden">
-        <main className="relative pt-20 sm:pt-[88px] min-h-screen bg-slate-50 w-full px-4 sm:px-6 pb-20 flex flex-col justify-between">
-          <div className="flex flex-col w-full max-w-7xl mx-auto gap-5 sm:gap-6">
+        <main className="relative pt-20 sm:pt-[88px] pb-20 min-h-screen bg-[#F8F9FA] w-full px-4 sm:px-6 lg:px-8 flex flex-col justify-between">
+          <div className="flex flex-col w-full max-w-[1440px] mx-auto gap-5 sm:gap-6">
             {/* Banner tiêu đề trang */}
-            <div className="p-5 sm:p-6 rounded-2xl bg-white border border-slate-200/80 shadow-xs flex flex-wrap items-center justify-between gap-4">
-              <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-cyan-600 to-sky-500 text-white flex items-center justify-center shadow-md shadow-cyan-500/20 shrink-0">
-                  <Receipt className="w-6 h-6" />
-                </div>
-                <div>
-                  <h1 className="text-xl font-extrabold text-slate-900 tracking-tight">
-                    Sổ Cái Giao Dịch
-                  </h1>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    Tra cứu, lọc và đối soát toàn bộ giao dịch nạp ví, bán hàng, gói Combo, khuyến mãi và hoàn tiền
-                  </p>
-                </div>
-              </div>
-            </div>
+            <PageHeader
+              icon={Receipt}
+              title="Sổ Cái Giao Dịch"
+              subtitle="Tra cứu, lọc và đối soát toàn bộ giao dịch nạp ví, bán hàng, gói Combo, khuyến mãi và hoàn tiền"
+            />
 
             {isOffline && (
               <div className="flex items-center gap-2 p-3.5 bg-amber-50 border border-amber-200 text-amber-900 rounded-xl text-xs font-semibold shadow-xs">

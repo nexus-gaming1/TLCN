@@ -559,6 +559,7 @@ function registerMachineSocket(io) {
                             computerId: computer.computer_id
                         }, transaction);
                         if (!authorization.allowed) {
+                            await transaction.rollback();
                             socket.emit('session:reject', {
                                 code: authorization.code,
                                 message: authorization.message
@@ -580,12 +581,13 @@ function registerMachineSocket(io) {
                         if (computer) {
                             const previousStatus = computer.status;
                             computer.status = ComputerStatus.IN_USE;
-                            await computer.save();
+                            await computer.save({ transaction });
                             await recordStatusChange(
                                 computer,
                                 previousStatus,
                                 ComputerStatus.IN_USE,
-                                memberId
+                                memberId,
+                                transaction
                             );
                         }
                         await transaction.commit();

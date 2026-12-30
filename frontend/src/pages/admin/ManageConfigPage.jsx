@@ -5,8 +5,9 @@ import Footer from '../../widgets/footer/Footer';
 
 // Hardware Config Service, Components & Models
 import hardwareService from '../../shared/api/hardwareService';
-import { Loader2, AlertCircle, WifiOff, RefreshCw } from 'lucide-react';
+import { Loader2, AlertCircle, WifiOff, RefreshCw, Sliders } from 'lucide-react';
 import FloatingToast from '../../shared/ui/FloatingToast';
+import PageHeader from '../../shared/ui/PageHeader';
 import HardwareKpiBento from '../../features/hardware-config/ui/HardwareKpiBento';
 import HardwareFilterBar from '../../features/hardware-config/ui/HardwareFilterBar';
 import HardwareSpecsTable from '../../features/hardware-config/ui/HardwareSpecsTable';
@@ -301,7 +302,7 @@ export default function ManageConfigPage({ user, onLogout }) {
   };
 
   return (
-    <div className="bg-slate-50 font-sans text-slate-900 antialiased min-h-screen overflow-x-hidden">
+    <div className="bg-[#F8F9FA] font-sans text-slate-900 antialiased min-h-screen overflow-x-hidden">
       {/* Shared Header Widget */}
       <Header
         user={user}
@@ -318,8 +319,14 @@ export default function ManageConfigPage({ user, onLogout }) {
 
       {/* Main Content Area */}
       <div className="lg:pl-[240px] w-full min-h-screen overflow-x-hidden">
-        <main className="relative pt-20 sm:pt-[88px] min-h-screen bg-slate-50 w-full px-4 sm:px-6 pb-20 flex flex-col justify-between">
-          <div className="flex flex-col w-full max-w-7xl mx-auto gap-5 sm:gap-6">
+        <main className="relative pt-20 sm:pt-[88px] pb-20 min-h-screen bg-[#F8F9FA] w-full px-4 sm:px-6 lg:px-8 flex flex-col justify-between">
+          <div className="flex flex-col w-full max-w-[1440px] mx-auto gap-5 sm:gap-6">
+            <PageHeader
+              icon={Sliders}
+              title="Quản Lý Cấu Hình Máy"
+              subtitle="Thiết lập mẫu cấu hình phần cứng theo phân khu và theo dõi thông số kỹ thuật hệ thống"
+            />
+
             {isOffline && (
               <div className="flex items-center justify-between gap-3 p-3.5 bg-amber-50 border border-amber-200 text-amber-900 rounded-xl text-xs font-semibold shadow-xs">
                 <div className="flex items-center gap-2">

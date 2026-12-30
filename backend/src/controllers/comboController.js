@@ -138,7 +138,7 @@ class ComboController {
         data: result,
         message: result.isExtension
           ? 'Gia hạn gói Combo Time thành công! Thời gian đã được cộng dồn.'
-            : 'Mua gói Combo Time thành công! Thời gian đã bắt đầu được tính ngay từ bây giờ.'
+          : 'Mua gói Combo Time thành công! Thời gian đã bắt đầu được tính ngay từ bây giờ.'
       });
     } catch (error) {
       next(error);
@@ -172,30 +172,30 @@ class ComboController {
   }
 
   // POST /api/catalog/combos/switch-station
-  async switchStation(req, res, next) {
-    try {
-      const { combo_time_id, target_computer_id } = req.body;
-      let memberId = null;
+  // async switchStation(req, res, next) {
+  //   try {
+  //     const { combo_time_id, target_computer_id } = req.body;
+  //     let memberId = null;
 
-      if (req.user && (req.user.role === 'MEMBER' || req.user.role === 'CUSTOMER')) {
-        memberId = req.user.member_id || req.user.user_id;
-      }
+  //     if (req.user && (req.user.role === 'MEMBER' || req.user.role === 'CUSTOMER')) {
+  //       memberId = req.user.member_id || req.user.user_id;
+  //     }
 
-      const result = await comboTimeService.switchStation({
-        comboTimeId: combo_time_id,
-        memberId,
-        targetComputerId: target_computer_id
-      });
+  //     const result = await comboTimeService.switchStation({
+  //       comboTimeId: combo_time_id,
+  //       memberId,
+  //       targetComputerId: target_computer_id
+  //     });
 
-      return res.json({
-        status: 'success',
-        data: result,
-        message: result.message
-      });
-    } catch (error) {
-      next(error);
-    }
-  }
+  //     return res.json({
+  //       status: 'success',
+  //       data: result,
+  //       message: result.message
+  //     });
+  //   } catch (error) {
+  //     next(error);
+  //   }
+  // }
 
   // POST /api/catalog/combos/end-session
   async endSessionEarly(req, res, next) {

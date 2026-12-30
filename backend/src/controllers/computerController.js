@@ -435,11 +435,14 @@ class ComputerController {
 
       // Broadcast notification
       if (type === 'notification' || message) {
-        computerSocketService.broadcastNotification(
-          title || 'Thông báo toàn hệ thống',
-          message || '',
-          5
-        );
+        computerSocketService.broadcastNotification({
+          type: type && type !== 'notification' ? type : 'SYSTEM',
+          title: title || 'Thông báo toàn hệ thống',
+          message: message || '',
+          groupType: req.body.groupType || 'BROADCAST_MESSAGE',
+          groupTitle: req.body.groupTitle || 'Thông báo phòng máy',
+          durationSeconds: req.body.durationSeconds || 5
+        });
 
         console.log(
           '[REST API] Broadcasted notification ' +

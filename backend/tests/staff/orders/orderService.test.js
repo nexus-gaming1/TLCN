@@ -955,3 +955,149 @@ test('[STAFF-ORDER-SERVICE-18] OrderRepository.findOrders - Tìm #123 khớp ord
   assert.strictEqual(capturedQuery.where.created_at[Op.gte], startDate);
   assert.strictEqual(capturedQuery.where.created_at[Op.lte], endDate);
 });
+
+
+test('[STAFF-ORDER-SERVICE-19] checkCustomerSession - Kiểm tra đầy đủ INVALID_MEMBER, NO_ACTIVE_SESSION, REMOTE (RemotePairing & status) và LOCAL', async () => {
+  let activeSessionResult = null;
+  let capturedQuery = null;
+
+  const mockRepo = {
+    models: {
+      Computer: { name: 'Computer' },
+      RemotePairing: { name: 'RemotePairing' },
+      RentalSession: {
+        Status: { ACTIVE: 'ACTIVE' },
+        findOne: async (query) => {
+          capturedQuery = query;
+          return activeSessionResult;
+        }
+      }
+    }
+  };
+
+  const svc = new OrderService(mockRepo);
+
+  // 1. memberId không hợp lệ -> INVALID_MEMBER
+  const invalidRes = await svc.checkCustomerSession('abc');
+  assert.strictEqual(invalidRes.can_order, false);
+  assert.strictEqual(invalidRes.reason, 'INVALID_MEMBER');
+
+  const zeroRes = await svc.checkCustomerSession(0);
+  assert.strictEqual(zeroRes.can_order, false);
+  assert.strictEqual(zeroRes.reason, 'INVALID_MEMBER');
+
+  // 2. Không có phiên ACTIVE -> NO_ACTIVE_SESSION (và include có RemotePairing)
+  activeSessionResult = null;
+  const noSessionRes = await svc.checkCustomerSession(7);
+  assert.strictEqual(noSessionRes.can_order, false);
+  assert.strictEqual(noSessionRes.reason, 'NO_ACTIVE_SESSION');
+  assert.strictEqual(noSessionRes.is_remote, false);
+  assert.ok(capturedQuery.include.some((inc) => inc.as === 'remotePairings'));
+
+  // 3. Phiên đang ghép nối RemotePairing (máy đang IN_USE) -> REMOTE_SESSION
+  activeSessionResult = {
+    computer: { computer_name: 'CLOUD-01', status: ComputerStatus.IN_USE },
+    remotePairings: [{ id: 'rp-1', status: 'PAIRED' }]
+  };
+  const pairingRemoteRes = await svc.checkCustomerSession(7);
+  assert.strictEqual(pairingRemoteRes.can_order, false);
+  assert.strictEqual(pairingRemoteRes.reason, 'REMOTE_SESSION');
+  assert.strictEqual(pairingRemoteRes.is_remote, true);
+  assert.strictEqual(pairingRemoteRes.computer_name, 'CLOUD-01');
+
+  // 4. Fallback Computer.status === REMOTE -> REMOTE_SESSION
+  activeSessionResult = {
+    computer: { computer_name: 'CLOUD-02', status: ComputerStatus.REMOTE },
+    remotePairings: []
+  };
+  const statusRemoteRes = await svc.checkCustomerSession(7);
+  assert.strictEqual(statusRemoteRes.can_order, false);
+  assert.strictEqual(statusRemoteRes.reason, 'REMOTE_SESSION');
+  assert.strictEqual(statusRemoteRes.is_remote, true);
+
+  // 5. Phiên LOCAL hợp lệ -> can_order = true
+  activeSessionResult = {
+    computer: { computer_name: 'VIP-03', status: ComputerStatus.IN_USE },
+    remotePairings: []
+  };
+  const localRes = await svc.checkCustomerSession(7);
+  assert.strictEqual(localRes.can_order, true);
+  assert.strictEqual(localRes.reason, null);
+  assert.strictEqual(localRes.computer_name, 'VIP-03');
+  assert.strictEqual(localRes.is_remote, false);
+});
+
+test('[STAFF-ORDER-SERVICE-20] resolveOrderComputerName (createOrder) - Chặn phiên RemotePairing, chặn khách chưa có phiên và gán tên máy LOCAL', async () => {
+  let activeSessionResult = null;
+  let capturedQuery = null;
+  const createdOrders = [];
+
+  const { UserRole, UserStatus } = require('../../../src/constants/enums');
+  const mockRepo = {
+    runInTransaction: async (fn) => fn('tx-20'),
+    findMemberByIdWithLock: async () => ({
+      member_id: 9,
+      real_balance: 100000,
+      userInfo: { status: UserStatus.ACTIVE, is_deleted: false, full_name: 'Khách Local' }
+    }),
+    findItemsByIdsWithLock: async () => ([{
+      service_item_id: 1,
+      name: 'Nước suối',
+      price: 10000,
+      is_available: true,
+      track_inventory: false,
+      stock_quantity: 0
+    }]),
+    save: async (inst) => inst,
+    createOrder: async (data) => {
+      const ord = { order_id: 901 + createdOrders.length, created_at: new Date(), ...data };
+      createdOrders.push(ord);
+      return ord;
+    },
+    bulkCreateOrderItems: async (rows) => rows,
+    createFinancialTransaction: async (data) => ({ transaction_id: 9901, ...data }),
+    models: {
+      Computer: { name: 'Computer' },
+      RemotePairing: { name: 'RemotePairing' },
+      RentalSession: {
+        Status: { ACTIVE: 'ACTIVE' },
+        findOne: async (query) => {
+          capturedQuery = query;
+          return activeSessionResult;
+        }
+      }
+    }
+  };
+
+  const svc = new OrderService(mockRepo);
+
+  // 1. Có RemotePairing -> bị chặn kể cả khi computer.status === IN_USE
+  activeSessionResult = {
+    computer: { computer_name: 'CLOUD-09', status: ComputerStatus.IN_USE },
+    remotePairings: [{ id: 'rp-9', status: 'CONFIRMING' }]
+  };
+  await assert.rejects(
+    () => svc.createOrder(9, { paymentMethod: PaymentMethodEnum.CASH, items: [{ service_item_id: 1, quantity: 1 }] }, { user_id: 9, role: UserRole.MEMBER }),
+    (err) => err.statusCode === 400 && err.message.includes('REMOTE')
+  );
+  assert.ok(capturedQuery.include.some((inc) => inc.as === 'remotePairings'));
+
+  // 2. Khách hàng không có phiên ACTIVE -> bị chặn 400
+  activeSessionResult = null;
+  await assert.rejects(
+    () => svc.createOrder(9, { paymentMethod: PaymentMethodEnum.CASH, items: [{ service_item_id: 1, quantity: 1 }] }, { user_id: 9, role: UserRole.MEMBER }),
+    (err) => err.statusCode === 400 && err.message.includes('phiên chơi')
+  );
+
+  // 3. Khách hàng có phiên LOCAL -> gán đúng computer_name
+  activeSessionResult = {
+    computer: { computer_name: 'ESP-09', status: ComputerStatus.IN_USE },
+    remotePairings: []
+  };
+  const okOrder = await svc.createOrder(
+    9,
+    { paymentMethod: PaymentMethodEnum.CASH, items: [{ service_item_id: 1, quantity: 1 }] },
+    { user_id: 9, role: UserRole.MEMBER }
+  );
+  assert.strictEqual(okOrder.computer_name, 'ESP-09');
+});

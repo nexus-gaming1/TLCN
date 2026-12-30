@@ -2,6 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const { Op } = require('sequelize');
 const db = require('../models');
+const { ComputerStatus, RemotePairingStatus } = require('../constants/enums');
 
 const KNOWLEDGE_BASE_PATH = path.resolve(__dirname, '../../../docs/CUSTOMER_AI_KNOWLEDGE_BASE.md');
 
@@ -95,9 +96,23 @@ async function getMyActiveSession(memberId) {
     return { hasActiveSession: false };
   }
 
+  const sessionIncludes = [
+    { model: db.Computer, as: 'computer', attributes: ['computer_name', 'status'] }
+  ];
+  if (db.RemotePairing) {
+    sessionIncludes.push({
+      model: db.RemotePairing,
+      as: 'remotePairings',
+      where: {
+        status: { [Op.in]: [RemotePairingStatus.PENDING, RemotePairingStatus.CONFIRMING, RemotePairingStatus.PAIRED] }
+      },
+      required: false
+    });
+  }
+
   const activeSession = await db.RentalSession.findOne({
     where: { member_id: memberId, status: 'ACTIVE' },
-    include: [{ model: db.Computer, as: 'computer', attributes: ['computer_name', 'status'] }],
+    include: sessionIncludes,
     order: [['started_at', 'DESC']]
   });
 
@@ -105,7 +120,8 @@ async function getMyActiveSession(memberId) {
     return { hasActiveSession: false, message: 'Hiện không có phiên chơi nào đang mở.' };
   }
 
-  const isRemote = activeSession.computer?.status === 'REMOTE';
+  const activePairings = activeSession.remotePairings || [];
+  const isRemote = activePairings.length > 0 || activeSession.computer?.status === ComputerStatus.REMOTE;
   const startedAtMs = activeSession.started_at ? new Date(activeSession.started_at).getTime() : null;
   const elapsedMinutes = startedAtMs ? Math.max(0, Math.floor((Date.now() - startedAtMs) / 60000)) : null;
 

@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { AlertCircle, RefreshCw } from 'lucide-react';
+import { AlertCircle, RefreshCw, Tag } from 'lucide-react';
 import Header from '../../widgets/header/Header';
 import Sidebar from '../../widgets/sidebar/Sidebar';
 import Footer from '../../widgets/footer/Footer';
@@ -13,6 +13,7 @@ import {
 } from '../../features/pricing-plans';
 import Pagination from '../../shared/ui/Pagination';
 import FloatingToast from '../../shared/ui/FloatingToast';
+import PageHeader from '../../shared/ui/PageHeader';
 
 /**
  * PricingPlanManagementPage
@@ -182,7 +183,7 @@ export default function PricingPlanManagementPage({ user, onLogout }) {
   };
 
   return (
-    <div className="bg-background font-sans text-on-surface antialiased min-h-screen">
+    <div className="bg-[#F8F9FA] font-sans text-slate-900 antialiased min-h-screen">
       {/* Shared Header */}
       <Header
         user={user}
@@ -199,8 +200,14 @@ export default function PricingPlanManagementPage({ user, onLogout }) {
 
       {/* Main Content */}
       <div className="lg:pl-[240px]">
-        <main className="relative pt-16 pb-20 min-h-screen bg-background w-full px-6 py-6 flex flex-col justify-between">
-          <div className="flex flex-col w-full gap-space-lg">
+        <main className="relative pt-20 sm:pt-[88px] pb-20 min-h-screen bg-[#F8F9FA] w-full px-4 sm:px-6 lg:px-8 flex flex-col justify-between">
+          <div className="flex flex-col w-full max-w-[1440px] mx-auto gap-5 sm:gap-6">
+            <PageHeader
+              icon={Tag}
+              title="Bảng Giá & Khung Giờ Vàng"
+              subtitle="Quản lý đơn giá giờ chơi theo phân khu, chế độ trực tiếp/từ xa và các khung giờ ưu đãi"
+            />
+
             {/* Network / Server Disconnection Banner */}
             {errorMessage && (
               <div className="p-4 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-800 flex items-center justify-between shadow-xs">

@@ -26,19 +26,19 @@ function ItemStockSummary({ trackInventory, stockQuantity }) {
   }
 
   if (stockQuantity <= 0) {
-    return <span className="text-[11px] font-mono font-bold text-rose-600">Hết hàng (0)</span>;
+    return <span className="text-[11px] font-bold text-rose-600">Hết hàng (0)</span>;
   }
 
   if (stockQuantity <= 5) {
     return (
-      <span className="text-[11px] font-mono font-semibold text-amber-700">
+      <span className="text-[11px] font-semibold text-amber-700">
         Còn: {stockQuantity} (Sắp hết)
       </span>
     );
   }
 
   return (
-    <span className="text-[11px] font-mono font-semibold text-slate-600">
+    <span className="text-[11px] font-semibold text-slate-600">
       Còn: {stockQuantity}
     </span>
   );
