@@ -21,11 +21,12 @@ async function executeAutoTopUp(
     safeNotes,
     resolvedMethod
   } = validateAutoTopUpPayload(payload);
+  const safeLogRef = String(trimmedRef).replaceAll(/[\r\n]/g, '');
 
   try {
     const existingTxn = await transactionRepo.findByTxnCode(trimmedRef);
     if (existingTxn) {
-      console.warn(`[AutoTopUp] Giao dịch ${trimmedRef} đã được xử lý trước đó. Bỏ qua.`);
+      console.warn(`[AutoTopUp] Giao dịch ${safeLogRef} đã được xử lý trước đó. Bỏ qua.`);
       return {
         message: 'Giao dịch đã được xử lý trước đó',
         transaction_id: existingTxn.transaction_id,
@@ -64,7 +65,7 @@ async function executeAutoTopUp(
       }, { transaction: t });
 
       console.info(
-        `[AutoTopUp] Success #${newTxn.transaction_id} | ref=${trimmedRef} | member=${parsedMemberId} | amount=${parsedAmount}`
+        `[AutoTopUp] Success #${newTxn.transaction_id} | ref=${safeLogRef} | member=${parsedMemberId} | amount=${parsedAmount}`
       );
       return {
         transaction_id: newTxn.transaction_id,
@@ -77,7 +78,7 @@ async function executeAutoTopUp(
       };
     });
   } catch (error) {
-    console.error(`[AutoTopUp] Failed for ref=${trimmedRef}:`, error.message);
+    console.error(`[AutoTopUp] Failed for ref=${safeLogRef}:`, error.message);
     throw error;
   }
 }

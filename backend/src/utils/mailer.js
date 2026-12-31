@@ -117,7 +117,9 @@ async function sendPasswordResetEmail({ to, fullName, username, resetUrl }) {
 
   if (!apiKey) {
     if (process.env.NODE_ENV !== 'production' && process.env.NODE_ENV !== 'test') {
-      console.info(`[Mailer DEV Fallback] Reset link cho ${username}: ${resetUrl}`);
+      console.info(
+        `[Mailer DEV Fallback] Reset link cho ${String(username || '').replaceAll(/[\r\n]/g, '')}: ${String(resetUrl || '').replaceAll(/[\r\n]/g, '')}`
+      );
     }
     return { delivered: false, mode: 'dev_fallback' };
   }
@@ -150,7 +152,9 @@ async function sendEmailVerificationOtpEmail({ to, fullName, otp, actionLabel = 
 
   if (!apiKey) {
     if (process.env.NODE_ENV !== 'production' && process.env.NODE_ENV !== 'test') {
-      console.info(`[Mailer DEV Fallback] Email OTP cho ${to}: ${otp}`);
+      console.info(
+        `[Mailer DEV Fallback] Email OTP cho ${String(to || '').replaceAll(/[\r\n]/g, '')}: ${String(otp || '').replaceAll(/[\r\n]/g, '')}`
+      );
     }
     return { delivered: false, mode: 'dev_fallback' };
   }
