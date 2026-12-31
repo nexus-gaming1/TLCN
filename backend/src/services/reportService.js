@@ -462,10 +462,10 @@ class ReportService {
   }
 
   // Xuất Excel đa sheet theo tham số sections tùy chọn
-  async exportRevenueExcel(days = 7, startDateParam = null, endDateParam = null, sectionsParam = null) {
+  async exportRevenueExcel(days = 7, startDateParam = null, endDateParam = null, sectionsParam = null, presetParam = null) {
     const sections = parseExcelSections(sectionsParam);
     const rangeInfo = resolveDateRange(days, startDateParam, endDateParam);
-    const prevRangeInfo = computePreviousRange(rangeInfo);
+    const prevRangeInfo = computePreviousRange(rangeInfo, presetParam);
     const needOverview = sections.includes('overview');
     const needRevenue = sections.includes('revenue');
     const needItemsSection = sections.includes('items');

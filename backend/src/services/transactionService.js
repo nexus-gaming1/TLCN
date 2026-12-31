@@ -819,7 +819,15 @@ class TransactionService {
           throw new BusinessLogicError('Giao dịch này đã được hoàn tiền trước đó');
         }
 
-        if (txn.category === TransactionCategory.MEMBER_TOPUP && txn.used_by) {
+        if (
+          txn.status !== TransactionStatusEnum.COMPLETED ||
+          txn.type !== TransactionType.INCOME ||
+          txn.category !== TransactionCategory.MEMBER_TOPUP
+        ) {
+          throw new BusinessLogicError('Chỉ hỗ trợ hoàn tiền cho giao dịch nạp ví đã hoàn thành');
+        }
+
+        if (txn.used_by) {
           const member = await this.memberRepo.findMemberWithLock(txn.used_by, t);
 
           if (member) {

@@ -25,8 +25,8 @@ class SePayService {
     if (!content || typeof content !== 'string') return null;
     const match = content.match(/NEXUS[-_\s]*(\d+)/i);
     if (match && match[1]) {
-      const memberId = parseInt(match[1], 10);
-      return isNaN(memberId) ? null : memberId;
+      const memberId = Number.parseInt(match[1], 10);
+      return Number.isNaN(memberId) ? null : memberId;
     }
     return null;
   }
@@ -35,12 +35,16 @@ class SePayService {
    * Chuyển đổi và chuẩn hóa dữ liệu SePay sang Internal AutoTopUp DTO
    */
   transformToInternalDto(webhookData = {}) {
+    if (webhookData.transferType && String(webhookData.transferType).trim().toLowerCase() !== 'in') {
+      throw new ValidationError('Chỉ hỗ trợ tự động nạp tiền đối với giao dịch chuyển tiền vào (in)');
+    }
+
     const content = webhookData.content || webhookData.description || webhookData.code || '';
     const rawAmount = webhookData.transferAmount !== undefined ? webhookData.transferAmount : webhookData.amount;
-    const amount = parseFloat(rawAmount || 0);
+    const amount = Number.parseFloat(rawAmount || 0);
     const referenceCode = webhookData.referenceCode || webhookData.id || webhookData.referenceNumber || `SEPAY-${Date.now()}`;
 
-    if (isNaN(amount) || amount <= 0) {
+    if (Number.isNaN(amount) || amount <= 0) {
       throw new ValidationError('Số tiền chuyển khoản không hợp lệ (phải > 0)');
     }
 

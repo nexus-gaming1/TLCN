@@ -360,13 +360,12 @@ describe('reportExcelStyles & reportExcelBuilder - Xuất Excel 5 sheet chuẩn 
     assert.equal(sheet4.getRow(19).getCell(3).value, 10000);
     assert.equal(sheet4.getRow(24).getCell(2).value, 'CHÊNH LỆCH THU - CHI');
     assert.deepEqual(sheet4.getRow(24).getCell(6).value, {
-      formula: 'SUMIF(D23:D23,"Thu",F23:F23)-SUMIF(D23:D23,"Chi",F23:F23)'
+      formula: 'SUMIF(C23:C23,"Nạp Ví hội viên",F23:F23)+SUMIF(C23:C23,"Hoàn tiền sự cố",F23:F23)-SUMIF(C23:C23,"Bán hàng hóa và dịch vụ",F23:F23)-SUMIF(C23:C23,"Mua gói Combo",F23:F23)-SUMIF(C23:C23,"Điều chỉnh giảm số dư",F23:F23)-SUMIF(C23:C23,"Thu hồi tiền hoàn",F23:F23)'
     });
     assert.equal(sheet4.getRow(29).getCell(2).value, 'CHÊNH LỆCH THU - CHI');
     assert.deepEqual(sheet4.getRow(29).getCell(6).value, {
       formula: 'SUMIF(D28:D28,"Thu",F28:F28)-SUMIF(D28:D28,"Chi",F28:F28)'
     });
-
     // Sheet 5: KPI đầu sheet (dòng 6–10) + Bảng 1 (dòng 12–14) + Bảng 2 TỔNG HOÀN THỰC TẾ bằng SUMIF (dòng 16–20)
     const sheet5 = fullRes.workbook.worksheets[4];
     assert.equal(sheet5.getRow(8).getCell(3).value, 0);

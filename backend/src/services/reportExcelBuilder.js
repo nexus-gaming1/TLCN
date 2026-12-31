@@ -526,7 +526,23 @@ function buildSoldItemsSheet(workbook, soldItems, soldCombos, lowStockItems, per
   }
 }
 
-function writeWalletTable(sheet, startRow, title, fillArgb, rows) {
+function buildWalletNetFormula(startDataRow, endDataRow, isRealWallet) {
+  if (!isRealWallet) {
+    return `SUMIF(D${startDataRow}:D${endDataRow},"Thu",F${startDataRow}:F${endDataRow})-SUMIF(D${startDataRow}:D${endDataRow},"Chi",F${startDataRow}:F${endDataRow})`;
+  }
+  const catRange = `C${startDataRow}:C${endDataRow}`;
+  const amtRange = `F${startDataRow}:F${endDataRow}`;
+  return [
+    `SUMIF(${catRange},"${CATEGORY_LABELS.MEMBER_TOPUP}",${amtRange})`,
+    `+SUMIF(${catRange},"${CATEGORY_LABELS.REFUND}",${amtRange})`,
+    `-SUMIF(${catRange},"${CATEGORY_LABELS.SERVICE_SALE}",${amtRange})`,
+    `-SUMIF(${catRange},"${CATEGORY_LABELS.COMBO_PURCHASE}",${amtRange})`,
+    `-SUMIF(${catRange},"${CATEGORY_LABELS.MEMBER_WITHDRAW}",${amtRange})`,
+    `-SUMIF(${catRange},"${CATEGORY_LABELS.REFUND_REVERSAL}",${amtRange})`
+  ].join('');
+}
+
+function writeWalletTable(sheet, startRow, title, fillArgb, rows, isRealWallet = false) {
   sheet.getCell(`A${startRow}`).value = title;
   sheet.getCell(`A${startRow}`).font = { bold: true, color: { argb: fillArgb } };
 
@@ -572,7 +588,7 @@ function writeWalletTable(sheet, startRow, title, fillArgb, rows) {
       '',
       '',
       {
-        formula: `SUMIF(D${startDataRow}:D${endDataRow},"Thu",F${startDataRow}:F${endDataRow})-SUMIF(D${startDataRow}:D${endDataRow},"Chi",F${startDataRow}:F${endDataRow})`
+        formula: buildWalletNetFormula(startDataRow, endDataRow, isRealWallet)
       },
       '',
       '',
@@ -632,13 +648,14 @@ function buildWalletLedgerSheet(workbook, walletsTab, overview, periodText) {
 
   const realRows = walletsTab?.realWallet?.transactions?.rows || [];
   const bonusRows = walletsTab?.bonusWallet?.transactions?.rows || [];
-  const nextRow = writeWalletTable(sheet, 21, '1. BIẾN ĐỘNG VÍ HỘI VIÊN', EXCEL_COLORS.PRIMARY, realRows);
+  const nextRow = writeWalletTable(sheet, 21, '1. BIẾN ĐỘNG VÍ HỘI VIÊN', EXCEL_COLORS.PRIMARY, realRows, true);
   writeWalletTable(
     sheet,
     nextRow + 1,
     '2. BIẾN ĐỘNG TIỀN KHUYẾN MÃI (Không tính vào doanh thu)',
     EXCEL_COLORS.PRIMARY,
-    bonusRows
+    bonusRows,
+    false
   );
 }
 

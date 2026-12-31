@@ -22,13 +22,17 @@ class WebhookController {
       const result = await this.sePayService.processWebhook(req.body);
 
       if (result && result.member_id) {
-        await computerSocketService.syncMemberSessionTime(result.member_id);
+        try {
+          await computerSocketService.syncMemberSessionTime(result.member_id);
+        } catch (sockErr) {
+          console.warn('[WebhookController] Đồng bộ socket sau nạp SePay thất bại:', sockErr.message);
+        }
       }
 
       return res.json({
         status: 'success',
         data: result,
-        message: 'Tự động nạp tiền SePay thành công'
+        message: 'Nạp tiền thành công'
       });
     } catch (error) {
       next(error);

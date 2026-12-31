@@ -32,7 +32,23 @@ class SupportRepository {
   async findById(requestId) {
     return await this.models.SupportRequest.findByPk(requestId, {
       include: [
-         {
+        {
+          model: this.models.Computer,
+          as: 'computer',
+          attributes: ['computer_id', 'computer_name']
+        },
+        {
+          model: this.models.Member,
+          as: 'member',
+          include: [
+            {
+              model: this.models.User,
+              as: 'userInfo',
+              attributes: ['user_id', 'username', 'full_name']
+            }
+          ]
+        },
+        {
           model: this.models.ServiceOrder,
           as: 'order',
           include: [
@@ -52,6 +68,11 @@ class SupportRepository {
             }
           ]
         },
+        {
+          model: this.models.User,
+          as: 'resolver',
+          attributes: ['user_id', 'full_name']
+        }
       ]
     });
   }
@@ -59,8 +80,8 @@ class SupportRepository {
     //Lấy danh sách ticket với bộ lọc linh hoạt (cho Staff/Admin)
     async findAll(options = {}) {
     // Ép kiểu số nguyên an toàn để tránh lỗi cú pháp LIMIT '20' trên MySQL/TiDB
-    const parsedLimit = Math.max(1, parseInt(options.limit, 10) || 50);
-    const parsedOffset = Math.max(0, parseInt(options.offset, 10) || 0);
+    const parsedLimit = Math.max(1, Number.parseInt(options.limit, 10) || 50);
+    const parsedOffset = Math.max(0, Number.parseInt(options.offset, 10) || 0);
     const { status, type } = options;
     const where = {};
     // Hỗ trợ cả 1 giá trị đơn ('PENDING') lẫn nhiều giá trị phân cách dấu phẩy ('PENDING,IN_PROGRESS')
@@ -222,8 +243,8 @@ class SupportRepository {
     });
 
     return {
-      averageRating: parseFloat(ratingStats[0]?.averageRating || 0).toFixed(1),
-      totalReviews: parseInt(ratingStats[0]?.totalReviews || 0, 10),
+      averageRating: Number.parseFloat(ratingStats[0]?.averageRating || 0).toFixed(1),
+      totalReviews: Number.parseInt(ratingStats[0]?.totalReviews || 0, 10),
       pendingRequests: pendingCount
     };
   }
