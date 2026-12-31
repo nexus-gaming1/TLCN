@@ -1,5 +1,6 @@
+const { Op } = require('sequelize');
 const orderRepository = require('../repositories/orderRepository');
-const { UserRole, PaymentMethodEnum, ComputerStatus } = require('../constants/enums');
+const { UserRole, PaymentMethodEnum, ComputerStatus, RemotePairingStatus } = require('../constants/enums');
 const { NotFoundError, BusinessLogicError } = require('../utils/errors');
 const orderSocketService = require('./orderSocketService');
 const computerSocketService = require('./computerSocketService');
@@ -263,12 +264,24 @@ class OrderService {
       };
     }
 
+    const sessionIncludes = [{ model: this.orderRepo.models.Computer, as: 'computer' }];
+    if (this.orderRepo.models.RemotePairing) {
+      sessionIncludes.push({
+        model: this.orderRepo.models.RemotePairing,
+        as: 'remotePairings',
+        where: {
+          status: { [Op.in]: [RemotePairingStatus.PENDING, RemotePairingStatus.CONFIRMING, RemotePairingStatus.PAIRED] }
+        },
+        required: false
+      });
+    }
+
     const activeSession = await this.orderRepo.models.RentalSession.findOne({
       where: {
         member_id: parsedMemberId,
         status: this.orderRepo.models.RentalSession.Status.ACTIVE
       },
-      include: [{ model: this.orderRepo.models.Computer, as: 'computer' }]
+      include: sessionIncludes
     });
 
     if (!activeSession) {
@@ -281,7 +294,8 @@ class OrderService {
       };
     }
 
-    const isRemote = activeSession.computer?.status === ComputerStatus.REMOTE;
+    const activePairings = activeSession.remotePairings || [];
+    const isRemote = activePairings.length > 0 || activeSession.computer?.status === ComputerStatus.REMOTE;
     if (isRemote) {
       return {
         can_order: false,
