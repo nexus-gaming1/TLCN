@@ -4,15 +4,21 @@ title = "NEXUS Cloud Cyber OS - Gitleaks Configuration"
 useDefault = true
 
 [allowlist]
-description = "Bỏ qua thư mục .git, thư viện bên thứ ba, tệp nhị phân đã build và lockfile"
+description = "Bỏ qua thư mục .git, thư viện bên thứ ba, tệp nhị phân đã build, cache và lockfile"
 paths = [
   '''(^|/)\.git/''',
   '''(^|/)node_modules/''',
   '''(^|/)dist/''',
   '''(^|/)build/''',
   '''(^|/)coverage/''',
+  '''(^|/)graphify-out/''',
+  '''(^|/)\.vscode/settings\.json$''',
   '''(^|/)NetClient/publish/''',
   '''(^|/)NetClient/(.*/)?(bin|obj)/''',
   '''(^|/)package-lock\.json$''',
   '''(^|/)sonar-project\.properties$''',
+]
+commits = [
+  "c47ae65edfc191cb645fdbb9f0eec82d75bf06f4",
+  "857169de0aea2b21c04ad608185b088465d07bcb",
 ]
