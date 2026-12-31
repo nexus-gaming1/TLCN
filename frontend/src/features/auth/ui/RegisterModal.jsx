@@ -73,6 +73,12 @@ export default function RegisterModal({ isOpen, onClose, onSuccess }) {
   const isEmailFormatValid = EMAIL_REGEX.test(normalizedEmail);
   const hasOtpForCurrentEmail = Boolean(emailOtpToken) && emailOtpTarget === normalizedEmail;
   const isEmailOtpReady = !hasEmail || (hasOtpForCurrentEmail && /^\d{6}$/.test(emailOtpInput));
+  let otpButtonLabel = 'Gửi mã xác nhận';
+  if (sendingOtp) {
+    otpButtonLabel = 'Đang gửi...';
+  } else if (hasOtpForCurrentEmail) {
+    otpButtonLabel = 'Gửi lại mã';
+  }
 
   const resetOtpState = () => {
     setEmailOtpToken('');
@@ -89,7 +95,7 @@ export default function RegisterModal({ isOpen, onClose, onSuccess }) {
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    const nextValue = name === 'phone' ? value.replace(/\D/g, '').slice(0, 10) : value;
+    const nextValue = name === 'phone' ? value.replaceAll(/\D/g, '').slice(0, 10) : value;
     setForm((prev) => ({ ...prev, [name]: nextValue }));
     if (name === 'email') {
       resetOtpState();
@@ -253,7 +259,7 @@ export default function RegisterModal({ isOpen, onClose, onSuccess }) {
                   disabled={submitting || sendingOtp}
                   className="px-3.5 py-2 rounded-xl bg-cyan-50 hover:bg-cyan-100 text-cyan-800 border border-cyan-200 text-xs font-bold whitespace-nowrap cursor-pointer disabled:opacity-60 shrink-0"
                 >
-                  {sendingOtp ? 'Đang gửi...' : hasOtpForCurrentEmail ? 'Gửi lại mã' : 'Gửi mã xác nhận'}
+                  {otpButtonLabel}
                 </button>
               )}
             </div>
@@ -273,7 +279,7 @@ export default function RegisterModal({ isOpen, onClose, onSuccess }) {
                   maxLength={6}
                   value={emailOtpInput}
                   onChange={(e) => {
-                    setEmailOtpInput(e.target.value.replace(/\D/g, '').slice(0, 6));
+                    setEmailOtpInput(e.target.value.replaceAll(/\D/g, '').slice(0, 6));
                     if (errorMsg) setErrorMsg('');
                   }}
                   placeholder="Nhập 6 chữ số"

@@ -178,9 +178,8 @@ function validateOptionalDateFilter(rawValue, isEndOfDay, fieldLabel) {
   const text = String(rawValue).trim();
   if (!text) return undefined;
 
-  const isoString = CUSTOMER_DATE_ONLY_PATTERN.test(text)
-    ? `${text}${isEndOfDay ? 'T23:59:59.999+07:00' : 'T00:00:00.000+07:00'}`
-    : text;
+  const timeSuffix = isEndOfDay ? 'T23:59:59.999+07:00' : 'T00:00:00.000+07:00';
+  const isoString = CUSTOMER_DATE_ONLY_PATTERN.test(text) ? `${text}${timeSuffix}` : text;
   const parsed = new Date(isoString);
   if (Number.isNaN(parsed.getTime())) {
     throw new ValidationError(`${fieldLabel} không đúng định dạng hợp lệ`);

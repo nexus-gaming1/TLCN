@@ -111,45 +111,7 @@ export default function ResetMemberPasswordModal({
           </div>
         )}
 
-        {!resetResult ? (
-          <>
-            <div className="p-3.5 rounded-xl bg-amber-50/80 border border-amber-200 text-amber-900 text-xs leading-relaxed flex items-start gap-2.5">
-              <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-              <div className="space-y-1">
-                <p className="font-bold">Xác nhận đặt lại mật khẩu cho hội viên @{member.username}?</p>
-                <p className="text-amber-800">
-                  Hệ thống sẽ tạo mật khẩu tạm ngẫu nhiên mới. <strong>Phiên đăng nhập cũ của hội viên sẽ bị đăng xuất</strong> ngay lập tức.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-100">
-              <button
-                type="button"
-                onClick={handleClose}
-                disabled={submitting}
-                className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs cursor-pointer"
-              >
-                Hủy
-              </button>
-              <button
-                type="button"
-                onClick={handleConfirm}
-                disabled={submitting}
-                className="px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-extrabold text-xs flex items-center gap-2 cursor-pointer disabled:opacity-60"
-              >
-                {submitting ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Đang tạo...</span>
-                  </>
-                ) : (
-                  <span>Xác nhận cấp mật khẩu tạm</span>
-                )}
-              </button>
-            </div>
-          </>
-        ) : (
+        {resetResult ? (
           <>
             <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-col gap-3">
               <div className="flex items-center justify-between text-xs text-slate-600">
@@ -192,6 +154,44 @@ export default function ResetMemberPasswordModal({
                 className="px-5 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white font-extrabold text-xs cursor-pointer"
               >
                 Đã gửi &amp; Đóng
+              </button>
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="p-3.5 rounded-xl bg-amber-50/80 border border-amber-200 text-amber-900 text-xs leading-relaxed flex items-start gap-2.5">
+              <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+              <div className="space-y-1">
+                <p className="font-bold">Xác nhận đặt lại mật khẩu cho hội viên @{member.username}?</p>
+                <p className="text-amber-800">
+                  Hệ thống sẽ tạo mật khẩu tạm ngẫu nhiên mới. <strong>Phiên đăng nhập cũ của hội viên sẽ bị đăng xuất</strong> ngay lập tức.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={handleClose}
+                disabled={submitting}
+                className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs cursor-pointer"
+              >
+                Hủy
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirm}
+                disabled={submitting}
+                className="px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-extrabold text-xs flex items-center gap-2 cursor-pointer disabled:opacity-60"
+              >
+                {submitting ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>Đang tạo...</span>
+                  </>
+                ) : (
+                  <span>Xác nhận cấp mật khẩu tạm</span>
+                )}
               </button>
             </div>
           </>

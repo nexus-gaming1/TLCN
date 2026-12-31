@@ -4,7 +4,7 @@ import { X, FolderPlus, AlertCircle, Loader2 } from 'lucide-react';
 
 function normalizeCategoryName(raw) {
   if (!raw) return '';
-  const trimmed = raw.replace(/\s+/g, ' ').trim();
+  const trimmed = raw.replaceAll(/\s+/g, ' ').trim();
   return trimmed ? trimmed.charAt(0).toUpperCase() + trimmed.slice(1) : '';
 }
 
@@ -130,7 +130,6 @@ export default function CategoryFormModal({
               }}
               placeholder="VD: Đồ Uống, Đồ Ăn, Đồ Lưu Niệm"
               maxLength={100}
-              autoFocus
               required
               disabled={submitting}
               className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-cyan-500/30 focus:border-cyan-600"

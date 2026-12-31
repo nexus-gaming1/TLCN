@@ -19,7 +19,7 @@ export default function ProfileAccountForm({
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
-    const nextValue = name === 'phone' ? value.replace(/\D/g, '').slice(0, 10) : value;
+    const nextValue = name === 'phone' ? value.replaceAll(/\D/g, '').slice(0, 10) : value;
     if (name === 'email') setOtpInput('');
     if (onChange) {
       onChange(name, nextValue);
@@ -46,6 +46,12 @@ export default function ProfileAccountForm({
   const isEmailLocked = isGoogleLinked || Boolean(savedLower);
   const canRequestOtp = !isEmailLocked && Boolean(trimmedEmail);
   const showOtpBox = !isEmailLocked && Boolean(emailOtpState?.token) && emailOtpState.targetEmail === trimmedEmail;
+  let otpActionLabel = 'Gửi mã xác nhận';
+  if (emailOtpState?.sending) {
+    otpActionLabel = 'Đang gửi...';
+  } else if (showOtpBox) {
+    otpActionLabel = 'Gửi lại mã';
+  }
 
   const handleConfirmOtp = async () => {
     if (!onVerifyEmailOtp) return;
@@ -128,7 +134,7 @@ export default function ProfileAccountForm({
               disabled={emailOtpState?.sending}
               className="px-4 py-2.5 rounded-lg bg-cyan-50 hover:bg-cyan-100 text-cyan-800 border border-cyan-200 text-xs font-bold whitespace-nowrap cursor-pointer disabled:opacity-60"
             >
-              {emailOtpState?.sending ? 'Đang gửi...' : showOtpBox ? 'Gửi lại mã' : 'Gửi mã xác nhận'}
+              {otpActionLabel}
             </button>
           )}
         </div>
@@ -144,7 +150,7 @@ export default function ProfileAccountForm({
               inputMode="numeric"
               maxLength={6}
               value={otpInput}
-              onChange={(e) => setOtpInput(e.target.value.replace(/\D/g, '').slice(0, 6))}
+              onChange={(e) => setOtpInput(e.target.value.replaceAll(/\D/g, '').slice(0, 6))}
               placeholder="Nhập 6 chữ số"
               className="w-full sm:w-40 rounded-lg border border-cyan-300 bg-white px-3 py-1.5 text-sm font-mono font-bold tracking-widest text-slate-900 focus:outline-none focus:ring-2 focus:ring-cyan-500/30"
             />
