@@ -148,6 +148,78 @@ class AuthController {
             message: 'Lấy thông tin người dùng thành công.',
         });
     });
+
+    /**
+     * POST /api/auth/register/request-email-otp
+     */
+    requestRegisterEmailOtp = asyncHandler(async (req, res) => {
+        const { email } = req.body || {};
+        const data = await authService.requestRegisterEmailOtp({ email });
+
+        return res.status(200).json({
+            status: 'success',
+            data,
+            message: `Đã gửi mã OTP 6 chữ số đến ${data.email} (hiệu lực 10 phút).`,
+        });
+    });
+
+    /**
+     * POST /api/auth/register
+     */
+    register = asyncHandler(async (req, res) => {
+        const { username, full_name, password, phone, email, email_otp_token, email_otp } = req.body || {};
+        const result = await authService.register({
+            username,
+            full_name,
+            password,
+            phone,
+            email,
+            email_otp_token,
+            email_otp,
+        });
+        this.setRefreshTokenCookie(res, result.refreshToken);
+
+        return res.status(201).json({
+            status: 'success',
+            data: {
+                accessToken: result.accessToken,
+                token: result.accessToken,
+                tokenType: 'Bearer',
+                user: result.user,
+            },
+            message: 'Đăng ký tài khoản hội viên thành công!',
+        });
+    });
+
+    /**
+     * POST /api/auth/forgot-password
+     */
+    forgotPassword = asyncHandler(async (req, res) => {
+        const { identifier, email, username } = req.body || {};
+        const result = await authService.forgotPassword({
+            identifier: identifier || email || username
+        });
+
+        return res.status(200).json({
+            status: 'success',
+            data: { sent: result.sent, maskedEmail: result.maskedEmail || null },
+            message: result.message,
+        });
+    });
+
+    /**
+     * POST /api/auth/reset-password
+     */
+    resetPassword = asyncHandler(async (req, res) => {
+        const { token, new_password } = req.body || {};
+        await authService.resetPassword({ token, new_password });
+
+        return res.status(200).json({
+            status: 'success',
+            data: null,
+            message: 'Đặt lại mật khẩu thành công! Vui lòng đăng nhập bằng mật khẩu mới.',
+        });
+    });
 }
 
 module.exports = new AuthController();

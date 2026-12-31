@@ -3,13 +3,27 @@ const router = express.Router();
 const authController = require('../controllers/authController');
 const googleAuthController = require('../controllers/googleAuthController');
 const { authenticateToken } = require('../middleware/authMiddleware');
+const {
+  registerRateLimiter,
+  registerEmailOtpRateLimiter,
+  forgotPasswordRateLimiter,
+  resetPasswordRateLimiter,
+} = require('../middleware/authRateLimiter');
 
-// Tuyến đường Đăng Nhập
+// Tuyến đường Đăng Nhập & Tự Đăng Ký Hội Viên
 router.post('/login', authController.login);
+router.post('/register/request-email-otp', registerEmailOtpRateLimiter, authController.requestRegisterEmailOtp);
+router.post('/register', registerRateLimiter, authController.register);
 
-// Tuyến đường Đăng Nhập Google (OAuth2 Redirect Flow)
+// Tuyến đường Quên Mật Khẩu & Đặt Lại Mật Khẩu (Stateless Signed JWT)
+router.post('/forgot-password', forgotPasswordRateLimiter, authController.forgotPassword);
+router.post('/reset-password', resetPasswordRateLimiter, authController.resetPassword);
+
+// Tuyến đường Đăng Nhập Google (OAuth2 Redirect Flow & Hoàn tất đăng ký lần đầu)
 router.get('/google', googleAuthController.googleLogin);
 router.get('/google/callback', googleAuthController.googleCallback);
+router.get('/google/pending-signup', googleAuthController.getPendingGoogleSignup);
+router.post('/google/complete-registration', registerRateLimiter, googleAuthController.completeGoogleRegistration);
 
 // Đăng nhập riêng cho ứng dụng Nexus Control (ADMIN/EMPLOYEE)
 router.post('/control-login', authController.controlLogin);

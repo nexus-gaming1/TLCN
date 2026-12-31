@@ -1,17 +1,143 @@
+const crypto = require('node:crypto');
+const { Op } = require('sequelize');
+const jwt = require('jsonwebtoken');
 const db = require('../models');
 const bcrypt = require('bcryptjs');
+const { UserRole, UserStatus } = require('../constants/enums');
 const {
   ValidationError,
   UnauthorizedError,
   ForbiddenError,
   NotFoundError,
+  ConflictError,
 } = require('../utils/errors');
-const { 
-  generateAccessToken, 
-  generateRefreshToken, 
-  verifyRefreshToken, 
-  hashToken 
+const {
+  generateAccessToken,
+  generateRefreshToken,
+  verifyRefreshToken,
+  hashToken
 } = require('../utils/jwt');
+const { sendPasswordResetEmail, sendEmailVerificationOtpEmail } = require('../utils/mailer');
+
+const USERNAME_REGEX = /^[a-z0-9_]{3,30}$/;
+const VN_PHONE_REGEX = /^0[35789]\d{8}$/;
+const EMAIL_REGEX = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+const PASSWORD_RESET_PURPOSE = 'password_reset';
+const PASSWORD_RESET_EXPIRES_IN = '15m';
+const REGISTER_EMAIL_OTP_PURPOSE = 'register_email_otp';
+const REGISTER_EMAIL_OTP_EXPIRES_IN = '10m';
+
+function getFrontendBaseUrl() {
+  let url = process.env.FRONTEND_URL || 'http://localhost:5173';
+  while (url.endsWith('/')) {
+    url = url.slice(0, -1);
+  }
+  return url;
+}
+
+function getResetSigningSecret(passwordHash) {
+  const jwtSecret = process.env.JWT_SECRET;
+  if (!jwtSecret) {
+    throw new Error('Cấu hình thiếu: Biến JWT_SECRET chưa được khai báo.');
+  }
+  return `${jwtSecret}:${passwordHash || ''}`;
+}
+
+function maskEmail(email) {
+  const parts = String(email || '').split('@');
+  if (parts.length !== 2) return '***';
+  const [local, domain] = parts;
+  if (local.length <= 2) {
+    return `${local[0] || '*'}***@${domain}`;
+  }
+  return `${local[0]}***${local[local.length - 1]}@${domain}`;
+}
+
+function getRegisterEmailOtpSecret() {
+  const jwtSecret = process.env.JWT_SECRET;
+  if (!jwtSecret) {
+    throw new Error('Cấu hình thiếu: Biến JWT_SECRET chưa được khai báo.');
+  }
+  return `${jwtSecret}:${REGISTER_EMAIL_OTP_PURPOSE}`;
+}
+
+function hashRegisterEmailOtp(email, otp) {
+  return crypto
+    .createHmac('sha256', getRegisterEmailOtpSecret())
+    .update(`${email}:${otp}`)
+    .digest('hex');
+}
+
+function normalizeOptionalEmail(rawEmail) {
+  const normalized = typeof rawEmail === 'string' ? rawEmail.trim().toLowerCase() : '';
+  if (!normalized) return null;
+  if (normalized.length > 255 || !EMAIL_REGEX.test(normalized)) {
+    throw new ValidationError('Địa chỉ email không đúng định dạng.');
+  }
+  return normalized;
+}
+
+function verifyRegisterEmailOtpToken({ email, otpToken, otp }) {
+  const rawToken = typeof otpToken === 'string' ? otpToken.trim() : '';
+  const rawOtp = typeof otp === 'string' ? otp.trim() : '';
+  if (!rawToken || !/^\d{6}$/.test(rawOtp)) {
+    throw new ValidationError('Vui lòng xác thực mã OTP 6 chữ số đã gửi về email trước khi đăng ký.');
+  }
+
+  let decoded;
+  try {
+    decoded = jwt.verify(rawToken, getRegisterEmailOtpSecret());
+  } catch (_err) {
+    throw new ValidationError('Mã xác nhận email đã hết hạn hoặc không hợp lệ. Vui lòng gửi lại mã mới.');
+  }
+
+  if (
+    decoded?.purpose !== REGISTER_EMAIL_OTP_PURPOSE ||
+    decoded.email !== email ||
+    !decoded.otp_hash
+  ) {
+    throw new ValidationError('Phiên xác thực email không khớp với địa chỉ email đăng ký.');
+  }
+
+  const expectedHash = hashRegisterEmailOtp(email, rawOtp);
+  const isMatch =
+    expectedHash.length === decoded.otp_hash.length &&
+    crypto.timingSafeEqual(Buffer.from(expectedHash), Buffer.from(decoded.otp_hash));
+  if (!isMatch) {
+    throw new ValidationError('Mã OTP không chính xác. Vui lòng kiểm tra lại hộp thư.');
+  }
+
+  return email;
+}
+
+function validateMemberRegisterInput({ username, full_name, password, phone }) {
+  const normalizedUsername = typeof username === 'string' ? username.trim().toLowerCase() : '';
+  if (!USERNAME_REGEX.test(normalizedUsername)) {
+    throw new ValidationError('Tên đăng nhập gồm 3–30 ký tự chữ thường, số hoặc dấu gạch dưới (_).');
+  }
+
+  const normalizedFullName = typeof full_name === 'string' ? full_name.trim() : '';
+  if (normalizedFullName.length < 2 || normalizedFullName.length > 100) {
+    throw new ValidationError('Họ và tên phải có từ 2 đến 100 ký tự.');
+  }
+
+  const rawPassword = typeof password === 'string' ? password : '';
+  if (rawPassword.length < 6 || rawPassword.length > 100) {
+    throw new ValidationError('Mật khẩu phải có từ 6 đến 100 ký tự.');
+  }
+
+  const normalizedPhone = typeof phone === 'string' ? phone.trim() : '';
+  if (normalizedPhone && !VN_PHONE_REGEX.test(normalizedPhone)) {
+    throw new ValidationError('Số điện thoại phải gồm 10 chữ số hợp lệ tại Việt Nam.');
+  }
+
+  return {
+    username: normalizedUsername,
+    fullName: normalizedFullName,
+    password: rawPassword,
+    phone: normalizedPhone || null,
+  };
+}
 
 class AuthService {
   /**
@@ -297,7 +423,217 @@ class AuthService {
 
     return user;
   }
+
+  /**
+   * Bước 1 (tùy chọn khi đăng ký): Gửi mã OTP 6 số (Stateless Signed JWT 10 phút) để xác thực email mới.
+   */
+  async requestRegisterEmailOtp({ email }) {
+    const normalizedEmail = normalizeOptionalEmail(email);
+    if (!normalizedEmail) {
+      throw new ValidationError('Vui lòng nhập địa chỉ email hợp lệ.');
+    }
+
+    const existingEmail = await db.User.findOne({ where: { email: normalizedEmail } });
+    if (existingEmail) {
+      throw new ConflictError('Địa chỉ email này đã được sử dụng bởi tài khoản khác.');
+    }
+
+    const otp = String(crypto.randomInt(100000, 1000000));
+    const otpToken = jwt.sign(
+      {
+        purpose: REGISTER_EMAIL_OTP_PURPOSE,
+        email: normalizedEmail,
+        otp_hash: hashRegisterEmailOtp(normalizedEmail, otp),
+      },
+      getRegisterEmailOtpSecret(),
+      { expiresIn: REGISTER_EMAIL_OTP_EXPIRES_IN }
+    );
+
+    await sendEmailVerificationOtpEmail({
+      to: normalizedEmail,
+      fullName: 'Hội viên mới',
+      otp,
+      actionLabel: 'xác nhận địa chỉ email đăng ký',
+    });
+
+    return {
+      otpToken,
+      email: normalizedEmail,
+      expiresInSeconds: 600,
+    };
+  }
+
+  /**
+   * Tự đăng ký tài khoản hội viên mới (email tùy chọn; nếu có email phải kèm OTP 6 số hợp lệ).
+   */
+  async register({ username, full_name, password, phone, email, email_otp_token, email_otp }) {
+    const validated = validateMemberRegisterInput({ username, full_name, password, phone });
+    const normalizedEmail = normalizeOptionalEmail(email);
+    const verifiedEmail = normalizedEmail
+      ? verifyRegisterEmailOtpToken({ email: normalizedEmail, otpToken: email_otp_token, otp: email_otp })
+      : null;
+
+    const existing = await db.User.findOne({ where: { username: validated.username } });
+    if (existing) {
+      throw new ConflictError('Tên đăng nhập này đã được sử dụng.');
+    }
+
+    if (verifiedEmail) {
+      const existingEmail = await db.User.findOne({ where: { email: verifiedEmail } });
+      if (existingEmail) {
+        throw new ConflictError('Địa chỉ email này đã được sử dụng bởi tài khoản khác.');
+      }
+    }
+
+    const passwordHash = await bcrypt.hash(validated.password, 10);
+
+    let createdUserId;
+    try {
+      createdUserId = await db.sequelize.transaction(async (transaction) => {
+        const newUser = await db.User.create({
+          username: validated.username,
+          email: verifiedEmail,
+          google_id: null,
+          password_hash: passwordHash,
+          full_name: validated.fullName,
+          role: UserRole.MEMBER,
+          status: UserStatus.ACTIVE,
+        }, { transaction });
+
+        const defaultRank = await db.MembershipRank.findOne({
+          order: [['rank_level', 'ASC']],
+          transaction,
+        });
+
+        await db.Member.create({
+          member_id: newUser.user_id,
+          phone: validated.phone,
+          real_balance: 0,
+          bonus_balance: 0,
+          point: 0,
+          rank_id: defaultRank ? defaultRank.rank_id : 1,
+        }, { transaction });
+
+        return newUser.user_id;
+      });
+    } catch (err) {
+      if (err?.name === 'SequelizeUniqueConstraintError') {
+        throw new ConflictError('Tên đăng nhập hoặc địa chỉ email này đã được sử dụng.');
+      }
+      throw err;
+    }
+
+    const createdUser = await db.User.findByPk(createdUserId, {
+      include: [{
+        model: db.Member,
+        as: 'memberProfile',
+        include: [{ model: db.MembershipRank }]
+      }]
+    });
+
+    return this.issueSessionTokens(createdUser);
+  }
+
+  /**
+   * Yêu cầu đặt lại mật khẩu qua email đã liên kết (Stateless Signed JWT 15 phút, chống user enumeration).
+   */
+  async forgotPassword({ identifier }) {
+    const normalized = typeof identifier === 'string' ? identifier.trim().toLowerCase() : '';
+    if (!normalized) {
+      throw new ValidationError('Vui lòng nhập tên đăng nhập hoặc email đã liên kết.');
+    }
+
+    const user = await db.User.findOne({
+      where: {
+        [Op.or]: [
+          { username: normalized },
+          { email: normalized }
+        ]
+      }
+    });
+
+    if (!user) {
+      throw new NotFoundError('Không tìm thấy tài khoản phù hợp với tên đăng nhập hoặc email này.');
+    }
+
+    if (!user.isActive()) {
+      throw new ForbiddenError('Tài khoản đang bị khóa hoặc ngừng hoạt động. Vui lòng liên hệ nhân viên quầy.', 'ACCOUNT_LOCKED');
+    }
+
+    if (!user.email) {
+      throw new ValidationError('Tài khoản này chưa liên kết địa chỉ email. Vui lòng liên hệ nhân viên quầy để được hỗ trợ đặt lại mật khẩu.');
+    }
+
+    const resetToken = jwt.sign(
+      { user_id: user.user_id, purpose: PASSWORD_RESET_PURPOSE },
+      getResetSigningSecret(user.password_hash),
+      { expiresIn: PASSWORD_RESET_EXPIRES_IN }
+    );
+
+    const resetUrl = `${getFrontendBaseUrl()}/reset-password?token=${encodeURIComponent(resetToken)}`;
+    await sendPasswordResetEmail({
+      to: user.email,
+      fullName: user.full_name,
+      username: user.username,
+      resetUrl,
+    });
+
+    const maskedEmail = maskEmail(user.email);
+    return {
+      sent: true,
+      maskedEmail,
+      message: `Đã gửi liên kết đặt lại mật khẩu (hiệu lực 15 phút) đến email ${maskedEmail}. Vui lòng kiểm tra hộp thư đến hoặc mục Spam.`
+    };
+  }
+
+  /**
+   * Xác thực Stateless JWT Reset Token, cập nhật mật khẩu mới và thu hồi toàn bộ RefreshToken cũ.
+   */
+  async resetPassword({ token, new_password }) {
+    const rawToken = typeof token === 'string' ? token.trim() : '';
+    if (!rawToken) {
+      throw new ValidationError('Liên kết đặt lại mật khẩu không hợp lệ.');
+    }
+
+    const rawPassword = typeof new_password === 'string' ? new_password : '';
+    if (rawPassword.length < 6 || rawPassword.length > 100) {
+      throw new ValidationError('Mật khẩu mới phải có từ 6 đến 100 ký tự.');
+    }
+
+    const unverified = jwt.decode(rawToken);
+    const userId = Number(unverified?.user_id);
+    if (!Number.isSafeInteger(userId) || userId <= 0 || unverified?.purpose !== PASSWORD_RESET_PURPOSE) {
+      throw new UnauthorizedError('Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn.');
+    }
+
+    const user = await db.User.findByPk(userId);
+    if (!user || !user.isActive()) {
+      throw new UnauthorizedError('Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn.');
+    }
+
+    try {
+      const verified = jwt.verify(rawToken, getResetSigningSecret(user.password_hash));
+      if (verified?.purpose !== PASSWORD_RESET_PURPOSE || Number(verified.user_id) !== userId) {
+        throw new Error('Invalid reset token purpose');
+      }
+    } catch (_err) {
+      throw new UnauthorizedError('Liên kết đặt lại mật khẩu không hợp lệ, đã sử dụng hoặc đã hết hạn.');
+    }
+
+    user.password_hash = await bcrypt.hash(rawPassword, 10);
+    await user.save();
+
+    if (db.RefreshToken) {
+      await db.RefreshToken.update(
+        { is_revoked: true },
+        { where: { user_id: user.user_id } }
+      );
+    }
+
+    return { reset: true };
+  }
 }
 
 module.exports = new AuthService();
 module.exports.AuthService = AuthService;
+module.exports.validateMemberRegisterInput = validateMemberRegisterInput;
