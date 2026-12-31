@@ -39,12 +39,13 @@ class ReportController {
   // GET /api/reports/revenue/export?days=7&sections=overview,revenue,items,wallets,operations
   async exportRevenueReport(req, res, next) {
     try {
-      const { days, startDate, endDate, sections } = req.query;
+      const { days, startDate, endDate, sections, preset } = req.query;
       const { workbook, summary } = await this.reportService.exportRevenueExcel(
         days,
         startDate,
         endDate,
-        sections
+        sections,
+        preset
       );
 
       const filename = `Bao_Cao_Doanh_Thu_NEXUS_${summary.startDate}_den_${summary.endDate}.xlsx`;

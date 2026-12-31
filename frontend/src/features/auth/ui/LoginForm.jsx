@@ -3,7 +3,7 @@ import { AlertCircle, Loader2, User, Lock, Eye, EyeOff, ArrowRight } from 'lucid
 import useToggle from '../../../shared/hooks/useToggle';
 import { useAuth } from '../../../shared/context/AuthContext';
 
-export default function LoginForm({ onSuccess }) {
+export default function LoginForm({ onSuccess, onOpenForgotPassword }) {
   const { login } = useAuth();
   const [showPassword, togglePassword] = useToggle(false);
   const [formData, setFormData] = useState({
@@ -125,6 +125,7 @@ export default function LoginForm({ onSuccess }) {
         <div>
           <button
             type="button"
+            onClick={onOpenForgotPassword}
             className="text-xs font-bold text-brand-600 hover:text-brand-700 transition cursor-pointer bg-transparent border-0 p-0"
           >
             Quên mật khẩu?

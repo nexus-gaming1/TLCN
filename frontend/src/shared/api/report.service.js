@@ -35,7 +35,7 @@ export function normalizeDateTimeParam(rawValue, isEnd = false) {
     return `${clean}T${isEnd ? '23:59:59' : '00:00:00'}`;
   }
   if (clean.length === 16) {
-    return `${clean}:00`;
+    return `${clean}:${isEnd ? '59' : '00'}`;
   }
   return clean.slice(0, 19);
 }

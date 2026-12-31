@@ -22,6 +22,7 @@ import GameManagementPage from './pages/admin/GameManagementPage';
 import CustomerRemoteRentalPage from './pages/customer/CustomerRemoteRentalPage';
 import CustomerGamesPage from './pages/customer/CustomerGamesPage';
 import CustomerWalletHistoryPage from './pages/customer/CustomerWalletHistoryPage';
+import ResetPasswordPage from './pages/auth/ResetPasswordPage';
 // Protected Route Wrapper
 const ProtectedRoute = ({ children, allowedRoles }) => {
   const { currentUser, role, loading } = useAuth();
@@ -179,6 +180,7 @@ function App() {
         <Routes>
           {/* Public Route */}
           <Route path="/login" element={<LoginWrapper />} />
+          <Route path="/reset-password" element={<ResetPasswordPage />} />
           <Route path="/auth/google/callback" element={<GoogleCallbackPage />} />
 
           {/* Protected Role-Based Routes */}

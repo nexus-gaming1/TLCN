@@ -64,11 +64,15 @@ export const AuthProvider = ({ children }) => {
     }
   }, [isIdle, currentUser]);
 
-  const login = async (identity, password) => {
-    const data = await authService.login(identity, password);
-    setCurrentUser(data.user);
+  const applyAuthenticatedUser = useCallback((user) => {
+    setCurrentUser(user);
     setIsSessionLocked(false);
     resetTimer();
+  }, [resetTimer]);
+
+  const login = async (identity, password) => {
+    const data = await authService.login(identity, password);
+    applyAuthenticatedUser(data.user);
     return data.user;
   };
 
@@ -135,6 +139,7 @@ export const AuthProvider = ({ children }) => {
         loading,
         login,
         logout,
+        applyAuthenticatedUser,
         updateCurrentUser,
         isAuthenticated: !!currentUser,
         isSessionLocked,

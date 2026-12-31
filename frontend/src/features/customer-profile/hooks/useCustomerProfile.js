@@ -19,6 +19,7 @@ export function useCustomerProfile(memberId) {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [changingPassword, setChangingPassword] = useState(false);
+  const [emailOtpState, setEmailOtpState] = useState({ token: '', targetEmail: '', sending: false, verifying: false });
   const [message, setMessage] = useState(null);
   const [error, setError] = useState(null);
   const latestBalanceUpdateRef = useRef(null);
@@ -106,7 +107,7 @@ export function useCustomerProfile(memberId) {
       setError('Chưa xác thực người dùng hoặc thiếu mã thành viên hợp lệ. Vui lòng đăng nhập lại.');
       return;
     }
-    fetchProfile();
+    void fetchProfile();
   }, [memberId, fetchProfile]);
 
   useEffect(() => {
@@ -145,6 +146,9 @@ export function useCustomerProfile(memberId) {
 
   const handleAccountFormChange = (field, value) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
+    if (field === 'email') {
+      setEmailOtpState((prev) => (prev.token ? { token: '', targetEmail: '', sending: false, verifying: false } : prev));
+    }
     setFieldErrors((prev) => {
       if (!prev[field]) return prev;
       const next = { ...prev };
@@ -160,6 +164,7 @@ export function useCustomerProfile(memberId) {
       phone: profile.phone || '',
       email: profile.email || ''
     });
+    setEmailOtpState({ token: '', targetEmail: '', sending: false, verifying: false });
     setFieldErrors({});
   };
 
@@ -210,8 +215,7 @@ export function useCustomerProfile(memberId) {
       setSaving(true);
       const payload = {
         full_name: formData.full_name.trim(),
-        phone: formData.phone.trim(),
-        ...(profile?.has_google_linked ? {} : { email: formData.email.trim() })
+        phone: formData.phone.trim()
       };
       const updated = await profileService.updateProfile(memberId, payload);
       const nextProfile = updated?.data || updated;
@@ -237,6 +241,53 @@ export function useCustomerProfile(memberId) {
     }
   };
 
+  const handleRequestEmailOtp = async () => {
+    const trimmedEmail = formData.email.trim().toLowerCase();
+    const errors = validateAccountFields({ ...formData, email: trimmedEmail });
+    if (!trimmedEmail || errors.email) {
+      setFieldErrors((prev) => ({ ...prev, email: errors.email || 'Vui lòng nhập địa chỉ email hợp lệ.' }));
+      return;
+    }
+
+    setEmailOtpState((prev) => ({ ...prev, sending: true }));
+    try {
+      const res = await profileService.requestEmailOtp(memberId, trimmedEmail);
+      setEmailOtpState({
+        token: res.data?.otpToken || '',
+        targetEmail: trimmedEmail,
+        sending: false,
+        verifying: false
+      });
+      showToast('success', res.message || `Đã gửi mã OTP đến ${trimmedEmail}`);
+    } catch (err) {
+      setEmailOtpState((prev) => ({ ...prev, sending: false }));
+      showToast('error', err.message || 'Không thể gửi mã xác nhận email.');
+    }
+  };
+
+  const handleVerifyEmailOtp = async (otpCode) => {
+    setEmailOtpState((prev) => ({ ...prev, verifying: true }));
+    try {
+      const res = await profileService.verifyEmailOtp(memberId, {
+        otp_token: emailOtpState.token,
+        otp: otpCode
+      });
+      const nextProfile = res.data;
+      if (nextProfile) {
+        setProfile(nextProfile);
+        setFormData((prev) => ({ ...prev, email: nextProfile.email || '' }));
+        syncAuthUser(nextProfile);
+      }
+      setEmailOtpState({ token: '', targetEmail: '', sending: false, verifying: false });
+      showToast('success', res.message || 'Xác thực và cập nhật email thành công!');
+      return true;
+    } catch (err) {
+      setEmailOtpState((prev) => ({ ...prev, verifying: false }));
+      showToast('error', err.message || 'Mã OTP không đúng hoặc đã hết hạn.');
+      return false;
+    }
+  };
+
   const handleChangePassword = async (passwordPayload) => {
     try {
       setChangingPassword(true);
@@ -253,8 +304,7 @@ export function useCustomerProfile(memberId) {
 
   const isDirty = profile ? (
     formData.full_name !== (profile.full_name || '') ||
-    formData.phone !== (profile.phone || '') ||
-    formData.email !== (profile.email || '')
+    formData.phone !== (profile.phone || '')
   ) : false;
 
   return {
@@ -264,6 +314,7 @@ export function useCustomerProfile(memberId) {
     loading,
     saving,
     changingPassword,
+    emailOtpState,
     message,
     error,
     isDirty,
@@ -273,6 +324,8 @@ export function useCustomerProfile(memberId) {
     handleResetAvatar,
     showAvatarError,
     handleSaveProfile,
+    handleRequestEmailOtp,
+    handleVerifyEmailOtp,
     handleChangePassword
   };
 }

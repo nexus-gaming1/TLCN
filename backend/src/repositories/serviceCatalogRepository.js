@@ -27,7 +27,7 @@ class ServiceCatalogRepository{
     async findCategoryById (categoryId, includeItems = false){
         const options = {};
         if (includeItems) {
-            options.include = [{model: this.models.ServceItem}];
+            options.include = [{model: this.models.ServiceItem}];
         }
         return await this.models.ServiceCategory.findByPk(categoryId, options);
     }

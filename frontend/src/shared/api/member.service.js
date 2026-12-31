@@ -56,6 +56,7 @@ class MemberService {
           rankLevel: m.rank_level || 1,
           discountPercent: Number(m.discount_percent || 0),
           tier: rankName,
+          role: m.role || 'MEMBER',
           status: m.status || 'ACTIVE',
           realBalance: Number(m.real_balance || 0),
           bonusBalance: Number(m.bonus_balance || 0),
@@ -136,6 +137,14 @@ class MemberService {
       console.error('Lỗi khi tạo tài khoản hội viên:', error);
       throw error;
     }
+  }
+
+  /**
+   * Cấp lại mật khẩu tạm ngẫu nhiên cho hội viên (chỉ trả 1 lần duy nhất)
+   */
+  async resetMemberPassword(memberId) {
+    const response = await apiClient.post(`/members/${memberId}/reset-password`, {});
+    return response.data;
   }
 }
 

@@ -371,9 +371,26 @@ test('[TC-05] [Ca dương & Ca âm] refundTransaction - Hoàn tiền giao dịch
       { message: 'Giao dịch này đã được hoàn tiền trước đó' }
     );
 
+    // 3b. [Ca âm]: Không cho hoàn giao dịch không phải MEMBER_TOPUP / INCOME / COMPLETED
+    db.FinancialTransaction.findByPk = async () => ({
+      transaction_id: 4,
+      type: TransactionType.INCOME,
+      category: TransactionCategory.SERVICE_SALE,
+      amount: 30000,
+      used_by: 10,
+      status: 'COMPLETED'
+    });
+    await assert.rejects(
+      async () => {
+        await transactionService.refundTransaction(4, 'Thử hoàn đơn F&B qua API hoàn nạp');
+      },
+      (err) => err.message.includes('nạp ví đã hoàn thành')
+    );
+
     // 4. [Ca âm - Chống gian lận]: Hội viên không đủ số dư để hoàn tiền
     db.FinancialTransaction.findByPk = async () => ({
       transaction_id: 3,
+      type: TransactionType.INCOME,
       category: TransactionCategory.MEMBER_TOPUP,
       amount: 100000,
       used_by: 10,
@@ -393,6 +410,7 @@ test('[TC-05] [Ca dương & Ca âm] refundTransaction - Hoàn tiền giao dịch
     // 5. [Ca dương]: Hoàn tiền nạp giờ chơi hội viên thành công khi số dư hợp lệ
     const fakeTxn = {
       transaction_id: 2,
+      type: TransactionType.INCOME,
       category: TransactionCategory.MEMBER_TOPUP,
       amount: 50000,
       used_by: 10,

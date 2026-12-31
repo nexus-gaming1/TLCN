@@ -1,8 +1,53 @@
+const crypto = require('node:crypto');
 const bcrypt = require('bcryptjs');
 const { Op } = require('sequelize');
 const db = require('../models');
 const { UserRole, UserStatus, TransactionType, TransactionCategory, PaymentMethodEnum, TransactionStatusEnum } = require('../constants/enums');
-const { ValidationError } = require('../utils/errors');
+const { ValidationError, NotFoundError, ForbiddenError } = require('../utils/errors');
+
+const TEMP_PASSWORD_UPPER = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+const TEMP_PASSWORD_LOWER = 'abcdefghijkmnopqrstuvwxyz';
+const TEMP_PASSWORD_DIGITS = '23456789';
+const TEMP_PASSWORD_ALL = `${TEMP_PASSWORD_UPPER}${TEMP_PASSWORD_LOWER}${TEMP_PASSWORD_DIGITS}`;
+
+/**
+ * Sinh mật khẩu tạm ngẫu nhiên 10 ký tự an toàn bằng CSPRNG (đủ chữ hoa, chữ thường, số; loại bỏ 0/O, 1/l/I).
+ */
+function generateTemporaryPassword(length = 10) {
+  const safeLength = Math.max(8, length);
+  const chars = [
+    TEMP_PASSWORD_UPPER[crypto.randomInt(0, TEMP_PASSWORD_UPPER.length)],
+    TEMP_PASSWORD_LOWER[crypto.randomInt(0, TEMP_PASSWORD_LOWER.length)],
+    TEMP_PASSWORD_DIGITS[crypto.randomInt(0, TEMP_PASSWORD_DIGITS.length)]
+  ];
+
+  while (chars.length < safeLength) {
+    chars.push(TEMP_PASSWORD_ALL[crypto.randomInt(0, TEMP_PASSWORD_ALL.length)]);
+  }
+
+  for (let i = chars.length - 1; i > 0; i -= 1) {
+    const j = crypto.randomInt(0, i + 1);
+    [chars[i], chars[j]] = [chars[j], chars[i]];
+  }
+
+  return chars.join('');
+}
+
+function sanitizeUserJson(user) {
+  if (!user) return null;
+  const json = typeof user.toJSON === 'function' ? user.toJSON() : { ...user };
+  delete json.password_hash;
+  return json;
+}
+
+async function revokeMemberRefreshTokens(userId) {
+  if (db.RefreshToken && typeof db.RefreshToken.update === 'function') {
+    await db.RefreshToken.update(
+      { is_revoked: true },
+      { where: { user_id: userId } }
+    );
+  }
+}
 
 class MemberService {
   /**
@@ -16,7 +61,7 @@ class MemberService {
             model: db.User,
             as: 'userInfo',
             where: { is_deleted: false },
-            attributes: ['user_id', 'username', 'full_name', 'role', 'status', 'last_login']
+            attributes: ['user_id', 'username', 'email', 'full_name', 'role', 'status', 'last_login']
           },
           {
             model: db.MembershipRank,
@@ -58,15 +103,16 @@ class MemberService {
           name: (m.userInfo && m.userInfo.full_name) ? m.userInfo.full_name : 'Hội Viên',
           username: m.userInfo ? (m.userInfo.username || '') : '',
           full_name: m.userInfo ? (m.userInfo.full_name || '') : '',
-          email: `${(m.userInfo && m.userInfo.username) ? m.userInfo.username : 'user'}@cyber.vn`,
+          email: (m.userInfo && m.userInfo.email) ? m.userInfo.email : null,
           phone: m.phone || 'Chưa cập nhật',
+          role: (m.userInfo && m.userInfo.role) ? m.userInfo.role : UserRole.MEMBER,
           status: (m.userInfo && m.userInfo.status) ? m.userInfo.status : 'ACTIVE',
           rank_id: m.rank_id,
           rank_name: m.MembershipRank ? m.MembershipRank.name : 'Đồng',
           rank_level: m.MembershipRank ? m.MembershipRank.rank_level : 1,
-          discount_percent: m.MembershipRank ? parseFloat(m.MembershipRank.discount_percent || 0) : 0,
-          real_balance: parseFloat(m.real_balance || 0),
-          bonus_balance: parseFloat(m.bonus_balance || 0),
+          discount_percent: m.MembershipRank ? Number.parseFloat(m.MembershipRank.discount_percent || 0) : 0,
+          real_balance: Number.parseFloat(m.real_balance || 0),
+          bonus_balance: Number.parseFloat(m.bonus_balance || 0),
           points: m.point || 0,
           station_name: comp ? comp.computer_name : null,
           station_status: comp ? comp.status : null,
@@ -184,7 +230,7 @@ class MemberService {
             model: db.User,
             as: 'userInfo',
             where: { is_deleted: false },
-            attributes: ['user_id', 'username', 'full_name', 'role', 'status', 'last_login']
+            attributes: ['user_id', 'username', 'email', 'full_name', 'role', 'status', 'last_login']
           },
           {
             model: db.MembershipRank
@@ -228,7 +274,7 @@ class MemberService {
       return {
         ...member.toJSON(),
         full_name: user ? user.full_name : null,
-        userInfo: user ? user.toJSON() : null
+        userInfo: sanitizeUserJson(user)
       };
     } catch (error) {
       console.error('Lỗi khi cập nhật thông tin hội viên:', error);
@@ -255,10 +301,14 @@ class MemberService {
       user.status = status;
       await user.save();
 
+      if (status !== UserStatus.ACTIVE) {
+        await revokeMemberRefreshTokens(user.user_id);
+      }
+
       return {
         ...member.toJSON(),
         status: user.status,
-        userInfo: user.toJSON()
+        userInfo: sanitizeUserJson(user)
       };
     } catch (error) {
       console.error('Lỗi khi cập nhật trạng thái tài khoản:', error);
@@ -300,16 +350,14 @@ class MemberService {
         throw new Error('Tên đăng nhập đã tồn tại trong hệ thống');
       }
 
+      const hasDeposit = deposit !== undefined && deposit !== null && String(deposit).trim() !== '';
+      const depositAmount = hasDeposit ? Number(deposit) : 0;
+      if (!Number.isFinite(depositAmount) || depositAmount < 0) {
+        throw new ValidationError('Số tiền nạp ban đầu không hợp lệ (không được âm)');
+      }
+
       const rawPassword = password && password.trim() ? password.trim() : '123456';
       const hashedPassword = bcrypt.hashSync(rawPassword, 10);
-
-      const newUser = await db.User.create({
-        username: cleanUsername,
-        password_hash: hashedPassword,
-        full_name: fullName.trim(),
-        role: UserRole.MEMBER,
-        status: UserStatus.ACTIVE
-      });
 
       // Tìm thông tin hạng trực tiếp từ database (hỗ trợ rank_id hoặc tên hạng)
       let rank = null;
@@ -340,34 +388,44 @@ class MemberService {
         };
       }
 
-      const depositAmount = parseFloat(deposit) || 0;
       const points = Math.floor(depositAmount / 1000);
+      const { newUser, newMember } = await db.sequelize.transaction(async (transaction) => {
+        const txOpt = transaction ? { transaction } : undefined;
+        const createdUser = await db.User.create({
+          username: cleanUsername,
+          email: null,
+          password_hash: hashedPassword,
+          full_name: fullName.trim(),
+          role: UserRole.MEMBER,
+          status: UserStatus.ACTIVE
+        }, txOpt);
 
-      const newMember = await db.Member.create({
-        member_id: newUser.user_id,
-        phone: phone && phone.trim() ? phone.trim() : null,
-        real_balance: depositAmount,
-        bonus_balance: 0,
-        point: points,
-        rank_id: rank.rank_id
+        const createdMember = await db.Member.create({
+          member_id: createdUser.user_id,
+          phone: phone && phone.trim() ? phone.trim() : null,
+          real_balance: depositAmount,
+          bonus_balance: 0,
+          point: points,
+          rank_id: rank.rank_id
+        }, txOpt);
+
+        if (depositAmount > 0) {
+          await db.FinancialTransaction.create({
+            type: TransactionType.INCOME,
+            category: TransactionCategory.MEMBER_TOPUP,
+            amount: depositAmount,
+            payment_method: PaymentMethodEnum.CASH,
+            status: TransactionStatusEnum.COMPLETED,
+            description: `Nạp tiền khởi tạo tài khoản cho ${createdUser.full_name}`,
+            notes: 'Tiền nạp ban đầu khi mở tài khoản hội viên',
+            used_by: createdMember.member_id,
+            processed_by: processed_by || null,
+            created_at: new Date()
+          }, txOpt);
+        }
+
+        return { newUser: createdUser, newMember: createdMember };
       });
-
-      // Ghi nhận sổ cái cho tiền nạp khởi tạo (discount_percent chỉ dùng giảm trực tiếp đơn giá giờ chơi)
-      const now = new Date();
-      if (depositAmount > 0) {
-        await db.FinancialTransaction.create({
-          type: TransactionType.INCOME,
-          category: TransactionCategory.MEMBER_TOPUP,
-          amount: depositAmount,
-          payment_method: PaymentMethodEnum.CASH,
-          status: TransactionStatusEnum.COMPLETED,
-          description: `Nạp tiền khởi tạo tài khoản cho ${newUser.full_name}`,
-          notes: 'Tiền nạp ban đầu khi mở tài khoản hội viên',
-          used_by: newMember.member_id,
-          processed_by: processed_by || null,
-          created_at: now
-        });
-      }
 
       return {
         id: newMember.member_id,
@@ -375,13 +433,14 @@ class MemberService {
         name: newUser.full_name,
         username: newUser.username,
         full_name: newUser.full_name,
-        email: `${newUser.username}@cyber.vn`,
+        email: null,
         phone: newMember.phone || 'Chưa cập nhật',
+        role: UserRole.MEMBER,
         status: newUser.status,
         rank_id: newMember.rank_id,
         rank_name: rank.name,
-        real_balance: parseFloat(newMember.real_balance || 0),
-        bonus_balance: parseFloat(newMember.bonus_balance || 0),
+        real_balance: Number.parseFloat(newMember.real_balance || 0),
+        bonus_balance: Number.parseFloat(newMember.bonus_balance || 0),
         points: newMember.point || 0,
         station_name: null,
         station_status: null,
@@ -395,13 +454,49 @@ class MemberService {
   }
 
   /**
-   * Xóa mềm tài khoản hội viên (Soft Delete)
+   * Cấp lại mật khẩu tạm ngẫu nhiên (10 ký tự) cho tài khoản Hội viên (MEMBER) tại quầy.
+   * Băm bcrypt (10 rounds), giữ nguyên username/google_id và thu hồi toàn bộ RefreshToken cũ.
+   */
+  async resetMemberPassword(memberId) {
+    const parsedId = Number(memberId);
+    if (!Number.isSafeInteger(parsedId) || parsedId <= 0) {
+      throw new ValidationError('Mã hội viên không hợp lệ.');
+    }
+
+    const user = await db.User.findByPk(parsedId);
+    if (!user || user.is_deleted) {
+      throw new NotFoundError('Không tìm thấy tài khoản hội viên.');
+    }
+
+    if (user.role !== UserRole.MEMBER) {
+      throw new ForbiddenError('Chỉ được phép cấp lại mật khẩu tạm cho tài khoản Hội viên (MEMBER).');
+    }
+
+    const tempPassword = generateTemporaryPassword(10);
+    user.password_hash = await bcrypt.hash(tempPassword, 10);
+    await user.save();
+    await revokeMemberRefreshTokens(user.user_id);
+
+    return {
+      member_id: user.user_id,
+      username: user.username,
+      full_name: user.full_name,
+      tempPassword
+    };
+  }
+
+  /**
+   * Xóa mềm tài khoản hội viên (Soft Delete — chỉ áp dụng cho MEMBER và thu hồi RefreshToken)
    */
   async deleteMember(memberId) {
     try {
       const user = await db.User.findByPk(memberId);
-      if (!user) return false;
+      if (!user || user.is_deleted) return false;
+      if (user.role !== UserRole.MEMBER) {
+        throw new ForbiddenError('Chỉ được phép xóa tài khoản Hội viên (MEMBER).');
+      }
       await user.softDelete();
+      await revokeMemberRefreshTokens(user.user_id);
       return true;
     } catch (error) {
       console.error('Lỗi khi xóa hội viên:', error);
@@ -410,4 +505,6 @@ class MemberService {
   }
 }
 
-module.exports = new MemberService();
+const memberServiceInstance = new MemberService();
+memberServiceInstance.generateTemporaryPassword = generateTemporaryPassword;
+module.exports = memberServiceInstance;

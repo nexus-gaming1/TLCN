@@ -162,6 +162,49 @@ class ProfileController {
       });
     }
   }
+
+  /**
+   * POST /api/profile/email/request-otp or /api/profile/:id/email/request-otp
+   */
+  async requestEmailOtp(req, res, _next) {
+    try {
+      const memberId = this.resolveMemberIdAndAuthorize(req);
+      const data = await this.profileService.requestEmailChangeOtp(memberId, req.body?.email);
+      return res.status(200).json({
+        status: 'success',
+        data,
+        message: `Đã gửi mã OTP 6 chữ số đến ${data.email} (hiệu lực 10 phút).`
+      });
+    } catch (error) {
+      const statusCode = error.statusCode || 400;
+      return res.status(statusCode).json({
+        status: 'error',
+        message: error.message
+      });
+    }
+  }
+
+  /**
+   * POST /api/profile/email/verify-otp or /api/profile/:id/email/verify-otp
+   */
+  async verifyEmailOtp(req, res, _next) {
+    try {
+      const memberId = this.resolveMemberIdAndAuthorize(req);
+      const updatedProfile = await this.profileService.verifyEmailChangeOtp(memberId, req.body || {});
+      return res.status(200).json({
+        status: 'success',
+        data: updatedProfile,
+        message: 'Xác thực và cập nhật địa chỉ email thành công!'
+      });
+    } catch (error) {
+      const statusCode = error.statusCode || 400;
+      return res.status(statusCode).json({
+        status: 'error',
+        message: error.message
+      });
+    }
+  }
+
 }
 
 module.exports = new ProfileController();

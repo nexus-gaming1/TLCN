@@ -367,10 +367,18 @@ test('[TC-04] [Service] updateMemberInfo - Cập nhật chọn lọc, bảo toà
 test('[TC-05] [Service] updateAccountStatus - Validation Enum chặt chẽ, ca âm & ca biên', async () => {
   const origMemberFindByPk = db.Member.findByPk;
   const origUserFindByPk = db.User.findByPk;
+  const origRefreshUpdate = db.RefreshToken ? db.RefreshToken.update : null;
 
   try {
     let savedStatus = null;
     let saveCalled = false;
+    let revokedCount = 0;
+    if (db.RefreshToken) {
+      db.RefreshToken.update = async () => {
+        revokedCount += 1;
+        return [1];
+      };
+    }
 
     const mockMember = {
       member_id: 6,
@@ -407,8 +415,11 @@ test('[TC-05] [Service] updateAccountStatus - Validation Enum chặt chẽ, ca �
       assert.ok(res);
       assert.strictEqual(savedStatus, st);
       assert.strictEqual(saveCalled, true);
+      assert.strictEqual(res.userInfo.password_hash, undefined);
     }
-
+    if (db.RefreshToken) {
+      assert.strictEqual(revokedCount, 3);
+    }
     // 2. [Ca âm & Input dị]: Các trạng thái không hợp lệ (sai chính tả, chữ thường, null, undefined, số)
     const invalidStatuses = ['INVALID', 'active', 'locked', '', null, undefined, 12345, {}, []];
     for (const inv of invalidStatuses) {
@@ -434,9 +445,11 @@ test('[TC-05] [Service] updateAccountStatus - Validation Enum chặt chẽ, ca �
   } finally {
     db.Member.findByPk = origMemberFindByPk;
     db.User.findByPk = origUserFindByPk;
+    if (db.RefreshToken && origRefreshUpdate) {
+      db.RefreshToken.update = origRefreshUpdate;
+    }
   }
 });
-
 // ------------------------------------------------------------------------------
 // TIÊU CHÍ 1, 2, 4: MEMBERCONTROLLER - HTTP PROTOCOL CONTRACT
 // ------------------------------------------------------------------------------
@@ -579,9 +592,12 @@ test('[TC-08] [Service] MemberService.createMember - Nghiệp vụ tạo hội v
   const origUserCreate = db.User.create;
   const origMemberCreate = db.Member.create;
   const origTxnCreate = db.FinancialTransaction.create;
+  const origTransaction = db.sequelize.transaction;
 
   try {
-    // 1. Validation lỗi bỏ trống username hoặc fullName
+    db.sequelize.transaction = async (cb) => cb(undefined);
+
+    // 1. Validation lỗi bỏ trống username, fullName hoặc deposit âm
     await assert.rejects(
       () => memberService.createMember({ username: '', fullName: 'Nam' }),
       /Tên đăng nhập không được để trống/
@@ -589,6 +605,11 @@ test('[TC-08] [Service] MemberService.createMember - Nghiệp vụ tạo hội v
     await assert.rejects(
       () => memberService.createMember({ username: 'valid_user', fullName: '   ' }),
       /Họ và tên hội viên không được để trống/
+    );
+    db.User.findOne = async () => null;
+    await assert.rejects(
+      () => memberService.createMember({ username: 'valid_user', fullName: 'Nam', deposit: -50000 }),
+      /không được âm/
     );
 
     // 2. Validation trùng lặp username
@@ -677,6 +698,7 @@ test('[TC-08] [Service] MemberService.createMember - Nghiệp vụ tạo hội v
     db.User.create = origUserCreate;
     db.Member.create = origMemberCreate;
     db.FinancialTransaction.create = origTxnCreate;
+    db.sequelize.transaction = origTransaction;
   }
 });
 

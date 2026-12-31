@@ -24,6 +24,7 @@ export default function CustomerProfileView({ user, memberId }) {
     loading,
     saving,
     changingPassword,
+    emailOtpState,
     message,
     error,
     isDirty,
@@ -32,6 +33,8 @@ export default function CustomerProfileView({ user, memberId }) {
     handleAvatarChange,
     showAvatarError,
     handleSaveProfile,
+    handleRequestEmailOtp,
+    handleVerifyEmailOtp,
     handleChangePassword
   } = useCustomerProfile(effectiveMemberId);
 
@@ -142,6 +145,10 @@ export default function CustomerProfileView({ user, memberId }) {
               formData={formData}
               errors={fieldErrors}
               isGoogleLinked={Boolean(profile?.has_google_linked)}
+              savedEmail={profile?.email || ''}
+              emailOtpState={emailOtpState}
+              onRequestEmailOtp={handleRequestEmailOtp}
+              onVerifyEmailOtp={handleVerifyEmailOtp}
               onChange={handleAccountFormChange}
             />
 

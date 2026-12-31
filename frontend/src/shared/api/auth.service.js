@@ -68,6 +68,69 @@ export const authService = {
   },
 
   /**
+   * Gửi mã OTP 6 số xác nhận email tùy chọn khi đăng ký tài khoản mới
+   */
+  async requestRegisterEmailOtp(email) {
+    return apiClient.post('/auth/register/request-email-otp', { email });
+  },
+
+  /**
+   * Tự đăng ký tài khoản hội viên mới (email tùy chọn; có kèm OTP nếu điền email)
+   */
+  async register({ username, full_name, password, phone, email, email_otp_token, email_otp }) {
+    const res = await apiClient.post('/auth/register', {
+      username,
+      full_name,
+      password,
+      phone,
+      email,
+      email_otp_token,
+      email_otp,
+    });
+    if (res.data && (res.data.accessToken || res.data.token)) {
+      const accessToken = res.data.accessToken || res.data.token;
+      apiClient.setToken(accessToken);
+      apiClient.setCurrentUser(res.data.user);
+    }
+    return res.data;
+  },
+
+  /**
+   * Lấy thông tin hồ sơ tạm sau khi xác thực Google lần đầu (đọc từ cookie HttpOnly)
+   */
+  async getPendingGoogleSignup() {
+    const res = await apiClient.get('/auth/google/pending-signup');
+    return res.data;
+  },
+
+  /**
+   * Hoàn tất đăng ký lần đầu với Google (đặt username + password chơi tại máy trạm)
+   */
+  async completeGoogleRegistration({ username, password, full_name }) {
+    const res = await apiClient.post('/auth/google/complete-registration', { username, password, full_name });
+    if (res.data && (res.data.accessToken || res.data.token)) {
+      const accessToken = res.data.accessToken || res.data.token;
+      apiClient.setToken(accessToken);
+      apiClient.setCurrentUser(res.data.user);
+    }
+    return res.data;
+  },
+
+  /**
+   * Gửi yêu cầu đặt lại mật khẩu qua email đã liên kết
+   */
+  async forgotPassword(identifier) {
+    return apiClient.post('/auth/forgot-password', { identifier });
+  },
+
+  /**
+   * Xác nhận đặt lại mật khẩu bằng token từ email
+   */
+  async resetPassword({ token, new_password }) {
+    return apiClient.post('/auth/reset-password', { token, new_password });
+  },
+
+  /**
    * Lấy URL khởi tạo luồng Google OAuth2 Redirect trên Backend
    */
   getGoogleLoginUrl() {

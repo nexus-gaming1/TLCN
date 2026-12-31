@@ -18,6 +18,7 @@ import MemberDetailModal from '../../features/members/ui/MemberDetailModal';
 import { useMachines } from '../../shared/hooks/useMachines';
 import ExportMemberModal from '../../features/members/ui/ExportMemberModal';
 import MemberPrintView from '../../features/members/ui/MemberPrintView';
+import ResetMemberPasswordModal from '../../features/members/ui/ResetMemberPasswordModal';
 
 /**
  * AccountManagementPage (Quản lý Hội viên Cyber)
@@ -35,6 +36,7 @@ export default function AccountManagementPage({ user, onLogout }) {
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
   const [editingMember, setEditingMember] = useState(null);
   const [viewingMember, setViewingMember] = useState(null);
+  const [resettingMember, setResettingMember] = useState(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [toast, setToast] = useState(null);
@@ -346,6 +348,7 @@ export default function AccountManagementPage({ user, onLogout }) {
                   onViewDetail={handleViewDetail}
                   onEditInfo={handleEditInfoClick}
                   onChangeStatus={handleChangeStatus}
+                  onResetPassword={(member) => setResettingMember(member)}
                 />
 
                 {/* Shared Reusable Pagination */}
@@ -387,6 +390,21 @@ export default function AccountManagementPage({ user, onLogout }) {
         isOpen={!!viewingMember}
         onClose={() => setViewingMember(null)}
         member={viewingMember}
+      />
+
+      {/* Reset Temporary Password Modal */}
+      <ResetMemberPasswordModal
+        isOpen={!!resettingMember}
+        member={resettingMember}
+        onClose={() => setResettingMember(null)}
+        onConfirmReset={(memberId) => memberService.resetMemberPassword(memberId)}
+        onSuccess={(res) => {
+          showToast({
+            type: 'success',
+            title: 'Đã cấp lại mật khẩu tạm',
+            message: `Đã tạo mật khẩu tạm mới cho hội viên @${res.username}.`
+          });
+        }}
       />
 
       {/* Export Member Modal (Excel & PDF) */}

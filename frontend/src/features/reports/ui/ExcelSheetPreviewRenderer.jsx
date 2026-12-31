@@ -62,9 +62,17 @@ const totalLabel = (shown, total, baseLabel = 'TỔNG CỘNG') => (
   total > shown ? `${baseLabel} (mẫu ${shown} dòng)` : baseLabel
 );
 
-function sumWalletNet(txRows) {
+const REAL_WALLET_CREDIT_CATEGORIES = new Set(['MEMBER_TOPUP', 'REFUND']);
+const REAL_WALLET_DEBIT_CATEGORIES = new Set(['SERVICE_SALE', 'COMBO_PURCHASE', 'MEMBER_WITHDRAW', 'REFUND_REVERSAL']);
+
+function sumWalletNet(txRows, isRealWallet = false) {
   return txRows.reduce((sum, tx) => {
     const amt = Number(tx.amount || 0);
+    if (isRealWallet) {
+      if (REAL_WALLET_CREDIT_CATEGORIES.has(tx.category)) return sum + amt;
+      if (REAL_WALLET_DEBIT_CATEGORIES.has(tx.category)) return sum - amt;
+      return sum;
+    }
     if (tx.type === 'INCOME') return sum + amt;
     if (tx.type === 'EXPENSE') return sum - amt;
     return sum;
@@ -523,7 +531,7 @@ function SoldItemsSheetPreview({ revenue, periodText, exportedAtText }) {
   return <ExcelGridTable colCount={13} rows={rows} />;
 }
 
-function buildWalletSectionRows(prefix, tone, title, cols, txRows, totalCount, emptyText) {
+function buildWalletSectionRows(prefix, tone, title, cols, txRows, totalCount, emptyText, isRealWallet = false) {
   const dataRows = txRows.map((tx, i) => ({
     id: `${prefix}-${tx.transactionId}`,
     kind: 'data',
@@ -533,11 +541,11 @@ function buildWalletSectionRows(prefix, tone, title, cols, txRows, totalCount, e
       formatCurrency(tx.amount), textOr(tx.memberName), textOr(tx.staffName, 'Hệ thống'), textOr(tx.notes || tx.description, '')
     ], [6], [1, 2, 4])
   }));
-   const footerRows = txRows.length > 0
+  const footerRows = txRows.length > 0
     ? [makeTotalRow(
       `${prefix}-total`,
       tone,
-      ['', totalLabel(txRows.length, totalCount, 'CHÊNH LỆCH THU - CHI'), '', '', '', formatSignedCurrency(sumWalletNet(txRows)), '', '', ''],
+      ['', totalLabel(txRows.length, totalCount, 'CHÊNH LỆCH THU - CHI'), '', '', '', formatSignedCurrency(sumWalletNet(txRows, isRealWallet)), '', '', ''],
       [6],
       [1, 2, 4]
     )]
@@ -590,9 +598,9 @@ function WalletLedgerSheetPreview({ overview, wallets, periodText, exportedAtTex
   const rows = [
     ...makeMetaRows('BIẾN ĐỘNG VÍ HỘI VIÊN VÀ TIỀN KHUYẾN MÃI', periodText, exportedAtText),
     ...buildWalletSummaryRows(realSum, bonusSum, overview),
-    ...buildWalletSectionRows('wl-r', 'sky', '1. BIẾN ĐỘNG VÍ HỘI VIÊN', cols, realRows, realTotal, 'Chưa có biến động Ví hội viên trong kỳ.'),
+    ...buildWalletSectionRows('wl-r', 'sky', '1. BIẾN ĐỘNG VÍ HỘI VIÊN', cols, realRows, realTotal, 'Chưa có biến động Ví hội viên trong kỳ.', true),
     { id: 'wl-g2', kind: 'blank' },
-    ...buildWalletSectionRows('wl-b', 'sky', '2. BIẾN ĐỘNG TIỀN KHUYẾN MÃI (Không tính vào doanh thu)', cols, bonusRows, bonusTotal, 'Chưa có giao dịch tiền khuyến mãi trong kỳ.')
+    ...buildWalletSectionRows('wl-b', 'sky', '2. BIẾN ĐỘNG TIỀN KHUYẾN MÃI (Không tính vào doanh thu)', cols, bonusRows, bonusTotal, 'Chưa có giao dịch tiền khuyến mãi trong kỳ.', false)
   ];
 
   return <ExcelGridTable colCount={9} rows={rows} />;

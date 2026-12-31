@@ -94,7 +94,14 @@ export const apiClient = {
       const data = await res.json().catch(() => ({}));
 
       // Nếu gặp lỗi 401 hoặc 403 INVALID_TOKEN (Access Token hết hạn hoặc không hợp lệ) và chưa từng retry
-      const isAuthEndpoint = endpoint.includes('/auth/login') || endpoint.includes('/auth/refresh') || endpoint.includes('/auth/logout');
+      const isAuthEndpoint =
+        endpoint.includes('/auth/login') ||
+        endpoint.includes('/auth/register') ||
+        endpoint.includes('/auth/forgot-password') ||
+        endpoint.includes('/auth/reset-password') ||
+        endpoint.includes('/auth/google/') ||
+        endpoint.includes('/auth/refresh') ||
+        endpoint.includes('/auth/logout');
       if ((res.status === 401 || (res.status === 403 && data.error?.code === 'INVALID_TOKEN')) && !isRetry && !isAuthEndpoint) {
         // Tự động kích hoạt cơ chế Refresh Token ngầm
         try {

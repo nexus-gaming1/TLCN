@@ -384,6 +384,9 @@ async function executeReverseRefundInTransaction(orderRepo, reversalCtx, staffId
   const { parsedOrderId, parsedTxnId, cleanReason, restockDeductions } = reversalCtx;
   const order = await orderRepo.findOrderByIdWithLock(parsedOrderId, transaction);
   if (!order) throw new NotFoundError(`Không tìm thấy đơn hàng #${parsedOrderId}`);
+  if (order.status !== OrderStatus.COMPLETED) {
+    throw new BusinessLogicError('Chỉ có thể hủy giao dịch hoàn tiền cho đơn hàng đã hoàn thành (COMPLETED)');
+  }
 
   const txList = order.transactions || order.financialTransactions || [];
   const { originalRefund, reversalCode } = findReversibleRefundTxn(txList, parsedTxnId, parsedOrderId);

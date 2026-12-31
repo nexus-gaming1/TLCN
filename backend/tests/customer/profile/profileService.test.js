@@ -1,6 +1,11 @@
+const crypto = require('node:crypto');
 const test = require('node:test');
 const assert = require('node:assert');
 const bcrypt = require('bcryptjs');
+const sinon = require('sinon');
+
+process.env.JWT_SECRET = process.env.JWT_SECRET || 'test_jwt_secret_for_profile_tests';
+
 const ProfileService = require('../../../src/services/profileService');
 const ProfileDto = require('../../../src/dtos/profileDto');
 const profileController = require('../../../src/controllers/profileController');
@@ -91,6 +96,12 @@ class MockMemberRepository {
     return userInstance;
   }
 
+  async revokeUserRefreshTokens(userId) {
+    this.revokedUserIds = this.revokedUserIds || [];
+    this.revokedUserIds.push(Number(userId));
+    return [1];
+  }
+
   async saveMember(memberInstance) {
     return memberInstance;
   }
@@ -135,18 +146,77 @@ test('[CUSTOMER-PROFILE-01] Customer Profile - Fetch Profile DTO includes email 
   assert.strictEqual(other.avatar_url, null);
 });
 
-test('[CUSTOMER-PROFILE-02] Customer Profile - Update Profile Info validates name, email, phone, and email uniqueness', async () => {
+test('[CUSTOMER-PROFILE-02] Customer Profile - Update Profile Info & OTP email verification', async () => {
   const mockRepo = new MockMemberRepository();
   const profileService = new ProfileService(mockRepo);
 
   const updated = await profileService.updateProfileInfo(3, {
     full_name: '  Nguyễn Hoàng Nam Updated ',
-    email: 'NEW@NEXUS.VN',
     phone: '0999888777'
   });
   assert.strictEqual(updated.full_name, 'Nguyễn Hoàng Nam Updated');
-  assert.strictEqual(updated.email, 'new@nexus.vn');
   assert.strictEqual(updated.phone, '0999888777');
+
+  // Tài khoản đã có email (kaelen@nexus.vn) -> bị khóa cố định (403)
+  await assert.rejects(
+    () => profileService.updateProfileInfo(3, { email: 'NEW@NEXUS.VN' }),
+    (err) => err.statusCode === 403 && /liên kết cố định/.test(err.message)
+  );
+  await assert.rejects(
+    () => profileService.requestEmailChangeOtp(3, 'NEW@NEXUS.VN'),
+    (err) => err.statusCode === 403
+  );
+
+  // Giả lập hội viên chưa có email -> kiểm tra chặn sửa trực tiếp (400) & luồng OTP liên kết lần đầu
+  mockRepo.members[0].userInfo.email = null;
+
+  await assert.rejects(
+    () => profileService.updateProfileInfo(3, { email: 'NEW@NEXUS.VN' }),
+    (err) => err.statusCode === 400 && /OTP/.test(err.message)
+  );
+  await assert.rejects(
+    () => profileService.requestEmailChangeOtp(3, 'not-an-email'),
+    (err) => err.statusCode === 400
+  );
+  await assert.rejects(
+    () => profileService.requestEmailChangeOtp(3, 'other@nexus.vn'),
+    (err) => err.statusCode === 409
+  );
+  await assert.rejects(
+    () => profileService.requestEmailChangeOtp(4, 'changed@gmail.com'),
+    (err) => err.statusCode === 403
+  );
+
+  const prevResendKey = process.env.RESEND_API_KEY;
+  delete process.env.RESEND_API_KEY;
+  const randomStub = sinon.stub(crypto, 'randomInt').returns(654321);
+  try {
+    const otpReq = await profileService.requestEmailChangeOtp(3, 'NEW@NEXUS.VN');
+    assert.strictEqual(otpReq.email, 'new@nexus.vn');
+    assert.ok(otpReq.otpToken);
+
+    await assert.rejects(
+      () => profileService.verifyEmailChangeOtp(3, { otp_token: otpReq.otpToken, otp: '000000' }),
+      (err) => err.statusCode === 400
+    );
+
+    const verified = await profileService.verifyEmailChangeOtp(3, {
+      otp_token: otpReq.otpToken,
+      otp: '654321'
+    });
+    assert.strictEqual(verified.email, 'new@nexus.vn');
+
+    // Sau khi đã liên kết email thành công -> khóa cố định, dùng lại token OTP bị từ chối 403
+    await assert.rejects(
+      () => profileService.verifyEmailChangeOtp(3, { otp_token: otpReq.otpToken, otp: '654321' }),
+      (err) => err.statusCode === 403
+    );
+  } finally {
+    randomStub.restore();
+    if (prevResendKey !== undefined) {
+      process.env.RESEND_API_KEY = prevResendKey;
+    }
+  }
 
   await assert.rejects(
     () => profileService.updateProfileInfo(3, { phone: '0123456789' }),
@@ -161,11 +231,6 @@ test('[CUSTOMER-PROFILE-02] Customer Profile - Update Profile Info validates nam
   await assert.rejects(
     () => profileService.updateProfileInfo(3, { email: 'not-an-email' }),
     { message: /email không đúng định dạng/ }
-  );
-
-  await assert.rejects(
-    () => profileService.updateProfileInfo(3, { email: 'other@nexus.vn' }),
-    { message: /đã được sử dụng/ }
   );
 
   // Google-linked account (member_id: 4) cannot change email, but can update full_name/phone
@@ -242,6 +307,7 @@ test('[CUSTOMER-PROFILE-05] Customer Profile - Change Password validates current
 
   const user = await mockRepo.findUserById(3);
   assert.strictEqual(bcrypt.compareSync('newPass123', user.password_hash), true);
+  assert.deepStrictEqual(mockRepo.revokedUserIds, [3]);
 });
 
 test('[CUSTOMER-PROFILE-06] Customer Profile - Controller enforces 401/403 IDOR and delegates CRUD actions', async () => {
@@ -292,6 +358,50 @@ test('[CUSTOMER-PROFILE-06] Customer Profile - Controller enforces 401/403 IDOR 
       body: { current_password: 'oldPass123', new_password: 'newPass456', confirm_password: 'newPass456' }
     }, passRes);
     assert.strictEqual(passRes.statusCode, 200);
+
+    mockRepo.members[0].userInfo.email = null;
+    const prevResendKey = process.env.RESEND_API_KEY;
+    delete process.env.RESEND_API_KEY;
+    const otpStub = sinon.stub(crypto, 'randomInt').returns(123456);
+    try {
+      const reqOtpErrRes = createMockRes();
+      await profileController.requestEmailOtp({
+        user: { member_id: 3, role: 'MEMBER' },
+        params: { id: '3' },
+        body: { email: 'bad-email' }
+      }, reqOtpErrRes);
+      assert.strictEqual(reqOtpErrRes.statusCode, 400);
+
+      const reqOtpRes = createMockRes();
+      await profileController.requestEmailOtp({
+        user: { member_id: 3, role: 'MEMBER' },
+        params: { id: '3' },
+        body: { email: 'ctrl.new@nexus.vn' }
+      }, reqOtpRes);
+      assert.strictEqual(reqOtpRes.statusCode, 200);
+
+      const verifyErrRes = createMockRes();
+      await profileController.verifyEmailOtp({
+        user: { member_id: 3, role: 'MEMBER' },
+        params: { id: '3' },
+        body: { otp_token: reqOtpRes.body.data.otpToken, otp: '000000' }
+      }, verifyErrRes);
+      assert.strictEqual(verifyErrRes.statusCode, 400);
+
+      const verifyOkRes = createMockRes();
+      await profileController.verifyEmailOtp({
+        user: { member_id: 3, role: 'MEMBER' },
+        params: { id: '3' },
+        body: { otp_token: reqOtpRes.body.data.otpToken, otp: '123456' }
+      }, verifyOkRes);
+      assert.strictEqual(verifyOkRes.statusCode, 200);
+      assert.strictEqual(verifyOkRes.body.data.email, 'ctrl.new@nexus.vn');
+    } finally {
+      otpStub.restore();
+      if (prevResendKey !== undefined) {
+        process.env.RESEND_API_KEY = prevResendKey;
+      }
+    }
   } finally {
     profileController.profileService = originalService;
   }
