@@ -1,8 +1,37 @@
+const crypto = require('node:crypto');
 const bcrypt = require('bcryptjs');
 const { Op } = require('sequelize');
 const db = require('../models');
 const { UserRole, UserStatus, TransactionType, TransactionCategory, PaymentMethodEnum, TransactionStatusEnum } = require('../constants/enums');
-const { ValidationError } = require('../utils/errors');
+const { ValidationError, NotFoundError, ForbiddenError } = require('../utils/errors');
+
+const TEMP_PASSWORD_UPPER = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+const TEMP_PASSWORD_LOWER = 'abcdefghijkmnopqrstuvwxyz';
+const TEMP_PASSWORD_DIGITS = '23456789';
+const TEMP_PASSWORD_ALL = `${TEMP_PASSWORD_UPPER}${TEMP_PASSWORD_LOWER}${TEMP_PASSWORD_DIGITS}`;
+
+/**
+ * Sinh mật khẩu tạm ngẫu nhiên 10 ký tự an toàn bằng CSPRNG (đủ chữ hoa, chữ thường, số; loại bỏ 0/O, 1/l/I).
+ */
+function generateTemporaryPassword(length = 10) {
+  const safeLength = Math.max(8, length);
+  const chars = [
+    TEMP_PASSWORD_UPPER[crypto.randomInt(0, TEMP_PASSWORD_UPPER.length)],
+    TEMP_PASSWORD_LOWER[crypto.randomInt(0, TEMP_PASSWORD_LOWER.length)],
+    TEMP_PASSWORD_DIGITS[crypto.randomInt(0, TEMP_PASSWORD_DIGITS.length)]
+  ];
+
+  while (chars.length < safeLength) {
+    chars.push(TEMP_PASSWORD_ALL[crypto.randomInt(0, TEMP_PASSWORD_ALL.length)]);
+  }
+
+  for (let i = chars.length - 1; i > 0; i -= 1) {
+    const j = crypto.randomInt(0, i + 1);
+    [chars[i], chars[j]] = [chars[j], chars[i]];
+  }
+
+  return chars.join('');
+}
 
 class MemberService {
   /**
@@ -60,13 +89,14 @@ class MemberService {
           full_name: m.userInfo ? (m.userInfo.full_name || '') : '',
           email: `${(m.userInfo && m.userInfo.username) ? m.userInfo.username : 'user'}@cyber.vn`,
           phone: m.phone || 'Chưa cập nhật',
+          role: (m.userInfo && m.userInfo.role) ? m.userInfo.role : UserRole.MEMBER,
           status: (m.userInfo && m.userInfo.status) ? m.userInfo.status : 'ACTIVE',
           rank_id: m.rank_id,
           rank_name: m.MembershipRank ? m.MembershipRank.name : 'Đồng',
           rank_level: m.MembershipRank ? m.MembershipRank.rank_level : 1,
-          discount_percent: m.MembershipRank ? parseFloat(m.MembershipRank.discount_percent || 0) : 0,
-          real_balance: parseFloat(m.real_balance || 0),
-          bonus_balance: parseFloat(m.bonus_balance || 0),
+          discount_percent: m.MembershipRank ? Number.parseFloat(m.MembershipRank.discount_percent || 0) : 0,
+          real_balance: Number.parseFloat(m.real_balance || 0),
+          bonus_balance: Number.parseFloat(m.bonus_balance || 0),
           points: m.point || 0,
           station_name: comp ? comp.computer_name : null,
           station_status: comp ? comp.status : null,
@@ -340,7 +370,7 @@ class MemberService {
         };
       }
 
-      const depositAmount = parseFloat(deposit) || 0;
+      const depositAmount = Number.parseFloat(deposit) || 0;
       const points = Math.floor(depositAmount / 1000);
 
       const newMember = await db.Member.create({
@@ -380,8 +410,8 @@ class MemberService {
         status: newUser.status,
         rank_id: newMember.rank_id,
         rank_name: rank.name,
-        real_balance: parseFloat(newMember.real_balance || 0),
-        bonus_balance: parseFloat(newMember.bonus_balance || 0),
+        real_balance: Number.parseFloat(newMember.real_balance || 0),
+        bonus_balance: Number.parseFloat(newMember.bonus_balance || 0),
         points: newMember.point || 0,
         station_name: null,
         station_status: null,
@@ -392,6 +422,44 @@ class MemberService {
       console.error('Lỗi khi tạo tài khoản hội viên:', error);
       throw error;
     }
+  }
+
+  /**
+   * Cấp lại mật khẩu tạm ngẫu nhiên (10 ký tự) cho tài khoản Hội viên (MEMBER) tại quầy.
+   * Băm bcrypt (10 rounds), giữ nguyên username/google_id và thu hồi toàn bộ RefreshToken cũ.
+   */
+  async resetMemberPassword(memberId) {
+    const parsedId = Number(memberId);
+    if (!Number.isSafeInteger(parsedId) || parsedId <= 0) {
+      throw new ValidationError('Mã hội viên không hợp lệ.');
+    }
+
+    const user = await db.User.findByPk(parsedId);
+    if (!user || user.is_deleted) {
+      throw new NotFoundError('Không tìm thấy tài khoản hội viên.');
+    }
+
+    if (user.role !== UserRole.MEMBER) {
+      throw new ForbiddenError('Chỉ được phép cấp lại mật khẩu tạm cho tài khoản Hội viên (MEMBER).');
+    }
+
+    const tempPassword = generateTemporaryPassword(10);
+    user.password_hash = await bcrypt.hash(tempPassword, 10);
+    await user.save();
+
+    if (db.RefreshToken) {
+      await db.RefreshToken.update(
+        { is_revoked: true },
+        { where: { user_id: user.user_id } }
+      );
+    }
+
+    return {
+      member_id: user.user_id,
+      username: user.username,
+      full_name: user.full_name,
+      tempPassword
+    };
   }
 
   /**
@@ -410,4 +478,6 @@ class MemberService {
   }
 }
 
-module.exports = new MemberService();
+const memberServiceInstance = new MemberService();
+memberServiceInstance.generateTemporaryPassword = generateTemporaryPassword;
+module.exports = memberServiceInstance;

@@ -18,12 +18,16 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const express = require('express');
 const http = require('http');
+const sinon = require('sinon');
+const bcrypt = require('bcryptjs');
 
+const db = require('../../../src/models');
 const memberRoutes = require('../../../src/routes/memberRoutes');
 const memberService = require('../../../src/services/memberService');
 const errorHandler = require('../../../src/middleware/errorHandler');
 const { generateToken } = require('../../../src/utils/jwt');
 const { UserRole } = require('../../../src/constants/enums');
+const { ForbiddenError, NotFoundError } = require('../../../src/utils/errors');
 
 // Dữ liệu mẫu phục vụ Stub
 const sampleMember = {
@@ -61,6 +65,7 @@ test('[Member API Routes Suite] Kiểm thử định tuyến HTTP, RBAC Auth & R
   const origUpdateMemberInfo = memberService.updateMemberInfo;
   const origUpdateAccountStatus = memberService.updateAccountStatus;
   const origSearchMembers = memberService.searchMembers;
+  const origResetMemberPassword = memberService.resetMemberPassword;
 
   suite.before(async () => {
     app = express();
@@ -85,7 +90,7 @@ test('[Member API Routes Suite] Kiểm thử định tuyến HTTP, RBAC Auth & R
     memberService.updateMemberInfo = origUpdateMemberInfo;
     memberService.updateAccountStatus = origUpdateAccountStatus;
     memberService.searchMembers = origSearchMembers;
-
+    memberService.resetMemberPassword = origResetMemberPassword;
     if (server) {
       await new Promise((resolve) => server.close(resolve));
     }
@@ -108,6 +113,7 @@ test('[Member API Routes Suite] Kiểm thử định tuyến HTTP, RBAC Auth & R
       { path: '/', method: 'post' },
       { path: '/:id', method: 'get' },
       { path: '/:id/info', method: 'put' },
+      { path: '/:id/reset-password', method: 'post' },
       { path: '/:id/status', method: 'put' }
     ];
 
@@ -335,5 +341,103 @@ test('[Member API Routes Suite] Kiểm thử định tuyến HTTP, RBAC Auth & R
       headers: { Authorization: `Bearer ${memberToken}` }
     });
     assert.strictEqual(resMember.status, 403);
+  });
+
+  // ----------------------------------------------------------------------------
+  // [AC-10] POST /api/members/:id/reset-password (ADMIN/EMPLOYEE ok, MEMBER 403)
+  // ----------------------------------------------------------------------------
+  await suite.test('[AC-10] [HTTP 200 & 403/404] POST /api/members/:id/reset-password phân quyền & xử lý lỗi', async () => {
+    // 1. MEMBER bị từ chối 403
+    const resMember = await fetch(`${baseUrl}/101/reset-password`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${memberToken}` }
+    });
+    assert.strictEqual(resMember.status, 403);
+
+    // 2. EMPLOYEE gọi thành công 200
+    memberService.resetMemberPassword = async (id) => ({
+      member_id: Number(id),
+      username: 'test_member',
+      full_name: 'Nguyễn Văn Test',
+      tempPassword: 'Abc234XyZ9'
+    });
+    const resEmp = await fetch(`${baseUrl}/101/reset-password`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${employeeToken}` }
+    });
+    assert.strictEqual(resEmp.status, 200);
+    const jsonEmp = await resEmp.json();
+    assert.strictEqual(jsonEmp.status, 'success');
+    assert.strictEqual(jsonEmp.data.tempPassword, 'Abc234XyZ9');
+
+    // 3. Chặn reset tài khoản ADMIN/EMPLOYEE (403) & không tìm thấy (404)
+    memberService.resetMemberPassword = async () => {
+      throw new ForbiddenError('Chỉ được phép cấp lại mật khẩu tạm cho tài khoản Hội viên (MEMBER).');
+    };
+    const resTargetForbidden = await fetch(`${baseUrl}/1/reset-password`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${adminToken}` }
+    });
+    assert.strictEqual(resTargetForbidden.status, 403);
+
+    memberService.resetMemberPassword = async () => {
+      throw new NotFoundError('Không tìm thấy tài khoản hội viên.');
+    };
+    const resNotFound = await fetch(`${baseUrl}/999/reset-password`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${adminToken}` }
+    });
+    assert.strictEqual(resNotFound.status, 404);
+  });
+
+  // ----------------------------------------------------------------------------
+  // [AC-11] Unit Test memberService.resetMemberPassword & generateTemporaryPassword
+  // ----------------------------------------------------------------------------
+  await suite.test('[AC-11] [Service] Sinh mật khẩu tạm dễ đọc, chỉ reset MEMBER và thu hồi RefreshToken', async () => {
+    memberService.resetMemberPassword = origResetMemberPassword;
+
+    const generated = memberService.generateTemporaryPassword(10);
+    assert.strictEqual(generated.length, 10);
+    assert.match(generated, /[A-Z]/);
+    assert.match(generated, /[a-z]/);
+    assert.match(generated, /[2-9]/);
+    assert.doesNotMatch(generated, /[0O1lI]/);
+
+    try {
+      await assert.rejects(() => memberService.resetMemberPassword('invalid'), { statusCode: 400 });
+
+      const findStub = sinon.stub(db.User, 'findByPk').resolves(null);
+      await assert.rejects(() => memberService.resetMemberPassword(999), { statusCode: 404 });
+
+      findStub.resolves({ user_id: 1, role: UserRole.ADMIN, is_deleted: false });
+      await assert.rejects(() => memberService.resetMemberPassword(1), { statusCode: 403 });
+
+      findStub.resolves({ user_id: 2, role: UserRole.EMPLOYEE, is_deleted: false });
+      await assert.rejects(() => memberService.resetMemberPassword(2), { statusCode: 403 });
+
+      const mockMemberUser = {
+        user_id: 101,
+        username: 'gamer_101',
+        full_name: 'Nguyễn Văn Gamer',
+        role: UserRole.MEMBER,
+        google_id: 'google-keep-me',
+        password_hash: 'old_hash',
+        is_deleted: false,
+        save: sinon.stub().resolves()
+      };
+      findStub.resolves(mockMemberUser);
+      const revokeStub = sinon.stub(db.RefreshToken, 'update').resolves([1]);
+
+      const result = await memberService.resetMemberPassword(101);
+      assert.strictEqual(result.member_id, 101);
+      assert.strictEqual(result.username, 'gamer_101');
+      assert.strictEqual(result.tempPassword.length, 10);
+      assert.strictEqual(mockMemberUser.google_id, 'google-keep-me');
+      assert.strictEqual(bcrypt.compareSync(result.tempPassword, mockMemberUser.password_hash), true);
+      assert.strictEqual(mockMemberUser.save.callCount, 1);
+      assert.strictEqual(revokeStub.callCount, 1);
+    } finally {
+      sinon.restore();
+    }
   });
 });

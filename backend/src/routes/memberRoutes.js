@@ -11,6 +11,7 @@ router.get('/ranks', authenticateToken, authorizeRoles(UserRole.ADMIN, UserRole.
 router.post('/', authenticateToken, authorizeRoles(UserRole.ADMIN, UserRole.EMPLOYEE), memberController.createMember);
 router.get('/:id', authenticateToken, authorizeRoles(UserRole.ADMIN, UserRole.EMPLOYEE), memberController.getMemberById);
 router.put('/:id/info', authenticateToken, authorizeRoles(UserRole.ADMIN, UserRole.EMPLOYEE), memberController.updateMemberInfo);
+router.post('/:id/reset-password', authenticateToken, authorizeRoles(UserRole.ADMIN, UserRole.EMPLOYEE), memberController.resetMemberPassword);
 router.put('/:id/status', authenticateToken, authorizeRoles(UserRole.ADMIN), memberController.updateAccountStatus);
 router.delete('/:id', authenticateToken, authorizeRoles(UserRole.ADMIN), memberController.deleteMember);
 

@@ -129,6 +129,20 @@ class MemberController {
     }
   }
 
+  async resetMemberPassword(req, res, next) {
+    try {
+      const { id } = req.params;
+      const result = await memberService.resetMemberPassword(id);
+      return res.status(200).json({
+        status: 'success',
+        data: result,
+        message: 'Đã cấp lại mật khẩu tạm và đăng xuất các phiên cũ của hội viên.'
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
   async deleteMember(req, res, next) {
     try {
       const { id } = req.params;
