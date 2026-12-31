@@ -1,9 +1,14 @@
+import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { AlertCircle } from 'lucide-react';
 import SplitScreenLayout from '../../shared/ui/SplitScreenLayout';
 import LoginForm from '../../features/auth/ui/LoginForm';
 import SocialAuthOptions from '../../features/auth/ui/SocialAuthOptions';
 import ShowcaseVisuals from '../../features/auth/ui/ShowcaseVisuals';
+import RegisterModal from '../../features/auth/ui/RegisterModal';
+import ForgotPasswordModal from '../../features/auth/ui/ForgotPasswordModal';
+import GoogleSetupModal from '../../features/auth/ui/GoogleSetupModal';
+import { useAuth } from '../../shared/context/AuthContext';
 
 const OAUTH_ERROR_MESSAGES = {
   google_not_configured: 'Đăng nhập Google chưa được cấu hình trên máy chủ (thiếu GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET).',
@@ -16,11 +21,27 @@ const OAUTH_ERROR_MESSAGES = {
 };
 
 export default function LoginPage({ onLoginSuccess }) {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const { applyAuthenticatedUser } = useAuth();
+  const [isRegisterOpen, setIsRegisterOpen] = useState(false);
+  const [isForgotOpen, setIsForgotOpen] = useState(false);
+
+  const isGoogleSetupOpen = searchParams.get('google_setup') === '1';
   const oauthErrorCode = searchParams.get('oauth_error');
   const oauthErrorMessage = oauthErrorCode
     ? OAUTH_ERROR_MESSAGES[oauthErrorCode] || OAUTH_ERROR_MESSAGES.google_auth_failed
     : '';
+
+  const handleCloseGoogleSetup = () => {
+    const next = new URLSearchParams(searchParams);
+    next.delete('google_setup');
+    setSearchParams(next, { replace: true });
+  };
+
+  const handleNewMemberAuthenticated = (user) => {
+    applyAuthenticatedUser(user);
+    if (onLoginSuccess) onLoginSuccess(user);
+  };
   const leftContent = (
     <>
       {/* Top Header Navigation */}
@@ -70,7 +91,7 @@ export default function LoginPage({ onLoginSuccess }) {
           </div>
         )}
 
-        <LoginForm onSuccess={onLoginSuccess} />
+        <LoginForm onSuccess={onLoginSuccess} onOpenForgotPassword={() => setIsForgotOpen(true)} />
 
         <div className="relative flex items-center justify-center my-4">
           <div className="border-t border-slate-200 w-full"></div>
@@ -87,6 +108,7 @@ export default function LoginPage({ onLoginSuccess }) {
             Chưa có tài khoản?{' '}
             <button
               type="button"
+              onClick={() => setIsRegisterOpen(true)}
               className="font-bold text-brand-600 hover:text-brand-700 transition inline-flex items-center cursor-pointer"
             >
               <span className="underline underline-offset-2">Đăng ký hội viên mới</span>
@@ -122,5 +144,23 @@ export default function LoginPage({ onLoginSuccess }) {
 
   const rightContent = <ShowcaseVisuals />;
 
-  return <SplitScreenLayout leftContent={leftContent} rightContent={rightContent} />;
+return (
+    <>
+      <SplitScreenLayout leftContent={leftContent} rightContent={rightContent} />
+      <RegisterModal
+        isOpen={isRegisterOpen}
+        onClose={() => setIsRegisterOpen(false)}
+        onSuccess={handleNewMemberAuthenticated}
+      />
+      <ForgotPasswordModal
+        isOpen={isForgotOpen}
+        onClose={() => setIsForgotOpen(false)}
+      />
+      <GoogleSetupModal
+        isOpen={isGoogleSetupOpen}
+        onClose={handleCloseGoogleSetup}
+        onSuccess={handleNewMemberAuthenticated}
+      />
+    </>
+  );
 }

@@ -82,6 +82,22 @@ class ProfileService {
       throw new Error(apiError);
     }
   }
+
+  /**
+   * Yêu cầu gửi mã OTP 6 số xác nhận email mới
+   */
+  async requestEmailOtp(memberId, email) {
+    if (!memberId) throw new Error('Thiếu mã thành viên');
+    return apiClient.post(`/profile/${memberId}/email/request-otp`, { email });
+  }
+
+  /**
+   * Xác thực mã OTP 6 số và lưu email mới
+   */
+  async verifyEmailOtp(memberId, { otp_token, otp }) {
+    if (!memberId) throw new Error('Thiếu mã thành viên');
+    return apiClient.post(`/profile/${memberId}/email/verify-otp`, { otp_token, otp });
+  }
 }
 
 export default new ProfileService();
