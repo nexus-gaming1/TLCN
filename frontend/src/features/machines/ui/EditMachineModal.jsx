@@ -232,7 +232,7 @@ export default function EditMachineModal({ isOpen = false, machine = null, onClo
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {/* Machine Name */}
               <div className="flex flex-col gap-1">
-                <label className="text-[11px] uppercase font-mono font-bold text-slate-600">
+                <label className="text-[11px] uppercase tabular-nums font-bold text-slate-600">
                   Tên Máy Trạm *
                 </label>
                 <input
@@ -255,7 +255,7 @@ export default function EditMachineModal({ isOpen = false, machine = null, onClo
 
               {/* Status */}
               <div className="flex flex-col gap-1">
-                <label className="text-[11px] uppercase font-mono font-bold text-slate-600">
+                <label className="text-[11px] uppercase tabular-nums font-bold text-slate-600">
                   Trạng Thái Hoạt Động *
                 </label>
                 <select
@@ -307,7 +307,7 @@ export default function EditMachineModal({ isOpen = false, machine = null, onClo
                   }`}
                 >
                   <div className="flex items-center justify-between">
-                    <label className="text-[11px] uppercase font-mono font-bold text-slate-700 flex items-center gap-1.5">
+                    <label className="text-[11px] uppercase tabular-nums font-bold text-slate-700 flex items-center gap-1.5">
                       <Cpu className={`w-3.5 h-3.5 ${isOverrideHardware ? 'text-amber-600' : 'text-indigo-600'}`} />
                       Cấu Hình Phần Cứng (Hardware Profile)
                     </label>
@@ -323,7 +323,7 @@ export default function EditMachineModal({ isOpen = false, machine = null, onClo
                   </div>
 
                   {loadingProfiles ? (
-                    <div className="text-slate-400 font-mono text-xs flex items-center gap-2">
+                    <div className="text-slate-400 tabular-nums text-xs flex items-center gap-2">
                       <span className="animate-spin">⏳</span> Đang tải danh sách cấu hình...
                     </div>
                   ) : (
@@ -359,7 +359,7 @@ export default function EditMachineModal({ isOpen = false, machine = null, onClo
                           </span>
                         )}
                       </div>
-                      <div className="flex items-center gap-2 flex-wrap font-mono text-[10px] text-slate-600">
+                      <div className="flex items-center gap-2 flex-wrap tabular-nums text-[10px] text-slate-600">
                         <span>CPU: <strong className="text-slate-800">{selectedProfile.cpu?.model || selectedProfile.cpu_model || 'Chuẩn'}</strong></span>
                         <span>•</span>
                         <span>GPU: <strong className="text-indigo-700 font-bold">{selectedProfile.gpu?.model || selectedProfile.gpu_model || 'Chuẩn'}</strong></span>
@@ -399,7 +399,7 @@ export default function EditMachineModal({ isOpen = false, machine = null, onClo
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {/* IP Field */}
                 <div className="flex flex-col gap-1">
-                  <label className="text-[11px] font-mono font-bold text-slate-600">Địa Chỉ IP *</label>
+                  <label className="text-[11px] font-bold text-slate-600">Địa Chỉ IP *</label>
                   <input
                     type="text"
                     name="ip_address"
@@ -421,7 +421,7 @@ export default function EditMachineModal({ isOpen = false, machine = null, onClo
 
                 {/* MAC Field */}
                 <div className="flex flex-col gap-1">
-                  <label className="text-[11px] font-mono font-bold text-slate-600">Địa Chỉ MAC *</label>
+                  <label className="text-[11px] font-bold text-slate-600">Địa Chỉ MAC *</label>
                   <input
                     type="text"
                     name="mac_address"

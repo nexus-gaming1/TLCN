@@ -122,7 +122,7 @@ export function RefundTicketModal({
             </div>
             <div>
               <h3 className="text-sm font-black text-slate-900">Duyệt Hoàn Tiền Đơn #{ticket.order_id}</h3>
-              <p className="text-[11px] text-slate-400 font-mono">
+              <p className="text-[11px] text-slate-400 tabular-nums">
                 Phiếu #{ticket.request_id} • @{ticket.member?.userInfo?.username || 'hoivien'}
               </p>
             </div>
@@ -140,19 +140,19 @@ export function RefundTicketModal({
         <div className="p-3.5 rounded-2xl bg-amber-50/60 border border-amber-200 text-xs text-slate-700 space-y-1">
           <div className="flex justify-between">
             <span>Giá trị gốc của đơn:</span>
-            <strong className="font-mono text-slate-900">
+            <strong className="tabular-nums text-slate-900">
               {refundInfo.orderTotal.toLocaleString('vi-VN')}đ
             </strong>
           </div>
           {refundInfo.alreadyRefunded > 0 && (
             <div className="flex justify-between text-rose-600">
               <span>Đã hoàn trước đó:</span>
-              <strong className="font-mono">-{refundInfo.alreadyRefunded.toLocaleString('vi-VN')}đ</strong>
+              <strong className="tabular-nums">-{refundInfo.alreadyRefunded.toLocaleString('vi-VN')}đ</strong>
             </div>
           )}
           <div className="flex justify-between pt-1 border-t border-amber-200/80 font-bold text-amber-900">
             <span>Còn lại có thể hoàn:</span>
-            <span className="font-mono">{refundInfo.remainingRefundable.toLocaleString('vi-VN')}đ</span>
+            <span className="tabular-nums">{refundInfo.remainingRefundable.toLocaleString('vi-VN')}đ</span>
           </div>
           <p className="text-[11px] text-amber-800/90 pt-1 italic">
             Tiền hoàn sẽ được ghi sổ cái và hoàn trả theo phương thức thanh toán gốc (Ví hội viên nếu trả bằng Ví, hoặc
@@ -201,7 +201,7 @@ export function RefundTicketModal({
                 value={refundAmount}
                 onChange={(e) => onAmountChange(e.target.value)}
                 placeholder="Nhập số tiền cần hoàn..."
-                className="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono font-bold outline-hidden focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20"
+                className="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs tabular-nums font-bold outline-hidden focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20"
               />
             </div>
 

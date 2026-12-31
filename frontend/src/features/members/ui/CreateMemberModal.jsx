@@ -81,7 +81,7 @@ export default function CreateMemberModal({ isOpen = false, onClose, onSubmit, r
                 value={formData.username}
                 onChange={handleChange}
                 required
-                className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono font-bold text-slate-900 focus:bg-white focus:ring-2 focus:ring-sky-500/30 focus:border-sky-500 outline-none transition"
+                className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs tabular-nums font-bold text-slate-900 focus:bg-white focus:ring-2 focus:ring-sky-500/30 focus:border-sky-500 outline-none transition"
                 placeholder="VD: cyber_gamer01"
               />
             </div>
@@ -115,7 +115,7 @@ export default function CreateMemberModal({ isOpen = false, onClose, onSubmit, r
                 value={formData.password}
                 onChange={handleChange}
                 required
-                className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono font-bold text-slate-900 focus:bg-white focus:ring-2 focus:ring-sky-500/30 focus:border-sky-500 outline-none transition"
+                className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs tabular-nums font-bold text-slate-900 focus:bg-white focus:ring-2 focus:ring-sky-500/30 focus:border-sky-500 outline-none transition"
               />
             </div>
 
@@ -171,7 +171,7 @@ export default function CreateMemberModal({ isOpen = false, onClose, onSubmit, r
                 step="10000"
                 value={formData.deposit}
                 onChange={handleChange}
-                className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono font-extrabold text-emerald-700 focus:bg-white focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 outline-none transition"
+                className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs tabular-nums font-extrabold text-emerald-700 focus:bg-white focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 outline-none transition"
                 placeholder="50000"
               />
             </div>

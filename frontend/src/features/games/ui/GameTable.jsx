@@ -81,7 +81,7 @@ export default function GameTable({
                           {game.name}
                         </button>
                         <div className="flex items-center gap-1.5 mt-0.5">
-                          <span className="font-mono text-[10px] font-bold text-slate-500 bg-slate-100 px-1 rounded">
+                          <span className="tabular-nums text-[10px] font-bold text-slate-500 bg-slate-100 px-1 rounded">
                             #GM-{String(game.game_id).padStart(3, '0')}
                           </span>
                           {game.is_remote_supported && (

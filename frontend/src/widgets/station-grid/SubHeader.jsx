@@ -1,11 +1,13 @@
 import { useState } from 'react';
-import { ArrowUpDown, Zap, Grid, LayoutList, ChevronDown, Check, Bell } from 'lucide-react';
+import { ArrowUpDown, Zap, Grid, LayoutList, ChevronDown, Check, Bell, Megaphone } from 'lucide-react';
 
 export default function SubHeader({
     viewMode,
     setViewMode,
     sortBy,
     setSortBy,
+    isAdmin = false,
+    onOpenAnnouncementModal,
     onTriggerWakeOnLan,
     onOpenBroadcastModal
 }) {
@@ -114,6 +116,19 @@ export default function SubHeader({
                         <Zap className="w-3.5 h-3.5" />
                         <span>Bật tất cả (WOL)</span>
                     </button>
+
+                    {/* Announcement Management Button (Admin only) */}
+                    {isAdmin && onOpenAnnouncementModal && (
+                        <button
+                            type="button"
+                            onClick={onOpenAnnouncementModal}
+                            className="flex items-center gap-1 px-3 py-2 rounded-md bg-slate-800 hover:bg-slate-700 text-white shadow-flat transition font-bold cursor-pointer"
+                            title="Quản lý thông báo hiển thị toàn phòng máy"
+                        >
+                            <Megaphone className="w-3.5 h-3.5" />
+                            <span>Quản lý thông báo</span>
+                        </button>
+                    )}
 
                     {/* Broadcast Notification Button */}
                     <button

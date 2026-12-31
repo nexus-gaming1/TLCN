@@ -232,7 +232,7 @@ export default function ExportMemberModal({
                   />
                   <span className="text-xs font-bold text-slate-800">Theo bộ lọc hiện tại</span>
                 </div>
-                <span className="text-[11px] font-mono font-semibold px-2 py-0.5 bg-slate-100 text-slate-600 rounded-md">
+                <span className="text-[11px] tabular-nums font-semibold px-2 py-0.5 bg-slate-100 text-slate-600 rounded-md">
                   {currentFilterCount} hội viên
                 </span>
               </label>
@@ -251,7 +251,7 @@ export default function ExportMemberModal({
                   />
                   <span className="text-xs font-bold text-slate-800">Toàn bộ hội viên</span>
                 </div>
-                <span className="text-[11px] font-mono font-semibold px-2 py-0.5 bg-slate-100 text-slate-600 rounded-md">
+                <span className="text-[11px] tabular-nums font-semibold px-2 py-0.5 bg-slate-100 text-slate-600 rounded-md">
                   {totalCount} hội viên
                 </span>
               </label>

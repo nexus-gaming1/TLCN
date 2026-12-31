@@ -351,7 +351,7 @@ function CounterCheckoutColumn({
 
         <div className="flex items-center justify-between pt-1">
           <span className="text-xs font-semibold text-slate-600">Tổng thanh toán</span>
-          <span className="text-base font-black font-mono text-slate-900">
+          <span className="text-base font-black tabular-nums text-slate-900">
             {totalAmount.toLocaleString('vi-VN')} đ
           </span>
         </div>

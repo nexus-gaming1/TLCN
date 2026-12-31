@@ -32,7 +32,7 @@ function SessionComparisonBlock({ sessionBreakdown }) {
             So Sánh Hoạt Động Phòng Máy (Tại Quán Và Thuê Máy Từ Xa)
           </h3>
         </div>
-        <span className="text-xs font-bold text-slate-700 font-mono">
+        <span className="text-xs font-bold text-slate-700 tabular-nums">
           Tổng: {sessionBreakdown?.totalSessions || 0} phiên • {sessionBreakdown?.totalHours || 0} giờ •{' '}
           {formatVnd(Math.round(Number(sessionBreakdown?.totalRevenue || 0)))} ₫
         </span>
@@ -46,13 +46,13 @@ function SessionComparisonBlock({ sessionBreakdown }) {
               {local.hoursSharePercent}% tổng giờ
             </span>
           </div>
-          <p className="text-lg font-black font-mono text-slate-900">
+          <p className="text-lg font-black tabular-nums text-slate-900">
             {formatVnd(Math.round(Number(local.revenue || 0)))} ₫
           </p>
           <ul className="space-y-1 text-xs text-slate-700 list-disc pl-4">
-            <li>Số phiên chơi: <strong className="font-mono">{local.sessionCount}</strong> phiên</li>
-            <li>Tổng giờ chơi: <strong className="font-mono">{local.totalHours}</strong> giờ</li>
-            <li>Tỷ trọng doanh thu giờ chơi: <strong className="font-mono">{local.revenueSharePercent}%</strong></li>
+            <li>Số phiên chơi: <strong className="tabular-nums">{local.sessionCount}</strong> phiên</li>
+            <li>Tổng giờ chơi: <strong className="tabular-nums">{local.totalHours}</strong> giờ</li>
+            <li>Tỷ trọng doanh thu giờ chơi: <strong className="tabular-nums">{local.revenueSharePercent}%</strong></li>
           </ul>
         </div>
 
@@ -63,13 +63,13 @@ function SessionComparisonBlock({ sessionBreakdown }) {
               {remote.hoursSharePercent}% tổng giờ
             </span>
           </div>
-          <p className="text-lg font-black font-mono text-slate-900">
+          <p className="text-lg font-black tabular-nums text-slate-900">
             {formatVnd(Math.round(Number(remote.revenue || 0)))} ₫
           </p>
           <ul className="space-y-1 text-xs text-slate-700 list-disc pl-4">
-            <li>Số phiên thuê từ xa: <strong className="font-mono">{remote.sessionCount}</strong> phiên</li>
-            <li>Tổng giờ chơi: <strong className="font-mono">{remote.totalHours}</strong> giờ</li>
-            <li>Tỷ trọng doanh thu giờ chơi: <strong className="font-mono">{remote.revenueSharePercent}%</strong></li>
+            <li>Số phiên thuê từ xa: <strong className="tabular-nums">{remote.sessionCount}</strong> phiên</li>
+            <li>Tổng giờ chơi: <strong className="tabular-nums">{remote.totalHours}</strong> giờ</li>
+            <li>Tỷ trọng doanh thu giờ chơi: <strong className="tabular-nums">{remote.revenueSharePercent}%</strong></li>
           </ul>
         </div>
       </div>

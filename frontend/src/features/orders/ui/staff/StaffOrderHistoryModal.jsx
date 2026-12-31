@@ -183,7 +183,7 @@ function CustomDateRangeInputs({ customStart, customEnd, onStartChange, onEndCha
             type="date"
             value={customStart}
             onChange={(e) => onStartChange(e.target.value)}
-            className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-mono text-slate-800 focus:outline-none focus:border-cyan-700"
+            className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs tabular-nums text-slate-800 focus:outline-none focus:border-cyan-700"
           />
         </div>
         <div className="flex items-center gap-2">
@@ -195,7 +195,7 @@ function CustomDateRangeInputs({ customStart, customEnd, onStartChange, onEndCha
             type="date"
             value={customEnd}
             onChange={(e) => onEndChange(e.target.value)}
-            className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-mono text-slate-800 focus:outline-none focus:border-cyan-700"
+            className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs tabular-nums text-slate-800 focus:outline-none focus:border-cyan-700"
           />
         </div>
       </div>
@@ -353,8 +353,8 @@ function HistoryPaginationFooter({ page, totalPages, total, loading, onPrevPage,
   return (
     <div className="px-5 py-3 border-t border-slate-200 flex items-center justify-between gap-2 text-xs shrink-0 bg-white rounded-b-xl">
       <span className="text-slate-600 font-medium">
-        Trang <strong className="text-slate-900 font-mono">{page}</strong> / {totalPages} (
-        <span className="font-mono">{total}</span> đơn)
+        Trang <strong className="text-slate-900 tabular-nums">{page}</strong> / {totalPages} (
+        <span className="tabular-nums">{total}</span> đơn)
       </span>
       <div className="flex items-center gap-2">
         <button

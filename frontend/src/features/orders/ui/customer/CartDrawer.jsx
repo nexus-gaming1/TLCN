@@ -22,7 +22,7 @@ function CartItemList({ cartItems, onUpdateQuantity, onRemoveItem }) {
           <h5 className="font-bold text-xs text-slate-800 truncate" title={it.name}>
             {it.name}
           </h5>
-          <p className="text-[11px] font-mono text-cyan-700 font-semibold mt-0.5">
+          <p className="text-[11px] tabular-nums text-cyan-700 font-semibold mt-0.5">
             {Number.parseFloat(it.price || 0).toLocaleString('vi-VN')} đ
           </p>
         </div>
@@ -37,7 +37,7 @@ function CartItemList({ cartItems, onUpdateQuantity, onRemoveItem }) {
             >
               <Minus className="w-3 h-3" />
             </button>
-            <span className="font-mono font-bold text-xs text-slate-800 px-2">{it.quantity}</span>
+            <span className="tabular-nums font-bold text-xs text-slate-800 px-2">{it.quantity}</span>
             <button
               type="button"
               aria-label={`Tăng số lượng ${it.name}`}
@@ -96,7 +96,7 @@ export default function CartDrawer({
             </div>
             <div>
               <h3 className="font-extrabold text-sm text-slate-800">Giỏ Hàng Của Bạn</h3>
-              <p className="text-[11px] text-slate-400 font-mono">{cartItems.length} món đã chọn</p>
+              <p className="text-[11px] text-slate-400 tabular-nums">{cartItems.length} món đã chọn</p>
             </div>
           </div>
 
@@ -152,7 +152,7 @@ export default function CartDrawer({
               }`}
             >
               <span className="block">Ví hội viên</span>
-              <span className="block font-mono text-xs text-slate-600 font-semibold">
+              <span className="block tabular-nums text-xs text-slate-600 font-semibold">
                 {walletBalance.toLocaleString('vi-VN')}đ
               </span>
             </button>
@@ -200,8 +200,8 @@ export default function CartDrawer({
         )}
 
         <div className="flex items-center justify-between pt-1">
-          <span className="text-xs font-bold text-slate-500 uppercase font-mono">Tổng thanh toán</span>
-          <span className="text-lg font-black font-mono text-slate-900">
+          <span className="text-xs font-bold text-slate-500 uppercase tabular-nums">Tổng thanh toán</span>
+          <span className="text-lg font-black tabular-nums text-slate-900">
             {totalAmount.toLocaleString('vi-VN')} đ
           </span>
         </div>

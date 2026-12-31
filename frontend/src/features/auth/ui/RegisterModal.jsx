@@ -284,7 +284,7 @@ export default function RegisterModal({ isOpen, onClose, onSuccess }) {
                   }}
                   placeholder="Nhập 6 chữ số"
                   disabled={submitting}
-                  className="w-36 rounded-lg border border-cyan-300 bg-white px-3 py-1.5 text-xs font-mono font-bold tracking-widest text-slate-900 focus:outline-none focus:ring-2 focus:ring-cyan-500/30"
+                  className="w-36 rounded-lg border border-cyan-300 bg-white px-3 py-1.5 text-xs tabular-nums font-bold tracking-widest text-slate-900 focus:outline-none focus:ring-2 focus:ring-cyan-500/30"
                 />
               </div>
             )}

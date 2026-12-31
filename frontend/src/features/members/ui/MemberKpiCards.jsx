@@ -27,10 +27,10 @@ export default function MemberKpiCards({
       <div className="bg-white p-5 rounded-lg shadow-flat border border-slate-200 transition-all flex flex-col justify-between group">
         <div className="flex items-start justify-between">
           <div>
-            <span className="font-mono text-[11px] uppercase tracking-wider text-slate-700 font-bold">TỔNG HỘI VIÊN</span>
+            <span className="text-[11px] uppercase tracking-wider text-slate-700 font-bold">TỔNG HỘI VIÊN</span>
             <div className="flex items-baseline gap-1.5 mt-1">
-              <span className="text-[32px] font-black text-slate-900 tracking-tight leading-tight">
-                {totalMembers.toLocaleString()}
+              <span className="text-[32px] font-black text-slate-900 tracking-tight leading-tight tabular-nums">
+                {totalMembers.toLocaleString('vi-VN')}
               </span>
               <span className="text-[11px] px-1.5 py-0.5 rounded bg-cyan-100 text-cyan-900 font-extrabold">
                 {activeMembersCount} ACTIVE
@@ -57,9 +57,9 @@ export default function MemberKpiCards({
       <div className="bg-white p-5 rounded-lg shadow-flat border border-slate-200 transition-all flex flex-col justify-between group">
         <div className="flex items-start justify-between">
           <div>
-            <span className="font-mono text-[11px] uppercase tracking-wider text-slate-700 font-bold">ĐANG CHƠI TRỰC TUYẾN</span>
+            <span className="text-[11px] uppercase tracking-wider text-slate-700 font-bold">ĐANG CHƠI TRỰC TUYẾN</span>
             <div className="flex items-baseline gap-1.5 mt-1">
-              <span className="text-[32px] font-black text-slate-900 tracking-tight leading-tight">{activePlaying}</span>
+              <span className="text-[32px] font-black text-slate-900 tracking-tight leading-tight tabular-nums">{activePlaying}</span>
               <span className="text-xs font-bold text-indigo-800">/ {totalComputers} Máy</span>
             </div>
           </div>
@@ -85,9 +85,9 @@ export default function MemberKpiCards({
       <div className="bg-white p-5 rounded-lg shadow-flat border border-slate-200 transition-all flex flex-col justify-between group">
         <div className="flex items-start justify-between">
           <div>
-            <span className="font-mono text-[11px] uppercase tracking-wider text-slate-700 font-bold">HỘI VIÊN VIP</span>
+            <span className="text-[11px] uppercase tracking-wider text-slate-700 font-bold">HỘI VIÊN VIP</span>
             <div className="flex items-baseline gap-1.5 mt-1">
-              <span className="text-[32px] font-black text-amber-800 tracking-tight leading-tight">{vipCount}</span>
+              <span className="text-[32px] font-black text-amber-800 tracking-tight leading-tight tabular-nums">{vipCount}</span>
               <span className="text-xs font-bold text-amber-900">({vipShare}%)</span>
             </div>
           </div>
@@ -109,9 +109,9 @@ export default function MemberKpiCards({
       <div className="bg-white p-5 rounded-lg shadow-flat border border-slate-200 transition-all flex flex-col justify-between group">
         <div className="flex items-start justify-between">
           <div>
-            <span className="font-mono text-[11px] uppercase tracking-wider text-slate-700 font-bold">TỔNG QUỸ HỘI VIÊN</span>
+            <span className="text-[11px] uppercase tracking-wider text-slate-700 font-bold">TỔNG QUỸ HỘI VIÊN</span>
             <div className="flex items-baseline gap-1 mt-1">
-              <span className="text-[30px] font-black text-slate-900 tracking-tight leading-tight">
+              <span className="text-[30px] font-black text-slate-900 tracking-tight leading-tight tabular-nums">
                 {shiftRevenue.toLocaleString('vi-VN')}
               </span>
               <span className="text-xs font-extrabold text-emerald-800 ml-1">VNĐ</span>

@@ -24,7 +24,7 @@ function ComponentSpecCell({ icon: Icon, title, subText, truncateSub = false }) 
             {title || 'Chưa thiết lập'}
           </span>
           <span
-            className={`font-mono text-[10px] text-slate-600 font-medium mt-0.5 ${truncateSub ? 'truncate max-w-[170px]' : 'truncate max-w-[185px]'
+            className={`tabular-nums text-[10px] text-slate-600 font-medium mt-0.5 ${truncateSub ? 'truncate max-w-[170px]' : 'truncate max-w-[185px]'
               }`}
             title={subText || ''}
           >
@@ -169,7 +169,7 @@ export default function HardwareSpecsTable({
           <span className="font-extrabold text-sm text-slate-900">
             Danh Sách Cấu Hình Phần Cứng
           </span>
-          <span className="font-mono text-[10px] font-extrabold px-2 py-0.5 rounded bg-sky-100 text-sky-800 uppercase tracking-wider">
+          <span className="tabular-nums text-[10px] font-extrabold px-2 py-0.5 rounded bg-sky-100 text-sky-800 uppercase tracking-wider">
             {specs.length} CẤU HÌNH
           </span>
         </div>
@@ -188,11 +188,11 @@ export default function HardwareSpecsTable({
                     {item.profileName || item.id}
                   </div>
                   <div className="flex flex-wrap items-center gap-1.5 mt-1">
-                    <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200/80">
+                    <span className="tabular-nums text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200/80">
                       {item.zoneName || 'Phân khu'}
                     </span>
                     {item.assignedComputers && item.assignedComputers.length > 0 && (
-                      <span className="font-mono text-[10px] text-slate-500">
+                      <span className="tabular-nums text-[10px] text-slate-500">
                         {item.assignedComputers.length} máy
                       </span>
                     )}
@@ -240,7 +240,7 @@ export default function HardwareSpecsTable({
       <div className="hidden md:block w-full overflow-x-auto">
         <table className="w-full text-left border-collapse min-w-[980px]">
           <thead>
-            <tr className="bg-slate-100 text-slate-700 text-[11px] uppercase tracking-wider select-none border-b-2 border-slate-300 font-extrabold">
+            <tr className="bg-slate-100/90 text-slate-700 text-[11px] uppercase tracking-wider select-none border-b border-slate-200 font-extrabold">
               <th className="py-3 px-3 w-10 text-center">
                 <input
                   type="checkbox"
@@ -302,11 +302,11 @@ export default function HardwareSpecsTable({
                         ></span>
                       </div>
                       <div className="flex flex-col items-start gap-1 mt-1">
-                        <span className="inline-block font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200/80">
+                        <span className="inline-block tabular-nums text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200/80">
                           {item.zoneName || 'Phân khu'}
                         </span>
                         {item.assignedComputers && item.assignedComputers.length > 0 && (
-                          <span className="font-mono text-[10px] text-slate-500 font-medium">
+                          <span className="tabular-nums text-[10px] text-slate-500 font-medium">
                             {item.assignedComputers.length} máy ({item.assignedComputers.slice(0, 2).join(', ')}{item.assignedComputers.length > 2 ? '...' : ''})
                           </span>
                         )}

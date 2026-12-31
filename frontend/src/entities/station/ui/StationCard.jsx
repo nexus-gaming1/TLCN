@@ -110,11 +110,11 @@ export default function StationCard({ station, onClick, onContextMenu }) {
                             </p>
                         </div>
                         <div className="flex items-center justify-between gap-1">
-                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-mono font-extrabold bg-amber-50 text-amber-700 border border-amber-200/60 shrink-0">
+                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] tabular-nums font-extrabold bg-amber-50 text-amber-700 border border-amber-200/60 shrink-0">
                                 <Clock className="w-3 h-3 shrink-0" strokeWidth={2.5} />
                                 {station.time || '0h 0m'}
                             </span>
-                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-mono font-bold bg-slate-50 text-slate-700 border border-slate-200 truncate">
+                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] tabular-nums font-bold bg-slate-50 text-slate-700 border border-slate-200 truncate">
                                 {station.latency ? (
                                     <>
                                         <Wifi className="w-3 h-3 shrink-0 text-sky-600" strokeWidth={2.5} />

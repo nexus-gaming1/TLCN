@@ -33,7 +33,7 @@ export default function WalletBalanceWidget({ balances }) {
       <div className="p-4 bg-gradient-to-br from-cyan-50/80 via-slate-50 to-blue-50/40 rounded-xl border border-cyan-200/60 flex flex-col gap-1">
         <span className="text-[11px] text-slate-500 uppercase tracking-wider font-bold">Số Dư Ví Chính</span>
         <div className="flex items-baseline gap-1.5">
-          <span className="text-3xl text-slate-900 font-extrabold tracking-tight font-mono">
+          <span className="text-3xl text-slate-900 font-extrabold tracking-tight tabular-nums">
             {realBalanceStr}
           </span>
         </div>
@@ -46,7 +46,7 @@ export default function WalletBalanceWidget({ balances }) {
       <div className="grid grid-cols-2 gap-3">
         <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 flex flex-col gap-0.5">
           <span className="text-[10px] text-slate-500 font-bold uppercase tracking-wider">Ví Khuyến Mãi</span>
-          <span className="text-sm font-extrabold text-cyan-700 font-mono">
+          <span className="text-sm font-extrabold text-cyan-700 tabular-nums">
             {bonusBalanceStr}
           </span>
           <span className="text-[10px] text-slate-500">Dùng giờ chơi lẻ</span>
@@ -54,7 +54,7 @@ export default function WalletBalanceWidget({ balances }) {
 
         <div className="p-3 bg-amber-50/80 rounded-xl border border-amber-200/70 flex flex-col gap-0.5">
           <span className="text-[10px] text-amber-700 font-bold uppercase tracking-wider">Điểm Thưởng</span>
-          <span className="text-sm font-extrabold text-amber-600 font-mono">
+          <span className="text-sm font-extrabold text-amber-600 tabular-nums">
             {points.toLocaleString('vi-VN')} Pts
           </span>
           <span className="text-[10px] text-amber-700/80">Tích lũy hạng</span>

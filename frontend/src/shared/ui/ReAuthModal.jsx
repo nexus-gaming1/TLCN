@@ -91,7 +91,7 @@ export default function ReAuthModal({ isOpen, user, onConfirm, onClose }) {
               <p className="text-sm font-semibold text-slate-800 leading-none">
                 {user?.full_name || user?.username || 'Người dùng'}
               </p>
-              <p className="text-[11px] text-slate-500 mt-1 font-mono">
+              <p className="text-[11px] text-slate-500 mt-1 tabular-nums">
                 @{user?.username}
               </p>
             </div>

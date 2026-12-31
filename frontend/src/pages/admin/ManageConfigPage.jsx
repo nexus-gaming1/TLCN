@@ -8,7 +8,6 @@ import hardwareService from '../../shared/api/hardwareService';
 import { Loader2, AlertCircle, WifiOff, RefreshCw, Sliders } from 'lucide-react';
 import FloatingToast from '../../shared/ui/FloatingToast';
 import PageHeader from '../../shared/ui/PageHeader';
-import HardwareKpiBento from '../../features/hardware-config/ui/HardwareKpiBento';
 import HardwareFilterBar from '../../features/hardware-config/ui/HardwareFilterBar';
 import HardwareSpecsTable from '../../features/hardware-config/ui/HardwareSpecsTable';
 import HardwareTelemetryModal from '../../features/hardware-config/ui/HardwareTelemetryModal';
@@ -20,7 +19,6 @@ import HardwareProfileFormModal from '../../features/hardware-config/ui/Hardware
  */
 export default function ManageConfigPage({ user, onLogout }) {
   const [specs, setSpecs] = useState([]);
-  const [metrics, setMetrics] = useState(null);
   const [zones, setZones] = useState([]);
   const [computers, setComputers] = useState([]);
   const [hardwarePresets, setHardwarePresets] = useState(null);
@@ -75,7 +73,6 @@ export default function ManageConfigPage({ user, onLogout }) {
       const result = await hardwareService.getHardwareSpecs();
       if (result) {
         setSpecs(result.specs || []);
-        if (result.metrics) setMetrics(result.metrics);
         if (result.zones) setZones(result.zones || []);
         if (result.computers) setComputers(result.computers || []);
         if (result.hardwarePresets) setHardwarePresets(result.hardwarePresets);
@@ -361,9 +358,6 @@ export default function ManageConfigPage({ user, onLogout }) {
                 </button>
               </div>
             )}
-
-            {/* Telemetry Summary Bento Grid */}
-            <HardwareKpiBento metrics={metrics} isLoading={isLoading} />
 
             {/* Filter Matrix & CTA Toolbar */}
             <HardwareFilterBar

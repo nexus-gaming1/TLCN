@@ -104,7 +104,7 @@ export default function HardwareKpiBento({ metrics = {}, isLoading = false }) {
           >
             <div className="flex items-start justify-between gap-3">
               <div className="flex flex-col space-y-1 min-w-0">
-                <span className="font-mono text-[10px] sm:text-[11px] uppercase tracking-wider text-slate-600 font-medium">
+                <span className="tabular-nums text-[10px] sm:text-[11px] uppercase tracking-wider text-slate-600 font-medium">
                   {c.label}
                 </span>
                 <span className="text-lg sm:text-xl font-extrabold text-slate-900 truncate">
@@ -121,7 +121,7 @@ export default function HardwareKpiBento({ metrics = {}, isLoading = false }) {
                 <span className={`w-2 h-2 rounded-full ${c.dotColor} shrink-0`}></span>
                 <span className="truncate font-medium">{c.subText}</span>
               </span>
-              <span className={`font-mono text-xs ${c.badgeColor} shrink-0 ml-1`}>
+              <span className={`tabular-nums text-xs ${c.badgeColor} shrink-0 ml-1`}>
                 {c.badge}
               </span>
             </div>

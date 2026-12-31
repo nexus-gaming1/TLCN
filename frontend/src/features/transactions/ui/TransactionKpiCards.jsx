@@ -117,7 +117,7 @@ export default function TransactionKpiCards({ metrics, loading = false, dateRang
                 <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 truncate">
                   {card.label}
                 </span>
-                <span className="flex items-baseline gap-1.5 text-xl sm:text-2xl font-black text-slate-900 mt-1 font-mono truncate">
+                <span className="flex items-baseline gap-1.5 text-xl sm:text-2xl font-black text-slate-900 mt-1 tabular-nums truncate">
                   {card.value}
                   <span className="text-xs font-sans font-semibold text-slate-400">{card.unit}</span>
                 </span>

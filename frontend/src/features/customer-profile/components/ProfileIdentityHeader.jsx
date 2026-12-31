@@ -158,7 +158,7 @@ export default function ProfileIdentityHeader({
 
         <div className="relative z-10 flex items-center gap-2 px-3.5 py-1 rounded-full bg-black/50 backdrop-blur-md text-white border border-white/20 shadow-xs">
           <span className="w-2 h-2 rounded-full bg-[#00f2fe] animate-pulse"></span>
-          <span className="font-mono text-[11px] uppercase tracking-wider text-[#a5f3fc] font-bold">
+          <span className="tabular-nums text-[11px] uppercase tracking-wider text-[#a5f3fc] font-bold">
             THÀNH VIÊN HỆ THỐNG NEXUS
           </span>
         </div>
@@ -215,12 +215,12 @@ export default function ProfileIdentityHeader({
 
               {/* Row 2: Nickname & Rank Badge */}
               <div className="flex items-center flex-wrap gap-2.5">
-                <span className="text-sm font-semibold text-slate-500 font-mono">
+                <span className="text-sm font-semibold text-slate-500 tabular-nums">
                   (@{profile?.username || 'user'})
                 </span>
                 <div className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-400/20 text-amber-800 border border-amber-400/40 shadow-xs">
                   <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-400" />
-                  <span className="text-[11px] font-extrabold uppercase tracking-wider font-mono">
+                  <span className="text-[11px] font-extrabold uppercase tracking-wider tabular-nums">
                     {(profile?.rank?.name || 'Đồng').toUpperCase()}
                   </span>
                 </div>
@@ -239,7 +239,7 @@ export default function ProfileIdentityHeader({
           {/* UID Box Container (Right Aligned) */}
           <div className="flex items-center gap-2 bg-slate-50 px-4 py-2.5 rounded-xl border border-slate-200 shadow-xs shrink-0 mt-4 md:mt-0 self-start md:self-center">
             <span className="text-[11px] text-slate-500 uppercase font-bold">UID:</span>
-            <span className="text-xs font-extrabold text-cyan-700 font-mono tracking-wide">{uidString}</span>
+            <span className="text-xs font-extrabold text-cyan-700 tabular-nums tracking-wide">{uidString}</span>
             <button
               onClick={handleCopyUid}
               className="text-slate-400 hover:text-cyan-600 transition-colors flex items-center ml-1 cursor-pointer"

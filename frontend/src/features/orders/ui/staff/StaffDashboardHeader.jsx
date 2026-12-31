@@ -117,7 +117,7 @@ export function StaffSectionHeader({
                 <span>{tab.label}</span>
                 {tab.badge > 0 && (
                   <span
-                    className={`px-1.5 py-0.5 rounded-full text-[10px] leading-none font-mono font-black ${
+                    className={`px-1.5 py-0.5 rounded-full text-[10px] leading-none tabular-nums font-black ${
                       tab.badgeCls || 'bg-rose-600 text-white'
                     }`}
                   >
@@ -168,7 +168,7 @@ export function CompletedOrdersSearchBar({
       <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-slate-500 shrink-0">
         <span className="font-medium">
           Hiển thị{' '}
-          <strong className="font-mono font-bold text-slate-800">{displayedCount}</strong> /{' '}
+          <strong className="tabular-nums font-bold text-slate-800">{displayedCount}</strong> /{' '}
           {totalCount} đơn đã giao trong 24 giờ gần nhất
         </span>
         {onOpenOrderHistory && (

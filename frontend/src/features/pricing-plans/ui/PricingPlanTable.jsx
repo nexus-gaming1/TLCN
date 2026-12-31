@@ -57,7 +57,7 @@ export default function PricingPlanTable({
       <div className="overflow-x-auto">
         <table className="w-full text-left border-collapse text-xs">
           <thead>
-            <tr className="bg-slate-50/80 border-b border-slate-200 text-slate-500 font-bold uppercase tracking-wider text-[11px]">
+            <tr className="bg-slate-100/90 border-b border-slate-200 text-slate-700 font-extrabold uppercase tracking-wider text-[11px] select-none">
               <th className="py-3 px-4">Tên Bảng Giá</th>
               <th className="py-3 px-4">Loại Phiên</th>
               <th className="py-3 px-4">Mức Giá / Giờ</th>
@@ -88,7 +88,7 @@ export default function PricingPlanTable({
                     <div className="font-bold text-slate-900 group-hover:text-sky-600 transition-colors">
                       {plan.name}
                     </div>
-                    <div className="text-[11px] text-slate-400 font-mono mt-0.5">
+                    <div className="text-[11px] text-slate-400 tabular-nums mt-0.5">
                       ID: #{plan.id}
                     </div>
                   </td>
@@ -149,7 +149,7 @@ export default function PricingPlanTable({
 
                   {/* Độ Ưu Tiên */}
                   <td className="py-3 px-4 text-center">
-                    <span className="inline-block font-mono font-bold text-slate-700 bg-slate-100 px-2 py-0.5 rounded text-xs">
+                    <span className="inline-block tabular-nums font-bold text-slate-700 bg-slate-100 px-2 py-0.5 rounded text-xs">
                       P{plan.priority || 0}
                     </span>
                   </td>

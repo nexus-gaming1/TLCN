@@ -318,7 +318,7 @@ export default function CreateItemModal({
                 value={price}
                 onChange={(e) => setPrice(e.target.value)}
                 placeholder="VD: 25000"
-                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg font-mono font-bold text-sky-800 outline-none focus:bg-white focus:ring-2 focus:ring-sky-500/30"
+                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg tabular-nums font-bold text-sky-800 outline-none focus:bg-white focus:ring-2 focus:ring-sky-500/30"
               />
             </div>
             {trackInventory && (
@@ -332,7 +332,7 @@ export default function CreateItemModal({
                   min="0"
                   value={stockQuantity}
                   onChange={(e) => setStockQuantity(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg font-mono font-bold text-slate-900 outline-none focus:bg-white focus:ring-2 focus:ring-sky-500/30"
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg tabular-nums font-bold text-slate-900 outline-none focus:bg-white focus:ring-2 focus:ring-sky-500/30"
                 />
               </div>
             )}

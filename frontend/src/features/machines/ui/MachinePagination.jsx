@@ -61,7 +61,7 @@ export default function MachinePagination({
               key={page}
               type="button"
               onClick={() => onPageChange?.(page)}
-              className={`w-8 h-8 rounded-lg font-mono text-xs font-bold flex items-center justify-center transition-colors ${
+              className={`w-8 h-8 rounded-lg tabular-nums text-xs font-bold flex items-center justify-center transition-colors ${
                 currentPage === page
                   ? 'bg-sky-600 text-white shadow-xs'
                   : 'bg-white text-slate-800 hover:bg-slate-100 border border-slate-200'
@@ -71,12 +71,12 @@ export default function MachinePagination({
             </button>
           ))}
 
-          <span className="px-1 text-slate-400 font-mono">...</span>
+          <span className="px-1 text-slate-400 tabular-nums">...</span>
 
           <button
             type="button"
             onClick={() => onPageChange?.(totalPages)}
-            className={`w-8 h-8 rounded-lg font-mono text-xs font-bold flex items-center justify-center transition-colors ${
+            className={`w-8 h-8 rounded-lg tabular-nums text-xs font-bold flex items-center justify-center transition-colors ${
               currentPage === totalPages
                 ? 'bg-sky-600 text-white shadow-xs'
                 : 'bg-white text-slate-800 hover:bg-slate-100 border border-slate-200'

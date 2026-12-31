@@ -144,7 +144,7 @@ export default function BulkAssignZoneModal({
               </div>
               <div className="flex items-center justify-between text-[11px]">
                 <span className="text-slate-500">Tình trạng sức chứa:</span>
-                <span className={`font-mono font-bold ${isOverCapacity ? 'text-rose-600' : 'text-emerald-700'}`}>
+                <span className={`tabular-nums font-bold ${isOverCapacity ? 'text-rose-600' : 'text-emerald-700'}`}>
                   {remainingSpots !== null ? `Còn trống ${remainingSpots}/${maxCap} chỗ` : '∞ máy (Không giới hạn)'}
                 </span>
               </div>

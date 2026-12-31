@@ -92,7 +92,7 @@ export default function MemberTable({
                           {m.name}
                         </span>
                         <div className="flex items-center gap-1.5 mt-0.5">
-                          <span className="font-mono text-[11px] text-slate-600 font-medium truncate">
+                          <span className="tabular-nums text-[11px] text-slate-600 font-medium truncate">
                             @{m.username}
                           </span>
                           <span className="text-slate-300">•</span>
@@ -106,7 +106,7 @@ export default function MemberTable({
 
                   {/* Phone Number */}
                   <td className="py-3.5 px-4 whitespace-nowrap">
-                    <div className="flex items-center gap-1.5 font-mono text-xs">
+                    <div className="flex items-center gap-1.5 tabular-nums text-xs">
                       <Phone className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                       <span className={m.phone && m.phone !== 'Chưa cập nhật' ? 'font-bold text-slate-800' : 'text-slate-400 italic'}>
                         {m.phone || 'Chưa cập nhật'}
@@ -127,12 +127,12 @@ export default function MemberTable({
                   {/* Balance (Right Aligned) */}
                   <td className="py-3.5 px-4 text-right pr-6 whitespace-nowrap">
                     <div className="flex flex-col items-end">
-                      <span className="text-sm font-black font-mono tracking-tight text-slate-900">
-                        {(m.realBalance || m.balance || 0).toLocaleString()} <span className="text-[11px] font-bold text-slate-600">đ</span>
+                      <span className="text-sm font-black tabular-nums tracking-tight text-slate-900">
+                        {(m.realBalance || m.balance || 0).toLocaleString('vi-VN')} <span className="text-[11px] font-bold text-slate-600">đ</span>
                       </span>
                       {m.bonusBalance > 0 && (
-                        <span className="text-[10px] font-mono text-emerald-700 font-bold">
-                          +{(m.bonusBalance).toLocaleString()} đ thưởng
+                        <span className="text-[10px] tabular-nums text-emerald-700 font-bold">
+                          +{(m.bonusBalance).toLocaleString('vi-VN')} đ thưởng
                         </span>
                       )}
                     </div>
@@ -140,9 +140,9 @@ export default function MemberTable({
 
                   {/* Points (Right Aligned) */}
                   <td className="py-3.5 px-4 text-right pr-6 whitespace-nowrap">
-                    <div className="inline-flex items-center justify-end gap-1 font-mono">
+                    <div className="inline-flex items-center justify-end gap-1 tabular-nums">
                       <span className="font-black text-amber-900 text-xs">
-                        {(m.pts || 0).toLocaleString()}
+                        {(m.pts || 0).toLocaleString('vi-VN')}
                       </span>
                       <span className="text-[10px] text-amber-800 font-extrabold bg-amber-50 px-1 py-0.2 rounded border border-amber-200/80">pts</span>
                     </div>
@@ -192,7 +192,7 @@ export default function MemberTable({
                   </td>
 
                   {/* Last Login */}
-                  <td className="py-3.5 px-4 font-mono text-xs text-slate-600 whitespace-nowrap">
+                  <td className="py-3.5 px-4 tabular-nums text-xs text-slate-600 whitespace-nowrap">
                     {m.lastLoginTime || 'Chưa đăng nhập'}
                   </td>
 

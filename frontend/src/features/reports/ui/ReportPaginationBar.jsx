@@ -9,7 +9,7 @@ export default function ReportPaginationBar({ page = 1, totalPages = 1, total = 
     <div className="flex flex-wrap items-center justify-between gap-2 pt-3 mt-3 border-t border-slate-200 text-xs">
       <span className="text-slate-600 font-medium">
         Tổng <strong className="text-slate-900">{total.toLocaleString('vi-VN')}</strong> bản ghi — Trang{' '}
-        <strong className="font-mono text-slate-900">{safePage}</strong> / {safeTotalPages}
+        <strong className="tabular-nums text-slate-900">{safePage}</strong> / {safeTotalPages}
       </span>
 
       <div className="flex items-center gap-1.5">

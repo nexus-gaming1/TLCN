@@ -223,12 +223,12 @@ export default function TransactionTable({
       <div className="px-4 sm:px-5 py-3.5 bg-slate-50/80 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
           <span className="font-extrabold text-sm text-slate-900">Sổ Cái Giao Dịch</span>
-          <span className="font-mono text-[10px] font-extrabold px-2 py-0.5 rounded bg-sky-100 text-sky-800 uppercase tracking-wider">
+          <span className="tabular-nums text-[10px] font-extrabold px-2 py-0.5 rounded bg-sky-100 text-sky-800 uppercase tracking-wider">
             {resolvedTotal} GIAO DỊCH
           </span>
         </div>
 
-        <div className="hidden sm:flex items-center gap-2 font-mono text-[11px] text-slate-500">
+        <div className="hidden sm:flex items-center gap-2 tabular-nums text-[11px] text-slate-500">
           <span className="relative flex h-2 w-2">
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
             <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
@@ -268,11 +268,11 @@ export default function TransactionTable({
                 <div className="flex items-center justify-between gap-2">
                   <div className="min-w-0">
                     <div className="font-bold text-slate-900 truncate">{memberName}</div>
-                    <div className="text-[11px] text-slate-500 font-mono">
+                    <div className="text-[11px] text-slate-500 tabular-nums">
                       {date} • {time}
                     </div>
                   </div>
-                  <span className={`font-mono text-base font-extrabold shrink-0 ${amtMeta.colorClass}`}>
+                  <span className={`tabular-nums text-base font-extrabold shrink-0 ${amtMeta.colorClass}`}>
                     {amtMeta.prefix}{formatCurrency(txn.amount)}
                   </span>
                 </div>
@@ -298,7 +298,7 @@ export default function TransactionTable({
       <div className="hidden md:block overflow-x-auto w-full">
         <table className="w-full text-left border-collapse min-w-[920px]">
           <thead>
-            <tr className="bg-slate-100 text-slate-700 text-[11px] uppercase tracking-wider select-none border-b-2 border-slate-300 font-extrabold">
+            <tr className="bg-slate-100/90 text-slate-700 text-[11px] uppercase tracking-wider select-none border-b border-slate-200 font-extrabold">
               <th className="py-3 px-3 xl:px-4 font-extrabold text-slate-800">Mã GD</th>
               <th className="py-3 px-3 xl:px-4 font-extrabold text-slate-800">Thời Gian</th>
               <th className="py-3 px-3 xl:px-4 font-extrabold text-slate-800">Hội Viên / Khách Hàng</th>
@@ -357,7 +357,7 @@ export default function TransactionTable({
 
                     <td className="py-3.5 px-3 xl:px-4 whitespace-nowrap">
                       <div className="flex flex-col">
-                        <span className="font-mono text-xs font-semibold text-slate-800">{time}</span>
+                        <span className="tabular-nums text-xs font-semibold text-slate-800">{time}</span>
                         <span className="text-[11px] text-slate-400">{date}</span>
                       </div>
                     </td>
@@ -376,7 +376,7 @@ export default function TransactionTable({
                               </span>
                             )}
                           </div>
-                          <div className="flex items-center gap-1.5 text-xs text-slate-500 font-mono">
+                          <div className="flex items-center gap-1.5 text-xs text-slate-500 tabular-nums">
                             <span>{phone}</span>
                             {computerName && computerName !== '—' && (
                               <>
@@ -394,7 +394,7 @@ export default function TransactionTable({
                     </td>
 
                     <td className="py-3.5 px-3 xl:px-4 text-right whitespace-nowrap">
-                      <span className={`font-mono text-base font-bold ${amtMeta.colorClass}`}>
+                      <span className={`tabular-nums text-base font-bold ${amtMeta.colorClass}`}>
                         {amtMeta.prefix}{formatCurrency(txn.amount)}
                       </span>
                     </td>

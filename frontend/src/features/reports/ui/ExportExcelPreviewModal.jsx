@@ -161,7 +161,7 @@ export default function ExportExcelPreviewModal({
               <h3 id="export-excel-modal-title" className="text-base font-black text-slate-900">
                 Xem Trước Định Dạng Bảng Tính Excel (.xlsx)
               </h3>
-              <p className="text-xs font-mono text-slate-700 mt-0.5">{periodText}</p>
+              <p className="text-xs tabular-nums text-slate-700 mt-0.5">{periodText}</p>
             </div>
           </div>
 

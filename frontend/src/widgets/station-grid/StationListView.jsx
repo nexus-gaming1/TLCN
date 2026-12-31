@@ -15,7 +15,7 @@ export default function StationListView({ stations = [], onSelectStation, onCont
             <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                     <thead>
-                        <tr className="bg-slate-100/80 text-[11px] font-bold uppercase text-slate-600 border-b border-slate-200">
+                        <tr className="bg-slate-100/90 text-[11px] font-extrabold uppercase tracking-wider text-slate-700 border-b border-slate-200 select-none">
                             <th className="p-3.5">Trạm Máy</th>
                             <th className="p-3.5">Phân Khu & Giá Tiền</th>
                             <th className="p-3.5">Trạng Thái</th>
@@ -42,14 +42,14 @@ export default function StationListView({ stations = [], onSelectStation, onCont
                                             <div className="w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center text-xs font-bold font-mono shadow-xs">
                                                 {st.id}
                                             </div>
-                                            <span className="font-extrabold">{st.id}</span>
+                                            <span className="font-mono font-extrabold">{st.id}</span>
                                         </div>
                                     </td>
 
                                     <td className="p-3.5">
                                         <div className="font-bold text-slate-800">{st.zone_name || 'Khu Thường'}</div>
-                                        <div className="text-[11px] font-mono text-emerald-600 font-bold">
-                                            {st.price_per_hour ? `${st.price_per_hour.toLocaleString()}đ/h` : '10.000đ/h'}
+                                        <div className="text-[11px] tabular-nums text-emerald-600 font-bold">
+                                            {st.price_per_hour ? `${st.price_per_hour.toLocaleString('vi-VN')}đ/h` : '10.000đ/h'}
                                         </div>
                                     </td>
 
@@ -83,7 +83,7 @@ export default function StationListView({ stations = [], onSelectStation, onCont
                                         )}
                                     </td>
 
-                                    <td className="p-3.5 font-mono">
+                                    <td className="p-3.5 tabular-nums">
                                         {st.time ? (
                                             <div className="flex items-center gap-1 text-emerald-600 font-bold">
                                                 <Clock className="w-3.5 h-3.5" />

@@ -150,7 +150,7 @@ export default function StationDrawer({ station, isOpen, onClose, onAction, onCo
                     </div>
 
                     <div className="space-y-2">
-                        <h4 className="text-xs font-extrabold uppercase text-slate-400 font-mono tracking-wider">
+                        <h4 className="text-xs font-extrabold uppercase text-slate-400 tabular-nums tracking-wider">
                             Lệnh máy trạm
                         </h4>
                         <div className="grid grid-cols-2 gap-2">
@@ -190,7 +190,7 @@ export default function StationDrawer({ station, isOpen, onClose, onAction, onCo
                     {(station.user || memberId) && (
                         <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-3">
                             <div className="flex items-center justify-between">
-                                <h4 className="text-xs font-extrabold uppercase text-slate-500 font-mono tracking-wider flex items-center gap-1.5">
+                                <h4 className="text-xs font-extrabold uppercase text-slate-500 tabular-nums tracking-wider flex items-center gap-1.5">
                                     <Wallet className="w-3.5 h-3.5 text-cyan-600" /> Dịch Vụ &amp; Ví Hội Viên
                                 </h4>
                                 {station.hasActiveCombo && (
@@ -203,13 +203,13 @@ export default function StationDrawer({ station, isOpen, onClose, onAction, onCo
                             <div className="grid grid-cols-2 gap-2 text-xs">
                                 <div className="p-2.5 rounded-lg bg-cyan-50/70 border border-cyan-200/70">
                                     <span className="text-[10px] font-bold text-cyan-800 block uppercase">Số dư tài khoản</span>
-                                    <span className="font-mono text-sm font-extrabold text-slate-900">
+                                    <span className="tabular-nums text-sm font-extrabold text-slate-900">
                                         {station.real_balance != null ? `${Number(station.real_balance).toLocaleString('vi-VN')}đ` : '--'}
                                     </span>
                                 </div>
                                 <div className="p-2.5 rounded-lg bg-white border border-slate-200">
                                     <span className="text-[10px] font-bold text-slate-600 block uppercase">Tiền khuyến mãi</span>
-                                    <span className="font-mono text-sm font-extrabold text-cyan-700">
+                                    <span className="tabular-nums text-sm font-extrabold text-cyan-700">
                                         {station.bonus_balance != null ? `${Number(station.bonus_balance).toLocaleString('vi-VN')}đ` : '--'}
                                     </span>
                                 </div>
@@ -264,7 +264,7 @@ export default function StationDrawer({ station, isOpen, onClose, onAction, onCo
 
                     {/* Active Session Info */}
                     <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/70 space-y-3">
-                        <h4 className="text-xs font-extrabold uppercase text-slate-400 font-mono tracking-wider">Thông Tin Phiên Sử Dụng</h4>
+                        <h4 className="text-xs font-extrabold uppercase text-slate-400 tabular-nums tracking-wider">Thông Tin Phiên Sử Dụng</h4>
 
                         <div className="flex items-center justify-between text-xs py-1 border-b border-slate-200/50">
                             <span className="text-slate-500 flex items-center gap-1.5"><User className="w-3.5 h-3.5 text-slate-400" /> Tên người chơi:</span>
@@ -272,7 +272,7 @@ export default function StationDrawer({ station, isOpen, onClose, onAction, onCo
                         </div>
                         <div className="flex items-center justify-between text-xs py-1">
                             <span className="text-slate-500">Thời gian bắt đầu:</span>
-                            <span className="font-mono text-slate-700">
+                            <span className="tabular-nums text-slate-700">
                                 {station.sessionStartedAt
                                     ? new Date(station.sessionStartedAt).toLocaleString('vi-VN')
                                     : '--'}
@@ -280,7 +280,7 @@ export default function StationDrawer({ station, isOpen, onClose, onAction, onCo
                         </div>
                         <div className="flex items-center justify-between text-xs py-1">
                             <span className="text-slate-500">Thời gian còn lại:</span>
-                            <span className="font-mono font-bold text-amber-700">
+                            <span className="tabular-nums font-bold text-amber-700">
                                 {station.remainingMinutes != null ? `${station.remainingMinutes} phút` : '--'}
                             </span>
                         </div>
@@ -295,7 +295,7 @@ export default function StationDrawer({ station, isOpen, onClose, onAction, onCo
                     </div>
                 </div>
                 <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/70 space-y-3">
-                    <h4 className="text-xs font-extrabold uppercase text-slate-400 font-mono tracking-wider">
+                    <h4 className="text-xs font-extrabold uppercase text-slate-400 tabular-nums tracking-wider">
                         Hiệu Năng Máy
                     </h4>
 
@@ -304,7 +304,7 @@ export default function StationDrawer({ station, isOpen, onClose, onAction, onCo
                             <Cpu className="w-3.5 h-3.5 text-slate-400" />
                             CPU:
                         </span>
-                        <span className="font-mono font-bold text-slate-800">
+                        <span className="tabular-nums font-bold text-slate-800">
                             {currentMachine?.performance?.cpuUsage != null
                                 ? `${currentMachine.performance.cpuUsage}%`
                                 : '—'}
@@ -316,7 +316,7 @@ export default function StationDrawer({ station, isOpen, onClose, onAction, onCo
                             <MemoryStick className="w-3.5 h-3.5 text-slate-400" />
                             RAM:
                         </span>
-                        <span className="font-mono font-bold text-slate-800">
+                        <span className="tabular-nums font-bold text-slate-800">
                             {currentMachine?.performance?.ramUsage != null
                                 ? `${currentMachine.performance.ramUsage}%`
                                 : '—'}
@@ -328,7 +328,7 @@ export default function StationDrawer({ station, isOpen, onClose, onAction, onCo
                             <HardDrive className="w-3.5 h-3.5 text-slate-400" />
                             Disk:
                         </span>
-                        <span className="font-mono font-bold text-slate-800">
+                        <span className="tabular-nums font-bold text-slate-800">
                             {currentMachine?.performance?.diskUsage != null
                                 ? `${currentMachine.performance.diskUsage}%`
                                 : '—'}
@@ -340,7 +340,7 @@ export default function StationDrawer({ station, isOpen, onClose, onAction, onCo
                             <MonitorCog className="w-3.5 h-3.5 text-slate-400" />
                             GPU:
                         </span>
-                        <span className="font-mono font-bold text-slate-800">
+                        <span className="tabular-nums font-bold text-slate-800">
                             {currentMachine?.performance?.gpuUsage != null
                                 ? `${currentMachine.performance.gpuUsage}%`
                                 : '—'}

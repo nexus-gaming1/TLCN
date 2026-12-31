@@ -57,7 +57,7 @@ export default function HardwareFilterBar({
               placeholder="Tìm kiếm mã máy, CPU, GPU, RAM... (⌘K)"
               className="w-full h-10 pl-10 pr-12 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:ring-2 focus:ring-sky-500/30 transition-all"
             />
-            <kbd className="hidden sm:inline-block absolute right-3 top-1/2 -translate-y-1/2 font-mono text-[10px] font-bold text-slate-500 px-1.5 py-0.5 bg-slate-200/70 rounded pointer-events-none select-none">
+            <kbd className="hidden sm:inline-block absolute right-3 top-1/2 -translate-y-1/2 tabular-nums text-[10px] font-bold text-slate-500 px-1.5 py-0.5 bg-slate-200/70 rounded pointer-events-none select-none">
               ⌘K
             </kbd>
           </div>

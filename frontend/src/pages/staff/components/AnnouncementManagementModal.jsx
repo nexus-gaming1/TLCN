@@ -187,7 +187,7 @@ const handleDelete = async (id) => {
                 <div className="space-y-1 min-w-0 flex-1">
                   <div className="flex items-center gap-2">
                     <span
-                      className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase font-mono ${
+                      className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase tabular-nums ${
                         a.type === 'PROMOTION'
                           ? 'bg-amber-100 text-amber-800'
                           : a.type === 'WARNING'
@@ -200,7 +200,7 @@ const handleDelete = async (id) => {
                       {a.type}
                     </span>
                     <h4 className="text-xs font-black text-slate-900 truncate">{a.title}</h4>
-                    <span className="text-[10px] text-slate-400 font-mono">
+                    <span className="text-[10px] text-slate-400 tabular-nums">
                       {new Date(a.created_at).toLocaleDateString('vi-VN')}
                     </span>
                   </div>
@@ -219,7 +219,7 @@ const handleDelete = async (id) => {
                     title={a.is_active ? 'Đang hiển thị - Bấm để ẩn' : 'Đang ẩn - Bấm để hiển thị'}
                   >
                     {a.is_active ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
-                    <span className="text-[10px] font-mono hidden sm:inline">{a.is_active ? 'Bật' : 'Tắt'}</span>
+                    <span className="text-[10px] tabular-nums hidden sm:inline">{a.is_active ? 'Bật' : 'Tắt'}</span>
                   </button>
 
                   {deletingId === a.announcement_id ? (

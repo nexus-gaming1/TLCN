@@ -134,15 +134,10 @@ class PricingPlanService {
       // Chỉ tính các bảng giá giờ vàng đang hoạt động
       const happyHourCount = activePlans.filter((p) => Boolean(p.start_time && p.end_time)).length;
       
-      // Mức giá trung bình tính trên các bảng giá đang áp dụng
-      const totalActiveRate = activePlans.reduce((sum, p) => sum + Number(p.price_per_hour || 0), 0);
-      const avgRate = activeCount > 0 ? Math.round(totalActiveRate / activeCount) : 0;
-
       const metrics = {
         totalPlans: totalCount,
         activePlans: activeCount,
-        happyHourPlans: happyHourCount,
-        avgRate: avgRate
+        happyHourPlans: happyHourCount
       };
 
       return {
@@ -235,7 +230,7 @@ class PricingPlanService {
     try {
       const plan = await db.PricingPlan.findByPk(id, { transaction });
       if (!plan) {
-        throw createHttpError(`Không tìm thấy bảng giá với ID: ${id}`, 404);
+        throw createHttpError('Không tìm thấy bảng giá', 404);
       }
 
       const {
@@ -293,7 +288,7 @@ class PricingPlanService {
     try {
       const plan = await db.PricingPlan.findByPk(id);
       if (!plan) {
-        throw createHttpError(`Không tìm thấy bảng giá với ID: ${id}`, 404);
+        throw createHttpError('Không tìm thấy bảng giá', 404);
       }
 
       plan.is_active = isActive !== undefined ? Boolean(isActive) : !plan.is_active;
@@ -315,7 +310,7 @@ class PricingPlanService {
     try {
       const plan = await db.PricingPlan.findByPk(id);
       if (!plan) {
-        throw createHttpError(`Không tìm thấy bảng giá với ID: ${id}`, 404);
+        throw createHttpError('Không tìm thấy bảng giá', 404);
       }
 
       await plan.softDelete();
@@ -333,7 +328,7 @@ class PricingPlanService {
     try {
       const plan = await db.PricingPlan.findByPk(id);
       if (!plan) {
-        throw createHttpError(`Không tìm thấy bảng giá với ID: ${id}`, 404);
+        throw createHttpError('Không tìm thấy bảng giá', 404);
       }
 
       await plan.restore();

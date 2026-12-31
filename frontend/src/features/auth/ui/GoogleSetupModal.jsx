@@ -91,7 +91,7 @@ export default function GoogleSetupModal({ isOpen, onClose, onSuccess }) {
             </div>
             <div>
               <h3 id="google-setup-title" className="text-base font-bold text-slate-900">Hoàn tất tài khoản hội viên</h3>
-              <p className="text-[11px] text-slate-500 font-mono">{googleEmail}</p>
+              <p className="text-[11px] text-slate-500 tabular-nums">{googleEmail}</p>
             </div>
           </div>
           <button type="button" onClick={onClose} disabled={submitting} aria-label="Đóng" className="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center cursor-pointer">

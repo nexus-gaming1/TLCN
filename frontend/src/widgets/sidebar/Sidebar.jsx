@@ -106,7 +106,7 @@ export default function Sidebar({ activeNav, setActiveNav, role: propRole }) {
                 {isStaff && (
                     <div className="p-3 mx-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-500 space-y-1">
                         <p className="font-bold text-slate-700">Trạm thu ngân: #01</p>
-                        <p className="text-[11px] font-mono">Ca trực: 07:00 - 15:00</p>
+                        <p className="text-[11px] tabular-nums">Ca trực: 07:00 - 15:00</p>
                     </div>
                 )}
             </aside>

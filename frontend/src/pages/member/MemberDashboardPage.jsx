@@ -57,7 +57,7 @@ export default function MemberDashboardPage({ user, onLogout }) {
                 <div className="flex items-center gap-4">
                     <div className="flex items-center gap-2 bg-slate-800 px-3 py-1 rounded-lg border border-slate-700">
                         <Wallet className="w-3.5 h-3.5 text-emerald-400" />
-                        <span>Tài khoản chính: <strong className="text-emerald-400 font-mono">{parseFloat(memberInfo.real_balance || 0).toLocaleString('vi-VN')}đ</strong></span>
+                        <span>Tài khoản chính: <strong className="text-emerald-400 tabular-nums">{parseFloat(memberInfo.real_balance || 0).toLocaleString('vi-VN')}đ</strong></span>
                     </div>
 
                     <div className="flex items-center gap-2 bg-slate-800 px-3 py-1 rounded-lg border border-slate-700">
@@ -107,7 +107,7 @@ export default function MemberDashboardPage({ user, onLogout }) {
                                 className={`p-4 text-left rounded-xl border shadow-xs transition-all ${filter === 'all' ? 'bg-slate-900 text-white border-slate-900' : 'bg-white border-slate-200'}`}
                             >
                                 <span className={`text-[11px] font-bold uppercase ${filter === 'all' ? 'text-slate-300' : 'text-slate-500'}`}>Tất Cả Trạm Máy</span>
-                                <div className="mt-2 text-2xl font-extrabold font-mono">{metrics?.totalStations || 120}</div>
+                                <div className="mt-2 text-2xl font-extrabold tabular-nums">{metrics?.totalStations || 120}</div>
                             </button>
 
                             {Object.values(STATION_TYPES).map(type => (
@@ -127,7 +127,7 @@ export default function MemberDashboardPage({ user, onLogout }) {
                     {/* RENDERING ZONES */}
                     <div className="p-6 space-y-6">
                         {loading ? (
-                            <div className="p-12 text-center text-slate-400 font-mono text-xs">
+                            <div className="p-12 text-center text-slate-400 tabular-nums text-xs">
                                 ⏳ Đang tải dữ liệu trạm máy...
                             </div>
                         ) : (

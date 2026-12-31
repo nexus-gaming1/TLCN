@@ -92,7 +92,7 @@ export default function ServiceCatalogPage({ user, onLogout }) {
       kind: 'category',
       id: categoryId,
       title: 'Xóa danh mục dịch vụ',
-      message: `Bạn có chắc chắn muốn xóa danh mục "${target?.name || `#${categoryId}`}"? Thao tác này không thể hoàn tác.`
+      message: `Bạn có chắc chắn muốn xóa ${target?.name ? `danh mục "${target.name}"` : 'danh mục này'}? Thao tác này không thể hoàn tác.`
     });
   };
 

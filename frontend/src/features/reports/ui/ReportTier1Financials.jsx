@@ -37,7 +37,7 @@ function KpiCell({
     <div className="p-5 flex flex-col justify-between gap-3">
       <div className="min-w-0 space-y-1.5">
         <h3 className="text-xs font-extrabold text-slate-700">{title}</h3>
-        <p className={`text-xl font-black font-mono tracking-tight ${valueClass}`}>{valueText}</p>
+        <p className={`text-xl font-black tabular-nums tracking-tight ${valueClass}`}>{valueText}</p>
         {badge && (
           <span className={`inline-block px-2 py-0.5 rounded-md text-xs font-bold border ${badge.className}`}>
             {badge.text}
@@ -276,7 +276,7 @@ function BusinessRevenueSection({ summary, sessionBreakdown, goodsComboPaymentMe
           <span className="text-[11px] font-medium text-slate-500 block">
             Không gồm Combo — gồm cả Tiền mặt, VietQR &amp; Ví
           </span>
-          <p className="text-lg font-black font-mono text-slate-900 pt-0.5">
+          <p className="text-lg font-black tabular-nums text-slate-900 pt-0.5">
             {formatVnd(summary.netServiceRevenue)} ₫
           </p>
           <ul className="space-y-0.5 text-xs text-slate-600 list-disc pl-4 pt-1">
@@ -289,7 +289,7 @@ function BusinessRevenueSection({ summary, sessionBreakdown, goodsComboPaymentMe
 
         <div className="p-4 space-y-1">
           <span className="text-xs font-bold text-slate-700 block">Gói Combo</span>
-          <p className="text-lg font-black font-mono text-slate-900 pt-0.5">
+          <p className="text-lg font-black tabular-nums text-slate-900 pt-0.5">
             {formatVnd(summary.totalComboSales)} ₫
           </p>
           <p className="text-xs text-slate-600 pt-1">Chỉ thanh toán qua Ví chính</p>
@@ -297,7 +297,7 @@ function BusinessRevenueSection({ summary, sessionBreakdown, goodsComboPaymentMe
 
         <div className="p-4 space-y-1">
           <span className="text-xs font-bold text-slate-700 block">Giờ Chơi Phòng Máy</span>
-          <p className="text-lg font-black font-mono text-slate-900 pt-0.5">
+          <p className="text-lg font-black tabular-nums text-slate-900 pt-0.5">
             {formatVnd(roundedSessionRevenue)} ₫
           </p>
           <ul className="space-y-0.5 text-xs text-slate-600 list-disc pl-4 pt-1">
@@ -335,7 +335,7 @@ function WalletAndBonusSection({ summary }) {
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200">
         <div className="p-4 space-y-1.5">
           <span className="text-xs font-bold text-slate-700 block">Tổng Nạp Vào Ví Chính</span>
-          <p className="text-base font-black font-mono text-slate-900">
+          <p className="text-base font-black tabular-nums text-slate-900">
             {formatPositiveOrZeroVnd(totalTopup)}
           </p>
           <span className="text-xs text-slate-600 block">
@@ -345,7 +345,7 @@ function WalletAndBonusSection({ summary }) {
 
         <div className="p-4 space-y-1.5">
           <span className="text-xs font-bold text-slate-700 block">Mua Hàng &amp; Combo Qua Ví</span>
-          <p className="text-base font-black font-mono text-slate-900">
+          <p className="text-base font-black tabular-nums text-slate-900">
             {formatVnd(totalWalletSpent)} ₫
           </p>
           <ul className="space-y-0.5 text-xs text-slate-600 list-disc pl-4">
@@ -356,7 +356,7 @@ function WalletAndBonusSection({ summary }) {
 
         <div className="p-4 space-y-1.5">
           <span className="text-xs font-bold text-slate-700 block">Hoàn Tiền Về Ví</span>
-          <p className="text-base font-black font-mono text-slate-900">
+          <p className="text-base font-black tabular-nums text-slate-900">
             {formatPositiveOrZeroVnd(walletRefund)}
           </p>
           <ul className="space-y-0.5 text-xs text-slate-600 list-disc pl-4">
@@ -367,7 +367,7 @@ function WalletAndBonusSection({ summary }) {
 
         <div className="p-4 space-y-1.5">
           <span className="text-xs font-bold text-slate-700 block">Khuyến Mãi Thực Tặng</span>
-          <p className={`text-base font-black font-mono ${bonusNetClass}`}>
+          <p className={`text-base font-black tabular-nums ${bonusNetClass}`}>
             {formatSignedVnd(bonusNetVal)} ₫
           </p>
           <span className="inline-block px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-[11px] font-bold text-slate-600">

@@ -74,7 +74,7 @@ function WalletTooltip({ active, payload, label, granularity }) {
 
   return (
     <div className="bg-slate-900 text-white p-3 rounded-xl shadow-xl border border-slate-700 text-xs max-w-[300px]">
-      <p className="font-mono text-slate-200 font-bold mb-2 pb-1.5 border-b border-slate-700">
+      <p className="tabular-nums text-slate-200 font-bold mb-2 pb-1.5 border-b border-slate-700">
         {headingText}
       </p>
       <div className="space-y-2">
@@ -85,7 +85,7 @@ function WalletTooltip({ active, payload, label, granularity }) {
                 <span className={`w-2 h-2 rounded-full ${item.dotClass}`} />
                 {item.label}:
               </span>
-              <span className="font-mono font-bold whitespace-nowrap">
+              <span className="tabular-nums font-bold whitespace-nowrap">
                 {amountMap[item.key].toLocaleString('vi-VN')} ₫
               </span>
             </div>
@@ -94,7 +94,7 @@ function WalletTooltip({ active, payload, label, granularity }) {
         ))}
         <div className="pt-2 mt-1 border-t border-slate-700 flex items-center justify-between gap-3 font-extrabold text-white">
           <span>Tổng tiêu thụ qua ví:</span>
-          <span className="font-mono text-sm whitespace-nowrap">{total.toLocaleString('vi-VN')} ₫</span>
+          <span className="tabular-nums text-sm whitespace-nowrap">{total.toLocaleString('vi-VN')} ₫</span>
         </div>
       </div>
     </div>
@@ -106,7 +106,7 @@ function WalletChartBody({ data, granularity, loading }) {
     return (
       <div className="w-full h-72 flex flex-col items-center justify-center gap-2 text-slate-700">
         <Loader2 className="w-6 h-6 text-cyan-600 animate-spin" />
-        <span className="font-mono text-xs">Đang tổng hợp doanh thu tiêu thụ qua ví...</span>
+        <span className="tabular-nums text-xs">Đang tổng hợp doanh thu tiêu thụ qua ví...</span>
       </div>
     );
   }
@@ -143,7 +143,7 @@ function WalletChartBody({ data, granularity, loading }) {
             tickFormatter={formatCompactVND}
             tickLine={false}
             axisLine={false}
-            tick={{ fill: '#334155', fontSize: 12, fontFamily: 'monospace' }}
+            tick={{ fill: '#334155', fontSize: 12, fontFamily: 'Inter, sans-serif' }}
           />
           <Tooltip content={<WalletTooltip granularity={granularity} />} />
           <Legend

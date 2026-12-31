@@ -88,7 +88,7 @@ export default function ResetMemberPasswordModal({
               <h3 id="reset-member-password-title" className="text-base font-bold text-slate-900">
                 {resetResult ? 'Mật khẩu tạm mới' : 'Cấp lại mật khẩu tạm'}
               </h3>
-              <p className="text-[11px] text-slate-500 font-mono">
+              <p className="text-[11px] text-slate-500 tabular-nums">
                 {member.name} (@{member.username})
               </p>
             </div>
@@ -116,11 +116,11 @@ export default function ResetMemberPasswordModal({
             <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-col gap-3">
               <div className="flex items-center justify-between text-xs text-slate-600">
                 <span>Tài khoản hội viên</span>
-                <span className="font-mono font-bold text-slate-900">@{resetResult.username}</span>
+                <span className="tabular-nums font-bold text-slate-900">@{resetResult.username}</span>
               </div>
 
               <div className="flex items-center justify-between gap-2 p-3 rounded-xl bg-white border border-cyan-200">
-                <span className="font-mono text-lg font-black tracking-widest text-cyan-800 select-all">
+                <span className="tabular-nums text-lg font-black tracking-widest text-cyan-800 select-all">
                   {resetResult.tempPassword}
                 </span>
                 <button

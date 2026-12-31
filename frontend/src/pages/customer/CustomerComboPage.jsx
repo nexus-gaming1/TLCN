@@ -269,7 +269,7 @@ export default function CustomerComboPage({ user, onLogout }) {
 
                 {/* PC and Zone badges */}
                 <div className="flex items-center gap-2">
-                  <span className="px-3 py-1 rounded-xl bg-indigo-500/20 text-indigo-300 font-mono font-black text-sm border border-indigo-500/30">
+                  <span className="px-3 py-1 rounded-xl bg-indigo-500/20 text-indigo-300 font-black text-sm border border-indigo-500/30">
                     Máy: {activeCombo.computer?.computer_name || (activeCombo.computer_id ? `PC-${activeCombo.computer_id}` : 'Chưa chọn máy')}
                   </span>
                   <span className="px-3 py-1 rounded-xl bg-amber-500/20 text-amber-300 font-bold text-xs border border-amber-500/30">
@@ -286,10 +286,10 @@ export default function CustomerComboPage({ user, onLogout }) {
                       <Timer className="w-4 h-4 text-emerald-400" />
                       Thời Gian Còn Lại (Đang chạy liên tục)
                     </span>
-                    <span className="font-mono text-emerald-400 font-extrabold">{progressPercent.toFixed(0)}%</span>
+                    <span className="tabular-nums text-emerald-400 font-extrabold">{progressPercent.toFixed(0)}%</span>
                   </div>
 
-                  <div className="font-mono text-4xl sm:text-5xl font-black text-white tracking-wider my-1">
+                  <div className="tabular-nums text-4xl sm:text-5xl font-black text-white tracking-wider my-1">
                     {countdownText || 'Đang tính...'}
                   </div>
 
@@ -301,7 +301,7 @@ export default function CustomerComboPage({ user, onLogout }) {
                     />
                   </div>
 
-                  <div className="flex items-center justify-between text-[11px] text-slate-400 font-mono mt-1">
+                  <div className="flex items-center justify-between text-[11px] text-slate-400 tabular-nums mt-1">
                     <span>
                       Bắt đầu: {activeCombo.start_time ? new Date(activeCombo.start_time).toLocaleTimeString('vi-VN') : '--:--'}
                     </span>
@@ -420,7 +420,7 @@ export default function CustomerComboPage({ user, onLogout }) {
                         <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
                           Zone Cấp ≤ {combo.allowed_tier || 1}
                         </span>
-                        <span className="font-mono text-lg font-black text-emerald-600">
+                        <span className="tabular-nums text-lg font-black text-emerald-600">
                           {price.toLocaleString('vi-VN')}đ
                         </span>
                       </div>
@@ -438,7 +438,7 @@ export default function CustomerComboPage({ user, onLogout }) {
                           <Clock className="w-4 h-4 text-amber-500 shrink-0" />
                           <div>
                             <span className="text-[10px] text-slate-400 font-bold uppercase block">Thời lượng</span>
-                            <span className="font-extrabold font-mono text-slate-800">
+                            <span className="font-extrabold tabular-nums text-slate-800">
                               {durationMins} phút ({hours}h)
                             </span>
                           </div>
@@ -474,7 +474,7 @@ export default function CustomerComboPage({ user, onLogout }) {
                                 className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-amber-50/80 border border-amber-200 text-amber-900 text-xs font-semibold"
                               >
                                 <span>{it.serviceItem?.name || `Món #${it.service_item_id}`}</span>
-                                <span className="font-mono font-bold text-amber-700 bg-amber-100 px-1 rounded text-[10px]">
+                                <span className="tabular-nums font-bold text-amber-700 bg-amber-100 px-1 rounded text-[10px]">
                                   x{it.quantity}
                                 </span>
                               </span>
@@ -529,16 +529,16 @@ export default function CustomerComboPage({ user, onLogout }) {
                         <td className="py-3 px-4 font-bold text-slate-900">
                           {item.comboPackage?.name || 'Combo Time'}
                         </td>
-                        <td className="py-3 px-4 font-mono">{item.duration_minutes} phút</td>
+                        <td className="py-3 px-4 tabular-nums">{item.duration_minutes} phút</td>
                         <td className="py-3 px-4 font-mono">
                           {item.computer?.computer_name ||
                             item.rentalSessions?.[0]?.computer?.computer_name ||
                             (item.computer_id ? `PC-${item.computer_id}` : '--')}
                         </td>
-                        <td className="py-3 px-4 font-mono text-[11px] text-slate-500">
+                        <td className="py-3 px-4 tabular-nums text-[11px] text-slate-500">
                           {item.start_time ? new Date(item.start_time).toLocaleString('vi-VN') : 'Chưa kích hoạt'}
                         </td>
-                        <td className="py-3 px-4 font-mono text-[11px] text-slate-500">
+                        <td className="py-3 px-4 tabular-nums text-[11px] text-slate-500">
                           {item.end_time ? new Date(item.end_time).toLocaleString('vi-VN') : '--'}
                         </td>
                         <td className="py-3 px-4 text-right">

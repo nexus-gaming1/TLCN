@@ -113,7 +113,7 @@ export default function CustomerFoodPage({ user, onLogout }) {
                 <Monitor className="w-4 h-4 text-cyan-600" />
                 <div className="text-left text-xs">
                   <span className="text-[10px] text-slate-400 font-semibold block">VỊ TRÍ PHỤC VỤ</span>
-                  <span className="font-extrabold text-slate-800 font-mono">
+                  <span className="font-extrabold text-slate-800 tabular-nums">
                     {getStationDisplayLabel(sessionInfo)}
                   </span>
                 </div>
@@ -123,7 +123,7 @@ export default function CustomerFoodPage({ user, onLogout }) {
                 <Sparkles className="w-4 h-4 text-amber-500" />
                 <div className="text-left text-xs">
                   <span className="text-[10px] text-slate-400 font-semibold block">SỐ DƯ VÍ</span>
-                  <span className="font-black text-emerald-600 font-mono">
+                  <span className="font-black text-emerald-600 tabular-nums">
                     {walletBalance.toLocaleString('vi-VN')} đ
                   </span>
                 </div>

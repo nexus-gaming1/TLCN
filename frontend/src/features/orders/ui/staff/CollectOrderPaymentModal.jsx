@@ -72,7 +72,7 @@ export default function CollectOrderPaymentModal({
             <div>
               <h3 className="text-base font-extrabold text-slate-900">{titleText}</h3>
               <p className="text-xs text-slate-600">
-                Đơn <span className="font-mono font-bold text-slate-800">#{order.order_id}</span>
+                Đơn <span className="tabular-nums font-bold text-slate-800">#{order.order_id}</span>
                 {' · '}
                 {order.customer_name || 'Khách tại quầy'}
                 {order.computer_name ? ` (${order.computer_name})` : ''}
@@ -93,7 +93,7 @@ export default function CollectOrderPaymentModal({
 
         <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
           <span className="text-xs font-bold text-slate-700">Số tiền cần thu</span>
-          <span className="text-lg font-black font-mono text-emerald-800">
+          <span className="text-lg font-black tabular-nums text-emerald-800">
             {orderTotal.toLocaleString('vi-VN')} đ
           </span>
         </div>

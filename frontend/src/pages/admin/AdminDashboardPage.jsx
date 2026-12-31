@@ -15,10 +15,11 @@ import dashboardService from '../../shared/api/dashboard.service';
 import machineService from '../../shared/api/machine.service';
 import transactionService from '../../shared/api/transaction.service';
 import { useAuth } from '../../shared/context/AuthContext';
-import { CheckCircle2, AlertCircle, RotateCw, Power, LogOut, Info, Lock, Unlock, ArrowRightLeft, Wallet, Coins, Gift, CreditCard, Bell, Megaphone, ShoppingBag } from 'lucide-react';
+import { RotateCw, Power, LogOut, Info, Lock, Unlock, ArrowRightLeft, Wallet, Coins, Gift, CreditCard, Bell, ShoppingBag } from 'lucide-react';
 import { useMachines } from '../../shared/hooks/useMachines';
 import { useMachineSocket } from '../../shared/hooks/useMachineSocket';
 import AnnouncementManagementModal from '../staff/components/AnnouncementManagementModal';
+import FloatingToast from '../../shared/ui/FloatingToast';
 
 // Kiểm tra thẻ máy có đang trong phiên thuê từ xa (REMOTE) hay không
 function isRemoteStation(station) {
@@ -93,7 +94,11 @@ export default function AdminDashboardPage({ user, onLogout }) {
     const [counterOrderMember, setCounterOrderMember] = useState(null);
 
     const showGlobalToast = (text, isError = false) => {
-        setToastMessage({ text, isError });
+        setToastMessage({
+            type: isError ? 'error' : 'success',
+            title: isError ? 'Thao tác thất bại' : 'Thành công',
+            message: text,
+        });
         setTimeout(() => setToastMessage(null), 3500);
     };
 
@@ -323,11 +328,23 @@ export default function AdminDashboardPage({ user, onLogout }) {
         }
     };
 
+    const getStationLabel = (stationIdOrCode) => {
+        if (stationIdOrCode === null || stationIdOrCode === undefined) return null;
+        const found = allStationsList.find(
+            (st) =>
+                Number(st.computer_id) === Number(stationIdOrCode) ||
+                st.id === stationIdOrCode ||
+                st.id === `PC-${stationIdOrCode}`
+        );
+        return found?.id || found?.computer_name || null;
+    };
+
     const handleSendNotification = async ({ machineId, title, message, type }) => {
         try {
             if (machineId) {
                 await machineService.sendNotification(machineId, { title, message, type });
-                showGlobalToast(`Đã gửi thông báo tới máy ${machineId}.`);
+                const targetName = notificationModal.station?.id || getStationLabel(machineId);
+                showGlobalToast(targetName ? `Đã gửi thông báo tới máy ${targetName}.` : 'Đã gửi thông báo tới máy trạm.');
             } else {
                 await machineService.broadcastNotification({ title, message, type });
                 showGlobalToast('Đã phát thông báo tới tất cả máy trạm.');
@@ -414,7 +431,12 @@ export default function AdminDashboardPage({ user, onLogout }) {
 
         try {
             await machineService.changeStatus(computerId, newStatus);
-            showGlobalToast(`Đã gửi lệnh điều khiển (${newStatus}) tới máy ID #${computerId} thành công!`);
+            const targetName = getStationLabel(computerId);
+            showGlobalToast(
+                targetName
+                    ? `Đã gửi lệnh điều khiển (${newStatus}) tới máy ${targetName} thành công!`
+                    : `Đã gửi lệnh điều khiển (${newStatus}) tới máy trạm thành công!`
+            );
             await loadDashboardData(false);
         } catch (error) {
             showGlobalToast(error.message || 'Lỗi khi gửi lệnh điều khiển trạm máy', true);
@@ -427,7 +449,12 @@ export default function AdminDashboardPage({ user, onLogout }) {
         setSelectedStation(null);
         try {
             await machineService.switchStation(fromId, toId, memberId);
-            showGlobalToast(`Đã chuyển phiên chơi từ máy ID #${fromId} sang máy ID #${toId} thành công!`);
+            const fromName = getStationLabel(fromId);
+            const toName = getStationLabel(toId);
+            const switchMessage = fromName && toName
+                ? `Đã chuyển phiên chơi (${fromName} → ${toName}) thành công!`
+                : 'Đã chuyển phiên chơi sang máy trạm mới thành công!';
+            showGlobalToast(switchMessage);
             await loadDashboardData(false);
         } catch (error) {
             showGlobalToast(error.message || 'Lỗi khi thực hiện chuyển trạm máy', true);
@@ -497,21 +524,7 @@ export default function AdminDashboardPage({ user, onLogout }) {
     return (
         <div className="bg-[#F8F9FA] font-sans text-slate-800 antialiased min-h-screen relative">
             {/* Global Toast Notification */}
-            {toastMessage && (
-                <div
-                    className={`fixed top-20 right-6 z-50 p-4 rounded-xl border font-bold text-xs flex items-center gap-2.5 shadow-xl animate-in slide-in-from-right duration-200 ${toastMessage.isError
-                        ? 'bg-rose-50 border-rose-200 text-rose-800'
-                        : 'bg-emerald-50 border-emerald-200 text-emerald-800'
-                        }`}
-                >
-                    {toastMessage.isError ? (
-                        <AlertCircle className="w-5 h-5 text-rose-600 shrink-0" />
-                    ) : (
-                        <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
-                    )}
-                    <span>{toastMessage.text}</span>
-                </div>
-            )}
+            <FloatingToast toast={toastMessage} onClose={() => setToastMessage(null)} />
 
             {/* TOP UNIFIED HEADER */}
             <Header
@@ -527,39 +540,28 @@ export default function AdminDashboardPage({ user, onLogout }) {
 
             {/* MAIN CONTENT WRAPPER */}
             <div className="lg:pl-[240px]">
-                <main className="w-full pt-16 min-h-screen bg-[#F8F9FA] pb-20">
-                    <section className="p-6 bg-white border-b border-slate-200/80">
-                        <SubHeader
-                            viewMode={viewMode}
-                            setViewMode={setViewMode}
-                            sortBy={sortBy}
-                            setSortBy={setSortBy}
-                            onTriggerWakeOnLan={handleTriggerWakeOnLan}
-                            onOpenBroadcastModal={() => setNotificationModal({ isOpen: true, station: null })}
-                        />
+                <main className="relative pt-20 sm:pt-[88px] pb-20 min-h-screen bg-[#F8F9FA] w-full px-4 sm:px-6 lg:px-8 flex flex-col justify-between">
+                    <div className="flex flex-col w-full max-w-[1440px] mx-auto gap-5 sm:gap-6">
+                        <section className="p-5 sm:p-6 rounded-2xl bg-white border border-slate-200/80 shadow-xs space-y-5">
+                            <SubHeader
+                                viewMode={viewMode}
+                                setViewMode={setViewMode}
+                                sortBy={sortBy}
+                                setSortBy={setSortBy}
+                                isAdmin={isAdmin}
+                                onOpenAnnouncementModal={() => setIsAnnouncementModalOpen(true)}
+                                onTriggerWakeOnLan={handleTriggerWakeOnLan}
+                                onOpenBroadcastModal={() => setNotificationModal({ isOpen: true, station: null })}
+                            />
 
-                        {isAdmin && (
-                            <div className="flex justify-end my-3">
-                                <button
-                                    type="button"
-                                    onClick={() => setIsAnnouncementModalOpen(true)}
-                                    className="px-3.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-extrabold text-xs transition shadow-xs flex items-center gap-1.5 shrink-0 cursor-pointer"
-                                    title="Quản lý thông báo hiển thị toàn phòng máy"
-                                >
-                                    <Megaphone className="w-4 h-4" />
-                                    <span>Quản lý thông báo</span>
-                                </button>
-                            </div>
-                        )}
+                            <KpiCards
+                                metrics={metrics}
+                                filter={filter}
+                                setFilter={setFilter}
+                            />
+                        </section>
 
-                        <KpiCards
-                            metrics={metrics}
-                            filter={filter}
-                            setFilter={setFilter}
-                        />
-                    </section>
-
-                    <div className="p-6 space-y-6">
+                        <div className="space-y-6">
                         {loading ? (
                             <div className="p-12 text-center text-slate-400 text-xs">
                                 ⏳ Đang nạp dữ liệu trạm máy từ CSDL Sequelize...
@@ -598,6 +600,7 @@ export default function AdminDashboardPage({ user, onLogout }) {
                                 );
                             })
                         )}
+                        </div>
                     </div>
                 </main>
             </div>

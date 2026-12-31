@@ -51,7 +51,7 @@ function MemberMetricColumn({ member, mode }) {
     const session = Number(member.sessionSpend || 0);
     return (
       <div className="flex flex-col items-end shrink-0 pl-3 text-right">
-        <span className="font-mono font-black text-xs text-cyan-800">
+        <span className="tabular-nums font-black text-xs text-cyan-800">
           {formatVnd(member.totalSpend)} ₫
         </span>
         <span className="text-xs text-slate-600 font-medium">
@@ -63,7 +63,7 @@ function MemberMetricColumn({ member, mode }) {
 
   return (
     <div className="flex flex-col items-end shrink-0 pl-3 text-right">
-      <span className="font-mono font-black text-xs text-cyan-800">
+      <span className="tabular-nums font-black text-xs text-cyan-800">
         {formatVnd(member.totalTopup)} ₫
       </span>
       <span className="text-xs text-slate-600 font-medium">Tổng nạp Ví hội viên</span>
@@ -133,7 +133,7 @@ function MemberRankingModal({ isOpen, mode, fullList, onClose }) {
             </h3>
             <p className="text-xs text-slate-600 font-medium">
               {fullList.length} hội viên — {summaryLabel}{' '}
-              <span className="font-mono font-extrabold text-cyan-800">
+              <span className="tabular-nums font-extrabold text-cyan-800">
                 {formatVnd(grandTotal)} ₫
               </span>
             </p>
@@ -181,7 +181,7 @@ function MemberRankingModal({ isOpen, mode, fullList, onClose }) {
                       <span className="text-xs font-extrabold text-slate-900 truncate">
                         {m.name || 'Hội viên không tên'}
                       </span>
-                      <span className="font-mono text-xs text-slate-600 truncate">
+                      <span className="tabular-nums text-xs text-slate-600 truncate">
                         @{m.username || `id-${m.memberId}`}
                       </span>
                     </div>
@@ -291,7 +291,7 @@ export default function MemberRankingCard({
                     <span className="text-xs font-extrabold text-slate-900 truncate">
                       {m.name || 'Hội viên không tên'}
                     </span>
-                    <span className="font-mono text-xs text-slate-600 truncate">
+                    <span className="tabular-nums text-xs text-slate-600 truncate">
                       @{m.username || `id-${m.memberId}`}
                     </span>
                   </div>

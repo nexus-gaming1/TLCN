@@ -83,7 +83,7 @@ export default function EditMemberModal({ isOpen, onClose, member, onSubmit }) {
                 disabled
                 readOnly
                 value={member.username ? `@${member.username}` : ''}
-                className="w-full px-3.5 py-2 bg-slate-100 border border-slate-200 rounded-lg text-xs font-mono font-bold text-slate-500 cursor-not-allowed opacity-75 select-none focus:outline-none"
+                className="w-full px-3.5 py-2 bg-slate-100 border border-slate-200 rounded-lg text-xs tabular-nums font-bold text-slate-500 cursor-not-allowed opacity-75 select-none focus:outline-none"
               />
             </div>
           </div>
@@ -116,14 +116,14 @@ export default function EditMemberModal({ isOpen, onClose, member, onSubmit }) {
           </div>
 
           {/* Readonly Readout Summary */}
-          <div className="pt-2 grid grid-cols-2 gap-2 text-[11px] font-mono">
+          <div className="pt-2 grid grid-cols-2 gap-2 text-[11px] tabular-nums">
             <div className="p-2 bg-slate-50 border border-slate-200/80 rounded-lg">
               <span className="text-slate-400 block font-semibold">Hạng Thành Viên:</span>
               <span className="font-bold text-indigo-700">{member.rankName || 'Đồng'}</span>
             </div>
             <div className="p-2 bg-slate-50 border border-slate-200/80 rounded-lg">
               <span className="text-slate-400 block font-semibold">Số Dư Hiện Tại:</span>
-              <span className="font-bold text-slate-900">{(member.realBalance || member.balance || 0).toLocaleString()} đ</span>
+              <span className="font-bold text-slate-900">{(member.realBalance || member.balance || 0).toLocaleString('vi-VN')} đ</span>
             </div>
           </div>
 

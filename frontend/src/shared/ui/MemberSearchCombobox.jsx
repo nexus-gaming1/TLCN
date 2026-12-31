@@ -73,9 +73,9 @@ function MemberOptionButton({ member, blockRemoteSession, onPick }) {
           <span className="text-xs font-extrabold text-slate-900 truncate">
             {member.full_name || member.username}
           </span>
-          <span className="text-[11px] font-mono text-slate-500">@{member.username}</span>
+          <span className="text-[11px] tabular-nums text-slate-500">@{member.username}</span>
           {member.phone && (
-            <span className="text-[11px] font-mono text-slate-400">• {member.phone}</span>
+            <span className="text-[11px] tabular-nums text-slate-400">• {member.phone}</span>
           )}
         </div>
 
@@ -87,7 +87,7 @@ function MemberOptionButton({ member, blockRemoteSession, onPick }) {
         </span>
       </div>
 
-      <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-slate-600">
+      <div className="flex items-center justify-between gap-2 text-[11px] tabular-nums text-slate-600">
         <span>
           Ví chính: <strong className="text-slate-900">{realBal.toLocaleString('vi-VN')}đ</strong>
         </span>
@@ -153,7 +153,7 @@ function SelectedMemberSummaryCard({ member, blockRemoteSession, onClear }) {
           <span className="text-xs font-extrabold text-slate-900 truncate">
             {member.full_name || member.username}
           </span>
-          <span className="text-[11px] font-mono text-slate-500">@{member.username}</span>
+          <span className="text-[11px] tabular-nums text-slate-500">@{member.username}</span>
           <span
             className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-bold ${meta.badgeCls}`}
           >
@@ -162,7 +162,7 @@ function SelectedMemberSummaryCard({ member, blockRemoteSession, onClear }) {
           </span>
         </div>
 
-        <div className="flex items-center gap-3 text-[11px] font-mono text-slate-600 flex-wrap">
+        <div className="flex items-center gap-3 text-[11px] tabular-nums text-slate-600 flex-wrap">
           <span>
             Ví chính: <strong className="text-slate-900">{realBal.toLocaleString('vi-VN')}đ</strong>
           </span>

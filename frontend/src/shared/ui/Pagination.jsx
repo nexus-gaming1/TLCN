@@ -131,7 +131,7 @@ export default function Pagination({
         {pageNumbers.map((p, idx) => {
           if (p === '...') {
             return (
-              <span key={`dots-${idx}`} className="px-1 text-slate-400 font-mono text-xs">
+              <span key={`dots-${idx}`} className="px-1 text-slate-400 tabular-nums text-xs">
                 ...
               </span>
             );
@@ -143,7 +143,7 @@ export default function Pagination({
               key={`page-${p}`}
               type="button"
               onClick={() => handlePageClick(p)}
-              className={`w-7 h-7 rounded-md font-mono text-xs font-bold flex items-center justify-center transition-all cursor-pointer ${isActive
+              className={`w-7 h-7 rounded-md tabular-nums text-xs font-bold flex items-center justify-center transition-all cursor-pointer ${isActive
                   ? 'bg-sky-600 text-white shadow-xs border border-sky-600'
                   : 'bg-white text-slate-700 hover:bg-slate-50 hover:text-slate-900 border border-gray-200 hover:border-gray-300 shadow-xs'
                 }`}

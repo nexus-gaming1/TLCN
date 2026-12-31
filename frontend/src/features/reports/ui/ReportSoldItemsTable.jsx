@@ -55,12 +55,12 @@ function SoldItemRow({ item }) {
           {item.trackInventory ? 'Hàng đóng gói' : 'Món chế biến'}
         </div>
       </td>
-      <td className="py-2.5 px-3 text-right font-mono text-slate-800 whitespace-nowrap">
+      <td className="py-2.5 px-3 text-right tabular-nums text-slate-800 whitespace-nowrap">
         {formatVnd(item.unitPrice)} ₫
       </td>
-      <td className="py-2.5 px-2.5 text-center font-mono text-slate-800">{item.grossQuantity}</td>
-      <td className="py-2.5 px-2.5 text-center font-mono text-sky-800">{item.comboIncludedQuantity}</td>
-      <td className="py-2.5 px-2.5 text-center font-mono">
+      <td className="py-2.5 px-2.5 text-center tabular-nums text-slate-800">{item.grossQuantity}</td>
+      <td className="py-2.5 px-2.5 text-center tabular-nums text-sky-800">{item.comboIncludedQuantity}</td>
+      <td className="py-2.5 px-2.5 text-center tabular-nums">
         <div className="font-bold text-rose-700">{item.refundedQuantity}</div>
         {Number(item.refundedQuantity || 0) > 0 && (
           <div className="text-[11px] font-medium text-slate-500">
@@ -68,19 +68,19 @@ function SoldItemRow({ item }) {
           </div>
         )}
       </td>
-      <td className="py-2.5 px-2.5 text-center font-mono font-black text-slate-900">
+      <td className="py-2.5 px-2.5 text-center tabular-nums font-black text-slate-900">
         {item.netSoldQuantity}
       </td>
-      <td className="py-2.5 px-2.5 text-center font-mono text-sky-800">
+      <td className="py-2.5 px-2.5 text-center tabular-nums text-sky-800">
         {item.trackInventory ? item.restockedQuantity : '-'}
       </td>
-      <td className="py-2.5 px-2.5 text-center font-mono text-rose-700">
+      <td className="py-2.5 px-2.5 text-center tabular-nums text-rose-700">
         {item.trackInventory ? item.discardedQuantity : '-'}
       </td>
-      <td className="py-2.5 px-2.5 text-center font-mono text-slate-700">
+      <td className="py-2.5 px-2.5 text-center tabular-nums text-slate-700">
         {item.revenueSharePercent || 0}%
       </td>
-      <td className="py-2.5 px-3 text-right font-mono font-black text-slate-900 whitespace-nowrap">
+      <td className="py-2.5 px-3 text-right tabular-nums font-black text-slate-900 whitespace-nowrap">
         {formatVnd(item.netRevenue)} ₫
       </td>
     </tr>
@@ -147,13 +147,13 @@ export default function ReportSoldItemsTable({ soldItems = [] }) {
                         ({group.items.length} mặt hàng)
                       </span>
                     </td>
-                    <td className="py-2 px-2.5 text-center font-mono font-black text-emerald-800 whitespace-nowrap">
+                    <td className="py-2 px-2.5 text-center tabular-nums font-black text-emerald-800 whitespace-nowrap">
                       {group.totalNetSold.toLocaleString('vi-VN')}
                     </td>
                     <td className="py-2 px-2.5 text-right text-xs font-bold text-slate-600" colSpan={3}>
                       Doanh thu danh mục:
                     </td>
-                    <td className="py-2 px-3 text-right font-mono font-black text-slate-900 whitespace-nowrap">
+                    <td className="py-2 px-3 text-right tabular-nums font-black text-slate-900 whitespace-nowrap">
                       {formatVnd(group.totalNetRevenue)} ₫
                     </td>
                   </tr>
@@ -167,14 +167,14 @@ export default function ReportSoldItemsTable({ soldItems = [] }) {
             <tfoot>
               <tr className="bg-slate-100 border-t-2 border-slate-300 font-black text-slate-900">
                 <td className="py-3 px-3" colSpan={2}>TỔNG CỘNG</td>
-                <td className="py-3 px-2.5 text-center font-mono">{sums.gross}</td>
-                <td className="py-3 px-2.5 text-center font-mono">{sums.combo}</td>
-                <td className="py-3 px-2.5 text-center font-mono text-rose-700">{sums.refunded}</td>
-                <td className="py-3 px-2.5 text-center font-mono text-emerald-800">{sums.net}</td>
-                <td className="py-3 px-2.5 text-center font-mono text-sky-800">{sums.restocked}</td>
-                <td className="py-3 px-2.5 text-center font-mono text-amber-800">{sums.discarded}</td>
-                <td className="py-3 px-2.5 text-center font-mono">100%</td>
-                <td className="py-3 px-3 text-right font-mono whitespace-nowrap">{formatVnd(sums.revenue)} ₫</td>
+                <td className="py-3 px-2.5 text-center tabular-nums">{sums.gross}</td>
+                <td className="py-3 px-2.5 text-center tabular-nums">{sums.combo}</td>
+                <td className="py-3 px-2.5 text-center tabular-nums text-rose-700">{sums.refunded}</td>
+                <td className="py-3 px-2.5 text-center tabular-nums text-emerald-800">{sums.net}</td>
+                <td className="py-3 px-2.5 text-center tabular-nums text-sky-800">{sums.restocked}</td>
+                <td className="py-3 px-2.5 text-center tabular-nums text-amber-800">{sums.discarded}</td>
+                <td className="py-3 px-2.5 text-center tabular-nums">100%</td>
+                <td className="py-3 px-3 text-right tabular-nums whitespace-nowrap">{formatVnd(sums.revenue)} ₫</td>
               </tr>
             </tfoot>
           </table>

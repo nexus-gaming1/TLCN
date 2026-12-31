@@ -213,7 +213,7 @@ function GameExecutableField({ executablePath, disabled, onPathChange, onLocalEx
             value={executablePath}
             onChange={(e) => onPathChange(e.target.value)}
             placeholder="D:\Games\Steam\steamapps\common\game.exe"
-            className="w-full pl-10 pr-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-mono text-xs text-slate-900 focus:outline-none focus:bg-white focus:ring-2 focus:ring-sky-500/30 transition-all truncate"
+            className="w-full pl-10 pr-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl tabular-nums text-xs text-slate-900 focus:outline-none focus:bg-white focus:ring-2 focus:ring-sky-500/30 transition-all truncate"
           />
         </div>
 
@@ -448,7 +448,7 @@ export default function GameFormModal({
               <h3 className="text-base font-extrabold text-slate-900">
                 {isEditMode ? 'Chỉnh Sửa Trò Chơi' : 'Thêm Trò Chơi Mới'}
               </h3>
-              <p className="text-xs text-slate-500 font-mono">
+              <p className="text-xs text-slate-500 tabular-nums">
                 {isEditMode
                   ? `#GM-${String(activeGame?.game_id || 0).padStart(3, '0')} • ${activeGame?.name || ''}`
                   : 'Đăng ký game vào kho thư viện Cyber SAN 10Gbps'}

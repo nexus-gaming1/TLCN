@@ -92,14 +92,14 @@ export default function PurchaseComboModal({
                 </span>
                 <h4 className="text-base font-black text-slate-900 mt-1.5">{combo.name}</h4>
                 <p className="text-xs text-slate-700 mt-0.5">
-                  Thời lượng: <strong className="text-slate-900 font-mono">{durationMinutes} phút</strong> (~
+                  Thời lượng: <strong className="text-slate-900 tabular-nums">{durationMinutes} phút</strong> (~
                   {(durationMinutes / 60).toFixed(1)} giờ)
                 </p>
               </div>
 
               <div className="text-right">
                 <span className="text-xs text-slate-600 font-bold uppercase block">Giá Trọn Gói</span>
-                <span className="text-xl font-black font-mono text-emerald-700">
+                <span className="text-xl font-black tabular-nums text-emerald-700">
                   {price.toLocaleString('vi-VN')}đ
                 </span>
               </div>
@@ -120,7 +120,7 @@ export default function PurchaseComboModal({
                         className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-white border border-amber-200 text-slate-800 text-xs font-bold shadow-2xs"
                       >
                         <span>{it.serviceItem?.name || `Món #${it.service_item_id}`}</span>
-                        <span className="text-amber-800 font-mono text-xs">x{it.quantity}</span>
+                        <span className="text-amber-800 tabular-nums text-xs">x{it.quantity}</span>
                         <span className="text-xs text-emerald-800 font-extrabold bg-emerald-50 px-1 rounded ml-1">
                           0đ
                         </span>
@@ -151,7 +151,7 @@ export default function PurchaseComboModal({
               </div>
               <div className="text-right shrink-0">
                 <span className="text-xs text-slate-600 block">Số dư ví chính</span>
-                <span className="text-sm font-mono font-black text-slate-900">
+                <span className="text-sm tabular-nums font-black text-slate-900">
                   {balance.toLocaleString('vi-VN')}đ
                 </span>
               </div>

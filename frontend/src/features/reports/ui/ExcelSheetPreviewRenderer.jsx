@@ -31,7 +31,7 @@ const SECTION_TONE = Object.freeze({
 const ALIGN_CLASS = Object.freeze({
   left: 'text-left',
   center: 'text-center',
-  right: 'text-right font-mono'
+  right: 'text-right tabular-nums'
 });
 
 const SPAN_ROW_CLASS = Object.freeze({
@@ -191,7 +191,7 @@ function ExcelSpanRow({ row, colCount }) {
         <td colSpan={2} className="bg-white font-bold text-slate-800 text-xs py-1.5 px-3 border border-slate-200">
           {row.label}
         </td>
-        <td colSpan={colCount - 3} className={`bg-white font-mono font-bold text-xs py-1.5 px-3 border border-slate-200 ${toneCls}`}>
+        <td colSpan={colCount - 3} className={`bg-white tabular-nums font-bold text-xs py-1.5 px-3 border border-slate-200 ${toneCls}`}>
           {row.value}
         </td>
       </>
@@ -240,7 +240,7 @@ function ExcelGridTable({ colCount, rows }) {
       <div className="overflow-x-auto">
         <table className="w-full border-collapse text-xs">
           <thead>
-            <tr className="bg-slate-100 text-slate-700 font-mono">
+            <tr className="bg-slate-100 text-slate-700 tabular-nums">
               <th className="w-10 py-1.5 px-2 border border-slate-300 text-center font-bold select-none" aria-label="Số thứ tự dòng" />
               {letters.map((letter) => (
                 <th key={letter} className="py-1.5 px-2.5 border border-slate-300 text-center font-bold select-none">
@@ -254,7 +254,7 @@ function ExcelGridTable({ colCount, rows }) {
               const isTabular = row.kind === 'header' || row.kind === 'data' || row.kind === 'total';
               return (
                 <tr key={row.id}>
-                  <td className="bg-slate-100 text-slate-700 font-mono text-center py-1 px-2 border border-slate-300 select-none">
+                  <td className="bg-slate-100 text-slate-700 tabular-nums text-center py-1 px-2 border border-slate-300 select-none">
                     {rowNumber}
                   </td>
                   {isTabular ? <ExcelCellRow row={row} colCount={colCount} /> : <ExcelSpanRow row={row} colCount={colCount} />}

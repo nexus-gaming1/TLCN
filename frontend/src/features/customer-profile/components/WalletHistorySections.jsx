@@ -81,7 +81,7 @@ export function WalletSummaryCards({ summary }) {
               <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
                 {card.label}
               </p>
-              <p className={`text-lg font-extrabold font-mono mt-0.5 truncate ${card.valueCls}`}>
+              <p className={`text-lg font-extrabold tabular-nums mt-0.5 truncate ${card.valueCls}`}>
                 {card.value}
               </p>
               <p className="text-[11px] text-slate-500 font-medium mt-0.5 leading-snug">
@@ -136,7 +136,7 @@ function VnDatePickerField({ id, label, value, onChange }) {
           type="button"
           onClick={handleOpenPicker}
           aria-label={`Chọn ${label.toLowerCase()}`}
-          className="flex-1 min-w-0 px-3 py-2 flex items-center justify-between gap-2 text-left text-xs font-mono font-semibold cursor-pointer focus:outline-none"
+          className="flex-1 min-w-0 px-3 py-2 flex items-center justify-between gap-2 text-left text-xs tabular-nums font-semibold cursor-pointer focus:outline-none"
         >
           <span className={displayText ? 'text-slate-800' : 'text-slate-400'}>
             {displayText || 'dd/mm/yyyy'}
@@ -285,7 +285,7 @@ function WalletTransactionRow({ item }) {
         {item.txn_code || `TXN-${String(item.transaction_id).padStart(5, '0')}`}
       </td>
 
-      <td className="py-3.5 px-4 font-mono text-xs text-slate-600 whitespace-nowrap">
+      <td className="py-3.5 px-4 tabular-nums text-xs text-slate-600 whitespace-nowrap">
         {formatWalletDateTime(item.created_at)}
       </td>
 
@@ -298,7 +298,7 @@ function WalletTransactionRow({ item }) {
               {categoryMeta.label}
             </span>
             {item.order_id && (
-              <span className="font-mono text-[11px] font-semibold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded">
+              <span className="tabular-nums text-[11px] font-semibold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded">
                 Đơn #{item.order_id}
               </span>
             )}
@@ -321,7 +321,7 @@ function WalletTransactionRow({ item }) {
       </td>
 
       <td className="py-3.5 px-4 text-right whitespace-nowrap">
-        <div className={`font-mono text-sm font-extrabold ${amountDisplay.colorCls}`}>
+        <div className={`tabular-nums text-sm font-extrabold ${amountDisplay.colorCls}`}>
           {amountDisplay.prefix}
           {formatWalletCurrency(item.amount)}
         </div>

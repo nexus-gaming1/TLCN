@@ -48,7 +48,7 @@ export default function ReportLowStockCard({ lowStockItems = [] }) {
                     Hết hàng
                   </span>
                 ) : (
-                  <span className="font-mono font-black text-rose-700">
+                  <span className="tabular-nums font-black text-rose-700">
                     Còn {stockQty}
                   </span>
                 )}

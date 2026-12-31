@@ -32,7 +32,7 @@ function InventoryOverviewKpiStrip({ revenue, soldItems = [], soldCombos = [], l
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200">
         <div className="p-5 space-y-1">
           <span className="text-xs font-bold text-slate-700 block">Tổng Đơn Hàng Hóa &amp; Combo</span>
-          <p className="text-lg font-black font-mono text-slate-900">
+          <p className="text-lg font-black tabular-nums text-slate-900">
             {stats.totalOrders.toLocaleString('vi-VN')}{' '}
             <span className="text-xs font-sans font-bold text-slate-600">đơn</span>
           </p>
@@ -43,7 +43,7 @@ function InventoryOverviewKpiStrip({ revenue, soldItems = [], soldCombos = [], l
 
         <div className="p-5 space-y-1">
           <span className="text-xs font-bold text-slate-700 block">Doanh Thu Hàng Hóa Thực Tế</span>
-          <p className="text-lg font-black font-mono text-slate-900">
+          <p className="text-lg font-black tabular-nums text-slate-900">
             {formatVnd(stats.totalGoodsRevenue)} ₫
           </p>
           <span className="text-xs text-slate-600 block">
@@ -53,7 +53,7 @@ function InventoryOverviewKpiStrip({ revenue, soldItems = [], soldCombos = [], l
 
         <div className="p-5 space-y-1">
           <span className="text-xs font-bold text-slate-700 block">Doanh Số Gói Combo</span>
-          <p className="text-lg font-black font-mono text-slate-900">
+          <p className="text-lg font-black tabular-nums text-slate-900">
             {formatVnd(stats.totalComboRevenue)} ₫
           </p>
           <span className="text-xs text-slate-600 block">
@@ -63,7 +63,7 @@ function InventoryOverviewKpiStrip({ revenue, soldItems = [], soldCombos = [], l
 
         <div className="p-5 space-y-1">
           <span className="text-xs font-bold text-slate-700 block">Cảnh Báo Tồn Kho Thấp</span>
-          <p className={`text-lg font-black font-mono ${hasLowStock ? 'text-rose-700' : 'text-slate-900'}`}>
+          <p className={`text-lg font-black tabular-nums ${hasLowStock ? 'text-rose-700' : 'text-slate-900'}`}>
             {stats.lowStockCount.toLocaleString('vi-VN')}{' '}
             <span className="text-xs font-sans font-bold text-slate-600">mặt hàng</span>
           </p>
@@ -93,7 +93,7 @@ function InventoryQuantityStrip({ soldItems = [] }) {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200">
         <div className="p-5 space-y-1">
           <span className="text-xs font-bold text-slate-700 block">Số Lượng Thực Bán</span>
-          <p className="text-lg font-black font-mono text-slate-900">
+          <p className="text-lg font-black tabular-nums text-slate-900">
             {totals.net.toLocaleString('vi-VN')}{' '}
             <span className="text-xs font-sans font-bold text-slate-600">món</span>
           </p>
@@ -104,7 +104,7 @@ function InventoryQuantityStrip({ soldItems = [] }) {
 
         <div className="p-5 space-y-1">
           <span className="text-xs font-bold text-slate-700 block">Số Lượng Khách Hoàn</span>
-          <p className="text-lg font-black font-mono text-rose-700">
+          <p className="text-lg font-black tabular-nums text-rose-700">
             {totals.refunded.toLocaleString('vi-VN')}{' '}
             <span className="text-xs font-sans font-bold text-slate-600">món</span>
           </p>
@@ -113,7 +113,7 @@ function InventoryQuantityStrip({ soldItems = [] }) {
 
         <div className="p-5 space-y-1">
           <span className="text-xs font-bold text-slate-700 block">Hoàn Lại Vào Kho</span>
-          <p className="text-lg font-black font-mono text-sky-800">
+          <p className="text-lg font-black tabular-nums text-sky-800">
             {totals.restocked.toLocaleString('vi-VN')}{' '}
             <span className="text-xs font-sans font-bold text-slate-600">món</span>
           </p>
@@ -122,7 +122,7 @@ function InventoryQuantityStrip({ soldItems = [] }) {
 
         <div className="p-5 space-y-1">
           <span className="text-xs font-bold text-slate-700 block">Hủy Bỏ Hao Hụt</span>
-          <p className="text-lg font-black font-mono text-rose-700">
+          <p className="text-lg font-black tabular-nums text-rose-700">
             {totals.discarded.toLocaleString('vi-VN')}{' '}
             <span className="text-xs font-sans font-bold text-slate-600">món</span>
           </p>

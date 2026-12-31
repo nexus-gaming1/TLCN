@@ -58,7 +58,7 @@ class GameService {
     const parsedId = this._validateId(id, 'game');
     const game = await this.repository.findById(parsedId);
     if (!game) {
-      throw new NotFoundError(`Không tìm thấy game với ID: ${parsedId}`);
+      throw new NotFoundError('Không tìm thấy game');
     }
     return game;
   }
@@ -90,7 +90,7 @@ class GameService {
     const { data, parsedComputerIds, uploadedMedia, shouldRemoveCover } = options;
     const game = await this.repository.findById(parsedId, false, { transaction });
     if (!game) {
-      throw new NotFoundError(`Không tìm thấy game với ID: ${parsedId}`);
+      throw new NotFoundError('Không tìm thấy game');
     }
 
     const oldPublicId = game.cover_image_public_id || null;
@@ -151,7 +151,7 @@ class GameService {
 
     const existingBeforeUpload = await this.repository.findById(parsedId);
     if (!existingBeforeUpload) {
-      throw new NotFoundError(`Không tìm thấy game với ID: ${parsedId}`);
+      throw new NotFoundError('Không tìm thấy game');
     }
 
     const shouldRemoveCover = parseBooleanField(data?.remove_cover_image, false);
@@ -190,7 +190,7 @@ class GameService {
     const parsedId = this._validateId(id, 'game');
     const game = await this.repository.findById(parsedId);
     if (!game) {
-      throw new NotFoundError(`Không tìm thấy game với ID: ${parsedId}`);
+      throw new NotFoundError('Không tìm thấy game');
     }
 
     const nextStatus = !game.is_available;
@@ -206,7 +206,7 @@ class GameService {
     const parsedId = this._validateId(id, 'game');
     const game = await this.repository.findById(parsedId);
     if (!game) {
-      throw new NotFoundError(`Không tìm thấy game với ID: ${parsedId}`);
+      throw new NotFoundError('Không tìm thấy game');
     }
 
     await this.repository.delete(parsedId);
@@ -220,7 +220,7 @@ class GameService {
     const parsedId = this._validateId(id, 'game');
     const game = await this.repository.findById(parsedId, true);
     if (!game) {
-      throw new NotFoundError(`Không tìm thấy game với ID: ${parsedId}`);
+      throw new NotFoundError('Không tìm thấy game');
     }
 
     await this.repository.restore(parsedId);

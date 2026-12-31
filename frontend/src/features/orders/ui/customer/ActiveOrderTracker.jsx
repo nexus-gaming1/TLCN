@@ -63,10 +63,10 @@ function ActiveOrderCard({ order, cancellingOrderId, onRequestCancel }) {
     <div className="p-4 rounded-xl border border-slate-200/80 bg-slate-50/50 hover:bg-white transition-all space-y-3 shadow-2xs">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 flex-wrap">
-          <span className="font-mono text-xs font-black text-slate-900 bg-slate-200 px-2 py-0.5 rounded">
+          <span className="tabular-nums text-xs font-black text-slate-900 bg-slate-200 px-2 py-0.5 rounded">
             #{order.order_id}
           </span>
-          <span className="text-[11px] text-slate-500 font-mono">
+          <span className="text-[11px] text-slate-500 tabular-nums">
             {new Date(order.created_at).toLocaleTimeString('vi-VN', {
               hour: '2-digit',
               minute: '2-digit',
@@ -111,10 +111,10 @@ function ActiveOrderCard({ order, cancellingOrderId, onRequestCancel }) {
       <div className="flex items-center justify-between pt-2 border-t border-slate-100 gap-2 flex-wrap">
         <div className="text-xs">
           <span className="text-slate-400">Tổng: </span>
-          <strong className={isComboOrder ? 'text-slate-700 font-semibold' : 'font-mono text-slate-900'}>
+          <strong className={isComboOrder ? 'text-slate-700 font-semibold' : 'tabular-nums text-slate-900'}>
             {totalDisplay}
           </strong>
-          <span className="text-[10px] ml-1.5 px-1.5 py-0.5 rounded bg-slate-100 font-mono text-slate-500">
+          <span className="text-[10px] ml-1.5 px-1.5 py-0.5 rounded bg-slate-100 tabular-nums text-slate-500">
             {methodLabel}
           </span>
         </div>

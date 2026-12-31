@@ -209,7 +209,7 @@ export default function GameFilterBar({
                 <X className="w-3 h-3" />
               </button>
             ) : (
-              <kbd className="font-mono text-[10px] font-bold text-slate-400 px-1.5 py-0.5 bg-slate-200/70 rounded pointer-events-none select-none">
+              <kbd className="tabular-nums text-[10px] font-bold text-slate-400 px-1.5 py-0.5 bg-slate-200/70 rounded pointer-events-none select-none">
                 ⌘K
               </kbd>
             )}

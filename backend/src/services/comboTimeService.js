@@ -50,7 +50,7 @@ class ComboTimeService {
       ]
     });
     if (!pkg) {
-      const err = new Error(`Không tìm thấy gói Combo với ID: ${comboId}`);
+      const err = new Error('Không tìm thấy gói Combo');
       err.statusCode = 404;
       throw err;
     }
@@ -114,7 +114,7 @@ class ComboTimeService {
 
           const sItem = await db.ServiceItem.findByPk(serviceItemId, { transaction });
           if (!sItem) {
-            throw new Error(`Không tìm thấy dịch vụ với ID: ${serviceItemId}`);
+            throw new Error('Không tìm thấy dịch vụ');
           }
 
           await db.ComboItem.create({
@@ -139,7 +139,7 @@ class ComboTimeService {
   async updatePackage(comboId, data) {
     const pkg = await db.ComboPackage.findByPk(comboId);
     if (!pkg) {
-      const err = new Error(`Không tìm thấy gói Combo với ID: ${comboId}`);
+      const err = new Error('Không tìm thấy gói Combo');
       err.statusCode = 404;
       throw err;
     }
@@ -222,7 +222,7 @@ class ComboTimeService {
   async togglePackageStatus(comboId, isActive) {
     const pkg = await db.ComboPackage.findByPk(comboId);
     if (!pkg) {
-      const err = new Error(`Không tìm thấy gói Combo với ID: ${comboId}`);
+      const err = new Error('Không tìm thấy gói Combo');
       err.statusCode = 404;
       throw err;
     }
@@ -237,7 +237,7 @@ class ComboTimeService {
   async deletePackage(comboId) {
     const pkg = await db.ComboPackage.findByPk(comboId);
     if (!pkg) {
-      const err = new Error(`Không tìm thấy gói Combo với ID: ${comboId}`);
+      const err = new Error('Không tìm thấy gói Combo');
       err.statusCode = 404;
       throw err;
     }
@@ -270,7 +270,7 @@ class ComboTimeService {
   async setComboItems(comboId, items = []) {
     const pkg = await db.ComboPackage.findByPk(comboId);
     if (!pkg) {
-      const err = new Error(`Không tìm thấy gói Combo với ID: ${comboId}`);
+      const err = new Error('Không tìm thấy gói Combo');
       err.statusCode = 404;
       throw err;
     }
@@ -283,7 +283,7 @@ class ComboTimeService {
         if (qty < 1) continue;
         const sItem = await db.ServiceItem.findByPk(item.service_item_id, { transaction });
         if (!sItem) {
-          throw new Error(`Món dịch vụ ID ${item.service_item_id} không tồn tại`);
+          throw new Error('Món dịch vụ không tồn tại');
         }
         await db.ComboItem.create({
           combo_id: comboId,
@@ -362,7 +362,7 @@ class ComboTimeService {
     });
 
     if (!member) {
-      const err = new Error(`Không tìm thấy tài khoản hội viên với ID: ${memberId}`);
+      const err = new Error('Không tìm thấy tài khoản hội viên');
       err.statusCode = 404;
       throw err;
     }
@@ -384,7 +384,7 @@ class ComboTimeService {
     });
 
     if (!comboPackage) {
-      const err = new Error(`Không tìm thấy gói Combo với ID: ${comboId}`);
+      const err = new Error('Không tìm thấy gói Combo');
       err.statusCode = 404;
       throw err;
     }
@@ -432,7 +432,7 @@ class ComboTimeService {
           lock: transaction.LOCK.UPDATE
         });
         if (!targetComputer) {
-          const err = new Error(`Không tìm thấy máy trạm với ID: ${computerId}`);
+          const err = new Error('Không tìm thấy máy trạm');
           err.statusCode = 404;
           throw err;
         }
@@ -626,7 +626,7 @@ class ComboTimeService {
       });
 
       if (!comboTime) {
-        const err = new Error(`Không tìm thấy phiên ComboTime với ID: ${comboTimeId}`);
+        const err = new Error('Không tìm thấy phiên ComboTime');
         err.statusCode = 404;
         throw err;
       }
@@ -807,7 +807,7 @@ async endSessionEarly({ comboTimeId, memberId }) {
 
     if (!comboTime) {
       const err = new Error(
-        `Không tìm thấy ComboTime với ID: ${comboTimeId}`
+        'Không tìm thấy ComboTime'
       );
       err.statusCode = 404;
       throw err;

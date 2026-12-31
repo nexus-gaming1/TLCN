@@ -162,9 +162,9 @@ export default function MemberPrintView({
                 { label: 'Tổng số dư toàn bộ tài khoản hội viên', val: `${totalBalance.toLocaleString('vi-VN')} VNĐ`, rate: 'Tổng hạn mức chi tiêu', highlight: true, bold: true }
               ].map((item, idx) => (
                 <tr key={idx} className={`border-b border-slate-200 ${item.highlight ? 'bg-slate-50/70 font-semibold' : ''}`}>
-                  <td className="py-2 px-3 border-r border-slate-200 text-center font-mono">{idx + 1}</td>
+                  <td className="py-2 px-3 border-r border-slate-200 text-center tabular-nums">{idx + 1}</td>
                   <td className={`py-2 px-3 border-r border-slate-200 ${item.bold ? 'font-bold text-slate-900' : ''}`}>{item.label}</td>
-                  <td className={`py-2 px-3 border-r border-slate-200 text-right font-mono ${item.bold ? 'font-extrabold text-slate-900 text-[11px]' : ''}`}>{item.val}</td>
+                  <td className={`py-2 px-3 border-r border-slate-200 text-right tabular-nums ${item.bold ? 'font-extrabold text-slate-900 text-[11px]' : ''}`}>{item.val}</td>
                   <td className="py-2 px-3 text-center text-slate-600 font-medium">{item.rate}</td>
                 </tr>
               ))}
@@ -208,22 +208,22 @@ export default function MemberPrintView({
 
                   return (
                     <tr key={m.id || idx} className="border-b border-slate-200">
-                      <td className="py-1 px-1.5 border-r border-slate-200 text-center font-mono">{idx + 1}</td>
-                      <td className="py-1 px-1 border-r border-slate-200 font-mono font-bold text-center text-[9px] whitespace-nowrap">{m.uid}</td>
+                      <td className="py-1 px-1.5 border-r border-slate-200 text-center tabular-nums">{idx + 1}</td>
+                      <td className="py-1 px-1 border-r border-slate-200 tabular-nums font-bold text-center text-[9px] whitespace-nowrap">{m.uid}</td>
                       <td className="py-1 px-2 border-r border-slate-200 font-bold">{m.name}</td>
-                      <td className="py-1 px-1.5 border-r border-slate-200 font-mono text-[9px] break-all">{m.username}</td>
-                      <td className="py-1 px-1.5 border-r border-slate-200 text-center font-mono">{m.phone || '-'}</td>
+                      <td className="py-1 px-1.5 border-r border-slate-200 tabular-nums text-[9px] break-all">{m.username}</td>
+                      <td className="py-1 px-1.5 border-r border-slate-200 text-center tabular-nums">{m.phone || '-'}</td>
                       <td className="py-1 px-1.5 border-r border-slate-200 text-center font-semibold">{rankName}</td>
-                      <td className="py-1 px-2 border-r border-slate-200 text-right font-mono whitespace-nowrap">
+                      <td className="py-1 px-2 border-r border-slate-200 text-right tabular-nums whitespace-nowrap">
                         {realBal.toLocaleString('vi-VN')}
                       </td>
-                      <td className="py-1 px-2 border-r border-slate-200 text-right font-mono whitespace-nowrap text-slate-600">
+                      <td className="py-1 px-2 border-r border-slate-200 text-right tabular-nums whitespace-nowrap text-slate-600">
                         {bonusBal.toLocaleString('vi-VN')}
                       </td>
-                      <td className="py-1 px-2 border-r border-slate-200 text-right font-mono font-bold whitespace-nowrap text-slate-900">
+                      <td className="py-1 px-2 border-r border-slate-200 text-right tabular-nums font-bold whitespace-nowrap text-slate-900">
                         {totalBal.toLocaleString('vi-VN')}
                       </td>
-                      <td className="py-1 px-1.5 border-r border-slate-200 text-center font-mono">{m.pts || 0}</td>
+                      <td className="py-1 px-1.5 border-r border-slate-200 text-center tabular-nums">{m.pts || 0}</td>
                       <td className="py-1 px-1.5 text-center font-semibold">
                         {statusPrint}
                       </td>
@@ -238,13 +238,13 @@ export default function MemberPrintView({
                   <td colSpan="6" className="py-1.5 px-2 border-r border-slate-300 text-right uppercase text-[9.5px]">
                     Tổng cộng số dư toàn danh sách:
                   </td>
-                  <td className="py-1.5 px-2 border-r border-slate-300 text-right font-mono text-[11px] whitespace-nowrap">
+                  <td className="py-1.5 px-2 border-r border-slate-300 text-right tabular-nums text-[11px] whitespace-nowrap">
                     {totalRealBalance.toLocaleString('vi-VN')}
                   </td>
-                  <td className="py-1.5 px-2 border-r border-slate-300 text-right font-mono text-[11px] whitespace-nowrap text-slate-700">
+                  <td className="py-1.5 px-2 border-r border-slate-300 text-right tabular-nums text-[11px] whitespace-nowrap text-slate-700">
                     {totalBonusBalance.toLocaleString('vi-VN')}
                   </td>
-                  <td className="py-1.5 px-2 border-r border-slate-300 text-right font-mono text-[11px] whitespace-nowrap text-slate-900">
+                  <td className="py-1.5 px-2 border-r border-slate-300 text-right tabular-nums text-[11px] whitespace-nowrap text-slate-900">
                     {totalBalance.toLocaleString('vi-VN')}
                   </td>
                   <td colSpan="2" className="py-1.5 px-2 text-slate-500 italic text-[9.5px] text-center">

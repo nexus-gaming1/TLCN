@@ -414,7 +414,7 @@ test('[COMBO-TIME-12] getPackageById throws 404 when package does not exist', as
     comboTimeService.getPackageById(999),
     (error) => {
       assert.equal(error.statusCode, 404);
-      assert.equal(error.message, 'Không tìm thấy gói Combo với ID: 999');
+      assert.equal(error.message, 'Không tìm thấy gói Combo');
       return true;
     }
   );
@@ -568,7 +568,7 @@ test('[COMBO-TIME-17] endSessionEarly throws 404 and rolls back when ComboTime d
       assert.equal(error.statusCode, 404);
       assert.equal(
         error.message,
-        'Không tìm thấy ComboTime với ID: 999'
+        'Không tìm thấy ComboTime'
       );
       return true;
     }

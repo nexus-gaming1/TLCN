@@ -101,7 +101,7 @@ export default function SwitchComboStationModal({
           {/* Current Machine & Zone Comparison Banner */}
           <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 grid grid-cols-2 gap-4">
             <div>
-              <span className="text-[10px] font-mono font-bold uppercase text-slate-400 block">MÁY HIỆN TẠI</span>
+              <span className="text-[10px] font-bold uppercase text-slate-400 block">MÁY HIỆN TẠI</span>
               <h4 className="text-sm font-extrabold text-slate-900 mt-0.5">{currentComputerName}</h4>
               <p className="text-xs text-slate-500">
                 Zone hiện tại: {comboTime.computer?.ComputerZone?.zone_name || 'Mặc định'}
@@ -109,7 +109,7 @@ export default function SwitchComboStationModal({
             </div>
 
             <div className="text-right">
-              <span className="text-[10px] font-mono font-bold uppercase text-slate-400 block">CẤP ZONE TỐI ĐA</span>
+              <span className="text-[10px] tabular-nums font-bold uppercase text-slate-400 block">CẤP ZONE TỐI ĐA</span>
               <span className="inline-block mt-0.5 px-2.5 py-1 rounded-full text-xs font-black bg-amber-100 text-amber-800 border border-amber-300">
                 Zone Tier ≤ {allowedTier}
               </span>

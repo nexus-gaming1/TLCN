@@ -92,13 +92,13 @@ export default function MachineTable({
           <span className="font-extrabold text-sm text-slate-900">
             Danh Sách Trạm Máy
           </span>
-          <span className="font-mono text-[10px] font-extrabold px-2 py-0.5 rounded bg-sky-100 text-sky-800 uppercase tracking-wider">
+          <span className="tabular-nums text-[10px] font-extrabold px-2 py-0.5 rounded bg-sky-100 text-sky-800 uppercase tracking-wider">
             {machines.length} MÁY TRẠM
           </span>
         </div>
 
         {/* Realtime Status */}
-        <div className="hidden sm:flex items-center gap-2 font-mono text-[11px] text-slate-500">
+        <div className="hidden sm:flex items-center gap-2 tabular-nums text-[11px] text-slate-500">
           <span className="relative flex h-2 w-2">
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
             <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
@@ -112,7 +112,7 @@ export default function MachineTable({
       <div className="w-full overflow-x-auto">
         <table className="w-full text-left border-collapse min-w-[1050px]" id="machineFleetTable">
           <thead>
-            <tr className="bg-slate-100 text-slate-700 text-[11px] uppercase tracking-wider select-none border-b-2 border-slate-300 font-extrabold">
+            <tr className="bg-slate-100/90 text-slate-700 text-[11px] uppercase tracking-wider select-none border-b border-slate-200 font-extrabold">
               <th className="w-12 py-3 px-4 text-center">
                 <input
                   type="checkbox"
@@ -171,14 +171,14 @@ export default function MachineTable({
                   {/* PC ID / IP & MAC Address */}
                   <td className="py-4 px-4 whitespace-nowrap">
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center font-mono text-xs font-extrabold shadow-sm shrink-0">
+                      <div className="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center tabular-nums text-xs font-extrabold shadow-sm shrink-0">
                         {m.numericId || String(m.computer_id || '00').padStart(2, '0')}
                       </div>
                       <div className="flex flex-col justify-center">
                         <span className="text-sm font-extrabold text-slate-900 leading-tight" title={m.id}>
                           {m.id}
                         </span>
-                        <span className="font-mono text-[11px] text-slate-600 flex items-center gap-1 mt-0.5 font-medium">
+                        <span className="tabular-nums text-[11px] text-slate-600 flex items-center gap-1 mt-0.5 font-medium">
                           <span
                             className={`h-1.5 w-1.5 rounded-full shrink-0 ${
                               STATUS_DOT_CLASS[statusUpper] || 'bg-slate-400'
@@ -202,7 +202,7 @@ export default function MachineTable({
                         </span>
                         {m.zoneName}
                       </span>
-                      <span className="text-[11px] font-mono text-emerald-600 font-extrabold">
+                      <span className="text-[11px] tabular-nums text-emerald-600 font-extrabold">
                         {m.price_per_hour ? `${m.price_per_hour.toLocaleString()}đ/h` : '10.000đ/h'}
                       </span>
                     </div>
@@ -211,7 +211,7 @@ export default function MachineTable({
                   {/* Hardware */}
                   <td className="py-4 px-4 max-w-[340px]">
                     <div className="flex flex-col gap-1.5 max-w-[320px]">
-                      <div className="flex items-center gap-2 flex-wrap text-[11px] font-mono font-medium text-slate-700">
+                      <div className="flex items-center gap-2 flex-wrap text-[11px] tabular-nums font-medium text-slate-700">
                         {/* CPU */}
                         <span className="inline-flex items-center gap-1">
                           <Cpu className="w-3 h-3 text-slate-500" />

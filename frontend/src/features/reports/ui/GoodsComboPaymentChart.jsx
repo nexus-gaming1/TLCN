@@ -25,7 +25,7 @@ const CustomGoodsPieTooltip = ({ active, payload, totalAmount }) => {
   return (
     <div className="bg-slate-900 text-white px-3 py-2 rounded-xl shadow-xl border border-slate-700 text-xs">
       <span className="font-bold block text-slate-200">{name}</span>
-      <span className="font-mono text-sm font-black text-amber-300 mt-0.5 block">
+      <span className="tabular-nums text-sm font-black text-amber-300 mt-0.5 block">
         {total.toLocaleString('vi-VN')} ₫ ({pct}%)
       </span>
     </div>
@@ -100,7 +100,7 @@ export default function GoodsComboPaymentChart({ data = [] }) {
                   {METHOD_LABELS[entry.method] || entry.method}
                 </span>
               </div>
-              <div className="flex items-center gap-1.5 font-mono shrink-0">
+              <div className="flex items-center gap-1.5 tabular-nums shrink-0">
                 <span className="font-black text-slate-900">{amount.toLocaleString('vi-VN')} ₫</span>
                 <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-bold text-xs">
                   {pct}%

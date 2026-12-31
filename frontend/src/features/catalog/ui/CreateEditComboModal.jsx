@@ -247,7 +247,7 @@ export default function CreateEditComboModal({
                   value={formData.price}
                   onChange={(e) => setFormData({ ...formData, price: e.target.value })}
                   placeholder="50000"
-                  className="w-full pl-9 pr-3.5 py-2 rounded-xl border border-slate-300 text-sm font-mono font-bold text-slate-900 focus:outline-none focus:border-amber-500"
+                  className="w-full pl-9 pr-3.5 py-2 rounded-xl border border-slate-300 text-sm tabular-nums font-bold text-slate-900 focus:outline-none focus:border-amber-500"
                   required
                 />
                 <DollarSign className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
@@ -266,12 +266,12 @@ export default function CreateEditComboModal({
                   value={formData.duration_minutes}
                   onChange={(e) => setFormData({ ...formData, duration_minutes: e.target.value })}
                   placeholder="180"
-                  className="w-full pl-9 pr-3.5 py-2 rounded-xl border border-slate-300 text-sm font-mono font-bold text-slate-900 focus:outline-none focus:border-amber-500"
+                  className="w-full pl-9 pr-3.5 py-2 rounded-xl border border-slate-300 text-sm tabular-nums font-bold text-slate-900 focus:outline-none focus:border-amber-500"
                   required
                 />
                 <Clock className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
               </div>
-              <span className="text-[10px] text-slate-500 font-mono mt-0.5 block">
+              <span className="text-[10px] text-slate-500 tabular-nums mt-0.5 block">
                 ≈ {(formData.duration_minutes / 60).toFixed(1)} giờ chơi
               </span>
             </div>
@@ -309,7 +309,7 @@ export default function CreateEditComboModal({
                 type="time"
                 value={formData.start_time}
                 onChange={(e) => setFormData({ ...formData, start_time: e.target.value })}
-                className="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-mono font-bold text-slate-800"
+                className="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs tabular-nums font-bold text-slate-800"
               />
               <span className="text-[10px] text-slate-400 mt-0.5 block">Để trống nếu áp dụng cả ngày</span>
             </div>
@@ -322,7 +322,7 @@ export default function CreateEditComboModal({
                 type="time"
                 value={formData.end_time}
                 onChange={(e) => setFormData({ ...formData, end_time: e.target.value })}
-                className="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-mono font-bold text-slate-800"
+                className="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs tabular-nums font-bold text-slate-800"
               />
               <span className="text-[10px] text-slate-400 mt-0.5 block">VD: Đêm 23:00 - 06:00 sáng</span>
             </div>
@@ -347,7 +347,7 @@ export default function CreateEditComboModal({
                 className="px-3 py-1.5 rounded-lg bg-amber-50 text-amber-700 hover:bg-amber-100 border border-amber-200 font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
-                <span>+ Thêm Món</span>
+                <span>Thêm Món</span>
               </button>
             </div>
 
@@ -383,7 +383,7 @@ export default function CreateEditComboModal({
                         max="20"
                         value={ci.quantity}
                         onChange={(e) => handleItemChange(idx, 'quantity', Number(e.target.value))}
-                        className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-mono font-bold text-center text-slate-800"
+                        className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs tabular-nums font-bold text-center text-slate-800"
                         placeholder="SL"
                       />
                     </div>

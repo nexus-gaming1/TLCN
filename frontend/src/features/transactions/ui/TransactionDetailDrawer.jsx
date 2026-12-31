@@ -66,7 +66,7 @@ function buildDetailRows(transaction, categoryUpper, methodUpper, orderId, forma
       key: 'phone',
       label: 'Số Điện Thoại:',
       value: phone,
-      valueClass: 'font-mono font-medium text-slate-800'
+      valueClass: 'tabular-nums font-medium text-slate-800'
     });
   }
 
@@ -76,7 +76,7 @@ function buildDetailRows(transaction, categoryUpper, methodUpper, orderId, forma
       label: 'Mã Đơn Hàng:',
       icon: Hash,
       value: `#${orderId}`,
-      valueClass: 'font-mono font-bold text-cyan-700'
+      valueClass: 'tabular-nums font-bold text-cyan-700'
     });
   }
 
@@ -93,7 +93,7 @@ function buildDetailRows(transaction, categoryUpper, methodUpper, orderId, forma
       label: 'Thời Gian:',
       icon: Calendar,
       value: formattedDate,
-      valueClass: 'font-mono text-slate-800'
+      valueClass: 'tabular-nums text-slate-800'
     },
     {
       key: 'category',
@@ -163,7 +163,7 @@ function RefundAuditSection({ transaction, categoryUpper, orderId }) {
         {orderId && (
           <div className="flex items-center justify-between gap-3">
             <span className="text-slate-500 shrink-0">Mã đơn gốc:</span>
-            <span className="font-mono font-bold text-slate-900">Đơn #{orderId}</span>
+            <span className="tabular-nums font-bold text-slate-900">Đơn #{orderId}</span>
           </div>
         )}
 
@@ -287,10 +287,10 @@ export default function TransactionDetailDrawer({ transaction, onClose, onRefund
         <div className="p-4 sm:p-6 overflow-y-auto space-y-5 flex-1 text-sm">
           {/* Amount Header Banner */}
           <div className="p-4 bg-sky-50 rounded-xl border border-sky-100 text-center flex flex-col items-center gap-1">
-            <span className="text-xs text-sky-800 uppercase font-mono tracking-wider font-semibold">
+            <span className="text-xs text-sky-800 uppercase tabular-nums tracking-wider font-semibold">
               Tổng Giá Trị Giao Dịch
             </span>
-            <span className={`font-mono text-2xl sm:text-3xl font-extrabold ${amountStyle.colorClass}`}>
+            <span className={`tabular-nums text-2xl sm:text-3xl font-extrabold ${amountStyle.colorClass}`}>
               {amountStyle.prefix}
               {amountStr}
             </span>

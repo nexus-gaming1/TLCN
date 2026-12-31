@@ -103,7 +103,7 @@ export default function ActivateComboModal({
               <span className="text-[10px] font-bold uppercase text-slate-400 block">GÓI SẮP KÍCH HOẠT</span>
               <h4 className="text-sm font-extrabold text-slate-900 mt-0.5">{comboName}</h4>
               <p className="text-xs text-slate-500">
-                Thời lượng: <strong className="font-mono text-slate-800">{comboTime.duration_minutes} phút</strong>
+                Thời lượng: <strong className="tabular-nums text-slate-800">{comboTime.duration_minutes} phút</strong>
               </p>
             </div>
 

@@ -152,7 +152,7 @@ export default function ProfileAccountForm({
               value={otpInput}
               onChange={(e) => setOtpInput(e.target.value.replaceAll(/\D/g, '').slice(0, 6))}
               placeholder="Nhập 6 chữ số"
-              className="w-full sm:w-40 rounded-lg border border-cyan-300 bg-white px-3 py-1.5 text-sm font-mono font-bold tracking-widest text-slate-900 focus:outline-none focus:ring-2 focus:ring-cyan-500/30"
+              className="w-full sm:w-40 rounded-lg border border-cyan-300 bg-white px-3 py-1.5 text-sm tabular-nums font-bold tracking-widest text-slate-900 focus:outline-none focus:ring-2 focus:ring-cyan-500/30"
             />
             <button
               type="button"

@@ -143,7 +143,7 @@ export default function ReportTimeFilterBar({
               step="1"
               value={startDate}
               onChange={handleStartChange}
-              className="bg-transparent font-mono text-xs font-bold text-slate-900 outline-none cursor-pointer"
+              className="bg-transparent tabular-nums text-xs font-bold text-slate-900 outline-none cursor-pointer"
             />
           </div>
 
@@ -160,7 +160,7 @@ export default function ReportTimeFilterBar({
               step="1"
               value={endDate}
               onChange={handleEndChange}
-              className="bg-transparent font-mono text-xs font-bold text-slate-900 outline-none cursor-pointer"
+              className="bg-transparent tabular-nums text-xs font-bold text-slate-900 outline-none cursor-pointer"
             />
           </div>
         </div>
@@ -170,13 +170,13 @@ export default function ReportTimeFilterBar({
         <span className="inline-flex items-center gap-1.5">
           <Clock className="w-4 h-4 text-emerald-700 shrink-0" />
           <span>
-            Đang xem: <strong className="font-mono text-slate-900">{currentRangeText}</strong>
+            Đang xem: <strong className="tabular-nums text-slate-900">{currentRangeText}</strong>
           </span>
         </span>
         {prevStartLabel && prevEndLabel && (
           <span className="text-slate-600">
             {comparisonTitle}:{' '}
-            <strong className="font-mono text-slate-800">{prevRangeDisplay}</strong>
+            <strong className="tabular-nums text-slate-800">{prevRangeDisplay}</strong>
           </span>
         )}
       </div>

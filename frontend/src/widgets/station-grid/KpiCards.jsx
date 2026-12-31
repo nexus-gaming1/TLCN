@@ -97,7 +97,7 @@ export default function KpiCards({ metrics, filter, setFilter }) {
                         </div>
 
                         <div className="mt-3 mb-1">
-                            <span className={`text-2xl font-bold tracking-tight text-slate-900 font-mono ${card.suffix ? 'whitespace-nowrap' : ''}`}>
+                            <span className={`text-2xl font-bold tracking-tight text-slate-900 tabular-nums ${card.suffix ? 'whitespace-nowrap' : ''}`}>
                                 {card.value}
                                 {card.suffix && <span className="text-sm font-medium ml-1">{card.suffix}</span>}
                             </span>

@@ -37,13 +37,13 @@ function TicketHistoryList({ loading, rows }) {
             <span className="px-2 py-0.5 rounded-md bg-slate-900 text-cyan-400 font-mono text-[11px] font-black">
               {item.computer?.computer_name || 'Tại quầy'}
             </span>
-            <span className="font-mono text-xs font-bold text-slate-500">#{item.request_id}</span>
+            <span className="tabular-nums text-xs font-bold text-slate-500">#{item.request_id}</span>
             {item.type === 'ORDER_DISPUTE' && item.order_id && (
-              <span className="px-2 py-0.5 rounded-md bg-rose-100 text-rose-800 text-[10px] font-black font-mono">
+              <span className="px-2 py-0.5 rounded-md bg-rose-100 text-rose-800 text-[10px] font-black tabular-nums">
                 Đơn #{item.order_id}
               </span>
             )}
-            <span className="text-[11px] text-slate-500 font-mono">
+            <span className="text-[11px] text-slate-500 tabular-nums">
               @{item.member?.userInfo?.username || 'hoivien'}
             </span>
           </div>
@@ -62,7 +62,7 @@ function TicketHistoryList({ loading, rows }) {
             <strong className="text-slate-900">Ghi chú xử lý:</strong> {item.resolution_note}
           </p>
         )}
-        <div className="flex items-center justify-between text-[10px] text-slate-400 font-mono pt-0.5">
+        <div className="flex items-center justify-between text-[10px] text-slate-400 tabular-nums pt-0.5">
           <span>Người xử lý: {item.resolver?.full_name || 'Nhân viên quầy'}</span>
           <span>{new Date(item.updated_at || item.created_at).toLocaleString('vi-VN')}</span>
         </div>

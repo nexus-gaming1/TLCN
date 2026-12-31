@@ -301,7 +301,7 @@ export default function CustomerSupportModal({ isOpen, onClose }) {
                       ✓ Phản hồi từ quầy: {item.resolution_note}
                     </p>
                   )}
-                  <span className="text-[10px] text-slate-400 font-mono block">
+                  <span className="text-[10px] text-slate-400 tabular-nums block">
                     {new Date(item.created_at).toLocaleString('vi-VN')} {item.computer?.computer_name && `• Tại ${item.computer.computer_name}`}
                   </span>
                 </div>

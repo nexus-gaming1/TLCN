@@ -58,7 +58,7 @@ export default function MemberFilterBar({
             onChange={(e) => onSearchChange && onSearchChange(e.target.value)}
           />
           <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center">
-            <span className="px-1.5 py-0.5 rounded bg-slate-200/80 text-slate-700 font-mono text-[10px] font-bold">⌘K</span>
+            <span className="px-1.5 py-0.5 rounded bg-slate-200/80 text-slate-700 tabular-nums text-[10px] font-bold">⌘K</span>
           </div>
         </div>
 

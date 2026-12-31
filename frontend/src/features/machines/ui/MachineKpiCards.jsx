@@ -124,7 +124,7 @@ export default function MachineKpiCards({
                   {c.title}
                 </span>
               </div>
-              <span className={`font-mono text-[10px] sm:text-xs font-extrabold ${c.percentColor} ${c.percentBg} px-2 py-0.5 rounded-full shrink-0 ml-1`}>
+              <span className={`tabular-nums text-[10px] sm:text-xs font-extrabold ${c.percentColor} ${c.percentBg} px-2 py-0.5 rounded-full shrink-0 ml-1`}>
                 {c.percent}
               </span>
             </div>
@@ -132,7 +132,7 @@ export default function MachineKpiCards({
             {/* Card Body */}
             <div className="mt-4">
               <div className="flex items-baseline gap-1.5">
-                <span className={`text-2xl sm:text-3xl font-black font-mono tracking-tight ${c.countColor}`}>
+                <span className={`text-2xl sm:text-3xl font-black tabular-nums tracking-tight ${c.countColor}`}>
                   {c.count}
                 </span>
                 <span className={`text-xs font-bold ${c.subColor}`}>

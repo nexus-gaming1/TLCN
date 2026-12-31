@@ -88,7 +88,7 @@ function VietQrPreviewBox({ isValidAmount, validationError, qrUrl, qrLoading, qr
       {qrLoading && (
         <div className="absolute inset-0 flex flex-col items-center justify-center space-y-1.5 bg-white rounded-xl">
           <div className="w-7 h-7 border-3 border-cyan-500 border-t-transparent rounded-full animate-spin" />
-          <span className="text-[10px] text-slate-400 font-medium font-mono">Đang tạo QR...</span>
+          <span className="text-[10px] text-slate-400 font-medium tabular-nums">Đang tạo QR...</span>
         </div>
       )}
       <img
@@ -212,7 +212,7 @@ export default function TopUpModal({ isOpen, onClose, memberId }) {
                     key={amt}
                     type="button"
                     onClick={() => handleSelectPreset(amt)}
-                    className={`py-1.5 px-1 rounded-xl text-xs font-mono font-bold transition-all cursor-pointer border ${
+                    className={`py-1.5 px-1 rounded-xl text-xs tabular-nums font-bold transition-all cursor-pointer border ${
                       isActive
                         ? 'bg-cyan-600 text-white border-cyan-600 shadow-xs scale-[1.02]'
                         : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
@@ -240,13 +240,13 @@ export default function TopUpModal({ isOpen, onClose, memberId }) {
                   value={amountInput}
                   onChange={handleCustomAmountChange}
                   placeholder="Ví dụ: 75000"
-                  className={`w-full pl-3 pr-14 py-2 rounded-xl text-sm font-mono font-extrabold border focus:outline-none focus:ring-2 transition ${
+                  className={`w-full pl-3 pr-14 py-2 rounded-xl text-sm tabular-nums font-extrabold border focus:outline-none focus:ring-2 transition ${
                     amountValidation.isValid
                       ? 'bg-slate-50 border-slate-200 text-slate-900 focus:bg-white focus:border-cyan-500 focus:ring-cyan-500/20'
                       : 'bg-rose-50/60 border-rose-300 text-rose-800 focus:border-rose-500 focus:ring-rose-500/20'
                   }`}
                 />
-                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-mono font-bold text-slate-400 pointer-events-none">
+                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs tabular-nums font-bold text-slate-400 pointer-events-none">
                   VNĐ
                 </span>
               </div>
@@ -280,7 +280,7 @@ export default function TopUpModal({ isOpen, onClose, memberId }) {
               <span className="text-xs font-black text-slate-900 tracking-tight uppercase">
                 NEXUS CYBER - {VIETQR_ACCOUNT_NAME}
               </span>
-              <span className="text-[11px] font-mono text-slate-600 font-medium">
+              <span className="text-[11px] tabular-nums text-slate-600 font-medium">
                 Vietcombank (VCB) - STK: <strong className="text-slate-900 font-bold">{VIETQR_ACCOUNT_NO}</strong>
               </span>
             </div>
@@ -298,7 +298,7 @@ export default function TopUpModal({ isOpen, onClose, memberId }) {
             <div className="grid grid-cols-2 gap-2 pt-0.5">
               <div className="bg-white px-2.5 py-1.5 rounded-xl border border-amber-200 shadow-2xs flex flex-col justify-center">
                 <span className="text-[9px] text-slate-400 font-bold uppercase tracking-wider">Số tiền nạp</span>
-                <span className="text-xs font-mono font-black text-slate-900">
+                <span className="text-xs tabular-nums font-black text-slate-900">
                   {amountValidation.isValid ? `${amountValidation.amount.toLocaleString('vi-VN')} đ` : '—'}
                 </span>
               </div>
@@ -306,7 +306,7 @@ export default function TopUpModal({ isOpen, onClose, memberId }) {
               <div className="bg-white px-2.5 py-1.5 rounded-xl border border-amber-200 shadow-2xs flex items-center justify-between">
                 <div className="flex flex-col min-w-0">
                   <span className="text-[9px] text-slate-400 font-bold uppercase tracking-wider">Nội dung CK</span>
-                  <span className="text-xs font-mono font-black text-amber-900 truncate">
+                  <span className="text-xs tabular-nums font-black text-amber-900 truncate">
                     {transferContent}
                   </span>
                 </div>

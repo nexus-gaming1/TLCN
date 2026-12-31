@@ -191,17 +191,17 @@ export default function RefundOrderModal({
         <div className="p-3.5 rounded-2xl bg-amber-50/60 border border-amber-200 text-xs text-slate-700 space-y-1">
           <div className="flex justify-between">
             <span>Giá trị gốc của đơn:</span>
-            <strong className="font-mono text-slate-900">{orderTotal.toLocaleString('vi-VN')}đ</strong>
+            <strong className="tabular-nums text-slate-900">{orderTotal.toLocaleString('vi-VN')}đ</strong>
           </div>
           {alreadyRefunded > 0 && (
             <div className="flex justify-between text-rose-600">
               <span>Đã hoàn ròng trước đó:</span>
-              <strong className="font-mono">-{alreadyRefunded.toLocaleString('vi-VN')}đ</strong>
+              <strong className="tabular-nums">-{alreadyRefunded.toLocaleString('vi-VN')}đ</strong>
             </div>
           )}
           <div className="flex justify-between pt-1 border-t border-amber-200/80 font-bold text-amber-900">
             <span>Còn lại có thể hoàn:</span>
-            <span className="font-mono">{remainingRefundable.toLocaleString('vi-VN')}đ</span>
+            <span className="tabular-nums">{remainingRefundable.toLocaleString('vi-VN')}đ</span>
           </div>
         </div>
 

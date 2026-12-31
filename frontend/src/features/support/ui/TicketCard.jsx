@@ -49,9 +49,9 @@ export default function TicketCard({
             <span className="px-2.5 py-1 rounded-lg bg-slate-900 text-cyan-400 font-mono text-xs font-black tracking-wider shadow-xs">
               {ticket.computer?.computer_name || 'Tại quầy'}
             </span>
-            <span className="font-mono text-xs font-bold text-slate-500">#{ticket.request_id}</span>
+            <span className="tabular-nums text-xs font-bold text-slate-500">#{ticket.request_id}</span>
             {ticket.type === 'ORDER_DISPUTE' && ticket.order_id && (
-              <span className="px-2 py-0.5 rounded-md bg-rose-100 text-rose-800 text-[10px] font-black font-mono">
+              <span className="px-2 py-0.5 rounded-md bg-rose-100 text-rose-800 text-[10px] font-black tabular-nums">
                 Đơn #{ticket.order_id}
               </span>
             )}
@@ -71,7 +71,7 @@ export default function TicketCard({
               &ldquo;{ticket.description}&rdquo;
             </p>
           )}
-          <div className="text-[11px] text-slate-400 font-mono flex items-center justify-between pt-1">
+          <div className="text-[11px] text-slate-400 tabular-nums flex items-center justify-between pt-1">
             <span>
               Hội viên: <strong className="text-slate-700">@{ticket.member?.userInfo?.username || 'hoivien'}</strong>
             </span>

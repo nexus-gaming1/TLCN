@@ -38,7 +38,7 @@ function CustomSessionTooltip({ active, payload, label }) {
 
   return (
     <div className="bg-slate-900 text-white p-3 rounded-xl shadow-xl border border-slate-700 text-xs min-w-[230px]">
-      <p className="font-mono text-slate-200 font-bold mb-2 pb-1.5 border-b border-slate-700">
+      <p className="tabular-nums text-slate-200 font-bold mb-2 pb-1.5 border-b border-slate-700">
         Khung giờ {label}
       </p>
 
@@ -48,7 +48,7 @@ function CustomSessionTooltip({ active, payload, label }) {
             <span className="w-2 h-2 rounded-full bg-sky-400" />
             Tại quán (LOCAL):
           </span>
-          <span className="font-mono font-bold">
+          <span className="tabular-nums font-bold">
             {localHours} giờ ({localSessions} phiên)
           </span>
         </div>
@@ -58,14 +58,14 @@ function CustomSessionTooltip({ active, payload, label }) {
             <span className="w-2 h-2 rounded-full bg-emerald-400" />
             Thuê từ xa (REMOTE):
           </span>
-          <span className="font-mono font-bold">
+          <span className="tabular-nums font-bold">
             {remoteHours} giờ ({remoteSessions} phiên)
           </span>
         </div>
 
         <div className="pt-2 mt-2 border-t border-slate-700 flex items-center justify-between gap-3 font-extrabold text-white">
           <span>Tổng thời lượng:</span>
-          <span className="font-mono text-sm">{totalHours} giờ</span>
+          <span className="tabular-nums text-sm">{totalHours} giờ</span>
         </div>
       </div>
     </div>
@@ -77,7 +77,7 @@ function SessionHourlyChartBody({ data, loading, hasData }) {
     return (
       <div className="w-full h-[220px] flex flex-col items-center justify-center gap-2 text-slate-600">
         <Loader2 className="w-6 h-6 text-sky-700 animate-spin" />
-        <span className="font-mono text-xs">Đang tổng hợp giờ chơi theo khung giờ...</span>
+        <span className="tabular-nums text-xs">Đang tổng hợp giờ chơi theo khung giờ...</span>
       </div>
     );
   }
@@ -105,7 +105,7 @@ function SessionHourlyChartBody({ data, loading, hasData }) {
             tickFormatter={(val) => `${val}h`}
             tickLine={false}
             axisLine={false}
-            tick={{ fill: '#334155', fontSize: 12, fontFamily: 'monospace' }}
+            tick={{ fill: '#334155', fontSize: 12, fontFamily: 'Inter, sans-serif' }}
           />
           <Tooltip content={<CustomSessionTooltip />} cursor={{ fill: '#f1f5f9' }} />
           <Legend
@@ -141,7 +141,7 @@ export default function SessionHourlyChart({ data = [], loading = false }) {
         </div>
 
         {peakSlot ? (
-          <span className="px-2.5 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold font-mono">
+          <span className="px-2.5 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold tabular-nums">
             Cao điểm: {peakSlot.label} ({peakSlot.totalHours} giờ)
           </span>
         ) : (

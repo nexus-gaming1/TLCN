@@ -201,7 +201,7 @@ function ComboIncludedItems({ items }) {
               className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-50/80 border border-amber-200 text-amber-900 text-xs font-semibold"
             >
               <span>{it.serviceItem?.name || `Món #${it.service_item_id}`}</span>
-              <span className="font-mono font-bold text-amber-700 bg-amber-100 px-1 rounded text-[10px]">
+              <span className="tabular-nums font-bold text-amber-700 bg-amber-100 px-1 rounded text-[10px]">
                 x{it.quantity}
               </span>
             </span>
@@ -299,7 +299,7 @@ function ComboCard({ combo, readOnly, onToggleStatus, onEdit, onDelete }) {
           </div>
 
           <div className="text-right shrink-0">
-            <span className="text-lg font-black font-mono text-emerald-600">{formattedPrice}đ</span>
+            <span className="text-lg font-black tabular-nums text-emerald-600">{formattedPrice}đ</span>
           </div>
         </div>
 
@@ -312,7 +312,7 @@ function ComboCard({ combo, readOnly, onToggleStatus, onEdit, onDelete }) {
             <Clock className="w-4 h-4 text-amber-500 shrink-0" />
             <div>
               <span className="text-[10px] text-slate-400 font-bold uppercase block">Thời lượng</span>
-              <span className="font-extrabold font-mono text-slate-800">
+              <span className="font-extrabold tabular-nums text-slate-800">
                 {durationMins} phút ({hours}h)
               </span>
             </div>

@@ -21,7 +21,7 @@ export default function PricingPlanDetailModal({ isOpen, onClose, plan }) {
             <div>
               <div className="flex items-center gap-2">
                 <h3 className="text-base font-black text-slate-900">{plan.name}</h3>
-                <span className="text-xs font-mono font-bold text-sky-800 bg-sky-50 px-2 py-0.5 rounded border border-sky-200">
+                <span className="text-xs tabular-nums font-bold text-sky-800 bg-sky-50 px-2 py-0.5 rounded border border-sky-200">
                   ID: #{plan.id}
                 </span>
               </div>
@@ -107,7 +107,7 @@ export default function PricingPlanDetailModal({ isOpen, onClose, plan }) {
           <div className="flex items-center justify-between p-3 bg-slate-50 rounded-xl border border-slate-200 text-xs">
             <div>
               <span className="text-slate-500 font-bold">Độ ưu tiên áp dụng:</span>{' '}
-              <span className="font-mono font-bold text-slate-900">P{plan.priority || 0}</span>
+              <span className="tabular-nums font-bold text-slate-900">P{plan.priority || 0}</span>
             </div>
             <div className="flex items-center gap-1.5 font-bold">
               <span className={`w-2 h-2 rounded-full ${plan.isActive ? 'bg-emerald-500' : 'bg-slate-400'}`}></span>

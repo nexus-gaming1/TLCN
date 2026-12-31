@@ -23,11 +23,11 @@ export default function MemberDetailModal({ isOpen, onClose, member }) {
             <div>
               <div className="flex items-center gap-2">
                 <h3 className="text-lg font-black text-slate-900">{member.name}</h3>
-                <span className="text-xs font-mono font-bold text-sky-700 bg-sky-50 px-2 py-0.5 rounded border border-sky-200">
+                <span className="text-xs tabular-nums font-bold text-sky-700 bg-sky-50 px-2 py-0.5 rounded border border-sky-200">
                   {member.uid}
                 </span>
               </div>
-              <p className="text-xs text-slate-500 font-medium font-mono">@{member.username}</p>
+              <p className="text-xs text-slate-500 font-medium tabular-nums">@{member.username}</p>
             </div>
           </div>
           <button
@@ -72,7 +72,7 @@ export default function MemberDetailModal({ isOpen, onClose, member }) {
               </div>
               <div>
                 <span className="text-slate-400 font-semibold block text-[10px]">Tên đăng nhập:</span>
-                <span className="font-mono font-bold text-slate-800 text-xs">@{member.username}</span>
+                <span className="tabular-nums font-bold text-slate-800 text-xs">@{member.username}</span>
               </div>
               <div>
                 <span className="text-slate-400 font-semibold block text-[10px]">Số điện thoại:</span>
@@ -97,20 +97,20 @@ export default function MemberDetailModal({ isOpen, onClose, member }) {
             <div className="grid grid-cols-3 gap-2.5 p-3 bg-emerald-50/40 border border-emerald-200/80 rounded-xl">
               <div>
                 <span className="text-emerald-800 font-semibold block text-[10px]">Số dư chính:</span>
-                <span className="font-mono font-black text-emerald-950 text-sm">
-                  {(member.realBalance || member.balance || 0).toLocaleString()} đ
+                <span className="tabular-nums font-black text-emerald-950 text-sm">
+                  {(member.realBalance || member.balance || 0).toLocaleString('vi-VN')} đ
                 </span>
               </div>
               <div>
                 <span className="text-emerald-800 font-semibold block text-[10px]">Số dư khuyến mãi:</span>
-                <span className="font-mono font-bold text-emerald-800 text-sm">
-                  {(member.bonusBalance || 0).toLocaleString()} đ
+                <span className="tabular-nums font-bold text-emerald-800 text-sm">
+                  {(member.bonusBalance || 0).toLocaleString('vi-VN')} đ
                 </span>
               </div>
               <div>
                 <span className="text-amber-800 font-semibold block text-[10px]">Điểm tích lũy:</span>
-                <span className="font-mono font-extrabold text-amber-900 text-sm flex items-center gap-1">
-                  <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-500" /> {(member.pts || 0).toLocaleString()}
+                <span className="tabular-nums font-extrabold text-amber-900 text-sm flex items-center gap-1">
+                  <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-500" /> {(member.pts || 0).toLocaleString('vi-VN')}
                 </span>
               </div>
             </div>
@@ -131,7 +131,7 @@ export default function MemberDetailModal({ isOpen, onClose, member }) {
               </div>
               <div>
                 <span className="text-sky-800 font-semibold block text-[10px]">Đăng nhập lần cuối:</span>
-                <span className="font-mono font-medium text-slate-800 text-xs flex items-center gap-1">
+                <span className="tabular-nums font-medium text-slate-800 text-xs flex items-center gap-1">
                   <Clock className="w-3 h-3 text-slate-400" /> {member.lastLoginTime || 'Chưa đăng nhập'}
                 </span>
               </div>

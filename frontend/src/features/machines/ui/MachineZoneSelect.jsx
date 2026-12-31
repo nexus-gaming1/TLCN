@@ -36,7 +36,7 @@ export default function MachineZoneSelect({
     <>
       <div className="flex flex-col gap-1">
         <div className="flex items-center justify-between">
-          <label className="text-[11px] uppercase font-mono font-bold text-slate-600">
+          <label className="text-[11px] uppercase tabular-nums font-bold text-slate-600">
             Phân Khu &amp; Cấu Hình Phần Cứng *
           </label>
           <div className="flex items-center gap-2">
@@ -65,7 +65,7 @@ export default function MachineZoneSelect({
         </div>
 
         {loadingZones ? (
-          <div className="px-3 py-2 bg-slate-100 rounded-xl text-slate-500 font-mono text-xs flex items-center gap-2">
+          <div className="px-3 py-2 bg-slate-100 rounded-xl text-slate-500 tabular-nums text-xs flex items-center gap-2">
             <span className="animate-spin">⏳</span> Đang tải danh sách phân khu...
           </div>
         ) : (
@@ -105,7 +105,7 @@ export default function MachineZoneSelect({
               <span className="font-extrabold text-slate-900 flex items-center gap-2">
                 <span>{selectedZone.zone_name}</span>
                 {selectedZone.code_prefix && (
-                  <span className="px-1.5 py-0.2 rounded bg-slate-200/80 font-mono text-[10px] text-slate-700">
+                  <span className="px-1.5 py-0.2 rounded bg-slate-200/80 tabular-nums text-[10px] text-slate-700">
                     Prefix: {selectedZone.code_prefix}
                   </span>
                 )}
@@ -118,7 +118,7 @@ export default function MachineZoneSelect({
 
           <div className="text-right shrink-0">
             <div
-              className={`font-mono text-xs font-extrabold ${
+              className={`tabular-nums text-xs font-extrabold ${
                 isSelectedFull ? 'text-rose-600' : 'text-slate-700'
               }`}
             >

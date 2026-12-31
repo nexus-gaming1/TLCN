@@ -253,7 +253,7 @@ export default function HardwareProfileFormModal({
 
     if (conflictProfile) {
       setErrorNotice(
-        `Phân khu này đã được gán cho mẫu cấu hình "${conflictProfile.profileName || conflictProfile.id}". Hệ thống áp dụng quy tắc 1 Phân Khu = 1 Dàn Cấu Hình Chuẩn.`
+        `Phân khu này đã được gán cho ${conflictProfile.profileName ? `mẫu cấu hình "${conflictProfile.profileName}"` : 'một mẫu cấu hình khác'}. Hệ thống áp dụng quy tắc 1 Phân Khu = 1 Dàn Cấu Hình Chuẩn.`
       );
       return;
     }

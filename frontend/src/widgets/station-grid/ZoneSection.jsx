@@ -44,14 +44,14 @@ export default function ZoneSection({
                     <h2 className="text-base font-extrabold text-slate-900 tracking-tight flex items-center gap-2">
                         <span>{zone.name}</span>
                         {zone.codePrefix && (
-                            <span className="font-mono text-xs px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 font-semibold">
+                            <span className="tabular-nums text-xs px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 font-semibold">
                                 {zone.codePrefix}
                             </span>
                         )}
                     </h2>
 
                     {/* Capacity Badge */}
-                    <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 font-mono text-[11px] font-bold border border-slate-200">
+                    <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 tabular-nums text-[11px] font-bold border border-slate-200">
                         <span>
                             {stationCount} / {maxCapacity !== null ? `${maxCapacity} máy` : '∞ máy'}
                         </span>
@@ -64,14 +64,14 @@ export default function ZoneSection({
 
                     {/* Sức chứa cảnh báo */}
                     {isFull && (
-                        <span className="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 font-mono text-[10px] font-extrabold border border-rose-200 flex items-center gap-1">
+                        <span className="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 tabular-nums text-[10px] font-extrabold border border-rose-200 flex items-center gap-1">
                             <ShieldAlert className="w-3 h-3" />
                             <span>ĐÃ ĐẦY</span>
                         </span>
                     )}
 
                     {zone.pricingPlan && (
-                        <span className="px-2 py-0.5 rounded-md bg-sky-50 text-sky-700 font-mono text-[10px] font-bold border border-sky-200">
+                        <span className="px-2 py-0.5 rounded-md bg-sky-50 text-sky-700 tabular-nums text-[10px] font-bold border border-sky-200">
                             {zone.pricingPlan}: {zone.pricePerHour ? zone.pricePerHour.toLocaleString() : '10.000'}đ/h
                         </span>
                     )}

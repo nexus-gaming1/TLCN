@@ -95,7 +95,7 @@ function RefundItemRow({ item, selection, onUpdate }) {
               Món kèm Combo (0đ) — không hoàn lẻ
             </p>
           ) : (
-            <p className="text-[11px] text-slate-500 font-mono">
+            <p className="text-[11px] text-slate-500 tabular-nums">
               {Number.parseFloat(item.price || 0).toLocaleString('vi-VN')}đ • Còn được hoàn: {maxQty}/{item.quantity}
             </p>
           )}
@@ -115,7 +115,7 @@ function RefundItemRow({ item, selection, onUpdate }) {
               const val = Math.min(maxQty, Math.max(0, Number.parseInt(e.target.value, 10) || 0));
               onUpdate(item.service_item_id, { refundQty: val, restockQty: sel.restock ? val : 0 });
             }}
-            className="w-14 px-2 py-1 rounded-lg bg-white border border-slate-300 font-mono font-bold text-center text-slate-900 disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed"
+            className="w-14 px-2 py-1 rounded-lg bg-white border border-slate-300 tabular-nums font-bold text-center text-slate-900 disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed"
           />
         </div>
       </div>
@@ -164,7 +164,7 @@ function RefundItemRow({ item, selection, onUpdate }) {
                   const val = Math.min(sel.refundQty, Math.max(1, Number.parseInt(e.target.value, 10) || 1));
                   onUpdate(item.service_item_id, { restockQty: val });
                 }}
-                className="w-14 px-1.5 py-0.5 rounded bg-white border border-sky-300 font-mono text-[11px] font-bold text-center"
+                className="w-14 px-1.5 py-0.5 rounded bg-white border border-sky-300 tabular-nums text-[11px] font-bold text-center"
                 title="Số lượng nguyên vẹn nhập lại kho"
               />
             </div>
@@ -199,7 +199,7 @@ export function RefundModeFields({
         ))}
         <div className="flex justify-between items-center px-1 pt-1 text-xs font-extrabold text-amber-800">
           <span>Tổng tiền hoàn theo món:</span>
-          <span className="font-mono text-sm">{itemModeTotal.toLocaleString('vi-VN')}đ</span>
+          <span className="tabular-nums text-sm">{itemModeTotal.toLocaleString('vi-VN')}đ</span>
         </div>
       </div>
     );
@@ -226,7 +226,7 @@ export function RefundModeFields({
         max={remainingRefundable}
         value={manualAmount}
         onChange={(e) => onManualAmountChange(e.target.value)}
-        className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono font-bold focus:outline-none focus:ring-2 focus:ring-amber-500/30"
+        className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs tabular-nums font-bold focus:outline-none focus:ring-2 focus:ring-amber-500/30"
         required
       />
     </div>
@@ -304,7 +304,7 @@ function ReverseRefundInlineForm({
               <div key={it.service_item_id} className="flex items-center justify-between gap-2 text-[11px]">
                 <span className="text-slate-800 font-semibold truncate">
                   {it.item_name}{' '}
-                  <span className="text-slate-500 font-mono">(đã nhập kho: {maxDeduct})</span>
+                  <span className="text-slate-500 tabular-nums">(đã nhập kho: {maxDeduct})</span>
                 </span>
                 <input
                   type="number"
@@ -316,7 +316,7 @@ function ReverseRefundInlineForm({
                     const val = Math.min(maxDeduct, Math.max(0, Number.parseInt(e.target.value, 10) || 0));
                     onChangeRestockQty(it.service_item_id, val);
                   }}
-                  className="w-14 px-1.5 py-0.5 rounded bg-white border border-amber-300 font-mono font-bold text-center text-slate-900"
+                  className="w-14 px-1.5 py-0.5 rounded bg-white border border-amber-300 tabular-nums font-bold text-center text-slate-900"
                   title="Số lượng cần trừ lại khỏi kho"
                 />
               </div>
@@ -372,7 +372,7 @@ export function RefundHistorySection({
           return (
             <div key={tx.transaction_id} className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1.5">
               <div className="flex items-center justify-between gap-2">
-                <span className="font-mono font-extrabold text-slate-900">
+                <span className="tabular-nums font-extrabold text-slate-900">
                   #{tx.transaction_id} • {tx.amount.toLocaleString('vi-VN')}đ (
                   {tx.payment_method === 'WALLET' ? 'Ví' : 'Tiền mặt'})
                 </span>

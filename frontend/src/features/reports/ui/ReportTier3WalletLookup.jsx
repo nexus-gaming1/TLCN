@@ -77,7 +77,7 @@ function WalletLedgerTable({ rows = [], emptyMessage }) {
               <tr key={`wallet-tx-${tx.transactionId}`} className="hover:bg-slate-50">
                 <td className="py-2.5 px-3 whitespace-nowrap">
                   <div className="font-mono font-bold text-slate-900">{tx.txnCode}</div>
-                  <div className="font-mono text-xs text-slate-600">{formatDateTimeVN(tx.createdAt)}</div>
+                  <div className="tabular-nums text-xs text-slate-600">{formatDateTimeVN(tx.createdAt)}</div>
                 </td>
                 <td className="py-2.5 px-3">
                   <span className={`px-2 py-0.5 rounded-md text-xs font-bold border ${meta.badgeClass}`}>
@@ -89,10 +89,10 @@ function WalletLedgerTable({ rows = [], emptyMessage }) {
                 </td>
                 <td className="py-2.5 px-3">
                   <div className="font-bold text-slate-900">{tx.memberName}</div>
-                  {tx.username && <div className="font-mono text-xs text-slate-600">@{tx.username}</div>}
+                  {tx.username && <div className="tabular-nums text-xs text-slate-600">@{tx.username}</div>}
                 </td>
                 <td className="py-2.5 px-3 font-semibold text-slate-800">{tx.staffName || 'Hệ thống'}</td>
-                <td className={`py-2.5 px-3 text-right font-mono font-black whitespace-nowrap ${amountColor}`}>
+                <td className={`py-2.5 px-3 text-right tabular-nums font-black whitespace-nowrap ${amountColor}`}>
                   {signPrefix}
                   {formatVnd(tx.amount)} ₫
                 </td>
@@ -224,19 +224,19 @@ export default function ReportTier3WalletLookup({
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 border border-slate-200 rounded-xl overflow-hidden text-xs">
               <div className="p-3.5">
                 <span className="font-bold text-slate-700 block">Nạp tiền vào ví</span>
-                <strong className="font-mono text-sm text-sky-800">+{formatVnd(realSummary.totalTopup)} ₫</strong>
+                <strong className="tabular-nums text-sm text-sky-800">+{formatVnd(realSummary.totalTopup)} ₫</strong>
               </div>
               <div className="p-3.5">
                 <span className="font-bold text-slate-700 block">Hoàn tiền về ví</span>
-                <strong className="font-mono text-sm text-emerald-800">+{formatVnd(realSummary.totalWalletRefund)} ₫</strong>
+                <strong className="tabular-nums text-sm text-emerald-800">+{formatVnd(realSummary.totalWalletRefund)} ₫</strong>
               </div>
               <div className="p-3.5">
                 <span className="font-bold text-slate-700 block">Chi tiêu hàng hóa, dịch vụ và Combo</span>
-                <strong className="font-mono text-sm text-amber-800">-{formatVnd(realSummary.totalWalletSpent)} ₫</strong>
+                <strong className="tabular-nums text-sm text-amber-800">-{formatVnd(realSummary.totalWalletSpent)} ₫</strong>
               </div>
               <div className="p-3.5 bg-slate-50">
                 <span className="font-bold text-slate-700 block">Chênh lệch nạp - chi</span>
-                <strong className="font-mono text-sm text-slate-900">{formatSignedVnd(realSummary.netWalletFlow)} ₫</strong>
+                <strong className="tabular-nums text-sm text-slate-900">{formatSignedVnd(realSummary.netWalletFlow)} ₫</strong>
               </div>
             </div>
 
@@ -298,15 +298,15 @@ export default function ReportTier3WalletLookup({
             <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 border border-slate-200 rounded-xl overflow-hidden text-xs">
               <div className="p-3.5">
                 <span className="font-bold text-slate-700 block">Đã tặng khuyến mãi</span>
-                <strong className="font-mono text-sm text-teal-800">+{formatVnd(bonusSummary.totalBonusIssued)} ₫</strong>
+                <strong className="tabular-nums text-sm text-teal-800">+{formatVnd(bonusSummary.totalBonusIssued)} ₫</strong>
               </div>
               <div className="p-3.5">
                 <span className="font-bold text-slate-700 block">Thu hồi khuyến mãi tặng nhầm</span>
-                <strong className="font-mono text-sm text-rose-700">-{formatVnd(bonusSummary.totalBonusRevoked)} ₫</strong>
+                <strong className="tabular-nums text-sm text-rose-700">-{formatVnd(bonusSummary.totalBonusRevoked)} ₫</strong>
               </div>
               <div className="p-3.5 bg-slate-50">
                 <span className="font-bold text-slate-700 block">Khuyến mãi thực tặng</span>
-                <strong className="font-mono text-sm text-slate-900">{formatSignedVnd(bonusSummary.netBonusChange)} ₫</strong>
+                <strong className="tabular-nums text-sm text-slate-900">{formatSignedVnd(bonusSummary.netBonusChange)} ₫</strong>
               </div>
             </div>
 
