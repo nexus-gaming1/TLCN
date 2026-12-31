@@ -3,11 +3,14 @@ import Header from '../../widgets/header/Header';
 import Sidebar from '../../widgets/sidebar/Sidebar';
 import Footer from '../../widgets/footer/Footer';
 import PageHeader from '../../shared/ui/PageHeader';
+import FloatingToast from '../../shared/ui/FloatingToast';
 import { useAuth } from '../../shared/context/AuthContext';
 
 import catalogService from '../../shared/api/catalog.service';
 import CatalogTable from '../../features/catalog/ui/CatalogTable';
 import CreateItemModal from '../../features/catalog/ui/CreateItemModal';
+import CategoryFormModal from '../../features/catalog/ui/CategoryFormModal';
+import ConfirmCatalogDeleteModal from '../../features/catalog/ui/ConfirmCatalogDeleteModal';
 import ComboManagementSection from '../../features/catalog/ui/ComboManagementSection';
 import { Package, Utensils, Plus, FolderPlus, RefreshCw, Clock, Search, Tag, Filter, X } from 'lucide-react';
 
@@ -23,12 +26,26 @@ export default function ServiceCatalogPage({ user, onLogout }) {
   const [statusFilter, setStatusFilter] = useState('all'); // 'all' | 'available' | 'paused' | 'low_stock'
   const [actionError, setActionError] = useState('');
 
-  // Modal State cho Item
+  // Modal State cho Danh mục, Món dịch vụ & Xác nhận xóa
   const [isItemModalOpen, setIsItemModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState(null);
   const [selectedCategoryId, setSelectedCategoryId] = useState('');
+  const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
+  const [editingCategory, setEditingCategory] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null); // { kind: 'category' | 'item', id, title, message }
+  const [toast, setToast] = useState(null);
   const [comboRefreshKey, setComboRefreshKey] = useState(0);
   const [comboCreateKey, setComboCreateKey] = useState(0);
+
+  const showToast = (title, message, type = 'success') => {
+    setToast({ type, title, message });
+  };
+
+  useEffect(() => {
+    if (!toast) return undefined;
+    const timer = setTimeout(() => setToast(null), 3500);
+    return () => clearTimeout(timer);
+  }, [toast]);
 
   // Tải danh sách Danh mục & Món ăn từ CSDL
   const fetchCatalog = async () => {
@@ -47,75 +64,70 @@ export default function ServiceCatalogPage({ user, onLogout }) {
     void fetchCatalog();
   }, []);
 
-  //Hàm chuẩn hoá chuỗi đầu vào
-  const formatCategoryName = (str) => {
-    if (!str) return '';
-    const trimmed = str.replace(/\s+/g, ' ').trim();
-    return trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
+  const handleOpenCreateCategory = () => {
+    setEditingCategory(null);
+    setIsCategoryModalOpen(true);
   };
 
-  const handleCreateCategory = async () => {
-    const rawName = window.prompt('Nhập tên danh mục sản phẩm mới (VD: Đồ Uống, Đồ Ăn, Đồ Lưu Niệm):');
-    if (!rawName) return; // Khách bấm Cancel
+  const handleOpenEditCategory = (category) => {
+    setEditingCategory(category);
+    setIsCategoryModalOpen(true);
+  };
 
-    const name = formatCategoryName(rawName);
-    if (name.length < 2) {
-      alert('Tên danh mục quá ngắn, vui lòng nhập ít nhất 2 ký tự!');
-      return;
-    }
-
-    try {
+  const handleSaveCategory = async (name, categoryId) => {
+    if (categoryId) {
+      await catalogService.updateCategory(categoryId, { name });
+      await fetchCatalog();
+      showToast('Đã cập nhật danh mục', `Danh mục đã được đổi tên thành "${name}".`);
+    } else {
       await catalogService.createCategory({ name });
       await fetchCatalog();
-    } catch (err) {
-      alert(err.message || 'Lỗi khi tạo danh mục mới');
+      showToast('Đã tạo danh mục mới', `Danh mục "${name}" đã được thêm vào thực đơn.`);
     }
   };
 
-  const handleEditCategory = async (category) => {
-    const rawName = window.prompt(`Cập nhật tên danh mục [${category.name}]:`, category.name);
-    if (!rawName) return;
-
-    const name = formatCategoryName(rawName);
-    if (name && name !== category.name) {
-      try {
-        await catalogService.updateCategory(category.category_id, { name });
-        await fetchCatalog();
-      } catch (err) {
-        alert(err.message || 'Lỗi khi cập nhật danh mục');
-      }
-    }
-  };
-
-  const handleDeleteCategory = async (categoryId) => {
-    if (window.confirm('Bạn có chắc chắn muốn xóa danh mục dịch vụ này?')) {
-      try {
-        await catalogService.deleteCategory(categoryId);
-        await fetchCatalog();
-      } catch (err) {
-        alert(err.message || 'Lỗi khi xóa danh mục');
-      }
-    }
+  const handleRequestDeleteCategory = (categoryId) => {
+    const target = categories.find((c) => Number(c.category_id) === Number(categoryId));
+    setDeleteTarget({
+      kind: 'category',
+      id: categoryId,
+      title: 'Xóa danh mục dịch vụ',
+      message: `Bạn có chắc chắn muốn xóa danh mục "${target?.name || `#${categoryId}`}"? Thao tác này không thể hoàn tác.`
+    });
   };
 
   // Handler cho Món Dịch Vụ (chuyển tiếp cả FormData lẫn JSON, giữ lỗi để CreateItemModal hiển thị inline)
   const handleSaveItem = async (payload, itemId) => {
     if (itemId) {
       await catalogService.updateItem(itemId, payload);
+      await fetchCatalog();
+      showToast('Đã cập nhật món', 'Thông tin sản phẩm đã được lưu thành công.');
     } else {
       await catalogService.createItem(payload);
+      await fetchCatalog();
+      showToast('Đã thêm món mới', 'Sản phẩm mới đã được thêm vào thực đơn.');
     }
-    await fetchCatalog();
   };
 
-  const handleDeleteItem = async (itemId) => {
-    if (window.confirm('Bạn có chắc chắn muốn xóa món dịch vụ này?')) {
-      try {
-        await catalogService.deleteItem(itemId);
-        await fetchCatalog();
-      } catch (err) {
-        alert(err.message || 'Lỗi khi xóa món dịch vụ');
-      }
+  const handleRequestDeleteItem = (itemId) => {
+    setDeleteTarget({
+      kind: 'item',
+      id: itemId,
+      title: 'Xóa sản phẩm',
+      message: 'Bạn có chắc chắn muốn xóa món dịch vụ này khỏi thực đơn? Thao tác này không thể hoàn tác.'
+    });
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+    if (deleteTarget.kind === 'category') {
+      await catalogService.deleteCategory(deleteTarget.id);
+      await fetchCatalog();
+      showToast('Đã xóa danh mục', 'Danh mục dịch vụ đã được xóa thành công.');
+    } else {
+      await catalogService.deleteItem(deleteTarget.id);
+      await fetchCatalog();
+      showToast('Đã xóa sản phẩm', 'Món dịch vụ đã được xóa khỏi thực đơn.');
     }
   };
 
@@ -124,7 +136,7 @@ export default function ServiceCatalogPage({ user, onLogout }) {
       await catalogService.adjustItemStock(itemId, delta);
       await fetchCatalog();
     } catch (err) {
-      alert(err.message || 'Lỗi khi điều chỉnh tồn kho');
+      showToast('Không thể điều chỉnh tồn kho', err.message || 'Lỗi khi điều chỉnh tồn kho', 'error');
     }
   };
 
@@ -184,6 +196,9 @@ export default function ServiceCatalogPage({ user, onLogout }) {
 
       {/* Shared sidebar */}
       <Sidebar activeNav="catalog" role={role || 'ADMIN'} />
+
+      {/* Floating Toast */}
+      <FloatingToast toast={toast} onClose={() => setToast(null)} />
 
       {/* Vùng nội dung chính */}
       <div className="lg:pl-[240px]">
@@ -246,13 +261,11 @@ export default function ServiceCatalogPage({ user, onLogout }) {
                     <>
                       <button
                         type="button"
-                        onClick={() => {
-                          void handleCreateCategory();
-                        }}
+                        onClick={handleOpenCreateCategory}
                         className="bg-white hover:bg-slate-50 text-slate-800 font-bold text-xs px-4 py-2.5 rounded-lg border border-slate-200 shadow-2xs flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap shrink-0"
                       >
                         <FolderPlus className="w-4 h-4 text-cyan-600 shrink-0" />
-                        <span> Thêm Danh Mục</span>
+                        <span>Thêm Danh Mục</span>
                       </button>
 
                       <button
@@ -378,13 +391,13 @@ export default function ServiceCatalogPage({ user, onLogout }) {
                   categories={filteredCategories}
                   isAdmin={!isReadOnly}
                   readOnly={isReadOnly}
-                  onEditCategory={handleEditCategory}
-                  onDeleteCategory={handleDeleteCategory}
+                  onEditCategory={handleOpenEditCategory}
+                  onDeleteCategory={handleRequestDeleteCategory}
                   onEditItem={(item) => {
                     setEditingItem(item);
                     setIsItemModalOpen(true);
                   }}
-                  onDeleteItem={handleDeleteItem}
+                  onDeleteItem={handleRequestDeleteItem}
                   onAdjustStock={handleAdjustStock}
                   onToggleAvailable={handleToggleAvailable}
                   onAddNewItemToCategory={(catId) => {
@@ -410,9 +423,19 @@ export default function ServiceCatalogPage({ user, onLogout }) {
         </main>
       </div >
 
-      {/* Modal tạo/edit  */}
-      {
-        !isReadOnly && (
+      {/* Các Modal quản trị Danh mục & Món dịch vụ */}
+      {!isReadOnly && (
+        <>
+          <CategoryFormModal
+            isOpen={isCategoryModalOpen}
+            category={editingCategory}
+            onClose={() => {
+              setIsCategoryModalOpen(false);
+              setEditingCategory(null);
+            }}
+            onSubmit={handleSaveCategory}
+          />
+
           <CreateItemModal
             isOpen={isItemModalOpen}
             onClose={() => {
@@ -424,8 +447,16 @@ export default function ServiceCatalogPage({ user, onLogout }) {
             defaultCategoryId={selectedCategoryId}
             onSubmit={handleSaveItem}
           />
-        )
-      }
+
+          <ConfirmCatalogDeleteModal
+            isOpen={Boolean(deleteTarget)}
+            title={deleteTarget?.title || 'Xác nhận xóa'}
+            message={deleteTarget?.message || ''}
+            onClose={() => setDeleteTarget(null)}
+            onConfirm={handleConfirmDelete}
+          />
+        </>
+      )}
     </div >
   );
 }

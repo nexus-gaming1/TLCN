@@ -258,7 +258,7 @@ export default function RegisterModal({ isOpen, onClose, onSuccess }) {
               )}
             </div>
             <p className="text-[11px] text-slate-500 mt-1">
-              Khuyên dùng để tự khôi phục mật khẩu từ xa. Email được liên kết sẽ được khóa cố định với tài khoản.
+              Khuyên dùng để dễ dàng tự khôi phục mật khẩu từ xa. Lưu ý: sau khi xác nhận liên kết email thành công, email sẽ được khóa cố định và không thể đổi sang email khác.
             </p>
 
             {hasOtpForCurrentEmail && (

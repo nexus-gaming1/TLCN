@@ -43,8 +43,9 @@ export default function ProfileAccountForm({
 
   const trimmedEmail = (formData?.email || '').trim().toLowerCase();
   const savedLower = (savedEmail || '').trim().toLowerCase();
-  const canRequestOtp = !isGoogleLinked && Boolean(trimmedEmail) && trimmedEmail !== savedLower;
-  const showOtpBox = !isGoogleLinked && Boolean(emailOtpState?.token) && emailOtpState.targetEmail === trimmedEmail;
+  const isEmailLocked = isGoogleLinked || Boolean(savedLower);
+  const canRequestOtp = !isEmailLocked && Boolean(trimmedEmail);
+  const showOtpBox = !isEmailLocked && Boolean(emailOtpState?.token) && emailOtpState.targetEmail === trimmedEmail;
 
   const handleConfirmOtp = async () => {
     if (!onVerifyEmailOtp) return;
@@ -108,15 +109,15 @@ export default function ProfileAccountForm({
               id="profile-email-input"
               name="email"
               onChange={handleInputChange}
-              className={`${inputClass(Boolean(errors.email), isGoogleLinked)} ${isGoogleLinked ? 'pr-10' : ''}`}
+              className={`${inputClass(Boolean(errors.email), isEmailLocked)} ${isEmailLocked ? 'pr-10' : ''}`}
               type="email"
               value={formData?.email || ''}
               placeholder="vd: email@example.com"
               maxLength={255}
-              readOnly={!onChange || isGoogleLinked}
-              disabled={isGoogleLinked}
+              readOnly={!onChange || isEmailLocked}
+              disabled={isEmailLocked}
             />
-            {isGoogleLinked && (
+            {isEmailLocked && (
               <Lock className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             )}
           </div>
@@ -158,14 +159,14 @@ export default function ProfileAccountForm({
           </div>
         )}
 
-        {isGoogleLinked && (
+        {isEmailLocked && (
           <p className="text-xs text-slate-400">
-            Email dùng để định danh tài khoản và không thể thay đổi.
+            Email đã được liên kết cố định với tài khoản và không thể thay đổi.
           </p>
         )}
-        {!isGoogleLinked && !canRequestOtp &&(
+        {!isEmailLocked && !canRequestOtp && (
           <p className="text-xs text-slate-500">
-            Cần xác nhận mã OTP gửi về email để lưu thay đổi. Sau khi liên kết email, ô email sẽ khoá chỉnh sửa.
+            Cần xác nhận mã OTP gửi về email mới để liên kết địa chỉ email (sau khi liên kết sẽ khóa cố định).
           </p>
         )}
         {errors.email && <p className="text-xs text-rose-600 font-medium">{errors.email}</p>}

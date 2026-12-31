@@ -107,7 +107,7 @@ export function useCustomerProfile(memberId) {
       setError('Chưa xác thực người dùng hoặc thiếu mã thành viên hợp lệ. Vui lòng đăng nhập lại.');
       return;
     }
-    fetchProfile();
+    void fetchProfile();
   }, [memberId, fetchProfile]);
 
   useEffect(() => {
@@ -213,12 +213,9 @@ export function useCustomerProfile(memberId) {
 
     try {
       setSaving(true);
-      const trimmedEmail = formData.email.trim();
-      const isClearingEmail = !profile?.has_google_linked && Boolean(profile?.email) && trimmedEmail === '';
       const payload = {
         full_name: formData.full_name.trim(),
-        phone: formData.phone.trim(),
-        ...(isClearingEmail ? { email: '' } : {})
+        phone: formData.phone.trim()
       };
       const updated = await profileService.updateProfile(memberId, payload);
       const nextProfile = updated?.data || updated;
@@ -307,8 +304,7 @@ export function useCustomerProfile(memberId) {
 
   const isDirty = profile ? (
     formData.full_name !== (profile.full_name || '') ||
-    formData.phone !== (profile.phone || '') ||
-    (!profile.has_google_linked && Boolean(profile.email) && formData.email.trim() === '')
+    formData.phone !== (profile.phone || '')
   ) : false;
 
   return {
