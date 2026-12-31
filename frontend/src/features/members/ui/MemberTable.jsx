@@ -1,4 +1,4 @@
-import { Eye, Edit, Award, Phone } from 'lucide-react';
+import { Eye, Edit, Award, Phone, KeyRound } from 'lucide-react';
 
 // Bảng màu trực quan cho từng cấp độ hạng thành viên (Level 1..4+) từ CSDL
 const LEVEL_BADGE_STYLES = {
@@ -34,7 +34,8 @@ export default function MemberTable({
   ranks = [],
   onViewDetail,
   onEditInfo,
-  onChangeStatus
+  onChangeStatus,
+  onResetPassword
 }) {
 
   if (members.length === 0) {
@@ -217,6 +218,19 @@ export default function MemberTable({
                       >
                         <Edit className="w-4 h-4" />
                       </button>
+
+                      {/* Cấp lại mật khẩu tạm (chỉ áp dụng cho Hội viên) */}
+                      {(m.role || 'MEMBER') === 'MEMBER' && onResetPassword && (
+                        <button
+                          type="button"
+                          onClick={() => onResetPassword(m)}
+                          aria-label="Cấp lại mật khẩu tạm"
+                          className="w-8 h-8 rounded-lg text-slate-600 hover:text-amber-600 hover:bg-amber-50 flex items-center justify-center transition-colors cursor-pointer"
+                          title="Cấp lại mật khẩu tạm"
+                        >
+                          <KeyRound className="w-4 h-4" />
+                        </button>
+                      )}
                     </div>
                   </td>
                 </tr>

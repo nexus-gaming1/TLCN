@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { Gamepad2, ShieldCheck, LogOut, Home, ChevronDown, User, Menu } from 'lucide-react';
+import { Gamepad2, ShieldCheck, LogOut, Home, ChevronDown, Menu } from 'lucide-react';
 
 function getInitials(fullName, fallback = 'AD') {
     const trimmed = fullName?.trim();
@@ -104,24 +104,14 @@ export default function Header({ user, onLogout, variant = 'full' }) {
                     {/* Dropdown Menu */}
                     {isProfileOpen && (
                         <div className="absolute right-0 mt-2 w-52 origin-top-right bg-white rounded-2xl shadow-xl border border-slate-200 py-1.5 z-50 animate-in fade-in slide-in-from-top-2 duration-150">
-                            {/* Options */}
-                            <div className="px-1.5">
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        setIsProfileOpen(false);
-                                        alert(`Hồ sơ quản trị viên: ${user?.full_name || 'Quản Trị Viên'}`);
-                                    }}
-                                    className="w-full flex items-center gap-2.5 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 hover:text-slate-900 rounded-lg transition-colors cursor-pointer"
-                                >
-                                    <User className="w-4 h-4 text-slate-500" />
-                                    <span>Hồ sơ quản trị</span>
-                                </button>
+                            <div className="px-3.5 py-2 border-b border-slate-100">
+                                <p className="text-xs font-bold text-slate-900 truncate">{user?.full_name || 'Quản Trị Viên'}</p>
+                                <p className="text-[11px] font-mono text-slate-500 truncate">@{user?.username || 'staff'}</p>
                             </div>
 
                             {/* Logout Action */}
                             {onLogout && (
-                                <div className="border-t border-slate-100 px-1.5 pt-1 mt-1">
+                                <div className="px-1.5 pt-1">
                                     <button
                                         type="button"
                                         onClick={() => {
