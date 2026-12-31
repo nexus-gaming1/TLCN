@@ -7,6 +7,7 @@ const { sendEmailVerificationOtpEmail } = require('../utils/mailer');
 
 const EMAIL_OTP_PURPOSE = 'email_verify_otp';
 const EMAIL_OTP_EXPIRES_IN = '10m';
+const LOCKED_EMAIL_ERROR_MSG = 'Email đã được liên kết cố định với tài khoản và không thể thay đổi.';
 
 function getEmailOtpSecret(currentEmail) {
   const jwtSecret = process.env.JWT_SECRET;
@@ -76,8 +77,8 @@ class ProfileService {
     if (updatePayload.email !== undefined) {
       const normalizedEmail = updatePayload.email ? updatePayload.email.trim().toLowerCase() : null;
       const currentEmail = (member.userInfo.email || '').toLowerCase() || null;
-      if (member.userInfo.google_id && normalizedEmail !== currentEmail) {
-        throw createHttpError('Tài khoản liên kết Google không thể thay đổi địa chỉ email', 403);
+      if ((member.userInfo.google_id || currentEmail) && normalizedEmail !== currentEmail) {
+        throw createHttpError(LOCKED_EMAIL_ERROR_MSG, 403);
       }
       if (normalizedEmail && normalizedEmail !== currentEmail) {
         throw createHttpError('Vui lòng xác thực mã OTP gửi về email mới trước khi cập nhật địa chỉ email.', 400);
@@ -175,6 +176,9 @@ class ProfileService {
 
     user.password_hash = await bcrypt.hash(passwordPayload.new_password, 10);
     await this.memberRepository.saveUser(user);
+    if (typeof this.memberRepository.revokeUserRefreshTokens === 'function') {
+      await this.memberRepository.revokeUserRefreshTokens(user.user_id);
+    }
     return { updated: true };
   }
 
@@ -192,13 +196,9 @@ class ProfileService {
     if (!member || !member.userInfo) {
       throw createHttpError('Hội viên không tồn tại.', 404);
     }
-    if (member.userInfo.google_id) {
-      throw createHttpError('Tài khoản liên kết Google không thể thay đổi địa chỉ email.', 403);
-    }
-
     const currentEmail = (member.userInfo.email || '').toLowerCase() || null;
-    if (normalizedEmail === currentEmail) {
-      throw createHttpError('Email mới phải khác địa chỉ email hiện tại.', 400);
+    if (member.userInfo.google_id || currentEmail) {
+      throw createHttpError(LOCKED_EMAIL_ERROR_MSG, 403);
     }
 
     if (typeof this.memberRepository.findUserByEmail === 'function') {
@@ -247,11 +247,10 @@ class ProfileService {
     if (!member || !member.userInfo) {
       throw createHttpError('Hội viên không tồn tại.', 404);
     }
-    if (member.userInfo.google_id) {
-      throw createHttpError('Tài khoản liên kết Google không thể thay đổi địa chỉ email.', 403);
-    }
-
     const currentEmail = (member.userInfo.email || '').toLowerCase() || null;
+    if (member.userInfo.google_id || currentEmail) {
+      throw createHttpError(LOCKED_EMAIL_ERROR_MSG, 403);
+    }
     let decoded;
     try {
       decoded = jwt.verify(rawToken, getEmailOtpSecret(currentEmail));

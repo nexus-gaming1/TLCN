@@ -75,6 +75,19 @@ class MemberRepository {
   }
 
   /**
+   * Thu hồi toàn bộ Refresh Token của tài khoản sau khi đổi mật khẩu
+   */
+  revokeUserRefreshTokens(userId) {
+    if (!this.models.RefreshToken || typeof this.models.RefreshToken.update !== 'function') {
+      return Promise.resolve([0]);
+    }
+    return this.models.RefreshToken.update(
+      { is_revoked: true },
+      { where: { user_id: userId } }
+    );
+  }
+
+  /**
    * Tìm hội viên theo ID kèm Khóa bi quan (SELECT ... FOR UPDATE)
    * Lý do dùng khóa: Ngăn 2 giao dịch cùng lúc cộng/trừ ví gây sai lệch số dư (Race Condition).
    */

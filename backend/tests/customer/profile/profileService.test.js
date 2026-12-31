@@ -96,6 +96,12 @@ class MockMemberRepository {
     return userInstance;
   }
 
+  async revokeUserRefreshTokens(userId) {
+    this.revokedUserIds = this.revokedUserIds || [];
+    this.revokedUserIds.push(Number(userId));
+    return [1];
+  }
+
   async saveMember(memberInstance) {
     return memberInstance;
   }
@@ -151,13 +157,23 @@ test('[CUSTOMER-PROFILE-02] Customer Profile - Update Profile Info & OTP email v
   assert.strictEqual(updated.full_name, 'Nguyễn Hoàng Nam Updated');
   assert.strictEqual(updated.phone, '0999888777');
 
-  // Chặn cập nhật email mới trực tiếp không qua OTP
+  // Tài khoản đã có email (kaelen@nexus.vn) -> bị khóa cố định (403)
+  await assert.rejects(
+    () => profileService.updateProfileInfo(3, { email: 'NEW@NEXUS.VN' }),
+    (err) => err.statusCode === 403 && /liên kết cố định/.test(err.message)
+  );
+  await assert.rejects(
+    () => profileService.requestEmailChangeOtp(3, 'NEW@NEXUS.VN'),
+    (err) => err.statusCode === 403
+  );
+
+  // Giả lập hội viên chưa có email -> kiểm tra chặn sửa trực tiếp (400) & luồng OTP liên kết lần đầu
+  mockRepo.members[0].userInfo.email = null;
+
   await assert.rejects(
     () => profileService.updateProfileInfo(3, { email: 'NEW@NEXUS.VN' }),
     (err) => err.statusCode === 400 && /OTP/.test(err.message)
   );
-
-  // Kiểm tra luồng OTP đổi email (Stateless Signed JWT)
   await assert.rejects(
     () => profileService.requestEmailChangeOtp(3, 'not-an-email'),
     (err) => err.statusCode === 400
@@ -190,10 +206,10 @@ test('[CUSTOMER-PROFILE-02] Customer Profile - Update Profile Info & OTP email v
     });
     assert.strictEqual(verified.email, 'new@nexus.vn');
 
-    // Token OTP dùng lại lần 2 sau khi email đã đổi -> bị từ chối 400
+    // Sau khi đã liên kết email thành công -> khóa cố định, dùng lại token OTP bị từ chối 403
     await assert.rejects(
       () => profileService.verifyEmailChangeOtp(3, { otp_token: otpReq.otpToken, otp: '654321' }),
-      (err) => err.statusCode === 400
+      (err) => err.statusCode === 403
     );
   } finally {
     randomStub.restore();
@@ -291,6 +307,7 @@ test('[CUSTOMER-PROFILE-05] Customer Profile - Change Password validates current
 
   const user = await mockRepo.findUserById(3);
   assert.strictEqual(bcrypt.compareSync('newPass123', user.password_hash), true);
+  assert.deepStrictEqual(mockRepo.revokedUserIds, [3]);
 });
 
 test('[CUSTOMER-PROFILE-06] Customer Profile - Controller enforces 401/403 IDOR and delegates CRUD actions', async () => {
@@ -342,6 +359,7 @@ test('[CUSTOMER-PROFILE-06] Customer Profile - Controller enforces 401/403 IDOR 
     }, passRes);
     assert.strictEqual(passRes.statusCode, 200);
 
+    mockRepo.members[0].userInfo.email = null;
     const prevResendKey = process.env.RESEND_API_KEY;
     delete process.env.RESEND_API_KEY;
     const otpStub = sinon.stub(crypto, 'randomInt').returns(123456);

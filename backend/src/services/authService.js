@@ -139,6 +139,14 @@ function validateMemberRegisterInput({ username, full_name, password, phone }) {
   };
 }
 
+function isUserAccountActive(user) {
+  if (!user) return false;
+  if (typeof user.isActive === 'function') {
+    return user.isActive();
+  }
+  return user.status === UserStatus.ACTIVE && !user.is_deleted;
+}
+
 class AuthService {
   /**
    * Xử lý nghiệp vụ Đăng Nhập & Tạo Dual-Token (Access Token 15m + Refresh Token 2d)
@@ -309,7 +317,7 @@ class AuthService {
       }]
     });
 
-    if (user?.status !== 'ACTIVE') {
+    if (!isUserAccountActive(user)) {
       throw new ForbiddenError('Tài khoản không tồn tại hoặc đã bị khóa.', 'ACCOUNT_LOCKED');
     }
 
@@ -385,7 +393,9 @@ class AuthService {
     if (!user) {
       throw new NotFoundError('Người dùng không tồn tại.');
     }
-
+    if (!isUserAccountActive(user)) {
+      throw new ForbiddenError('Tài khoản của bạn đã bị khóa hoặc ngừng hoạt động.', 'ACCOUNT_LOCKED');
+    }
     let isPasswordValid = false;
     const currentHash = user.password_hash || '';
     if (currentHash.startsWith('$2a$') || currentHash.startsWith('$2b$')) {
@@ -419,6 +429,9 @@ class AuthService {
 
     if (!user) {
       throw new NotFoundError('Không tìm thấy thông tin người dùng.');
+    }
+    if (!isUserAccountActive(user)) {
+      throw new ForbiddenError('Tài khoản của bạn đã bị khóa hoặc ngừng hoạt động.', 'ACCOUNT_LOCKED');
     }
 
     return user;
