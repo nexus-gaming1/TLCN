@@ -1228,3 +1228,327 @@ test('[COMBO-TIME-38] ComboController CRUD, lifecycle endpoints, and ComboRoutes
   assert.ok(mounted.includes('POST /check-expired'));
   assert.strictEqual(nextErrs.length, 0);
 });
+
+test('[COMBO-TIME-39] Package CRUD, items validation, and error branches', async (t) => {
+  const tx = {
+    LOCK: { UPDATE: 'UPDATE' },
+    finished: null,
+    commit: async () => {
+      tx.finished = 'commit';
+    },
+    rollback: async () => {
+      tx.finished = 'rollback';
+    }
+  };
+
+  t.mock.method(db.sequelize, 'transaction', async () => tx);
+
+  // createPackage missing service item -> rollback
+  t.mock.method(db.ComboPackage, 'create', async (data) => ({ combo_id: 77, ...data }));
+  t.mock.method(db.ServiceItem, 'findByPk', async () => null);
+  await assert.rejects(
+    () =>
+      comboTimeService.createPackage({
+        name: 'Test Pkg',
+        price: 10000,
+        duration_minutes: 60,
+        items: [{ service_item_id: 999, quantity: 1 }]
+      }),
+    (err) => err.message === 'Không tìm thấy dịch vụ'
+  );
+  assert.strictEqual(tx.finished, 'rollback');
+
+  // updatePackage / togglePackageStatus / deletePackage / setComboItems 404
+  t.mock.method(db.ComboPackage, 'findByPk', async () => null);
+  await assert.rejects(
+    () => comboTimeService.updatePackage(999, { name: 'X' }),
+    (err) => err.statusCode === 404 && err.message === 'Không tìm thấy gói Combo'
+  );
+  await assert.rejects(
+    () => comboTimeService.togglePackageStatus(999, true),
+    (err) => err.statusCode === 404 && err.message === 'Không tìm thấy gói Combo'
+  );
+  await assert.rejects(
+    () => comboTimeService.deletePackage(999),
+    (err) => err.statusCode === 404 && err.message === 'Không tìm thấy gói Combo'
+  );
+  await assert.rejects(
+    () => comboTimeService.setComboItems(999, []),
+    (err) => err.statusCode === 404 && err.message === 'Không tìm thấy gói Combo'
+  );
+
+  // updatePackage validation errors (negative price / invalid duration)
+  const fakePkg = { combo_id: 1, name: 'A', price: 10000, duration_minutes: 60, save: async () => {} };
+  t.mock.method(db.ComboPackage, 'findByPk', async () => fakePkg);
+  await assert.rejects(
+    () => comboTimeService.updatePackage(1, { price: -100 }),
+    (err) => err.statusCode === 400
+  );
+  await assert.rejects(
+    () => comboTimeService.updatePackage(1, { duration_minutes: 0 }),
+    (err) => err.statusCode === 400
+  );
+
+  // deletePackage blocked when history exists
+  t.mock.method(db.ServiceOrder, 'count', async () => 1);
+  t.mock.method(db.ComboTime, 'count', async () => 0);
+  await assert.rejects(
+    () => comboTimeService.deletePackage(1),
+    (err) => err.statusCode === 400
+  );
+
+  // setComboItems missing serviceItem -> rollback
+  tx.finished = null;
+  t.mock.method(db.ComboItem, 'destroy', async () => 0);
+  t.mock.method(db.ServiceItem, 'findByPk', async () => null);
+  await assert.rejects(
+    () => comboTimeService.setComboItems(1, [{ service_item_id: 888, quantity: 2 }]),
+    (err) => err.message === 'Món dịch vụ không tồn tại'
+  );
+  assert.strictEqual(tx.finished, 'rollback');
+});
+
+test('[COMBO-TIME-40] purchaseCombo with computerId validation, direct activation, and socket warning catch', async (t) => {
+  const orderSocketService = require('../src/services/orderSocketService');
+  const computerSocketService = require('../src/services/computerSocketService');
+
+  const makeTx = () => ({
+    LOCK: { UPDATE: 'UPDATE' },
+    finished: null,
+    commit: async function () {
+      this.finished = 'commit';
+    },
+    rollback: async function () {
+      this.finished = 'rollback';
+    }
+  });
+
+  const baseMember = {
+    member_id: 5,
+    real_balance: 100000,
+    userInfo: { status: 'ACTIVE', username: 'player5', full_name: 'Player 5' },
+    save: async () => {}
+  };
+  const basePackage = {
+    combo_id: 10,
+    name: 'Combo Pro',
+    price: 50000,
+    duration_minutes: 120,
+    allowed_tier: 2,
+    is_active: true,
+    isTimeValid: () => true,
+    comboItems: [
+      { service_item_id: 1, quantity: 1, serviceItem: { name: 'Sting', price: 15000 } }
+    ]
+  };
+
+  let currentBalance = 100000;
+  t.mock.method(db.Member, 'findByPk', async () => ({
+    ...baseMember,
+    real_balance: currentBalance
+  }));
+  t.mock.method(db.ComboPackage, 'findByPk', async () => basePackage);
+
+  // Insufficient balance -> 400
+  t.mock.method(db.sequelize, 'transaction', async () => makeTx());
+  currentBalance = 10000;
+  await assert.rejects(
+    () => comboTimeService.purchaseCombo({ memberId: 5, comboId: 10 }),
+    (err) => err.statusCode === 400
+  );
+  currentBalance = 100000;
+
+  // Computer not found -> 404
+  t.mock.method(db.Computer, 'findByPk', async () => null);
+  await assert.rejects(
+    () => comboTimeService.purchaseCombo({ memberId: 5, comboId: 10, computerId: 999 }),
+    (err) => err.statusCode === 404
+  );
+
+  // Computer IN_USE -> 400
+  t.mock.method(db.Computer, 'findByPk', async () => ({
+    computer_id: 1,
+    computer_name: 'PC-01',
+    status: ComputerStatus.IN_USE
+  }));
+  await assert.rejects(
+    () => comboTimeService.purchaseCombo({ memberId: 5, comboId: 10, computerId: 1 }),
+    (err) => err.statusCode === 400
+  );
+
+  // Computer MAINTENANCE -> 400
+  t.mock.method(db.Computer, 'findByPk', async () => ({
+    computer_id: 1,
+    computer_name: 'PC-01',
+    status: ComputerStatus.MAINTENANCE
+  }));
+  await assert.rejects(
+    () => comboTimeService.purchaseCombo({ memberId: 5, comboId: 10, computerId: 1 }),
+    (err) => err.statusCode === 400
+  );
+
+  // Computer zone tier > allowed_tier -> 400
+  t.mock.method(db.Computer, 'findByPk', async () => ({
+    computer_id: 1,
+    computer_name: 'VIP-99',
+    status: ComputerStatus.ONLINE,
+    ComputerZone: { tier_level: 5, zone_name: 'VIP' }
+  }));
+  await assert.rejects(
+    () => comboTimeService.purchaseCombo({ memberId: 5, comboId: 10, computerId: 1 }),
+    (err) => err.statusCode === 400
+  );
+
+  // Direct purchase with valid computerId + throwing socket notify caught safely
+  const mockComputer = {
+    computer_id: 2,
+    computer_name: 'STD-02',
+    status: ComputerStatus.ONLINE,
+    ComputerZone: { tier_level: 1, zone_name: 'Standard' },
+    save: async () => {}
+  };
+  t.mock.method(db.Computer, 'findByPk', async () => mockComputer);
+  t.mock.method(db.ComboTime, 'findOne', async () => null);
+  t.mock.method(db.ServiceOrder, 'create', async () => ({ order_id: 501, created_at: new Date() }));
+  t.mock.method(db.ServiceOrderItem, 'create', async () => ({}));
+  t.mock.method(db.FinancialTransaction, 'create', async () => ({ transaction_id: 601 }));
+  t.mock.method(db.ComboTime, 'create', async (d) => ({ combo_time_id: 701, ...d }));
+  t.mock.method(db.ComputerStatusLog, 'create', async () => ({}));
+  t.mock.method(computerSocketService, 'login', () => {
+    throw new Error('Socket offline');
+  });
+  t.mock.method(orderSocketService, 'notifyOrderCreated', () => {
+    throw new Error('Order socket offline');
+  });
+
+  const res = await comboTimeService.purchaseCombo({ memberId: 5, comboId: 10, computerId: 2 });
+  assert.strictEqual(res.comboTime.combo_time_id, 701);
+  assert.strictEqual(mockComputer.status, ComputerStatus.IN_USE);
+});
+
+test('[COMBO-TIME-41] activateSession validation branches and checkAndExpireCombos error resilience', async (t) => {
+  t.mock.method(db.sequelize, 'transaction', async () => ({
+    LOCK: { UPDATE: 'UPDATE' },
+    finished: null,
+    commit: async function () {
+      this.finished = 'commit';
+    },
+    rollback: async function () {
+      this.finished = 'rollback';
+    }
+  }));
+
+  // Missing params -> 400
+  await assert.rejects(
+    () => comboTimeService.activateSession({ comboTimeId: null, memberId: 1, computerId: 1 }),
+    (err) => err.statusCode === 400
+  );
+
+  // ComboTime not found -> 404
+  t.mock.method(db.ComboTime, 'findByPk', async () => null);
+  await assert.rejects(
+    () => comboTimeService.activateSession({ comboTimeId: 99, memberId: 1, computerId: 1 }),
+    (err) => err.statusCode === 404
+  );
+
+  // Ownership mismatch -> 403
+  t.mock.method(db.ComboTime, 'findByPk', async () => ({
+    combo_time_id: 99,
+    status: ComboTimeStatus.PENDING,
+    serviceOrder: { payment_status: 'PAID', used_by: 2 }
+  }));
+  await assert.rejects(
+    () => comboTimeService.activateSession({ comboTimeId: 99, memberId: 1, computerId: 1 }),
+    (err) => err.statusCode === 403
+  );
+
+  // Invalid status -> 400
+  t.mock.method(db.ComboTime, 'findByPk', async () => ({
+    combo_time_id: 99,
+    status: ComboTimeStatus.EXPIRED,
+    serviceOrder: { payment_status: 'PAID', used_by: 1 }
+  }));
+  await assert.rejects(
+    () => comboTimeService.activateSession({ comboTimeId: 99, memberId: 1, computerId: 1 }),
+    (err) => err.statusCode === 400
+  );
+
+  // Active but already past end_time -> 400
+  t.mock.method(db.ComboTime, 'findByPk', async () => ({
+    combo_time_id: 99,
+    status: ComboTimeStatus.ACTIVE,
+    end_time: new Date(Date.now() - 60000),
+    serviceOrder: { payment_status: 'PAID', used_by: 1 }
+  }));
+  await assert.rejects(
+    () => comboTimeService.activateSession({ comboTimeId: 99, memberId: 1, computerId: 1 }),
+    (err) => err.statusCode === 400
+  );
+
+  // Computer not found -> 404
+  t.mock.method(db.ComboTime, 'findByPk', async () => ({
+    combo_time_id: 99,
+    status: ComboTimeStatus.PENDING,
+    allowed_tier: 1,
+    serviceOrder: { payment_status: 'PAID', used_by: 1 }
+  }));
+  t.mock.method(db.Computer, 'findByPk', async () => null);
+  await assert.rejects(
+    () => comboTimeService.activateSession({ comboTimeId: 99, memberId: 1, computerId: 999 }),
+    (err) => err.statusCode === 404 && err.message === 'Không tìm thấy máy trạm'
+  );
+
+  // Computer IN_USE -> 400
+  t.mock.method(db.Computer, 'findByPk', async () => ({
+    computer_id: 1,
+    computer_name: 'PC-01',
+    status: ComputerStatus.IN_USE
+  }));
+  await assert.rejects(
+    () => comboTimeService.activateSession({ comboTimeId: 99, memberId: 1, computerId: 1 }),
+    (err) => err.statusCode === 400
+  );
+
+  // Computer MAINTENANCE -> 400
+  t.mock.method(db.Computer, 'findByPk', async () => ({
+    computer_id: 1,
+    computer_name: 'PC-01',
+    status: ComputerStatus.MAINTENANCE
+  }));
+  await assert.rejects(
+    () => comboTimeService.activateSession({ comboTimeId: 99, memberId: 1, computerId: 1 }),
+    (err) => err.statusCode === 400
+  );
+
+  // Computer zone tier > allowed_tier -> 400
+  t.mock.method(db.Computer, 'findByPk', async () => ({
+    computer_id: 1,
+    computer_name: 'VIP-01',
+    status: ComputerStatus.ONLINE,
+    ComputerZone: { tier_level: 3, zone_name: 'VIP' }
+  }));
+  await assert.rejects(
+    () => comboTimeService.activateSession({ comboTimeId: 99, memberId: 1, computerId: 1 }),
+    (err) => err.statusCode === 400
+  );
+
+  // Existing active session on another computer -> 400
+  t.mock.method(db.Computer, 'findByPk', async () => ({
+    computer_id: 1,
+    computer_name: 'STD-01',
+    status: ComputerStatus.ONLINE,
+    ComputerZone: { tier_level: 1, zone_name: 'Standard' }
+  }));
+  t.mock.method(db.ComboTime, 'findOne', async () => ({ combo_time_id: 100 }));
+  await assert.rejects(
+    () => comboTimeService.activateSession({ comboTimeId: 99, memberId: 1, computerId: 1 }),
+    (err) => err.statusCode === 400
+  );
+
+  // checkAndExpireCombos catches findAll errors gracefully
+  t.mock.method(db.ComboTime, 'findAll', async () => {
+    throw new Error('DB timeout');
+  });
+  const expired = await comboTimeService.checkAndExpireCombos();
+  assert.strictEqual(expired, 0);
+});

@@ -670,7 +670,7 @@ class ComboTimeService {
       });
 
       if (!computer) {
-        const err = new Error(`Không tìm thấy máy trạm với ID: ${computerId}`);
+        const err = new Error('Không tìm thấy máy trạm');
         err.statusCode = 404;
         throw err;
       }
