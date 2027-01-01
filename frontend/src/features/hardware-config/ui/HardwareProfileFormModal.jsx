@@ -467,10 +467,14 @@ export default function HardwareProfileFormModal({
             </div>
 
             <div>
-              <label className="block font-bold text-slate-700 mb-1 text-[11px]">
+              <label
+                htmlFor="hp-description"
+                className="block font-bold text-slate-700 mb-1 text-[11px]"
+              >
                 Mô tả / Ghi chú kỹ thuật
               </label>
               <input
+                id="hp-description"
                 type="text"
                 placeholder="VD: Dàn máy chuyên phục vụ giải đấu FPS, màn hình 240Hz..."
                 value={formData.description}

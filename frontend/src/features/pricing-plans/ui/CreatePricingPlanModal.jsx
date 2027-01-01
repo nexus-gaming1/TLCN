@@ -216,8 +216,11 @@ export default function CreatePricingPlanModal({
           {/* Độ ưu tiên & Trạng thái */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block font-bold text-slate-700 mb-1">Độ Ưu Tiên (Priority)</label>
+              <label htmlFor="plan-priority" className="block font-bold text-slate-700 mb-1">
+                Độ Ưu Tiên (Priority)
+              </label>
               <input
+                id="plan-priority"
                 type="number"
                 value={priority}
                 onChange={(e) => setPriority(Number(e.target.value))}
@@ -231,7 +234,7 @@ export default function CreatePricingPlanModal({
             </div>
 
             <div>
-              <label className="block font-bold text-slate-700 mb-1">Trạng Thái Vận Hành</label>
+              <span className="block font-bold text-slate-700 mb-1">Trạng Thái Vận Hành</span>
               <label className="flex items-center gap-2 h-10 px-3 rounded-lg border border-slate-200 bg-slate-50 cursor-pointer">
                 <input
                   type="checkbox"

@@ -84,9 +84,9 @@ export default function SendNotificationModal({ isOpen, onClose, station, onSend
 
           {/* Loại thông báo */}
           <div>
-            <label className="block text-xs font-semibold text-slate-600 mb-1.5">
+            <span className="block text-xs font-semibold text-slate-600 mb-1.5">
               Loại thông báo
-            </label>
+            </span>
             <div className="grid grid-cols-3 gap-2 text-xs">
               {[
                 { id: 'SYSTEM', label: 'Hệ thống', color: 'border-slate-300 text-slate-700' },

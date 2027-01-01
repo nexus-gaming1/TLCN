@@ -25,9 +25,8 @@ export default function MemberPrintView({
   });
 
   // Xác định quyền hạn: Admin hay Nhân viên
-  const role = String(
-    currentUser?.role || (currentAdmin === 'Admin' || currentAdmin === 'admin' ? 'ADMIN' : 'ADMIN')
-  ).toUpperCase();
+  const fallbackRole = currentAdmin && !/^admin$/i.test(currentAdmin) ? 'STAFF' : 'ADMIN';
+  const role = String(currentUser?.role || fallbackRole).toUpperCase();
   const isAdmin = role === 'ADMIN';
 
   // Lấy họ và tên thật (Full Name), không lấy username 'admin'

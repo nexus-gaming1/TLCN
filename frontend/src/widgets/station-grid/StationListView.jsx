@@ -107,9 +107,7 @@ export default function StationListView({ stations = [], onSelectStation, onCont
                   </td>
 
                   <td className="p-3.5 font-mono text-[11px]">
-                    <div className="text-slate-800 font-semibold">
-                      {st.ip_address || '192.168.1.100'}
-                    </div>
+                    <div className="text-slate-800 font-semibold">{st.ip_address || '--'}</div>
                     <div className="text-slate-400">{st.telemetry || 'Standard Node'}</div>
                   </td>
 

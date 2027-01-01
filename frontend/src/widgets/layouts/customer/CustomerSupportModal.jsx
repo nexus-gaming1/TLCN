@@ -223,9 +223,9 @@ export default function CustomerSupportModal({ isOpen, onClose }) {
         {activeTab === 'ASSIST' && (
           <form onSubmit={handleSupportSubmit} className="space-y-3.5">
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1.5">
+              <span className="block text-xs font-bold text-slate-700 mb-1.5">
                 Bạn đang gặp vấn đề gì?
-              </label>
+              </span>
               <div className="grid grid-cols-2 gap-2">
                 {[
                   'Lỗi chuột / Bàn phím',
@@ -252,11 +252,12 @@ export default function CustomerSupportModal({ isOpen, onClose }) {
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
+              <label htmlFor="support-desc" className="block text-xs font-bold text-slate-700 mb-1">
                 Mô tả thêm{' '}
                 {supportTag === 'Vấn đề khác' && <span className="text-rose-500">*</span>}
               </label>
               <textarea
+                id="support-desc"
                 rows={2}
                 value={supportDesc}
                 onChange={(e) => setSupportDesc(e.target.value)}
@@ -281,9 +282,9 @@ export default function CustomerSupportModal({ isOpen, onClose }) {
         {activeTab === 'FEEDBACK' && (
           <form onSubmit={handleFeedbackSubmit} className="space-y-4">
             <div className="text-center space-y-2">
-              <label className="block text-xs font-bold text-slate-700">
+              <span className="block text-xs font-bold text-slate-700">
                 Chất lượng phiên chơi hôm nay thế nào?
-              </label>
+              </span>
               <div className="flex items-center justify-center gap-2">
                 {[1, 2, 3, 4, 5].map((star) => (
                   <button
@@ -310,10 +311,14 @@ export default function CustomerSupportModal({ isOpen, onClose }) {
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
+              <label
+                htmlFor="feedback-text"
+                className="block text-xs font-bold text-slate-700 mb-1"
+              >
                 Đóng góp ý kiến cho quán <span className="text-rose-500">*</span>
               </label>
               <textarea
+                id="feedback-text"
                 rows={3}
                 value={feedbackText}
                 onChange={(e) => setFeedbackText(e.target.value)}

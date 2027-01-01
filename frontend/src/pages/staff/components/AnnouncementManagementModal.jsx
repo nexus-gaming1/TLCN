@@ -145,10 +145,14 @@ export default function AnnouncementManagementModal({ isOpen, onClose }) {
               />
             </div>
             <div>
-              <label className="block text-[11px] font-extrabold text-slate-600 mb-1">
+              <label
+                htmlFor="announcement-content"
+                className="block text-[11px] font-extrabold text-slate-600 mb-1"
+              >
                 Nội dung chi tiết (chạy trên banner):
               </label>
               <textarea
+                id="announcement-content"
                 required
                 rows={2}
                 value={content}
@@ -159,8 +163,14 @@ export default function AnnouncementManagementModal({ isOpen, onClose }) {
             </div>
             <div className="flex items-center justify-between pt-1">
               <div className="flex items-center gap-2">
-                <label className="text-[11px] font-extrabold text-slate-600">Loại:</label>
+                <label
+                  htmlFor="announcement-type"
+                  className="text-[11px] font-extrabold text-slate-600"
+                >
+                  Loại:
+                </label>
                 <select
+                  id="announcement-type"
                   value={type}
                   onChange={(e) => setType(e.target.value)}
                   className="px-2.5 py-1 text-xs rounded-lg border border-slate-200 bg-white font-bold outline-hidden"

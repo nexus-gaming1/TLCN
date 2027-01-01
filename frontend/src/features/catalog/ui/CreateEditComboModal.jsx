@@ -387,7 +387,7 @@ export default function CreateEditComboModal({ isOpen, onClose, combo = null, on
                         {availableItems.map((item) => (
                           <option key={item.service_item_id} value={item.service_item_id}>
                             [{item.category_name}] {item.name} (
-                            {parseFloat(item.price).toLocaleString('vi-VN')}đ)
+                            {Number.parseFloat(item.price).toLocaleString('vi-VN')}đ)
                           </option>
                         ))}
                       </select>

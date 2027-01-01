@@ -60,7 +60,7 @@ export default function MemberDashboardPage({ user, onLogout }) {
             <span>
               Tài khoản chính:{' '}
               <strong className="text-emerald-400 tabular-nums">
-                {parseFloat(memberInfo.real_balance || 0).toLocaleString('vi-VN')}đ
+                {Number.parseFloat(memberInfo.real_balance || 0).toLocaleString('vi-VN')}đ
               </strong>
             </span>
           </div>

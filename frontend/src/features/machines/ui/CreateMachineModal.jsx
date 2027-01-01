@@ -157,7 +157,10 @@ export default function CreateMachineModal({
               {/* Machine Code */}
               <div className="flex flex-col gap-1">
                 <div className="flex items-center justify-between">
-                  <label className="text-[11px] uppercase tabular-nums font-bold text-slate-600">
+                  <label
+                    htmlFor="create-machine-code"
+                    className="text-[11px] uppercase tabular-nums font-bold text-slate-600"
+                  >
                     Mã Máy (Code) *
                   </label>
                   <label className="flex items-center gap-1 text-[10px] text-slate-500 cursor-pointer">
@@ -177,6 +180,7 @@ export default function CreateMachineModal({
                   </div>
                 ) : (
                   <input
+                    id="create-machine-code"
                     type="text"
                     name="customCode"
                     value={formData.customCode}
@@ -191,7 +195,10 @@ export default function CreateMachineModal({
               {/* Machine Name */}
               <div className="flex flex-col gap-1">
                 <div className="flex items-center justify-between">
-                  <label className="text-[11px] uppercase tabular-nums font-bold text-slate-600">
+                  <label
+                    htmlFor="create-machine-name"
+                    className="text-[11px] uppercase tabular-nums font-bold text-slate-600"
+                  >
                     Tên Máy Trạm *
                   </label>
                   <label className="flex items-center gap-1 text-[10px] text-slate-500 cursor-pointer">
@@ -214,6 +221,7 @@ export default function CreateMachineModal({
                   </div>
                 ) : (
                   <input
+                    id="create-machine-name"
                     type="text"
                     name="customName"
                     value={formData.customName}
@@ -282,7 +290,12 @@ export default function CreateMachineModal({
                 {/* IP Field */}
                 <div className="flex flex-col gap-1">
                   <div className="flex items-center justify-between">
-                    <label className="text-[11px] font-bold text-slate-600">Địa Chỉ IP</label>
+                    <label
+                      htmlFor="create-machine-ip"
+                      className="text-[11px] font-bold text-slate-600"
+                    >
+                      Địa Chỉ IP
+                    </label>
                     <label className="flex items-center gap-1 text-[10px] text-slate-500 cursor-pointer">
                       <input
                         type="checkbox"
@@ -300,6 +313,7 @@ export default function CreateMachineModal({
                     </div>
                   ) : (
                     <input
+                      id="create-machine-ip"
                       type="text"
                       name="customIp"
                       value={formData.customIp}
@@ -314,7 +328,12 @@ export default function CreateMachineModal({
                 {/* MAC Field */}
                 <div className="flex flex-col gap-1">
                   <div className="flex items-center justify-between">
-                    <label className="text-[11px] font-bold text-slate-600">Địa Chỉ MAC</label>
+                    <label
+                      htmlFor="create-machine-mac"
+                      className="text-[11px] font-bold text-slate-600"
+                    >
+                      Địa Chỉ MAC
+                    </label>
                     <label className="flex items-center gap-1 text-[10px] text-slate-500 cursor-pointer">
                       <input
                         type="checkbox"
@@ -332,6 +351,7 @@ export default function CreateMachineModal({
                     </div>
                   ) : (
                     <input
+                      id="create-machine-mac"
                       type="text"
                       name="customMac"
                       value={formData.customMac}

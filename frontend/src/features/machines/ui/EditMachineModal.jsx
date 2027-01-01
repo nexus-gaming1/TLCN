@@ -241,10 +241,14 @@ export default function EditMachineModal({ isOpen = false, machine = null, onClo
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {/* Machine Name */}
               <div className="flex flex-col gap-1">
-                <label className="text-[11px] uppercase tabular-nums font-bold text-slate-600">
+                <label
+                  htmlFor="edit-machine-name"
+                  className="text-[11px] uppercase tabular-nums font-bold text-slate-600"
+                >
                   Tên Máy Trạm *
                 </label>
                 <input
+                  id="edit-machine-name"
                   type="text"
                   name="computer_name"
                   value={formData.computer_name}
@@ -266,10 +270,14 @@ export default function EditMachineModal({ isOpen = false, machine = null, onClo
 
               {/* Status */}
               <div className="flex flex-col gap-1">
-                <label className="text-[11px] uppercase tabular-nums font-bold text-slate-600">
+                <label
+                  htmlFor="edit-machine-status"
+                  className="text-[11px] uppercase tabular-nums font-bold text-slate-600"
+                >
                   Trạng Thái Hoạt Động *
                 </label>
                 <select
+                  id="edit-machine-status"
                   name="status"
                   value={formData.status}
                   onChange={handleChange}
@@ -436,8 +444,11 @@ export default function EditMachineModal({ isOpen = false, machine = null, onClo
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {/* IP Field */}
                 <div className="flex flex-col gap-1">
-                  <label className="text-[11px] font-bold text-slate-600">Địa Chỉ IP *</label>
+                  <label htmlFor="edit-machine-ip" className="text-[11px] font-bold text-slate-600">
+                    Địa Chỉ IP *
+                  </label>
                   <input
+                    id="edit-machine-ip"
                     type="text"
                     name="ip_address"
                     value={formData.ip_address}
@@ -460,8 +471,14 @@ export default function EditMachineModal({ isOpen = false, machine = null, onClo
 
                 {/* MAC Field */}
                 <div className="flex flex-col gap-1">
-                  <label className="text-[11px] font-bold text-slate-600">Địa Chỉ MAC *</label>
+                  <label
+                    htmlFor="edit-machine-mac"
+                    className="text-[11px] font-bold text-slate-600"
+                  >
+                    Địa Chỉ MAC *
+                  </label>
                   <input
+                    id="edit-machine-mac"
                     type="text"
                     name="mac_address"
                     value={formData.mac_address}
