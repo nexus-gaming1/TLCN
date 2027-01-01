@@ -3,6 +3,7 @@ import authService from '../api/auth.service';
 import { apiClient } from '../api/client';
 import useIdleTimer from '../hooks/useIdleTimer';
 import ReAuthModal from '../ui/ReAuthModal';
+import { clearAiChatSessionStorage } from '../../features/ai-support-chat';
 
 const AuthContext = createContext(null);
 
@@ -78,6 +79,7 @@ export const AuthProvider = ({ children }) => {
 
   const logout = async () => {
     await authService.logout();
+    clearAiChatSessionStorage();
     setCurrentUser(null);
     setIsSessionLocked(false);
   };

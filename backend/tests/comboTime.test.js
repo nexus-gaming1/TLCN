@@ -1096,3 +1096,135 @@ test('[COMBO-TIME-37] 26. getActiveComboByMember và getMemberComboHistory truy 
     await purchase.transaction.destroy();
   }
 });
+
+test('[COMBO-TIME-38] ComboController CRUD, lifecycle endpoints, and ComboRoutes coverage', async (t) => {
+  const comboController = require('../src/controllers/comboController');
+  const comboRoutes = require('../src/routes/comboRoutes');
+  const computerSocketService = require('../src/services/computerSocketService');
+
+  const makeRes = () => ({
+    statusCode: 200,
+    body: null,
+    status(code) {
+      this.statusCode = code;
+      return this;
+    },
+    json(payload) {
+      this.body = payload;
+      return this;
+    }
+  });
+
+  t.mock.method(comboTimeService, 'getAllPackages', async () => [{ combo_id: 1 }]);
+  t.mock.method(comboTimeService, 'getPackageById', async (id) => ({ combo_id: Number(id) }));
+  t.mock.method(comboTimeService, 'createPackage', async (body) => ({ combo_id: 2, ...body }));
+  t.mock.method(comboTimeService, 'updatePackage', async (id, body) => ({ combo_id: Number(id), ...body }));
+  t.mock.method(comboTimeService, 'togglePackageStatus', async (id, active) => ({
+    combo_id: Number(id),
+    is_active: Boolean(active)
+  }));
+  t.mock.method(comboTimeService, 'deletePackage', async () => ({
+    success: true,
+    message: 'Đã xóa gói combo thành công'
+  }));
+  t.mock.method(comboTimeService, 'setComboItems', async () => ({ combo_id: 1, items: [] }));
+  t.mock.method(comboTimeService, 'purchaseCombo', async () => ({ isExtension: false }));
+  t.mock.method(computerSocketService, 'syncMemberSessionTime', async () => {});
+  t.mock.method(comboTimeService, 'activateSession', async () => ({ status: 'ACTIVE' }));
+  t.mock.method(comboTimeService, 'endSessionEarly', async () => ({ message: 'Đã kết thúc sớm' }));
+  t.mock.method(comboTimeService, 'getActiveComboByMember', async () => ({ combo_time_id: 9 }));
+  t.mock.method(comboTimeService, 'getMemberComboHistory', async () => [{ combo_time_id: 9 }]);
+  t.mock.method(comboTimeService, 'checkAndExpireCombos', async () => 2);
+
+  const nextErrs = [];
+  const next = (err) => nextErrs.push(err);
+
+  const r1 = makeRes();
+  await comboController.getCombos({ query: {}, user: { role: 'ADMIN' } }, r1, next);
+  assert.strictEqual(r1.statusCode, 200);
+
+  const r2 = makeRes();
+  await comboController.getComboById({ params: { id: '5' } }, r2, next);
+  assert.strictEqual(r2.body.data.combo_id, 5);
+
+  const r3 = makeRes();
+  await comboController.createCombo({ body: { name: 'Test' } }, r3, next);
+  assert.strictEqual(r3.statusCode, 201);
+
+  const r4 = makeRes();
+  await comboController.updateCombo({ params: { id: '5' }, body: { name: 'Upd' } }, r4, next);
+  assert.strictEqual(r4.statusCode, 200);
+
+  const r5 = makeRes();
+  await comboController.toggleComboStatus({ params: { id: '5' }, body: { is_active: true } }, r5, next);
+  assert.strictEqual(r5.body.data.is_active, true);
+
+  const r6 = makeRes();
+  await comboController.deleteCombo({ params: { id: '5' } }, r6, next);
+  assert.strictEqual(r6.statusCode, 200);
+
+  const r7 = makeRes();
+  await comboController.setComboItems({ params: { id: '5' }, body: { items: [] } }, r7, next);
+  assert.strictEqual(r7.statusCode, 200);
+
+  // Staff missing member_id -> 400
+  const r8Bad = makeRes();
+  await comboController.purchaseCombo({ params: {}, body: {}, user: { role: 'ADMIN', user_id: 1 } }, r8Bad, next);
+  assert.strictEqual(r8Bad.statusCode, 400);
+
+  // Member purchase -> 201
+  const r8Ok = makeRes();
+  await comboController.purchaseCombo(
+    { params: { id: '1' }, body: {}, user: { role: 'MEMBER', member_id: 2 } },
+    r8Ok,
+    next
+  );
+  assert.strictEqual(r8Ok.statusCode, 201);
+
+  const r9 = makeRes();
+  await comboController.activateSession(
+    { body: { combo_time_id: 9, computer_id: 1 }, user: { role: 'MEMBER', member_id: 2 } },
+    r9,
+    next
+  );
+  assert.strictEqual(r9.statusCode, 200);
+
+  const r10 = makeRes();
+  await comboController.endSessionEarly(
+    { body: { combo_time_id: 9 }, user: { role: 'MEMBER', member_id: 2 } },
+    r10,
+    next
+  );
+  assert.strictEqual(r10.statusCode, 200);
+
+  const r11Missing = makeRes();
+  await comboController.getActiveCombo({ query: {}, user: null }, r11Missing, next);
+  assert.strictEqual(r11Missing.statusCode, 400);
+
+  const r11Ok = makeRes();
+  await comboController.getActiveCombo({ query: {}, user: { role: 'MEMBER', member_id: 2 } }, r11Ok, next);
+  assert.strictEqual(r11Ok.body.data.combo_time_id, 9);
+
+  const r12Missing = makeRes();
+  await comboController.getComboHistory({ query: {}, user: null }, r12Missing, next);
+  assert.strictEqual(r12Missing.statusCode, 400);
+
+  const r12Ok = makeRes();
+  await comboController.getComboHistory({ query: {}, user: { role: 'MEMBER', member_id: 2 } }, r12Ok, next);
+  assert.strictEqual(r12Ok.body.data.length, 1);
+
+  const r13 = makeRes();
+  await comboController.checkExpired({}, r13, next);
+  assert.strictEqual(r13.body.data.expiredCount, 2);
+
+  // Verify comboRoutes mounts all expected endpoints
+  const mounted = comboRoutes.stack
+    .filter((layer) => layer.route)
+    .map((layer) => `${Object.keys(layer.route.methods)[0].toUpperCase()} ${layer.route.path}`);
+  assert.ok(mounted.includes('GET /'));
+  assert.ok(mounted.includes('POST /purchase'));
+  assert.ok(mounted.includes('POST /activate'));
+  assert.ok(mounted.includes('POST /end-session'));
+  assert.ok(mounted.includes('POST /check-expired'));
+  assert.strictEqual(nextErrs.length, 0);
+});
