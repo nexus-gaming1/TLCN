@@ -92,7 +92,8 @@ function MemberOptionButton({ member, blockRemoteSession, onPick }) {
           Ví chính: <strong className="text-slate-900">{realBal.toLocaleString('vi-VN')}đ</strong>
         </span>
         <span>
-          Ví khuyến mãi: <strong className="text-cyan-700">{bonusBal.toLocaleString('vi-VN')}đ</strong>
+          Ví khuyến mãi:{' '}
+          <strong className="text-cyan-700">{bonusBal.toLocaleString('vi-VN')}đ</strong>
         </span>
       </div>
 
@@ -167,7 +168,8 @@ function SelectedMemberSummaryCard({ member, blockRemoteSession, onClear }) {
             Ví chính: <strong className="text-slate-900">{realBal.toLocaleString('vi-VN')}đ</strong>
           </span>
           <span>
-            Ví khuyến mãi: <strong className="text-cyan-700">{bonusBal.toLocaleString('vi-VN')}đ</strong>
+            Ví khuyến mãi:{' '}
+            <strong className="text-cyan-700">{bonusBal.toLocaleString('vi-VN')}đ</strong>
           </span>
           {member.phone && <span className="text-slate-400">SĐT: {member.phone}</span>}
         </div>
@@ -277,10 +279,10 @@ export default function MemberSearchCombobox({
               }}
               onKeyDown={(e) => {
                 if (e.key === 'Escape' && isDropdownOpen) {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    e.nativeEvent.stopPropagation();
-                    setIsDropdownOpen(false);
+                  e.preventDefault();
+                  e.stopPropagation();
+                  e.nativeEvent.stopPropagation();
+                  setIsDropdownOpen(false);
                 }
               }}
               placeholder={placeholder}

@@ -19,7 +19,12 @@ export function useCustomerProfile(memberId) {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [changingPassword, setChangingPassword] = useState(false);
-  const [emailOtpState, setEmailOtpState] = useState({ token: '', targetEmail: '', sending: false, verifying: false });
+  const [emailOtpState, setEmailOtpState] = useState({
+    token: '',
+    targetEmail: '',
+    sending: false,
+    verifying: false,
+  });
   const [message, setMessage] = useState(null);
   const [error, setError] = useState(null);
   const latestBalanceUpdateRef = useRef(null);
@@ -52,14 +57,17 @@ export function useCustomerProfile(memberId) {
     };
   }, []);
 
-  const syncAuthUser = useCallback((updatedProfile) => {
-    if (!updatedProfile) return;
-    updateCurrentUser({
-      full_name: updatedProfile.full_name,
-      avatar_url: updatedProfile.avatar_url,
-      email: updatedProfile.email
-    });
-  }, [updateCurrentUser]);
+  const syncAuthUser = useCallback(
+    (updatedProfile) => {
+      if (!updatedProfile) return;
+      updateCurrentUser({
+        full_name: updatedProfile.full_name,
+        avatar_url: updatedProfile.avatar_url,
+        email: updatedProfile.email,
+      });
+    },
+    [updateCurrentUser]
+  );
 
   const fetchProfile = useCallback(async () => {
     if (!memberId && memberId !== 0) return;
@@ -71,22 +79,23 @@ export function useCustomerProfile(memberId) {
       if (requestId !== profileRequestRef.current) return;
 
       const latestBalanceUpdate = latestBalanceUpdateRef.current;
-      const profileData = latestBalanceUpdate && Number(latestBalanceUpdate.memberId) === Number(memberId)
-        ? {
-          ...data,
-          balances: {
-            ...data.balances,
-            real_balance: latestBalanceUpdate.realBalance,
-            bonus_balance: latestBalanceUpdate.bonusBalance
-          }
-        }
-        : data;
+      const profileData =
+        latestBalanceUpdate && Number(latestBalanceUpdate.memberId) === Number(memberId)
+          ? {
+              ...data,
+              balances: {
+                ...data.balances,
+                real_balance: latestBalanceUpdate.realBalance,
+                bonus_balance: latestBalanceUpdate.bonusBalance,
+              },
+            }
+          : data;
       setProfile(profileData);
       syncAuthUser(profileData);
       setFormData({
         full_name: profileData.full_name || '',
         phone: profileData.phone || '',
-        email: profileData.email || ''
+        email: profileData.email || '',
       });
       setFieldErrors({});
     } catch (err) {
@@ -121,8 +130,8 @@ export function useCustomerProfile(memberId) {
           balances: {
             ...prev.balances,
             real_balance: data.realBalance,
-            bonus_balance: data.bonusBalance
-          }
+            bonus_balance: data.bonusBalance,
+          },
         };
       });
     };
@@ -147,7 +156,9 @@ export function useCustomerProfile(memberId) {
   const handleAccountFormChange = (field, value) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
     if (field === 'email') {
-      setEmailOtpState((prev) => (prev.token ? { token: '', targetEmail: '', sending: false, verifying: false } : prev));
+      setEmailOtpState((prev) =>
+        prev.token ? { token: '', targetEmail: '', sending: false, verifying: false } : prev
+      );
     }
     setFieldErrors((prev) => {
       if (!prev[field]) return prev;
@@ -162,7 +173,7 @@ export function useCustomerProfile(memberId) {
     setFormData({
       full_name: profile.full_name || '',
       phone: profile.phone || '',
-      email: profile.email || ''
+      email: profile.email || '',
     });
     setEmailOtpState({ token: '', targetEmail: '', sending: false, verifying: false });
     setFieldErrors({});
@@ -215,7 +226,7 @@ export function useCustomerProfile(memberId) {
       setSaving(true);
       const payload = {
         full_name: formData.full_name.trim(),
-        phone: formData.phone.trim()
+        phone: formData.phone.trim(),
       };
       const updated = await profileService.updateProfile(memberId, payload);
       const nextProfile = updated?.data || updated;
@@ -224,7 +235,7 @@ export function useCustomerProfile(memberId) {
         setFormData({
           full_name: nextProfile.full_name || '',
           phone: nextProfile.phone || '',
-          email: nextProfile.email || ''
+          email: nextProfile.email || '',
         });
         syncAuthUser(nextProfile);
       } else {
@@ -245,7 +256,10 @@ export function useCustomerProfile(memberId) {
     const trimmedEmail = formData.email.trim().toLowerCase();
     const errors = validateAccountFields({ ...formData, email: trimmedEmail });
     if (!trimmedEmail || errors.email) {
-      setFieldErrors((prev) => ({ ...prev, email: errors.email || 'Vui lòng nhập địa chỉ email hợp lệ.' }));
+      setFieldErrors((prev) => ({
+        ...prev,
+        email: errors.email || 'Vui lòng nhập địa chỉ email hợp lệ.',
+      }));
       return;
     }
 
@@ -256,7 +270,7 @@ export function useCustomerProfile(memberId) {
         token: res.data?.otpToken || '',
         targetEmail: trimmedEmail,
         sending: false,
-        verifying: false
+        verifying: false,
       });
       showToast('success', res.message || `Đã gửi mã OTP đến ${trimmedEmail}`);
     } catch (err) {
@@ -270,7 +284,7 @@ export function useCustomerProfile(memberId) {
     try {
       const res = await profileService.verifyEmailOtp(memberId, {
         otp_token: emailOtpState.token,
-        otp: otpCode
+        otp: otpCode,
       });
       const nextProfile = res.data;
       if (nextProfile) {
@@ -302,10 +316,9 @@ export function useCustomerProfile(memberId) {
     }
   };
 
-  const isDirty = profile ? (
-    formData.full_name !== (profile.full_name || '') ||
-    formData.phone !== (profile.phone || '')
-  ) : false;
+  const isDirty = profile
+    ? formData.full_name !== (profile.full_name || '') || formData.phone !== (profile.phone || '')
+    : false;
 
   return {
     profile,
@@ -326,6 +339,6 @@ export function useCustomerProfile(memberId) {
     handleSaveProfile,
     handleRequestEmailOtp,
     handleVerifyEmailOtp,
-    handleChangePassword
+    handleChangePassword,
   };
 }

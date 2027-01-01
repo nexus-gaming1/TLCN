@@ -55,7 +55,7 @@ export const AuthProvider = ({ children }) => {
       if (currentUser) {
         setIsSessionLocked(true);
       }
-    }
+    },
   });
 
   // Tự động kích hoạt cờ sessionLocked khi phát hiện nhàn rỗi
@@ -65,11 +65,14 @@ export const AuthProvider = ({ children }) => {
     }
   }, [isIdle, currentUser]);
 
-  const applyAuthenticatedUser = useCallback((user) => {
-    setCurrentUser(user);
-    setIsSessionLocked(false);
-    resetTimer();
-  }, [resetTimer]);
+  const applyAuthenticatedUser = useCallback(
+    (user) => {
+      setCurrentUser(user);
+      setIsSessionLocked(false);
+      resetTimer();
+    },
+    [resetTimer]
+  );
 
   const login = async (identity, password) => {
     const data = await authService.login(identity, password);
@@ -107,13 +110,16 @@ export const AuthProvider = ({ children }) => {
    * Bọc các thao tác nhạy cảm: Nếu quá 30 phút -> Bật popup yêu cầu xác nhận mật khẩu
    * @param {Function} actionCallback Hàm thao tác nhạy cảm (vd: chuyển khoản, reset mật khẩu, xóa)
    */
-  const requireStepUpAuth = useCallback((actionCallback) => {
-    if (!isSessionLocked) {
-      return actionCallback();
-    }
-    setPendingAction(() => actionCallback);
-    setIsReAuthModalOpen(true);
-  }, [isSessionLocked]);
+  const requireStepUpAuth = useCallback(
+    (actionCallback) => {
+      if (!isSessionLocked) {
+        return actionCallback();
+      }
+      setPendingAction(() => actionCallback);
+      setIsReAuthModalOpen(true);
+    },
+    [isSessionLocked]
+  );
 
   const handleConfirmReAuth = async (password) => {
     await verifyPassword(password);

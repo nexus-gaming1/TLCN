@@ -1,32 +1,50 @@
 export const CATEGORY_META = Object.freeze({
   MEMBER_TOPUP: { label: 'Nạp Ví hội viên', badgeClass: 'bg-sky-50 text-sky-800 border-sky-200' },
-  SERVICE_SALE: { label: 'Bán hàng hóa và dịch vụ', badgeClass: 'bg-amber-50 text-amber-800 border-amber-200' },
-  COMBO_PURCHASE: { label: 'Mua gói Combo', badgeClass: 'bg-indigo-50 text-indigo-800 border-indigo-200' },
-  MEMBER_WITHDRAW: { label: 'Điều chỉnh giảm số dư', badgeClass: 'bg-orange-50 text-orange-800 border-orange-200' },
+  SERVICE_SALE: {
+    label: 'Bán hàng hóa và dịch vụ',
+    badgeClass: 'bg-amber-50 text-amber-800 border-amber-200',
+  },
+  COMBO_PURCHASE: {
+    label: 'Mua gói Combo',
+    badgeClass: 'bg-indigo-50 text-indigo-800 border-indigo-200',
+  },
+  MEMBER_WITHDRAW: {
+    label: 'Điều chỉnh giảm số dư',
+    badgeClass: 'bg-orange-50 text-orange-800 border-orange-200',
+  },
   REFUND: { label: 'Hoàn tiền sự cố', badgeClass: 'bg-rose-50 text-rose-800 border-rose-200' },
-  REFUND_REVERSAL: { label: 'Thu hồi tiền hoàn', badgeClass: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
+  REFUND_REVERSAL: {
+    label: 'Thu hồi tiền hoàn',
+    badgeClass: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+  },
   BONUS_TOPUP: { label: 'Tặng khuyến mãi', badgeClass: 'bg-teal-50 text-teal-800 border-teal-200' },
-  BONUS_WITHDRAW: { label: 'Thu hồi khuyến mãi', badgeClass: 'bg-rose-50 text-rose-800 border-rose-200' }
+  BONUS_WITHDRAW: {
+    label: 'Thu hồi khuyến mãi',
+    badgeClass: 'bg-rose-50 text-rose-800 border-rose-200',
+  },
 });
 
 // Giữ đúng 3 phương thức thanh toán chuẩn; trạng thái UNPAID hiển thị tách bạch ở nhãn phụ
 export const PAYMENT_METHOD_LABELS = Object.freeze({
   CASH: 'Tiền mặt',
   VIETQR: 'VietQR',
-  WALLET: 'Ví hội viên'
+  WALLET: 'Ví hội viên',
 });
 
 export const SUPPORT_TYPE_LABELS = Object.freeze({
   MACHINE_SUPPORT: 'Hỗ trợ máy trạm',
   ORDER_DISPUTE: 'Khiếu nại đơn hàng',
-  FEEDBACK: 'Đánh giá chất lượng'
+  FEEDBACK: 'Đánh giá chất lượng',
 });
 
 export const SUPPORT_STATUS_META = Object.freeze({
   PENDING: { label: 'Chờ tiếp nhận', badgeClass: 'bg-amber-50 text-amber-800 border-amber-200' },
   IN_PROGRESS: { label: 'Đang xử lý', badgeClass: 'bg-sky-50 text-sky-800 border-sky-200' },
-  RESOLVED: { label: 'Đã hoàn thành', badgeClass: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
-  REJECTED: { label: 'Đã từ chối', badgeClass: 'bg-rose-50 text-rose-800 border-rose-200' }
+  RESOLVED: {
+    label: 'Đã hoàn thành',
+    badgeClass: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+  },
+  REJECTED: { label: 'Đã từ chối', badgeClass: 'bg-rose-50 text-rose-800 border-rose-200' },
 });
 
 function toSafeNumber(value) {
@@ -109,7 +127,7 @@ export function formatDateTimeVN(rawValue) {
     hour: '2-digit',
     minute: '2-digit',
     second: '2-digit',
-    hourCycle: 'h23'
+    hourCycle: 'h23',
   }).formatToParts(date);
 
   const pick = (type) => parts.find((p) => p.type === type)?.value || '00';
@@ -126,10 +144,12 @@ export function formatLocalInputDateTime(isoLike) {
 }
 
 export function getCategoryMeta(category) {
-  return CATEGORY_META[category] || {
-    label: category || 'Khác',
-    badgeClass: 'bg-slate-100 text-slate-700 border-slate-200'
-  };
+  return (
+    CATEGORY_META[category] || {
+      label: category || 'Khác',
+      badgeClass: 'bg-slate-100 text-slate-700 border-slate-200',
+    }
+  );
 }
 
 function resolveComparisonBadgeClass(delta, invertColor) {
@@ -147,7 +167,12 @@ function buildInvertedComparisonText(delta, safePrev) {
   return `${verb} ${formatVnd(Math.abs(delta))} ₫ so với kỳ trước (${prevText})`;
 }
 
-export function getComparisonBadge(currentValue, previousValue, changePercent, invertColor = false) {
+export function getComparisonBadge(
+  currentValue,
+  previousValue,
+  changePercent,
+  invertColor = false
+) {
   const safeCurr = toSafeNumber(currentValue);
   const safePrev = toSafeNumber(previousValue);
   const delta = safeCurr - safePrev;

@@ -9,7 +9,7 @@ import {
   Activity,
   ChevronDown,
   RotateCcw,
-  X
+  X,
 } from 'lucide-react';
 
 const FILTER_DROPDOWNS = [
@@ -24,8 +24,8 @@ const FILTER_DROPDOWNS = [
       { value: '7days', label: '7 ngày qua' },
       { value: '30days', label: 'Tháng này' },
       { value: 'all', label: 'Tất cả' },
-      { value: 'custom', label: 'Tùy chọn ngày...' }
-    ]
+      { value: 'custom', label: 'Tùy chọn ngày...' },
+    ],
   },
   {
     key: 'category',
@@ -41,8 +41,8 @@ const FILTER_DROPDOWNS = [
       { value: 'BONUS_TOPUP', label: 'Tặng tiền khuyến mãi' },
       { value: 'BONUS_WITHDRAW', label: 'Thu hồi tiền khuyến mãi' },
       { value: 'REFUND', label: 'Hoàn tiền đơn hàng' },
-      { value: 'REFUND_REVERSAL', label: 'Thu hồi hoàn đơn hàng' }
-    ]
+      { value: 'REFUND_REVERSAL', label: 'Thu hồi hoàn đơn hàng' },
+    ],
   },
   {
     key: 'paymentMethod',
@@ -53,8 +53,8 @@ const FILTER_DROPDOWNS = [
       { value: 'all', label: 'Tất cả' },
       { value: 'CASH', label: 'Tiền mặt' },
       { value: 'VIETQR', label: 'VietQR Pro' },
-      { value: 'WALLET', label: 'Ví Hội Viên' }
-    ]
+      { value: 'WALLET', label: 'Ví Hội Viên' },
+    ],
   },
   {
     key: 'status',
@@ -64,9 +64,9 @@ const FILTER_DROPDOWNS = [
     options: [
       { value: 'all', label: 'Tất cả' },
       { value: 'COMPLETED', label: 'Thành công' },
-      { value: 'REFUNDED', label: 'Đã hoàn nạp' }
-    ]
-  }
+      { value: 'REFUNDED', label: 'Đã hoàn nạp' },
+    ],
+  },
 ];
 
 function hasAnyActiveFilter(filters = {}) {
@@ -180,7 +180,7 @@ export default function TransactionFilterBar({
   onFilterChange,
   onResetFilters,
   onExport,
-  onOpenCreateModal
+  onOpenCreateModal,
 }) {
   const isFiltered = hasAnyActiveFilter(filters);
   const showCustomDateRange =
@@ -245,7 +245,9 @@ export default function TransactionFilterBar({
               key={dd.key}
               className="relative flex items-center min-w-0 bg-slate-50 hover:bg-slate-100/70 rounded-lg border border-slate-200 focus-within:border-sky-500 focus-within:ring-2 focus-within:ring-sky-500/30 transition-all"
             >
-              <IconComponent className={`w-3.5 h-3.5 ${dd.iconColor} ml-3 shrink-0 pointer-events-none`} />
+              <IconComponent
+                className={`w-3.5 h-3.5 ${dd.iconColor} ml-3 shrink-0 pointer-events-none`}
+              />
               <span className="pl-1.5 text-xs text-slate-900 font-bold select-none pointer-events-none shrink-0">
                 {dd.label}
               </span>

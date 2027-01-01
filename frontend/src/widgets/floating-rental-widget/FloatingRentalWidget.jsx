@@ -23,7 +23,7 @@ export default function FloatingRentalWidget() {
     isSocketConnected,
     refreshSession,
     logoutSession,
-    dismissEndedState
+    dismissEndedState,
   } = useActiveRentalSession();
 
   // Đóng confirm dialog nếu phiên không còn active

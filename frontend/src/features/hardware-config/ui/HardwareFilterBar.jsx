@@ -5,7 +5,7 @@ const DEFAULT_ZONE_OPTIONS = [
   { value: '2', label: 'Zone 2 - VIP Gaming Pro' },
   { value: '3', label: 'Zone 3 - Standard Combat' },
   { value: '4', label: 'Zone 4 - Stream Studio' },
-  { value: '5', label: 'Zone 5 - Cloud Host' }
+  { value: '5', label: 'Zone 5 - Cloud Host' },
 ];
 
 const STATUS_OPTIONS = [
@@ -13,7 +13,7 @@ const STATUS_OPTIONS = [
   { value: 'active', label: 'Đang mở (Áp dụng)' },
   { value: 'inactive', label: 'Tạm tắt' },
   { value: 'online', label: 'Đang hoạt động (Online)' },
-  { value: 'maintenance', label: 'Bảo trì / Kiểm tra' }
+  { value: 'maintenance', label: 'Bảo trì / Kiểm tra' },
 ];
 
 /**
@@ -28,18 +28,18 @@ export default function HardwareFilterBar({
   onStatusChange,
   onExportReport,
   onOpenCreateModal,
-  zones = []
+  zones = [],
 }) {
   const zoneOptions = [
     { value: 'all', label: 'Tất cả phân khu (All Zones)' },
     ...(zones.length > 0
       ? zones.map((z) => ({ value: String(z.zone_id), label: z.zone_name }))
-      : DEFAULT_ZONE_OPTIONS)
+      : DEFAULT_ZONE_OPTIONS),
   ];
 
   const filterSelects = [
     { id: 'zoneFilter', value: zoneFilter, onChange: onZoneChange, options: zoneOptions },
-    { id: 'statusFilter', value: statusFilter, onChange: onStatusChange, options: STATUS_OPTIONS }
+    { id: 'statusFilter', value: statusFilter, onChange: onStatusChange, options: STATUS_OPTIONS },
   ];
 
   return (

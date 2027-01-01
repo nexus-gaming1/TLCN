@@ -11,7 +11,7 @@ export default function ReportTier4QualityRefunds({
   supportType,
   onChangeSupportType,
   onSupportPageChange,
-  onFeedbackPageChange
+  onFeedbackPageChange,
 }) {
   if (!activated || (loading && !operations)) {
     return (
@@ -24,7 +24,12 @@ export default function ReportTier4QualityRefunds({
 
   const supportSummary = operations?.supportSummary || operations?.support?.summary || {};
   const feedbacks = operations?.feedbacks || { rows: [], total: 0, page: 1, totalPages: 1 };
-  const supportPage = operations?.support?.requests || { rows: [], total: 0, page: 1, totalPages: 1 };
+  const supportPage = operations?.support?.requests || {
+    rows: [],
+    total: 0,
+    page: 1,
+    totalPages: 1,
+  };
   const refundSummary = operations?.refunds?.summary || {};
 
   return (

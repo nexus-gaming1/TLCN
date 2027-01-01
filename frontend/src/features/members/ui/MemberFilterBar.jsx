@@ -25,12 +25,10 @@ export default function MemberFilterBar({
     const list = [{ id: 'all', label: `Tất cả hạng (${members.length})` }];
     if (ranks && ranks.length > 0) {
       ranks.forEach((r) => {
-        const count = members.filter(
-          (m) => m.rankId === r.rank_id || m.rankName === r.name
-        ).length;
+        const count = members.filter((m) => m.rankId === r.rank_id || m.rankName === r.name).length;
         list.push({
           id: String(r.rank_id),
-          label: `${r.name} (${count})`
+          label: `${r.name} (${count})`,
         });
       });
     } else {
@@ -58,7 +56,9 @@ export default function MemberFilterBar({
             onChange={(e) => onSearchChange && onSearchChange(e.target.value)}
           />
           <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center">
-            <span className="px-1.5 py-0.5 rounded bg-slate-200/80 text-slate-700 tabular-nums text-[10px] font-bold">⌘K</span>
+            <span className="px-1.5 py-0.5 rounded bg-slate-200/80 text-slate-700 tabular-nums text-[10px] font-bold">
+              ⌘K
+            </span>
           </div>
         </div>
 

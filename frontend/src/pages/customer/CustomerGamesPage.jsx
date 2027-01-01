@@ -12,7 +12,7 @@ import {
   Tag,
   ArrowRight,
   X,
-  MapPin
+  MapPin,
 } from 'lucide-react';
 import CustomerLayout from '../../widgets/layouts/customer/CustomerLayout';
 import gameService from '../../shared/api/game.service';
@@ -35,7 +35,7 @@ export default function CustomerGamesPage({ user, onLogout }) {
     sessionMode: 'NO_SESSION',
     isRemote: false,
     computerId: null,
-    computerName: null
+    computerName: null,
   });
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -118,7 +118,11 @@ export default function CustomerGamesPage({ user, onLogout }) {
       if (seen.has(g.game_id)) return false;
       seen.add(g.game_id);
 
-      if (showOnlyAssignedGames && sessionContext.hasActiveSession && g.is_assigned_to_computer === false) {
+      if (
+        showOnlyAssignedGames &&
+        sessionContext.hasActiveSession &&
+        g.is_assigned_to_computer === false
+      ) {
         return false;
       }
 
@@ -136,7 +140,13 @@ export default function CustomerGamesPage({ user, onLogout }) {
 
       return true;
     });
-  }, [games, searchQuery, selectedCategory, showOnlyAssignedGames, sessionContext.hasActiveSession]);
+  }, [
+    games,
+    searchQuery,
+    selectedCategory,
+    showOnlyAssignedGames,
+    sessionContext.hasActiveSession,
+  ]);
 
   const handleLaunchGame = async (game) => {
     // Chống nhấn liên tục
@@ -154,7 +164,7 @@ export default function CustomerGamesPage({ user, onLogout }) {
           setToast({
             type: 'warning',
             title: 'Chưa có máy phù hợp',
-            message: `Hiện chưa có máy trạm nào được cài đặt "${game.name}".`
+            message: `Hiện chưa có máy trạm nào được cài đặt "${game.name}".`,
           });
           return;
         }
@@ -173,7 +183,7 @@ export default function CustomerGamesPage({ user, onLogout }) {
             const plan = findPricingPlan(m, now, 'REMOTE');
             return {
               ...m,
-              pricePerHour: plan?.price_per_hour != null ? Number(plan.price_per_hour) : null
+              pricePerHour: plan?.price_per_hour != null ? Number(plan.price_per_hour) : null,
             };
           });
 
@@ -181,7 +191,7 @@ export default function CustomerGamesPage({ user, onLogout }) {
           setToast({
             type: 'warning',
             title: 'Không có máy sẵn sàng',
-            message: `Hiện không có máy ONLINE hỗ trợ Remote nào đang chạy được "${game.name}".`
+            message: `Hiện không có máy ONLINE hỗ trợ Remote nào đang chạy được "${game.name}".`,
           });
           return;
         }
@@ -191,7 +201,7 @@ export default function CustomerGamesPage({ user, onLogout }) {
         setToast({
           type: 'error',
           title: 'Không thể tải danh sách máy',
-          message: err?.message || 'Vui lòng thử lại sau.'
+          message: err?.message || 'Vui lòng thử lại sau.',
         });
       } finally {
         setLaunchingGameId(null);
@@ -205,13 +215,15 @@ export default function CustomerGamesPage({ user, onLogout }) {
       setToast({
         type: 'success',
         title: 'Mở game thành công',
-        message: res?.message || `Đã gửi yêu cầu mở "${game.name}" tới máy ${sessionContext.computerName}.`
+        message:
+          res?.message ||
+          `Đã gửi yêu cầu mở "${game.name}" tới máy ${sessionContext.computerName}.`,
       });
     } catch (err) {
       setToast({
         type: 'error',
         title: 'Không thể mở game',
-        message: err?.message || `Không thể khởi chạy "${game.name}" trên máy trạm.`
+        message: err?.message || `Không thể khởi chạy "${game.name}" trên máy trạm.`,
       });
     } finally {
       setLaunchingGameId(null);
@@ -231,7 +243,15 @@ export default function CustomerGamesPage({ user, onLogout }) {
           actions={
             <button
               type="button"
-              onClick={() => loadCatalog(sessionContext.hasActiveSession ? (showOnlyAssignedGames ? 'assigned' : 'all') : undefined)}
+              onClick={() =>
+                loadCatalog(
+                  sessionContext.hasActiveSession
+                    ? showOnlyAssignedGames
+                      ? 'assigned'
+                      : 'all'
+                    : undefined
+                )
+              }
               disabled={loading}
               className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer disabled:opacity-50"
             >
@@ -243,17 +263,25 @@ export default function CustomerGamesPage({ user, onLogout }) {
         {/* Session Status Banner */}
         {sessionContext.hasActiveSession ? (
           <div
-            className={`p-4 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${sessionContext.isRemote
-              ? 'bg-sky-50/90 border-sky-200 text-sky-900'
-              : 'bg-emerald-50/90 border-emerald-200 text-emerald-900'
-              }`}
+            className={`p-4 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+              sessionContext.isRemote
+                ? 'bg-sky-50/90 border-sky-200 text-sky-900'
+                : 'bg-emerald-50/90 border-emerald-200 text-emerald-900'
+            }`}
           >
             <div className="flex items-center gap-3">
               <div
-                className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${sessionContext.isRemote ? 'bg-sky-100 text-sky-700' : 'bg-emerald-100 text-emerald-700'
-                  }`}
+                className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                  sessionContext.isRemote
+                    ? 'bg-sky-100 text-sky-700'
+                    : 'bg-emerald-100 text-emerald-700'
+                }`}
               >
-                {sessionContext.isRemote ? <Cloud className="w-5 h-5" /> : <Monitor className="w-5 h-5" />}
+                {sessionContext.isRemote ? (
+                  <Cloud className="w-5 h-5" />
+                ) : (
+                  <Monitor className="w-5 h-5" />
+                )}
               </div>
               <div>
                 <p className="text-xs font-extrabold">
@@ -276,7 +304,8 @@ export default function CustomerGamesPage({ user, onLogout }) {
               <div>
                 <p className="text-xs font-extrabold">Bạn chưa có phiên thuê máy đang hoạt động</p>
                 <p className="text-[11px] text-amber-800 mt-0.5">
-                  Bạn có thể xem toàn bộ danh sách game, vui lòng thuê máy trước khi sử dụng tính năng mở game.
+                  Bạn có thể xem toàn bộ danh sách game, vui lòng thuê máy trước khi sử dụng tính
+                  năng mở game.
                 </p>
               </div>
             </div>
@@ -323,10 +352,11 @@ export default function CustomerGamesPage({ user, onLogout }) {
           </div>
 
           <label
-            className={`h-[42px] inline-flex items-center gap-2.5 px-3.5 rounded-xl border text-xs font-bold select-none transition-colors whitespace-nowrap ${sessionContext.hasActiveSession
-              ? 'bg-white border-slate-200 text-slate-700 cursor-pointer hover:bg-slate-50'
-              : 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed'
-              }`}
+            className={`h-[42px] inline-flex items-center gap-2.5 px-3.5 rounded-xl border text-xs font-bold select-none transition-colors whitespace-nowrap ${
+              sessionContext.hasActiveSession
+                ? 'bg-white border-slate-200 text-slate-700 cursor-pointer hover:bg-slate-50'
+                : 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed'
+            }`}
             title={
               sessionContext.hasActiveSession
                 ? 'Bật để chỉ xem game được cài trên máy bạn đang thuê'
@@ -387,7 +417,9 @@ export default function CustomerGamesPage({ user, onLogout }) {
                       width={640}
                       height={360}
                       aspectClassName="aspect-video"
-                      fallbackIcon={<Gamepad2 aria-hidden="true" className="w-10 h-10 text-slate-300" />}
+                      fallbackIcon={
+                        <Gamepad2 aria-hidden="true" className="w-10 h-10 text-slate-300" />
+                      }
                     />
                     <span className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500/90 text-white shadow-xs">
                       Sẵn sàng
@@ -403,11 +435,13 @@ export default function CustomerGamesPage({ user, onLogout }) {
                         <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
                           {game.GameCategory?.name || 'Khác'}
                         </span>
-                        {sessionContext.hasActiveSession && !sessionContext.isRemote && !isAssigned && (
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
-                            Chưa gán cho máy này
-                          </span>
-                        )}
+                        {sessionContext.hasActiveSession &&
+                          !sessionContext.isRemote &&
+                          !isAssigned && (
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                              Chưa gán cho máy này
+                            </span>
+                          )}
                       </div>
 
                       <SupportedComputersBadgeList computers={game.supported_computers} />
@@ -417,10 +451,11 @@ export default function CustomerGamesPage({ user, onLogout }) {
                       type="button"
                       disabled={isAnyLaunching}
                       onClick={() => handleLaunchGame(game)}
-                      className={`w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed ${!sessionContext.hasActiveSession
-                        ? 'bg-slate-100 hover:bg-slate-200 text-slate-700'
-                        : 'bg-cyan-600 hover:bg-cyan-700 text-white shadow-xs'
-                        }`}
+                      className={`w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed ${
+                        !sessionContext.hasActiveSession
+                          ? 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+                          : 'bg-cyan-600 hover:bg-cyan-700 text-white shadow-xs'
+                      }`}
                     >
                       {isLaunchingThis ? (
                         <>
@@ -512,7 +547,7 @@ export default function CustomerGamesPage({ user, onLogout }) {
                       const targetId = m.computer_id;
                       setMachinePickerState(null);
                       void navigate('/customer/remote-rental', {
-                        state: { preselectComputerId: targetId }
+                        state: { preselectComputerId: targetId },
                       });
                     }}
                     className="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-extrabold whitespace-nowrap cursor-pointer transition-colors shrink-0"

@@ -10,7 +10,7 @@ const ACTION_CONFIG = {
     iconBg: 'bg-sky-100',
     iconColor: 'text-sky-600',
     buttonBg: 'bg-sky-600 hover:bg-sky-700 text-white',
-    ringColor: 'focus:ring-sky-500'
+    ringColor: 'focus:ring-sky-500',
   },
   shutdown: {
     title: 'Xác Nhận Tắt Máy',
@@ -20,7 +20,7 @@ const ACTION_CONFIG = {
     iconBg: 'bg-rose-100',
     iconColor: 'text-rose-600',
     buttonBg: 'bg-rose-600 hover:bg-rose-700 text-white',
-    ringColor: 'focus:ring-rose-500'
+    ringColor: 'focus:ring-rose-500',
   },
   maintenance: {
     title: 'Xác Nhận Chuyển Bảo Trì',
@@ -30,8 +30,8 @@ const ACTION_CONFIG = {
     iconBg: 'bg-amber-100',
     iconColor: 'text-amber-600',
     buttonBg: 'bg-amber-600 hover:bg-amber-700 text-white',
-    ringColor: 'focus:ring-amber-500'
-  }
+    ringColor: 'focus:ring-amber-500',
+  },
 };
 
 export default function BulkActionConfirmModal({
@@ -39,7 +39,7 @@ export default function BulkActionConfirmModal({
   onClose,
   actionType = 'reboot',
   selectedMachines = [],
-  onConfirm
+  onConfirm,
 }) {
   const [forceAll, setForceAll] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -70,16 +70,17 @@ export default function BulkActionConfirmModal({
     setSubmitting(true);
     try {
       // Nếu có khách và không chọn ép buộc -> chỉ thực thi trên các máy trống
-      const targetMachines = hasInUse && !forceAll
-        ? selectedMachines.filter((m) => {
-            const s = String(m.status || '').toUpperCase();
-            return s !== 'IN_USE' && s !== 'REMOTE';
-          })
-        : selectedMachines;
+      const targetMachines =
+        hasInUse && !forceAll
+          ? selectedMachines.filter((m) => {
+              const s = String(m.status || '').toUpperCase();
+              return s !== 'IN_USE' && s !== 'REMOTE';
+            })
+          : selectedMachines;
 
       await onConfirm({
         forceAll,
-        targetMachines
+        targetMachines,
       });
       onClose();
     } catch {
@@ -101,12 +102,16 @@ export default function BulkActionConfirmModal({
         {/* Header */}
         <div className="p-5 border-b border-slate-100 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className={`w-9 h-9 rounded-xl ${config.iconBg} flex items-center justify-center ${config.iconColor}`}>
+            <div
+              className={`w-9 h-9 rounded-xl ${config.iconBg} flex items-center justify-center ${config.iconColor}`}
+            >
               <IconComponent className="w-5 h-5" />
             </div>
             <div>
               <h3 className="font-extrabold text-sm text-slate-900">{config.title}</h3>
-              <p className="text-[11px] text-slate-500 font-medium">Thao tác áp dụng cho danh sách máy trạm đã chọn</p>
+              <p className="text-[11px] text-slate-500 font-medium">
+                Thao tác áp dụng cho danh sách máy trạm đã chọn
+              </p>
             </div>
           </div>
           <button
@@ -121,8 +126,10 @@ export default function BulkActionConfirmModal({
         {/* Content */}
         <div className="p-5 space-y-4 text-xs text-slate-700">
           <p>
-            Bạn đang chuẩn bị <strong className="text-slate-900 font-bold">{config.actionName}</strong> cho{' '}
-            <strong className="text-slate-900 font-bold">{selectedMachines.length} máy trạm</strong> đã chọn.
+            Bạn đang chuẩn bị{' '}
+            <strong className="text-slate-900 font-bold">{config.actionName}</strong> cho{' '}
+            <strong className="text-slate-900 font-bold">{selectedMachines.length} máy trạm</strong>{' '}
+            đã chọn.
           </p>
 
           {/* Cảnh báo thông minh nếu phát hiện máy đang có khách ngồi chơi */}
@@ -131,7 +138,9 @@ export default function BulkActionConfirmModal({
               <div className="flex items-start gap-2 text-amber-900 font-bold">
                 <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
                 <div>
-                  <p className="text-xs">Phát hiện {inUseMachines.length} máy đang có khách ngồi chơi!</p>
+                  <p className="text-xs">
+                    Phát hiện {inUseMachines.length} máy đang có khách ngồi chơi!
+                  </p>
                   <p className="text-[11px] font-normal text-amber-700 mt-0.5">
                     Các máy:{' '}
                     <span className="font-mono font-bold">
@@ -159,7 +168,8 @@ export default function BulkActionConfirmModal({
                       Khuyên dùng
                     </span>
                     <p className="text-[11px] text-slate-500 font-normal">
-                      Chỉ {config.actionName} {idleCount} máy trống còn lại để tránh làm văng game của khách.
+                      Chỉ {config.actionName} {idleCount} máy trống còn lại để tránh làm văng game
+                      của khách.
                     </p>
                   </div>
                 </label>
@@ -177,7 +187,8 @@ export default function BulkActionConfirmModal({
                       Bắt buộc {config.actionName} toàn bộ {selectedMachines.length} máy
                     </span>
                     <p className="text-[11px] text-slate-500 font-normal">
-                      Ngắt phiên chơi ngay lập tức (Dành cho trường hợp cúp điện hoặc bảo trì toàn quán khẩn cấp).
+                      Ngắt phiên chơi ngay lập tức (Dành cho trường hợp cúp điện hoặc bảo trì toàn
+                      quán khẩn cấp).
                     </p>
                   </div>
                 </label>

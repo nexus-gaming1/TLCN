@@ -306,11 +306,7 @@ export default function CustomerHeader({ user, onLogout, onMenuClick }) {
       />
 
       {/* Modal nạp tiền VietQR dùng chung cho toàn bộ Cổng Khách Hàng */}
-      <TopUpModal
-        isOpen={isTopUpModalOpen}
-        onClose={closeTopUpModal}
-        memberId={memberId}
-      />
+      <TopUpModal isOpen={isTopUpModalOpen} onClose={closeTopUpModal} memberId={memberId} />
     </>
   );
 }

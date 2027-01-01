@@ -10,7 +10,7 @@ export default function MachinePagination({
   totalItems = 120,
   selectedCount = 0,
   onPageChange,
-  onPageSizeChange
+  onPageSizeChange,
 }) {
   const startItem = Math.min((currentPage - 1) * pageSize + 1, totalItems);
   const endItem = Math.min(currentPage * pageSize, totalItems);
@@ -19,7 +19,11 @@ export default function MachinePagination({
     <div className="px-space-base py-space-sm bg-slate-50 flex flex-col md:flex-row items-center justify-between gap-space-sm text-xs text-slate-700 select-none border-t border-slate-200/80">
       <div className="flex items-center gap-space-md">
         <span>
-          Hiển thị <strong className="text-slate-900 font-bold">{startItem} - {endItem}</strong> của <strong className="text-slate-900 font-bold">{totalItems}</strong> máy trạm
+          Hiển thị{' '}
+          <strong className="text-slate-900 font-bold">
+            {startItem} - {endItem}
+          </strong>{' '}
+          của <strong className="text-slate-900 font-bold">{totalItems}</strong> máy trạm
         </span>
         <div className="hidden sm:flex items-center gap-space-xs text-slate-500 font-semibold">
           <span>|</span>

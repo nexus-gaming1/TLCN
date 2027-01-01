@@ -14,9 +14,7 @@ function StaffOrderItemsList({ orderId, items, isComboOrder }) {
   const list = Array.isArray(items) ? items : [];
   if (list.length === 0 && isComboOrder) {
     return (
-      <p className="text-xs italic text-slate-500 py-2">
-        Gói Combo giờ chơi (không kèm hàng hóa)
-      </p>
+      <p className="text-xs italic text-slate-500 py-2">Gói Combo giờ chơi (không kèm hàng hóa)</p>
     );
   }
 
@@ -77,13 +75,21 @@ export default function StaffOrderCard({
   const alreadyRefunded = Number.parseFloat(order.already_refunded || 0);
   const isFullyRefunded = isCompleted && orderTotal > 0 && remainingRefundable <= 0;
 
-  const cardThemeClass = getCardThemeClass({ isPending, isUnpaid, isPreparing, isCompleted, isCancelled });
+  const cardThemeClass = getCardThemeClass({
+    isPending,
+    isUnpaid,
+    isPreparing,
+    isCompleted,
+    isCancelled,
+  });
   const statusMeta = getStaffOrderStatusMeta(order.status, order.payment_status);
   const StatusIcon = statusMeta.icon;
   const comboBadgeLabel = isComboOrder ? getComboBadgeLabel(order) : '';
 
   return (
-    <div className={`p-4 rounded-2xl border transition-all flex flex-col justify-between shadow-xs ${cardThemeClass}`}>
+    <div
+      className={`p-4 rounded-2xl border transition-all flex flex-col justify-between shadow-xs ${cardThemeClass}`}
+    >
       {/* 1. Header: Vị trí máy trạm + Nhãn trạng thái kết hợp */}
       <div>
         <div className="flex flex-col gap-2 pb-2.5 border-b border-slate-100">
@@ -92,11 +98,16 @@ export default function StaffOrderCard({
               <span className="px-2.5 py-1 rounded-lg bg-slate-900 text-cyan-400 font-mono text-xs font-black tracking-wider shadow-xs">
                 {order.computer_name || 'Tại quầy'}
               </span>
-              <span className="tabular-nums text-xs font-bold text-slate-500">#{order.order_id}</span>
+              <span className="tabular-nums text-xs font-bold text-slate-500">
+                #{order.order_id}
+              </span>
             </div>
 
             <span className="tabular-nums text-[11px] text-slate-400 shrink-0">
-              {new Date(order.created_at).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}
+              {new Date(order.created_at).toLocaleTimeString('vi-VN', {
+                hour: '2-digit',
+                minute: '2-digit',
+              })}
             </span>
           </div>
 
@@ -144,7 +155,9 @@ export default function StaffOrderCard({
       {/* 3. Footer: Tổng tiền + Nút thao tác */}
       <div className="pt-2.5 border-t border-slate-100 mt-2">
         <div className="flex items-center justify-between gap-2 mb-3">
-          <span className="text-[10px] tabular-nums font-bold uppercase text-slate-400">Tổng thanh toán</span>
+          <span className="text-[10px] tabular-nums font-bold uppercase text-slate-400">
+            Tổng thanh toán
+          </span>
           <span
             className={
               isComboOrder

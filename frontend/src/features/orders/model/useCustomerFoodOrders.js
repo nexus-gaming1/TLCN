@@ -104,9 +104,7 @@ function updateCartItemQuantity(prevCart, itemId, newQuantity) {
   if (newQuantity <= 0) {
     return prevCart.filter((i) => i.service_item_id !== itemId);
   }
-  return prevCart.map((i) =>
-    i.service_item_id === itemId ? { ...i, quantity: newQuantity } : i
-  );
+  return prevCart.map((i) => (i.service_item_id === itemId ? { ...i, quantity: newQuantity } : i));
 }
 
 export function useCustomerFoodOrders(memberId) {

@@ -9,7 +9,7 @@ import { MESSAGE_SENDER } from '../model/chat.types';
 export function formatChatTimestamp(date = new Date()) {
   return date.toLocaleTimeString('vi-VN', {
     hour: '2-digit',
-    minute: '2-digit'
+    minute: '2-digit',
   });
 }
 
@@ -21,7 +21,7 @@ async function postChatStream({ message, history, sessionId, onChunk, signal }, 
   const token = apiClient.getToken();
   const headers = {
     'Content-Type': 'application/json',
-    ...(token ? { Authorization: `Bearer ${token}` } : {})
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
   };
 
   const response = await fetch(`${API_BASE_URL}/ai/chat`, {
@@ -29,7 +29,7 @@ async function postChatStream({ message, history, sessionId, onChunk, signal }, 
     credentials: 'include',
     headers,
     signal,
-    body: JSON.stringify({ message, history, sessionId, stream: true })
+    body: JSON.stringify({ message, history, sessionId, stream: true }),
   });
 
   if (response.status === 401 && !isRetry) {
@@ -54,7 +54,7 @@ async function postChatStream({ message, history, sessionId, onChunk, signal }, 
     return {
       fullText: reply,
       sessionId: json?.data?.sessionId || sessionId || null,
-      quota: json?.data?.quota || null
+      quota: json?.data?.quota || null,
     };
   }
 
@@ -78,9 +78,7 @@ async function postChatStream({ message, history, sessionId, onChunk, signal }, 
     buffer = events.pop() || '';
 
     for (const rawEvent of events) {
-      const dataLine = rawEvent
-        .split(/\r?\n/)
-        .find((line) => line.startsWith('data:'));
+      const dataLine = rawEvent.split(/\r?\n/).find((line) => line.startsWith('data:'));
       if (!dataLine) continue;
 
       const payloadStr = dataLine.slice(5).trim();
@@ -112,12 +110,16 @@ export const aiChatService = {
    * @param {{ text: string, history?: Array, sessionId?: string|null, onChunk?: Function, signal?: AbortSignal }} payload
    */
   async sendMessage({ text, history = [], sessionId = null, onChunk, signal }) {
-    const { fullText, sessionId: resolvedSessionId, quota } = await postChatStream({
+    const {
+      fullText,
+      sessionId: resolvedSessionId,
+      quota,
+    } = await postChatStream({
       message: text,
       history,
       sessionId,
       onChunk,
-      signal
+      signal,
     });
 
     const lines = (fullText || 'Xin lỗi, mình chưa nhận được phản hồi. Bạn vui lòng thử lại nhé.')
@@ -131,8 +133,8 @@ export const aiChatService = {
         id: `bot-${Date.now()}`,
         sender: MESSAGE_SENDER.BOT,
         lines: lines.length > 0 ? lines : ['...'],
-        timestamp: formatChatTimestamp()
-      }
+        timestamp: formatChatTimestamp(),
+      },
     };
   },
 
@@ -153,13 +155,13 @@ export const aiChatService = {
 
   async deleteSession(sessionId) {
     await apiClient.request(`/ai/sessions/${encodeURIComponent(sessionId)}`, {
-      method: 'DELETE'
+      method: 'DELETE',
     });
   },
 
   async clearAllSessions() {
     await apiClient.request('/ai/sessions', {
-      method: 'DELETE'
+      method: 'DELETE',
     });
-  }
+  },
 };

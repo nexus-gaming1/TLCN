@@ -326,9 +326,7 @@ function WalletTransactionRow({ item }) {
           {formatWalletCurrency(item.amount)}
         </div>
         {amountDisplay.subNote && (
-          <p className="text-[11px] font-medium text-slate-500 mt-0.5">
-            {amountDisplay.subNote}
-          </p>
+          <p className="text-[11px] font-medium text-slate-500 mt-0.5">{amountDisplay.subNote}</p>
         )}
       </td>
     </tr>

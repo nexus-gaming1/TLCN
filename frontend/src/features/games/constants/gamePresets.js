@@ -10,9 +10,11 @@ export const CYBER_GAME_PRESETS = [
     steamAppId: '730',
     category_id: 1,
     category_name: 'Esports - Bắn Súng (FPS)',
-    cover_image_url: 'https://images.unsplash.com/photo-1511512578047-dfb367046420?w=600&auto=format&fit=crop&q=80',
-    executable_path: 'D:\\Games\\Steam\\steamapps\\common\\Counter-Strike Global Offensive\\game\\bin\\win64\\cs2.exe',
-    is_remote_supported: true
+    cover_image_url:
+      'https://images.unsplash.com/photo-1511512578047-dfb367046420?w=600&auto=format&fit=crop&q=80',
+    executable_path:
+      'D:\\Games\\Steam\\steamapps\\common\\Counter-Strike Global Offensive\\game\\bin\\win64\\cs2.exe',
+    is_remote_supported: true,
   },
   {
     id: 'valorant',
@@ -20,9 +22,10 @@ export const CYBER_GAME_PRESETS = [
     steamAppId: '',
     category_id: 1,
     category_name: 'Esports - Bắn Súng (FPS)',
-    cover_image_url: 'https://images.unsplash.com/photo-1542751371-adc38448a05e?w=600&auto=format&fit=crop&q=80',
+    cover_image_url:
+      'https://images.unsplash.com/photo-1542751371-adc38448a05e?w=600&auto=format&fit=crop&q=80',
     executable_path: 'D:\\Games\\Riot Games\\VALORANT\\live\\VALORANT.exe',
-    is_remote_supported: true
+    is_remote_supported: true,
   },
   {
     id: 'lol',
@@ -30,9 +33,10 @@ export const CYBER_GAME_PRESETS = [
     steamAppId: '',
     category_id: 2,
     category_name: 'Esports - MOBA',
-    cover_image_url: 'https://images.unsplash.com/photo-1538481199705-c710c4e965fc?w=600&auto=format&fit=crop&q=80',
+    cover_image_url:
+      'https://images.unsplash.com/photo-1538481199705-c710c4e965fc?w=600&auto=format&fit=crop&q=80',
     executable_path: 'D:\\Games\\Riot Games\\League of Legends\\LeagueClient.exe',
-    is_remote_supported: true
+    is_remote_supported: true,
   },
   {
     id: 'dota2',
@@ -40,9 +44,11 @@ export const CYBER_GAME_PRESETS = [
     steamAppId: '570',
     category_id: 2,
     category_name: 'Esports - MOBA',
-    cover_image_url: 'https://images.unsplash.com/photo-1542751110-97427bbecf20?w=600&auto=format&fit=crop&q=80',
-    executable_path: 'D:\\Games\\Steam\\steamapps\\common\\dota 2 beta\\game\\bin\\win64\\dota2.exe',
-    is_remote_supported: true
+    cover_image_url:
+      'https://images.unsplash.com/photo-1542751110-97427bbecf20?w=600&auto=format&fit=crop&q=80',
+    executable_path:
+      'D:\\Games\\Steam\\steamapps\\common\\dota 2 beta\\game\\bin\\win64\\dota2.exe',
+    is_remote_supported: true,
   },
   {
     id: 'fco4',
@@ -50,9 +56,10 @@ export const CYBER_GAME_PRESETS = [
     steamAppId: '',
     category_id: 2,
     category_name: 'Esports - MOBA',
-    cover_image_url: 'https://images.unsplash.com/photo-1508098682722-e99c43a406b2?w=600&auto=format&fit=crop&q=80',
+    cover_image_url:
+      'https://images.unsplash.com/photo-1508098682722-e99c43a406b2?w=600&auto=format&fit=crop&q=80',
     executable_path: 'D:\\Games\\Garena\\FCO\\FCO.exe',
-    is_remote_supported: false
+    is_remote_supported: false,
   },
   {
     id: 'pubg',
@@ -60,9 +67,11 @@ export const CYBER_GAME_PRESETS = [
     steamAppId: '578080',
     category_id: 1,
     category_name: 'Esports - Bắn Súng (FPS)',
-    cover_image_url: 'https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=600&auto=format&fit=crop&q=80',
-    executable_path: 'D:\\Games\\Steam\\steamapps\\common\\PUBG\\TslGame\\Binaries\\Win64\\TslGame.exe',
-    is_remote_supported: false
+    cover_image_url:
+      'https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=600&auto=format&fit=crop&q=80',
+    executable_path:
+      'D:\\Games\\Steam\\steamapps\\common\\PUBG\\TslGame\\Binaries\\Win64\\TslGame.exe',
+    is_remote_supported: false,
   },
   {
     id: 'apex',
@@ -70,9 +79,10 @@ export const CYBER_GAME_PRESETS = [
     steamAppId: '1172470',
     category_id: 1,
     category_name: 'Esports - Bắn Súng (FPS)',
-    cover_image_url: 'https://images.unsplash.com/photo-1563089145-599997674d42?w=600&auto=format&fit=crop&q=80',
+    cover_image_url:
+      'https://images.unsplash.com/photo-1563089145-599997674d42?w=600&auto=format&fit=crop&q=80',
     executable_path: 'D:\\Games\\Steam\\steamapps\\common\\Apex Legends\\r5apex.exe',
-    is_remote_supported: true
+    is_remote_supported: true,
   },
   {
     id: 'wukong',
@@ -80,9 +90,11 @@ export const CYBER_GAME_PRESETS = [
     steamAppId: '2358720',
     category_id: 3,
     category_name: 'AAA Trải Nghiệm & Nhập Vai',
-    cover_image_url: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=600&auto=format&fit=crop&q=80',
-    executable_path: 'D:\\Games\\Steam\\steamapps\\common\\BlackMythWukong\\b1\\Binaries\\Win64\\b1-Win64-Shipping.exe',
-    is_remote_supported: true
+    cover_image_url:
+      'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=600&auto=format&fit=crop&q=80',
+    executable_path:
+      'D:\\Games\\Steam\\steamapps\\common\\BlackMythWukong\\b1\\Binaries\\Win64\\b1-Win64-Shipping.exe',
+    is_remote_supported: true,
   },
   {
     id: 'cyberpunk',
@@ -90,9 +102,11 @@ export const CYBER_GAME_PRESETS = [
     steamAppId: '1091500',
     category_id: 3,
     category_name: 'AAA Trải Nghiệm & Nhập Vai',
-    cover_image_url: 'https://images.unsplash.com/photo-1579373903781-fd5c0c30c4cd?w=600&auto=format&fit=crop&q=80',
-    executable_path: 'D:\\Games\\Steam\\steamapps\\common\\Cyberpunk 2077\\bin\\x64\\Cyberpunk2077.exe',
-    is_remote_supported: true
+    cover_image_url:
+      'https://images.unsplash.com/photo-1579373903781-fd5c0c30c4cd?w=600&auto=format&fit=crop&q=80',
+    executable_path:
+      'D:\\Games\\Steam\\steamapps\\common\\Cyberpunk 2077\\bin\\x64\\Cyberpunk2077.exe',
+    is_remote_supported: true,
   },
   {
     id: 'gtav',
@@ -100,9 +114,10 @@ export const CYBER_GAME_PRESETS = [
     steamAppId: '271590',
     category_id: 3,
     category_name: 'AAA Trải Nghiệm & Nhập Vai',
-    cover_image_url: 'https://images.unsplash.com/photo-1552824722-ddab1374e622?w=600&auto=format&fit=crop&q=80',
+    cover_image_url:
+      'https://images.unsplash.com/photo-1552824722-ddab1374e622?w=600&auto=format&fit=crop&q=80',
     executable_path: 'D:\\Games\\Rockstar Games\\Grand Theft Auto V\\GTA5.exe',
-    is_remote_supported: true
+    is_remote_supported: true,
   },
   {
     id: 'eldenring',
@@ -110,9 +125,10 @@ export const CYBER_GAME_PRESETS = [
     steamAppId: '1245620',
     category_id: 3,
     category_name: 'AAA Trải Nghiệm & Nhập Vai',
-    cover_image_url: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=600&auto=format&fit=crop&q=80',
+    cover_image_url:
+      'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=600&auto=format&fit=crop&q=80',
     executable_path: 'D:\\Games\\Steam\\steamapps\\common\\ELDEN RING\\Game\\eldenring.exe',
-    is_remote_supported: true
+    is_remote_supported: true,
   },
   {
     id: 'naraka',
@@ -120,9 +136,10 @@ export const CYBER_GAME_PRESETS = [
     steamAppId: '1203220',
     category_id: 3,
     category_name: 'AAA Trải Nghiệm & Nhập Vai',
-    cover_image_url: 'https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?w=600&auto=format&fit=crop&q=80',
+    cover_image_url:
+      'https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?w=600&auto=format&fit=crop&q=80',
     executable_path: 'D:\\Games\\Steam\\steamapps\\common\\NARAKA BLADEPOINT\\NarakaBladepoint.exe',
-    is_remote_supported: true
+    is_remote_supported: true,
   },
   {
     id: 'genshin',
@@ -130,9 +147,10 @@ export const CYBER_GAME_PRESETS = [
     steamAppId: '',
     category_id: 3,
     category_name: 'AAA Trải Nghiệm & Nhập Vai',
-    cover_image_url: 'https://images.unsplash.com/photo-1579783902614-a3fb3927b675?w=600&auto=format&fit=crop&q=80',
+    cover_image_url:
+      'https://images.unsplash.com/photo-1579783902614-a3fb3927b675?w=600&auto=format&fit=crop&q=80',
     executable_path: 'D:\\Games\\Genshin Impact\\GenshinImpact.exe',
-    is_remote_supported: true
+    is_remote_supported: true,
   },
   {
     id: 'overwatch2',
@@ -140,13 +158,12 @@ export const CYBER_GAME_PRESETS = [
     steamAppId: '2357570',
     category_id: 1,
     category_name: 'Esports - Bắn Súng (FPS)',
-    cover_image_url: 'https://images.unsplash.com/photo-1563089145-599997674d42?w=600&auto=format&fit=crop&q=80',
+    cover_image_url:
+      'https://images.unsplash.com/photo-1563089145-599997674d42?w=600&auto=format&fit=crop&q=80',
     executable_path: 'D:\\Games\\Steam\\steamapps\\common\\Overwatch\\Overwatch.exe',
-    is_remote_supported: true
-  }
+    is_remote_supported: true,
+  },
 ];
-
-
 
 /**
  * Trích xuất Steam AppID từ URL Steam Store hoặc chuỗi số thuần túy
@@ -174,18 +191,20 @@ export function findPresetByQuery(query) {
   // 1. Trích xuất AppID nếu dán link URL Steam Store
   const appIdFromUrl = extractSteamAppId(cleanQuery);
 
-  return CYBER_GAME_PRESETS.find((preset) => {
-    const presetId = String(preset.steamAppId || '').toLowerCase();
-    const presetName = preset.name.toLowerCase();
-    const presetKey = String(preset.id || '').toLowerCase();
+  return (
+    CYBER_GAME_PRESETS.find((preset) => {
+      const presetId = String(preset.steamAppId || '').toLowerCase();
+      const presetName = preset.name.toLowerCase();
+      const presetKey = String(preset.id || '').toLowerCase();
 
-    // Khớp theo ID trích xuất từ URL, khớp theo ID gõ tay, hoặc khớp theo tên game
-    return (
-      (appIdFromUrl && presetId === appIdFromUrl) ||
-      (presetId && presetId === cleanQuery) ||
-      presetKey === cleanQuery ||
-      presetName.includes(cleanQuery) ||
-      cleanQuery.includes(presetName)
-    );
-  }) || null;
+      // Khớp theo ID trích xuất từ URL, khớp theo ID gõ tay, hoặc khớp theo tên game
+      return (
+        (appIdFromUrl && presetId === appIdFromUrl) ||
+        (presetId && presetId === cleanQuery) ||
+        presetKey === cleanQuery ||
+        presetName.includes(cleanQuery) ||
+        cleanQuery.includes(presetName)
+      );
+    }) || null
+  );
 }

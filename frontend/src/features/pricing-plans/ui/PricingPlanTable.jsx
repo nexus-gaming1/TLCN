@@ -1,12 +1,4 @@
-import {
-  Eye,
-  Edit,
-  Clock,
-  Calendar,
-  Layers,
-  Shield,
-  Zap
-} from 'lucide-react';
+import { Eye, Edit, Clock, Calendar, Layers, Shield, Zap } from 'lucide-react';
 import { formatVND } from '../../../shared/utils/formatters';
 
 /**
@@ -32,12 +24,7 @@ function PlanTypeBadge({ type }) {
 /**
  * PricingPlanTable (Bảng hiển thị PricingPlan & Giờ vàng)
  */
-export default function PricingPlanTable({
-  plans = [],
-  onViewDetail,
-  onEdit,
-  onToggleActive
-}) {
+export default function PricingPlanTable({ plans = [], onViewDetail, onEdit, onToggleActive }) {
   if (!plans || plans.length === 0) {
     return (
       <div className="bg-white rounded-xl border border-slate-200/90 p-12 text-center shadow-xs">
@@ -46,7 +33,8 @@ export default function PricingPlanTable({
         </div>
         <h3 className="text-sm font-bold text-slate-800">Không có bảng giá nào</h3>
         <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
-          Không tìm thấy cấu hình bảng giá nào phù hợp với bộ lọc hiện tại. Vui lòng thử tìm kiếm lại hoặc tạo bảng giá mới.
+          Không tìm thấy cấu hình bảng giá nào phù hợp với bộ lọc hiện tại. Vui lòng thử tìm kiếm
+          lại hoặc tạo bảng giá mới.
         </p>
       </div>
     );
@@ -112,7 +100,9 @@ export default function PricingPlanTable({
                       <div className="flex flex-col gap-1">
                         <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-amber-50 text-amber-900 font-bold text-[11px] border border-amber-200/60 w-fit">
                           <Clock className="w-3 h-3 text-amber-600" />
-                          <span>{displayStartTime} - {displayEndTime}</span>
+                          <span>
+                            {displayStartTime} - {displayEndTime}
+                          </span>
                         </span>
                         {plan.applyDate && (
                           <span className="inline-flex items-center gap-1 text-[11px] text-slate-500">
@@ -165,7 +155,11 @@ export default function PricingPlanTable({
                         className={`relative inline-flex h-5 w-10 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-sky-500/20 ${
                           plan.isActive ? 'bg-emerald-500' : 'bg-slate-300'
                         }`}
-                        title={plan.isActive ? 'Đang mở - Click để tạm ngưng' : 'Tạm tắt - Click để kích hoạt'}
+                        title={
+                          plan.isActive
+                            ? 'Đang mở - Click để tạm ngưng'
+                            : 'Tạm tắt - Click để kích hoạt'
+                        }
                       >
                         <span
                           className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-xs ring-0 transition duration-200 ease-in-out ${
@@ -184,7 +178,10 @@ export default function PricingPlanTable({
                   </td>
 
                   {/* Thao Tác (Action Buttons) */}
-                  <td className="py-3 px-4 text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                  <td
+                    className="py-3 px-4 text-right whitespace-nowrap"
+                    onClick={(e) => e.stopPropagation()}
+                  >
                     <div className="flex items-center justify-end gap-1">
                       <button
                         type="button"

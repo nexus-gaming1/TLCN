@@ -18,8 +18,8 @@ export default function FloatingToast({ toast, onClose }) {
           toast.type === 'warning'
             ? 'bg-amber-50/95 border-amber-200 text-amber-900 shadow-amber-500/10'
             : toast.type === 'error'
-            ? 'bg-rose-50/95 border-rose-200 text-rose-900 shadow-rose-500/10'
-            : 'bg-emerald-50/95 border-emerald-200 text-emerald-900 shadow-emerald-500/10'
+              ? 'bg-rose-50/95 border-rose-200 text-rose-900 shadow-rose-500/10'
+              : 'bg-emerald-50/95 border-emerald-200 text-emerald-900 shadow-emerald-500/10'
         }`}
       >
         <div className="shrink-0 mt-0.5">
@@ -57,4 +57,3 @@ export default function FloatingToast({ toast, onClose }) {
     </div>
   );
 }
-

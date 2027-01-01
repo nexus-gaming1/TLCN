@@ -37,7 +37,9 @@ function CartItemList({ cartItems, onUpdateQuantity, onRemoveItem }) {
             >
               <Minus className="w-3 h-3" />
             </button>
-            <span className="tabular-nums font-bold text-xs text-slate-800 px-2">{it.quantity}</span>
+            <span className="tabular-nums font-bold text-xs text-slate-800 px-2">
+              {it.quantity}
+            </span>
             <button
               type="button"
               aria-label={`Tăng số lượng ${it.name}`}
@@ -83,7 +85,8 @@ export default function CartDrawer({
 
   const isWallet = paymentMethod === 'WALLET';
   const isWalletInsufficient = isWallet && walletBalance < totalAmount;
-  const canSubmit = sessionInfo?.can_order && cartItems.length > 0 && !isWalletInsufficient && !isSubmitting;
+  const canSubmit =
+    sessionInfo?.can_order && cartItems.length > 0 && !isWalletInsufficient && !isSubmitting;
 
   return (
     <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4 flex flex-col justify-between space-y-3">
@@ -96,7 +99,9 @@ export default function CartDrawer({
             </div>
             <div>
               <h3 className="font-extrabold text-sm text-slate-800">Giỏ Hàng Của Bạn</h3>
-              <p className="text-[11px] text-slate-400 tabular-nums">{cartItems.length} món đã chọn</p>
+              <p className="text-[11px] text-slate-400 tabular-nums">
+                {cartItems.length} món đã chọn
+              </p>
             </div>
           </div>
 
@@ -118,11 +123,14 @@ export default function CartDrawer({
             <div className="flex items-center gap-1.5 font-bold text-amber-800">
               <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
               <span>
-                {sessionInfo?.reason === 'REMOTE_SESSION' ? 'Không thể đặt từ xa' : 'Chưa có phiên chơi'}
+                {sessionInfo?.reason === 'REMOTE_SESSION'
+                  ? 'Không thể đặt từ xa'
+                  : 'Chưa có phiên chơi'}
               </span>
             </div>
             <p className="text-[11px] text-amber-700">
-              {sessionInfo?.message || 'Bạn cần mở máy trạm trực tiếp tại phòng máy để đặt dịch vụ.'}
+              {sessionInfo?.message ||
+                'Bạn cần mở máy trạm trực tiếp tại phòng máy để đặt dịch vụ.'}
             </p>
           </div>
         )}
@@ -166,7 +174,9 @@ export default function CartDrawer({
               }`}
             >
               <span className="block">Trả tiền tại quầy</span>
-              <span className="block text-xs text-slate-600 font-semibold">(Tiền mặt / VietQR)</span>
+              <span className="block text-xs text-slate-600 font-semibold">
+                (Tiền mặt / VietQR)
+              </span>
             </button>
           </div>
           {paymentMethod === 'CASH' && (
@@ -183,8 +193,8 @@ export default function CartDrawer({
               <div>
                 <p className="font-bold">Số dư ví không đủ thanh toán!</p>
                 <p className="text-xs text-rose-700 mt-0.5">
-                  Bạn còn thiếu {(totalAmount - walletBalance).toLocaleString('vi-VN')} đ. Vui lòng nạp thêm tiền hoặc chọn{' '}
-                  <strong>Trả tiền tại quầy (Tiền mặt / VietQR)</strong>.
+                  Bạn còn thiếu {(totalAmount - walletBalance).toLocaleString('vi-VN')} đ. Vui lòng
+                  nạp thêm tiền hoặc chọn <strong>Trả tiền tại quầy (Tiền mặt / VietQR)</strong>.
                 </p>
               </div>
               <button
@@ -200,7 +210,9 @@ export default function CartDrawer({
         )}
 
         <div className="flex items-center justify-between pt-1">
-          <span className="text-xs font-bold text-slate-500 uppercase tabular-nums">Tổng thanh toán</span>
+          <span className="text-xs font-bold text-slate-500 uppercase tabular-nums">
+            Tổng thanh toán
+          </span>
           <span className="text-lg font-black tabular-nums text-slate-900">
             {totalAmount.toLocaleString('vi-VN')} đ
           </span>

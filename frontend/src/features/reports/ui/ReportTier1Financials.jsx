@@ -5,7 +5,7 @@ import {
   formatPositiveOrZeroVnd,
   formatNegativeOrZeroVnd,
   formatPreviousPeriodLabel,
-  getComparisonBadge
+  getComparisonBadge,
 } from './reportUiHelpers';
 
 const toNum = (value) => Number(value || 0);
@@ -31,15 +31,19 @@ function KpiCell({
   badge,
   bullets = [],
   footerNote = null,
-  valueClass = 'text-slate-900'
+  valueClass = 'text-slate-900',
 }) {
   return (
     <div className="p-5 flex flex-col justify-between gap-3">
       <div className="min-w-0 space-y-1.5">
         <h3 className="text-xs font-extrabold text-slate-700">{title}</h3>
-        <p className={`text-xl font-black tabular-nums tracking-tight ${valueClass}`}>{valueText}</p>
+        <p className={`text-xl font-black tabular-nums tracking-tight ${valueClass}`}>
+          {valueText}
+        </p>
         {badge && (
-          <span className={`inline-block px-2 py-0.5 rounded-md text-xs font-bold border ${badge.className}`}>
+          <span
+            className={`inline-block px-2 py-0.5 rounded-md text-xs font-bold border ${badge.className}`}
+          >
             {badge.text}
           </span>
         )}
@@ -69,16 +73,19 @@ function KpiCell({
 
 function buildOutflowBullets(summary, totalWithdraw, totalReversalReal) {
   const bullets = [
-    { id: 'out-cash', text: `Hoàn tiền mặt cho khách: ${formatVnd(summary.cashRefundAmount)} ₫` }
+    { id: 'out-cash', text: `Hoàn tiền mặt cho khách: ${formatVnd(summary.cashRefundAmount)} ₫` },
   ];
   if (toNum(summary.vietqrRefundAmount) > 0) {
     bullets.push({
       id: 'out-qr',
-      text: `Hoàn tiền qua VietQR: ${formatVnd(summary.vietqrRefundAmount)} ₫`
+      text: `Hoàn tiền qua VietQR: ${formatVnd(summary.vietqrRefundAmount)} ₫`,
     });
   }
   bullets.push(
-    { id: 'out-rev', text: `Thu hồi lại từ ca hoàn nhầm: ${formatNegativeOrZeroVnd(totalReversalReal)}` },
+    {
+      id: 'out-rev',
+      text: `Thu hồi lại từ ca hoàn nhầm: ${formatNegativeOrZeroVnd(totalReversalReal)}`,
+    },
     { id: 'out-wd', text: `Trừ ví (sửa nạp nhầm): ${formatVnd(totalWithdraw)} ₫` }
   );
   return bullets;
@@ -97,24 +104,24 @@ function buildCashDrawerBullets(summary, goodsComboPaymentMethods) {
   );
   const bullets = [
     { id: 'dr-topup', text: `Nạp ví bằng tiền mặt: ${formatPositiveOrZeroVnd(cashTopup)}` },
-    { id: 'dr-svc', text: `Mua hàng bằng tiền mặt: ${formatPositiveOrZeroVnd(cashService)}` }
+    { id: 'dr-svc', text: `Mua hàng bằng tiền mặt: ${formatPositiveOrZeroVnd(cashService)}` },
   ];
   if (toNum(summary.cashRefundAmount) > 0) {
     bullets.push({
       id: 'dr-ref',
-      text: `Hoàn tiền mặt cho khách: -${formatVnd(summary.cashRefundAmount)} ₫`
+      text: `Hoàn tiền mặt cho khách: -${formatVnd(summary.cashRefundAmount)} ₫`,
     });
   }
   if (toNum(summary.cashWithdrawAmount) > 0) {
     bullets.push({
       id: 'dr-wd',
-      text: `Trừ ví (sửa nạp nhầm — Tiền mặt): -${formatVnd(summary.cashWithdrawAmount)} ₫`
+      text: `Trừ ví (sửa nạp nhầm — Tiền mặt): -${formatVnd(summary.cashWithdrawAmount)} ₫`,
     });
   }
   if (toNum(summary.cashReversalAmount) > 0) {
     bullets.push({
       id: 'dr-rev',
-      text: `Thu hồi tiền mặt từ ca hoàn nhầm: +${formatVnd(summary.cashReversalAmount)} ₫`
+      text: `Thu hồi tiền mặt từ ca hoàn nhầm: +${formatVnd(summary.cashReversalAmount)} ₫`,
     });
   }
   return bullets;
@@ -133,24 +140,24 @@ function buildVietqrBullets(summary, goodsComboPaymentMethods) {
   );
   const bullets = [
     { id: 'vq-topup', text: `Nạp ví qua VietQR: ${formatPositiveOrZeroVnd(vietqrTopup)}` },
-    { id: 'vq-svc', text: `Mua hàng qua VietQR: ${formatPositiveOrZeroVnd(vietqrService)}` }
+    { id: 'vq-svc', text: `Mua hàng qua VietQR: ${formatPositiveOrZeroVnd(vietqrService)}` },
   ];
   if (toNum(summary.vietqrRefundAmount) > 0) {
     bullets.push({
       id: 'vq-ref',
-      text: `Hoàn tiền qua VietQR: -${formatVnd(summary.vietqrRefundAmount)} ₫`
+      text: `Hoàn tiền qua VietQR: -${formatVnd(summary.vietqrRefundAmount)} ₫`,
     });
   }
   if (toNum(summary.vietqrWithdrawAmount) > 0) {
     bullets.push({
       id: 'vq-wd',
-      text: `Trừ ví (sửa nạp nhầm — VietQR): -${formatVnd(summary.vietqrWithdrawAmount)} ₫`
+      text: `Trừ ví (sửa nạp nhầm — VietQR): -${formatVnd(summary.vietqrWithdrawAmount)} ₫`,
     });
   }
   if (toNum(summary.vietqrReversalAmount) > 0) {
     bullets.push({
       id: 'vq-rev',
-      text: `Thu hồi VietQR từ ca hoàn nhầm: +${formatVnd(summary.vietqrReversalAmount)} ₫`
+      text: `Thu hồi VietQR từ ca hoàn nhầm: +${formatVnd(summary.vietqrReversalAmount)} ₫`,
     });
   }
   return bullets;
@@ -191,8 +198,14 @@ function CashFlowSection({ summary, comparison, goodsComboPaymentMethods }) {
           valueText={`${formatVnd(summary.cashInflow)} ₫`}
           badge={getComparisonBadge(summary.cashInflow, prev.cashInflow, pct.cashInflow)}
           bullets={[
-            { id: 'in-topup', text: `Nạp Ví hội viên (Tiền mặt & VietQR): ${formatVnd(summary.totalTopupRevenue)} ₫` },
-            { id: 'in-service', text: `Mua hàng trả trực tiếp (Tiền mặt & VietQR): ${formatVnd(summary.directServiceRevenue)} ₫` }
+            {
+              id: 'in-topup',
+              text: `Nạp Ví hội viên (Tiền mặt & VietQR): ${formatVnd(summary.totalTopupRevenue)} ₫`,
+            },
+            {
+              id: 'in-service',
+              text: `Mua hàng trả trực tiếp (Tiền mặt & VietQR): ${formatVnd(summary.directServiceRevenue)} ₫`,
+            },
           ]}
           footerNote={`Tổng thu ${prevLabel}: ${formatVnd(prev.cashInflow)} ₫`}
         />
@@ -211,8 +224,14 @@ function CashFlowSection({ summary, comparison, goodsComboPaymentMethods }) {
           badge={getComparisonBadge(summary.netCashFlow, prev.netCashFlow, pct.netCashFlow)}
           valueClass={netCashClass}
           bullets={[
-            { id: 'net-in', text: `Tổng tiền thu vào: ${formatPositiveOrZeroVnd(summary.cashInflow)}` },
-            { id: 'net-out', text: `Tiền hoàn & giảm trừ ví: ${formatNegativeOrZeroVnd(outflowVal)}` }
+            {
+              id: 'net-in',
+              text: `Tổng tiền thu vào: ${formatPositiveOrZeroVnd(summary.cashInflow)}`,
+            },
+            {
+              id: 'net-out',
+              text: `Tiền hoàn & giảm trừ ví: ${formatNegativeOrZeroVnd(outflowVal)}`,
+            },
           ]}
           footerNote={`Thực thu ròng ${prevLabel}: ${formatSignedVnd(prev.netCashFlow)} ₫`}
         />
@@ -230,7 +249,11 @@ function CashFlowSection({ summary, comparison, goodsComboPaymentMethods }) {
         <KpiCell
           title="Tiền Mặt Tại Quầy (Ròng)"
           valueText={`${formatSignedVnd(drawerVal)} ₫`}
-          badge={getComparisonBadge(summary.netCashInDrawer, prev.netCashInDrawer, pct.netCashInDrawer)}
+          badge={getComparisonBadge(
+            summary.netCashInDrawer,
+            prev.netCashInDrawer,
+            pct.netCashInDrawer
+          )}
           valueClass={drawerClass}
           bullets={buildCashDrawerBullets(summary, goodsComboPaymentMethods)}
         />
@@ -266,7 +289,8 @@ function BusinessRevenueSection({ summary, sessionBreakdown, goodsComboPaymentMe
       <div className="px-5 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-sm font-black text-slate-900">2. Doanh Thu Theo Mảng Kinh Doanh</h3>
         <span className="text-xs font-medium text-slate-600">
-          Tính tổng giá trị tiêu dùng của khách (bao gồm thanh toán qua Ví hội viên, Tiền mặt và VietQR)
+          Tính tổng giá trị tiêu dùng của khách (bao gồm thanh toán qua Ví hội viên, Tiền mặt và
+          VietQR)
         </span>
       </div>
 
@@ -344,7 +368,9 @@ function WalletAndBonusSection({ summary }) {
         </div>
 
         <div className="p-4 space-y-1.5">
-          <span className="text-xs font-bold text-slate-700 block">Mua Hàng &amp; Combo Qua Ví</span>
+          <span className="text-xs font-bold text-slate-700 block">
+            Mua Hàng &amp; Combo Qua Ví
+          </span>
           <p className="text-base font-black tabular-nums text-slate-900">
             {formatVnd(totalWalletSpent)} ₫
           </p>
@@ -375,10 +401,12 @@ function WalletAndBonusSection({ summary }) {
           </span>
           <ul className="space-y-0.5 text-xs text-slate-600 list-disc pl-4 pt-0.5">
             <li>
-              Đã tặng: {formatPositiveOrZeroVnd(summary.bonusIssuedTotal)} ({summary.bonusIssuedCount || 0} lượt)
+              Đã tặng: {formatPositiveOrZeroVnd(summary.bonusIssuedTotal)} (
+              {summary.bonusIssuedCount || 0} lượt)
             </li>
             <li>
-              Thu hồi: {formatNegativeOrZeroVnd(summary.bonusRevokedTotal)} ({summary.bonusRevokedCount || 0} lượt)
+              Thu hồi: {formatNegativeOrZeroVnd(summary.bonusRevokedTotal)} (
+              {summary.bonusRevokedCount || 0} lượt)
             </li>
           </ul>
         </div>

@@ -82,12 +82,7 @@ function MenuCardAction({
   );
 }
 
-export default function MenuCard({
-  item,
-  cartItem,
-  onAddToCart,
-  onUpdateQuantity,
-}) {
+export default function MenuCard({ item, cartItem, onAddToCart, onUpdateQuantity }) {
   const trackInventory = item.track_inventory !== false;
   const isOutOfStock = trackInventory && (!item.stock_quantity || item.stock_quantity <= 0);
   const quantityInCart = cartItem?.quantity || 0;
@@ -115,7 +110,10 @@ export default function MenuCard({
               <span className="text-[11px] font-bold text-cyan-600 uppercase tracking-wider block mb-0.5">
                 {item.category_name || 'MÓN NGON'}
               </span>
-              <h4 className="font-extrabold text-slate-800 text-sm leading-snug line-clamp-2" title={item.name}>
+              <h4
+                className="font-extrabold text-slate-800 text-sm leading-snug line-clamp-2"
+                title={item.name}
+              >
                 {item.name}
               </h4>
             </div>

@@ -14,7 +14,8 @@ export default function LiveStats() {
         </div>
 
         <p className="text-sm font-medium text-slate-100 leading-relaxed">
-          Hệ thống trạm máy Esports cấu hình cao, đồng bộ tài khoản hội viên, giờ chơi và gọi món trực tiếp tại máy.
+          Hệ thống trạm máy Esports cấu hình cao, đồng bộ tài khoản hội viên, giờ chơi và gọi món
+          trực tiếp tại máy.
         </p>
 
         <div className="mt-3.5 pt-3 border-t border-white/10 flex items-center justify-between text-xs font-semibold text-slate-200">

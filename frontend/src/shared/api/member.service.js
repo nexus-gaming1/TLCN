@@ -6,7 +6,10 @@ class MemberService {
       const response = await apiClient.get(`/members/${memberId}`);
       return response?.data || response;
     } catch (error) {
-      console.error('Lỗi khi lấy thông tin hội viên. HTTP status:', Number(error?.response?.status) || 0);
+      console.error(
+        'Lỗi khi lấy thông tin hội viên. HTTP status:',
+        Number(error?.response?.status) || 0
+      );
       throw error;
     }
   }
@@ -15,7 +18,7 @@ class MemberService {
   async searchMembers(query = '', limit = 10) {
     try {
       const response = await apiClient.get('/members/search', {
-        params: { q: query, limit }
+        params: { q: query, limit },
       });
       if (Array.isArray(response?.data)) {
         return response.data;
@@ -25,7 +28,10 @@ class MemberService {
       }
       return [];
     } catch (error) {
-      console.error('Lỗi khi tìm kiếm gợi ý hội viên. HTTP status:', Number(error?.response?.status) || 0);
+      console.error(
+        'Lỗi khi tìm kiếm gợi ý hội viên. HTTP status:',
+        Number(error?.response?.status) || 0
+      );
       return [];
     }
   }
@@ -36,10 +42,10 @@ class MemberService {
       const rawList = Array.isArray(response?.data)
         ? response.data
         : Array.isArray(response?.data?.data)
-        ? response.data.data
-        : Array.isArray(response)
-        ? response
-        : [];
+          ? response.data.data
+          : Array.isArray(response)
+            ? response
+            : [];
 
       return rawList.map((m) => {
         const rankName = m.rank_name || 'Đồng';
@@ -72,13 +78,18 @@ class MemberService {
                 month: '2-digit',
                 year: 'numeric',
                 hour: '2-digit',
-                minute: '2-digit'
+                minute: '2-digit',
               })
-            : (m.station_name ? 'Đang hoạt động' : 'Chưa đăng nhập')
+            : m.station_name
+              ? 'Đang hoạt động'
+              : 'Chưa đăng nhập',
         };
       });
     } catch (error) {
-      console.error('Không thể tải danh sách hội viên. HTTP status:', Number(error?.response?.status) || 0);
+      console.error(
+        'Không thể tải danh sách hội viên. HTTP status:',
+        Number(error?.response?.status) || 0
+      );
       return [];
     }
   }
@@ -92,10 +103,13 @@ class MemberService {
       return Array.isArray(response?.data?.data)
         ? response.data.data
         : Array.isArray(response?.data)
-        ? response.data
-        : [];
+          ? response.data
+          : [];
     } catch (error) {
-      console.error('Lỗi khi tải danh sách hạng thành viên. HTTP status:', Number(error?.response?.status) || 0);
+      console.error(
+        'Lỗi khi tải danh sách hạng thành viên. HTTP status:',
+        Number(error?.response?.status) || 0
+      );
       return [];
     }
   }

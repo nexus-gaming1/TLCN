@@ -226,7 +226,8 @@ function WalletPaymentNotice({
           <p className="leading-snug">
             <strong>Ví chính không đủ</strong> ({activeRealBalance.toLocaleString('vi-VN')}đ &lt;{' '}
             {totalAmount.toLocaleString('vi-VN')}đ, thiếu{' '}
-            <strong className="tabular-nums">{shortage.toLocaleString('vi-VN')}đ</strong>). Vui lòng đổi sang phương thức khác hoặc nạp thêm tiền cho khách.
+            <strong className="tabular-nums">{shortage.toLocaleString('vi-VN')}đ</strong>). Vui lòng
+            đổi sang phương thức khác hoặc nạp thêm tiền cho khách.
           </p>
         </div>
         <div className="flex items-center gap-1.5 flex-wrap">

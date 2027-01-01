@@ -17,7 +17,9 @@ export function ConnectionStatusBadge({ isConnected }) {
     : 'bg-rose-50 text-rose-700 border-rose-200 animate-pulse';
 
   return (
-    <span className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold border ${badgeClass}`}>
+    <span
+      className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold border ${badgeClass}`}
+    >
       {isConnected ? <Wifi className="w-3.5 h-3.5" /> : <WifiOff className="w-3.5 h-3.5" />}
       <span>{isConnected ? 'Đang kết nối' : 'Mất kết nối'}</span>
     </span>

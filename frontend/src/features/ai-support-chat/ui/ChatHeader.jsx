@@ -11,7 +11,7 @@ export default function ChatHeader({
   onResetConversation,
   onOpenHistory,
   onClearAllHistory,
-  historyCount = 0
+  historyCount = 0,
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef(null);

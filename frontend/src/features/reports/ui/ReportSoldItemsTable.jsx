@@ -5,7 +5,7 @@ import { formatVnd } from './reportUiHelpers';
 const TOP_RANK_STYLES = Object.freeze({
   1: 'bg-amber-200 text-amber-950 border-amber-400',
   2: 'bg-slate-200 text-slate-800 border-slate-300',
-  3: 'bg-slate-200 text-slate-800 border-slate-300'
+  3: 'bg-slate-200 text-slate-800 border-slate-300',
 });
 
 function TopRankBadge({ rank }) {
@@ -29,7 +29,7 @@ function groupSoldItemsByCategory(soldItems) {
         categoryName,
         totalNetSold: 0,
         totalNetRevenue: 0,
-        items: []
+        items: [],
       });
     }
     const group = groupMap.get(categoryName);
@@ -58,8 +58,12 @@ function SoldItemRow({ item }) {
       <td className="py-2.5 px-3 text-right tabular-nums text-slate-800 whitespace-nowrap">
         {formatVnd(item.unitPrice)} ₫
       </td>
-      <td className="py-2.5 px-2.5 text-center tabular-nums text-slate-800">{item.grossQuantity}</td>
-      <td className="py-2.5 px-2.5 text-center tabular-nums text-sky-800">{item.comboIncludedQuantity}</td>
+      <td className="py-2.5 px-2.5 text-center tabular-nums text-slate-800">
+        {item.grossQuantity}
+      </td>
+      <td className="py-2.5 px-2.5 text-center tabular-nums text-sky-800">
+        {item.comboIncludedQuantity}
+      </td>
       <td className="py-2.5 px-2.5 text-center tabular-nums">
         <div className="font-bold text-rose-700">{item.refundedQuantity}</div>
         {Number(item.refundedQuantity || 0) > 0 && (
@@ -97,7 +101,7 @@ export default function ReportSoldItemsTable({ soldItems = [] }) {
       net: acc.net + Number(item.netSoldQuantity || 0),
       restocked: acc.restocked + (item.trackInventory ? Number(item.restockedQuantity || 0) : 0),
       discarded: acc.discarded + (item.trackInventory ? Number(item.discardedQuantity || 0) : 0),
-      revenue: acc.revenue + Number(item.netRevenue || 0)
+      revenue: acc.revenue + Number(item.netRevenue || 0),
     }),
     { gross: 0, combo: 0, refunded: 0, net: 0, restocked: 0, discarded: 0, revenue: 0 }
   );
@@ -108,7 +112,8 @@ export default function ReportSoldItemsTable({ soldItems = [] }) {
         <div className="flex items-center gap-2">
           <PackageCheck className="w-4 h-4 text-cyan-700 shrink-0" />
           <h3 className="text-sm font-black text-slate-900">
-            Thống Kê Bán Hàng Và Hoàn Kho Theo Mặt Hàng ({soldItems.length} mặt hàng • {categoryGroups.length} danh mục)
+            Thống Kê Bán Hàng Và Hoàn Kho Theo Mặt Hàng ({soldItems.length} mặt hàng •{' '}
+            {categoryGroups.length} danh mục)
           </h3>
         </div>
         <span className="text-xs text-slate-600 font-medium">
@@ -150,7 +155,10 @@ export default function ReportSoldItemsTable({ soldItems = [] }) {
                     <td className="py-2 px-2.5 text-center tabular-nums font-black text-emerald-800 whitespace-nowrap">
                       {group.totalNetSold.toLocaleString('vi-VN')}
                     </td>
-                    <td className="py-2 px-2.5 text-right text-xs font-bold text-slate-600" colSpan={3}>
+                    <td
+                      className="py-2 px-2.5 text-right text-xs font-bold text-slate-600"
+                      colSpan={3}
+                    >
                       Doanh thu danh mục:
                     </td>
                     <td className="py-2 px-3 text-right tabular-nums font-black text-slate-900 whitespace-nowrap">
@@ -166,15 +174,27 @@ export default function ReportSoldItemsTable({ soldItems = [] }) {
             </tbody>
             <tfoot>
               <tr className="bg-slate-100 border-t-2 border-slate-300 font-black text-slate-900">
-                <td className="py-3 px-3" colSpan={2}>TỔNG CỘNG</td>
+                <td className="py-3 px-3" colSpan={2}>
+                  TỔNG CỘNG
+                </td>
                 <td className="py-3 px-2.5 text-center tabular-nums">{sums.gross}</td>
                 <td className="py-3 px-2.5 text-center tabular-nums">{sums.combo}</td>
-                <td className="py-3 px-2.5 text-center tabular-nums text-rose-700">{sums.refunded}</td>
-                <td className="py-3 px-2.5 text-center tabular-nums text-emerald-800">{sums.net}</td>
-                <td className="py-3 px-2.5 text-center tabular-nums text-sky-800">{sums.restocked}</td>
-                <td className="py-3 px-2.5 text-center tabular-nums text-amber-800">{sums.discarded}</td>
+                <td className="py-3 px-2.5 text-center tabular-nums text-rose-700">
+                  {sums.refunded}
+                </td>
+                <td className="py-3 px-2.5 text-center tabular-nums text-emerald-800">
+                  {sums.net}
+                </td>
+                <td className="py-3 px-2.5 text-center tabular-nums text-sky-800">
+                  {sums.restocked}
+                </td>
+                <td className="py-3 px-2.5 text-center tabular-nums text-amber-800">
+                  {sums.discarded}
+                </td>
                 <td className="py-3 px-2.5 text-center tabular-nums">100%</td>
-                <td className="py-3 px-3 text-right tabular-nums whitespace-nowrap">{formatVnd(sums.revenue)} ₫</td>
+                <td className="py-3 px-3 text-right tabular-nums whitespace-nowrap">
+                  {formatVnd(sums.revenue)} ₫
+                </td>
               </tr>
             </tfoot>
           </table>

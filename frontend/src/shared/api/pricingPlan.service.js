@@ -26,7 +26,7 @@ class PricingPlanService {
         return {
           plans: plansList,
           zones: response.zones || [],
-          metrics: response.metrics || null
+          metrics: response.metrics || null,
         };
       }
       return { plans: [], zones: [], metrics: null };
@@ -83,7 +83,9 @@ class PricingPlanService {
    */
   async togglePricingPlanStatus(id, isActive) {
     try {
-      const response = await apiClient.patch(`/pricing-plans/${id}/toggle`, { is_active: isActive });
+      const response = await apiClient.patch(`/pricing-plans/${id}/toggle`, {
+        is_active: isActive,
+      });
       return response.data;
     } catch (error) {
       console.error('Lỗi khi cập nhật trạng thái bảng giá:', error);
@@ -140,9 +142,9 @@ class PricingPlanService {
         name: z.zone_name,
         zone_name: z.zone_name,
         tierLevel: z.tier_level,
-        tier_level: z.tier_level
+        tier_level: z.tier_level,
       })),
-      zoneIds: zones.map((z) => Number(z.zone_id))
+      zoneIds: zones.map((z) => Number(z.zone_id)),
     };
   }
 }

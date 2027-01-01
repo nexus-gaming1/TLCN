@@ -9,4 +9,3 @@ export default function CustomerDashboardPage({ user, onLogout }) {
     </CustomerLayout>
   );
 }
-

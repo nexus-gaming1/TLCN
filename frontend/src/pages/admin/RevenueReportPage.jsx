@@ -6,7 +6,9 @@ import PageHeader from '../../shared/ui/PageHeader';
 import useRevenueReport from '../../features/reports/model/useRevenueReport';
 import ReportTimeFilterBar from '../../features/reports/ui/ReportTimeFilterBar';
 import ReportTier1Financials from '../../features/reports/ui/ReportTier1Financials';
-import ReportTier2Trends, { ReportSessionsTabPanel } from '../../features/reports/ui/ReportTier2Trends';
+import ReportTier2Trends, {
+  ReportSessionsTabPanel,
+} from '../../features/reports/ui/ReportTier2Trends';
 import ReportTier3ServicesInventory from '../../features/reports/ui/ReportTier3ServicesInventory';
 import ReportTier4QualityRefunds from '../../features/reports/ui/ReportTier4QualityRefunds';
 import ExportExcelPreviewModal from '../../features/reports/ui/ExportExcelPreviewModal';
@@ -16,14 +18,14 @@ import {
   BarChart3,
   Monitor,
   PackageCheck,
-  ShieldCheck
+  ShieldCheck,
 } from 'lucide-react';
 
 const REPORT_TABS = [
   { id: 'overview', label: 'Tổng quan & Dòng tiền', icon: BarChart3 },
   { id: 'sessions', label: 'Hoạt động phòng máy', icon: Monitor },
   { id: 'inventory', label: 'Sản phẩm, Combo & Tồn kho', icon: PackageCheck },
-  { id: 'quality', label: 'Chất lượng & Hoàn tiền', icon: ShieldCheck }
+  { id: 'quality', label: 'Chất lượng & Hoàn tiền', icon: ShieldCheck },
 ];
 
 function ReportTabBar({ activeTab, onSelectTab }) {
@@ -159,7 +161,9 @@ export default function RevenueReportPage({ user, onLogout }) {
                     title="Làm mới dữ liệu báo cáo"
                     aria-label="Làm mới dữ liệu báo cáo"
                   >
-                    <RefreshCw className={`w-4 h-4 text-slate-700 ${isRefreshing ? 'animate-spin' : ''}`} />
+                    <RefreshCw
+                      className={`w-4 h-4 text-slate-700 ${isRefreshing ? 'animate-spin' : ''}`}
+                    />
                   </button>
 
                   <button

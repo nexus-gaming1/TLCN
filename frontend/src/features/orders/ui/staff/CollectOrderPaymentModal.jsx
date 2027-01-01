@@ -67,7 +67,11 @@ export default function CollectOrderPaymentModal({
         <div className="flex items-start justify-between gap-2 pb-3 border-b border-slate-100">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
-              {completeOrder ? <CheckCheck className="w-5 h-5" /> : <DollarSign className="w-5 h-5" />}
+              {completeOrder ? (
+                <CheckCheck className="w-5 h-5" />
+              ) : (
+                <DollarSign className="w-5 h-5" />
+              )}
             </div>
             <div>
               <h3 className="text-base font-extrabold text-slate-900">{titleText}</h3>

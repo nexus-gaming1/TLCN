@@ -3,7 +3,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 /**
  * Hook theo dõi trạng thái tương tác người dùng (Inactivity Timeout)
  * Sau timeoutMs không có thao tác chuột/bàn phím, đánh dấu isIdle = true
- * 
+ *
  * @param {number} timeoutMs Thời gian giới hạn không tương tác (mặc định 30 phút = 1800000ms)
  * @param {Function} onIdle Callback kích hoạt khi bắt đầu rơi vào trạng thái nhàn rỗi
  */
@@ -75,7 +75,7 @@ export function useIdleTimer({ timeoutMs = 30 * 60 * 1000, onIdle } = {}) {
     isIdle,
     setIsIdle,
     resetTimer,
-    lastActiveTime: lastActiveRef.current
+    lastActiveTime: lastActiveRef.current,
   };
 }
 

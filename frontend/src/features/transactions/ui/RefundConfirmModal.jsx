@@ -35,7 +35,14 @@ function useEscapeToClose(isOpen, disabled, onClose) {
   }, [isOpen, disabled, onClose]);
 }
 
-async function submitRefundRequest({ onSubmit, transaction, reason, setErrorMsg, setIsSubmitting, onClose }) {
+async function submitRefundRequest({
+  onSubmit,
+  transaction,
+  reason,
+  setErrorMsg,
+  setIsSubmitting,
+  onClose,
+}) {
   const validationError = validateRefundReason(reason);
   if (validationError) {
     setErrorMsg(validationError);
@@ -65,7 +72,14 @@ export default function RefundConfirmModal({ isOpen, onClose, onSubmit, transact
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    void submitRefundRequest({ onSubmit, transaction, reason, setErrorMsg, setIsSubmitting, onClose });
+    void submitRefundRequest({
+      onSubmit,
+      transaction,
+      reason,
+      setErrorMsg,
+      setIsSubmitting,
+      onClose,
+    });
   };
 
   return (
@@ -86,7 +100,10 @@ export default function RefundConfirmModal({ isOpen, onClose, onSubmit, transact
 
       <div className="relative z-10 bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden border border-slate-200">
         <div className="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-slate-200 bg-slate-50/80">
-          <h3 id="refund-confirm-title" className="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
+          <h3
+            id="refund-confirm-title"
+            className="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2"
+          >
             <AlertTriangle className="w-5 h-5 text-rose-500 shrink-0" />
             <span>Xác nhận hoàn tiền</span>
           </h3>
@@ -115,7 +132,10 @@ export default function RefundConfirmModal({ isOpen, onClose, onSubmit, transact
           )}
 
           <div>
-            <label htmlFor="refund-reason-input" className="block text-xs sm:text-sm font-semibold text-slate-700 mb-1.5">
+            <label
+              htmlFor="refund-reason-input"
+              className="block text-xs sm:text-sm font-semibold text-slate-700 mb-1.5"
+            >
               Lý do hoàn tiền <span className="text-rose-500">*</span>
             </label>
             <input

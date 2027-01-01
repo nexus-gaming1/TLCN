@@ -9,7 +9,7 @@ const RANGE_SCOPE_MAP = {
   yesterday: 'Phạm vi: Hôm qua',
   '7days': 'Phạm vi: 7 ngày qua',
   '30days': 'Phạm vi: Tháng này',
-  all: 'Theo bộ lọc hiện tại'
+  all: 'Theo bộ lọc hiện tại',
 };
 
 const SKELETON_ITEMS = [1, 2, 3];
@@ -33,7 +33,8 @@ function buildOperationalCards(metrics, dateRange) {
   const successCount = toSafeCount(metrics?.successCount);
   const refundedCount = toSafeCount(metrics?.refundedCount);
   const successRate = resolveSuccessRate(metrics, totalTxnCount);
-  const refundedNote = refundedCount > 0 ? 'Giao dịch nạp ví đã hoàn nạp' : 'Không có giao dịch nạp ví hoàn';
+  const refundedNote =
+    refundedCount > 0 ? 'Giao dịch nạp ví đã hoàn nạp' : 'Không có giao dịch nạp ví hoàn';
 
   return [
     {
@@ -45,7 +46,7 @@ function buildOperationalCards(metrics, dateRange) {
       iconWrap: 'bg-sky-50 text-sky-600 border-sky-100',
       subLabel: resolveScopeLabel(metrics, dateRange),
       subTextColor: 'text-slate-500',
-      barPercent: null
+      barPercent: null,
     },
     {
       id: 'completed',
@@ -56,7 +57,7 @@ function buildOperationalCards(metrics, dateRange) {
       iconWrap: 'bg-emerald-50 text-emerald-600 border-emerald-100',
       subLabel: `${successRate}% tỷ lệ thành công`,
       subTextColor: 'text-emerald-700',
-      barPercent: Math.min(Math.max(successRate, 0), 100)
+      barPercent: Math.min(Math.max(successRate, 0), 100),
     },
     {
       id: 'refunded',
@@ -67,8 +68,8 @@ function buildOperationalCards(metrics, dateRange) {
       iconWrap: 'bg-rose-50 text-rose-600 border-rose-100',
       subLabel: refundedNote,
       subTextColor: refundedCount > 0 ? 'text-rose-700' : 'text-slate-500',
-      barPercent: null
-    }
+      barPercent: null,
+    },
   ];
 }
 
@@ -119,10 +120,14 @@ export default function TransactionKpiCards({ metrics, loading = false, dateRang
                 </span>
                 <span className="flex items-baseline gap-1.5 text-xl sm:text-2xl font-black text-slate-900 mt-1 tabular-nums truncate">
                   {card.value}
-                  <span className="text-xs font-sans font-semibold text-slate-400">{card.unit}</span>
+                  <span className="text-xs font-sans font-semibold text-slate-400">
+                    {card.unit}
+                  </span>
                 </span>
               </div>
-              <div className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${card.iconWrap}`}>
+              <div
+                className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${card.iconWrap}`}
+              >
                 <Icon className="w-5 h-5" />
               </div>
             </div>

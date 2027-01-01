@@ -11,16 +11,11 @@ import {
   AlertCircle,
   Loader2,
   CheckSquare,
-  Square
+  Square,
 } from 'lucide-react';
 import gameService from '../../../shared/api/game.service';
 
-export default function GameComputerAssignmentModal({
-  isOpen,
-  game,
-  onClose,
-  onUpdated
-}) {
+export default function GameComputerAssignmentModal({ isOpen, game, onClose, onUpdated }) {
   const [activeTab, setActiveTab] = useState('computers'); // 'computers' | 'zone' | 'all'
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -88,7 +83,7 @@ export default function GameComputerAssignmentModal({
       .assignComputers(game.game_id, {
         mode: 'zone',
         zone_ids: selectedZoneIds,
-        preview: true
+        preview: true,
       })
       .then((res) => {
         if (!cancelled) setZonePreview(res);
@@ -155,11 +150,11 @@ export default function GameComputerAssignmentModal({
     try {
       const res = await gameService.assignComputers(game.game_id, {
         mode: 'single',
-        computer_id: computerId
+        computer_id: computerId,
       });
       setResultBanner({
         type: 'success',
-        text: `Đã liên kết ${res?.assignedCount || 0} máy tính (bỏ qua trùng: ${res?.skippedCount || 0}).`
+        text: `Đã liên kết ${res?.assignedCount || 0} máy tính (bỏ qua trùng: ${res?.skippedCount || 0}).`,
       });
       await fetchAssignments();
       onUpdated?.();
@@ -178,7 +173,7 @@ export default function GameComputerAssignmentModal({
       await gameService.unassignComputer(game.game_id, computerId);
       setResultBanner({
         type: 'success',
-        text: 'Đã gỡ liên kết máy tính thành công.'
+        text: 'Đã gỡ liên kết máy tính thành công.',
       });
       setSelectedIds((prev) => prev.filter((id) => id !== computerId));
       await fetchAssignments();
@@ -198,12 +193,12 @@ export default function GameComputerAssignmentModal({
     try {
       const res = await gameService.assignComputers(game.game_id, {
         mode: 'batch',
-        computer_ids: selectedIds
+        computer_ids: selectedIds,
       });
       const failedCount = res?.failedItems?.length || 0;
       setResultBanner({
         type: failedCount > 0 ? 'warning' : 'success',
-        text: `Liên kết hàng loạt: Thành công ${res?.assignedCount || 0}, Đã có sẵn ${res?.skippedCount || 0}, Lỗi ${failedCount}.`
+        text: `Liên kết hàng loạt: Thành công ${res?.assignedCount || 0}, Đã có sẵn ${res?.skippedCount || 0}, Lỗi ${failedCount}.`,
       });
       setSelectedIds([]);
       await fetchAssignments();
@@ -224,7 +219,7 @@ export default function GameComputerAssignmentModal({
       const res = await gameService.unassignComputers(game.game_id, selectedIds);
       setResultBanner({
         type: 'success',
-        text: `Đã gỡ ${res?.removedCount || 0} liên kết máy tính.`
+        text: `Đã gỡ ${res?.removedCount || 0} liên kết máy tính.`,
       });
       setSelectedIds([]);
       await fetchAssignments();
@@ -244,11 +239,11 @@ export default function GameComputerAssignmentModal({
     try {
       const res = await gameService.assignComputers(game.game_id, {
         mode: 'zone',
-        zone_ids: selectedZoneIds
+        zone_ids: selectedZoneIds,
       });
       setResultBanner({
         type: 'success',
-        text: `Liên kết theo Zone: Thành công ${res?.assignedCount || 0} máy, Đã liên kết trước đó ${res?.skippedCount || 0} máy.`
+        text: `Liên kết theo Zone: Thành công ${res?.assignedCount || 0} máy, Đã liên kết trước đó ${res?.skippedCount || 0} máy.`,
       });
       setSelectedZoneIds([]);
       setZonePreview(null);
@@ -268,11 +263,11 @@ export default function GameComputerAssignmentModal({
     setResultBanner(null);
     try {
       const res = await gameService.assignComputers(game.game_id, {
-        mode: 'all'
+        mode: 'all',
       });
       setResultBanner({
         type: 'success',
-        text: `Liên kết toàn bộ: Đã liên kết mới ${res?.assignedCount || 0} máy, Đã có sẵn ${res?.skippedCount || 0} máy.`
+        text: `Liên kết toàn bộ: Đã liên kết mới ${res?.assignedCount || 0} máy, Đã có sẵn ${res?.skippedCount || 0} máy.`,
       });
       setConfirmAllChecked(false);
       await fetchAssignments();
@@ -302,8 +297,14 @@ export default function GameComputerAssignmentModal({
               <span>Quản lý liên kết máy tính — {game.name}</span>
             </h3>
             <p className="text-xs text-slate-500 mt-0.5 truncate">
-              Thể loại: <span className="font-semibold text-slate-700">{game.GameCategory?.name || 'Chưa phân loại'}</span> • Đang liên kết:{' '}
-              <span className="font-bold text-emerald-700">{assignedComputers.length}/{allComputers.length} máy</span>
+              Thể loại:{' '}
+              <span className="font-semibold text-slate-700">
+                {game.GameCategory?.name || 'Chưa phân loại'}
+              </span>{' '}
+              • Đang liên kết:{' '}
+              <span className="font-bold text-emerald-700">
+                {assignedComputers.length}/{allComputers.length} máy
+              </span>
             </p>
           </div>
           <button
@@ -472,7 +473,8 @@ export default function GameComputerAssignmentModal({
                               </span>
                             </p>
                             <p className="text-[11px] text-slate-500 truncate">
-                              Zone: {comp.ComputerZone?.zone_name || 'Chưa phân khu'} • Trạng thái máy: {comp.status}
+                              Zone: {comp.ComputerZone?.zone_name || 'Chưa phân khu'} • Trạng thái
+                              máy: {comp.status}
                             </p>
                           </div>
                         </div>
@@ -519,8 +521,8 @@ export default function GameComputerAssignmentModal({
           ) : activeTab === 'zone' ? (
             <div className="space-y-4">
               <p className="text-xs text-slate-600">
-                Chọn một hoặc nhiều Zone bên dưới để liên kết toàn bộ máy tính hiện có trong các Zone đó với game{' '}
-                <strong className="text-slate-900">{game.name}</strong>.
+                Chọn một hoặc nhiều Zone bên dưới để liên kết toàn bộ máy tính hiện có trong các
+                Zone đó với game <strong className="text-slate-900">{game.name}</strong>.
               </p>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -556,14 +558,18 @@ export default function GameComputerAssignmentModal({
               {selectedZoneIds.length > 0 && (
                 <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1">
                   {loadingZonePreview ? (
-                    <span className="text-slate-500">Đang tính số lượng máy tính trong Zone...</span>
+                    <span className="text-slate-500">
+                      Đang tính số lượng máy tính trong Zone...
+                    </span>
                   ) : zonePreview ? (
                     <>
                       <p className="font-bold text-slate-800">
                         Tổng số máy trong Zone đã chọn: {zonePreview.totalInZones} máy
                       </p>
                       <p className="text-slate-600">
-                        Sẽ liên kết mới: <strong className="text-sky-700">{zonePreview.toAssignCount} máy</strong> (Đã liên kết trước đó: {zonePreview.alreadyAssignedCount} máy)
+                        Sẽ liên kết mới:{' '}
+                        <strong className="text-sky-700">{zonePreview.toAssignCount} máy</strong>{' '}
+                        (Đã liên kết trước đó: {zonePreview.alreadyAssignedCount} máy)
                       </p>
                     </>
                   ) : null}
@@ -586,8 +592,9 @@ export default function GameComputerAssignmentModal({
               <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs space-y-1.5">
                 <p className="font-extrabold">Liên kết với toàn bộ máy tính hợp lệ</p>
                 <p>
-                  Hệ thống hiện có <strong>{allComputers.length}</strong> máy tính hợp lệ (chưa liên kết:{' '}
-                  <strong>{availableComputers.length}</strong> máy). Thao tác sẽ xử lý theo batch và tự động bỏ qua các máy đã liên kết.
+                  Hệ thống hiện có <strong>{allComputers.length}</strong> máy tính hợp lệ (chưa liên
+                  kết: <strong>{availableComputers.length}</strong> máy). Thao tác sẽ xử lý theo
+                  batch và tự động bỏ qua các máy đã liên kết.
                 </p>
               </div>
 
@@ -598,7 +605,9 @@ export default function GameComputerAssignmentModal({
                   onChange={(e) => setConfirmAllChecked(e.target.checked)}
                   className="w-4 h-4 rounded border-slate-300 text-sky-600"
                 />
-                <span>Tôi xác nhận muốn liên kết trò chơi "{game.name}" với toàn bộ máy tính hợp lệ</span>
+                <span>
+                  Tôi xác nhận muốn liên kết trò chơi "{game.name}" với toàn bộ máy tính hợp lệ
+                </span>
               </label>
 
               <div className="flex justify-end">

@@ -30,26 +30,26 @@ export const DEFAULT_RECEIPT_CONFIG = Object.freeze({
     REFUND: 'Hoàn tiền đơn hàng',
     REFUND_REVERSAL: 'Thu hồi hoàn đơn hàng',
     OTHER: 'Giao dịch khác',
-    EXPENSE: 'Chi phí phát sinh phòng máy'
-  })
+    EXPENSE: 'Chi phí phát sinh phòng máy',
+  }),
 });
 
 const PAYMENT_METHOD_LABELS = Object.freeze({
   CASH: 'Tiền mặt tại quầy',
   VIETQR: 'Chuyển khoản VietQR',
-  WALLET: 'Ví hội viên'
+  WALLET: 'Ví hội viên',
 });
 
 const STATUS_LABELS = Object.freeze({
   COMPLETED: 'Đã thanh toán (Thành công)',
   PENDING: 'Đang xử lý',
   FAILED: 'Thất bại',
-  REFUNDED: 'Đã hoàn tiền'
+  REFUNDED: 'Đã hoàn tiền',
 });
 
 /**
  * Hàm làm sạch chuỗi (Sanitize) chống lỗ hổng bảo mật XSS
- * @param {any} str 
+ * @param {any} str
  * @returns {string}
  */
 export function escapeHtml(str) {
@@ -64,7 +64,7 @@ export function escapeHtml(str) {
 
 /**
  * Chuyển đổi số tiền thành chữ tiếng Việt (Helper 1 - SRP)
- * @param {number} num 
+ * @param {number} num
  * @returns {string}
  */
 export function numberToWordsVietnamese(num) {
@@ -127,8 +127,8 @@ export function numberToWordsVietnamese(num) {
 
 /**
  * Chuẩn hóa và làm sạch dữ liệu giao dịch trước khi đưa vào template (Helper 2 - SRP & Security)
- * @param {Object} txn 
- * @param {Object} config 
+ * @param {Object} txn
+ * @param {Object} config
  * @returns {Object}
  */
 export function formatReceiptData(txn = {}, config = DEFAULT_RECEIPT_CONFIG) {
@@ -137,26 +137,41 @@ export function formatReceiptData(txn = {}, config = DEFAULT_RECEIPT_CONFIG) {
   const d = new Date(rawDate);
   const categoryMap = { ...DEFAULT_RECEIPT_CONFIG.categories, ...(config.categories || {}) };
 
-  const rawTxnCode = txn.txnCode || txn.txn_code || `TXN-${String(txn.id || txn.transaction_id || 1).padStart(5, '0')}`;
+  const rawTxnCode =
+    txn.txnCode ||
+    txn.txn_code ||
+    `TXN-${String(txn.id || txn.transaction_id || 1).padStart(5, '0')}`;
   const rawMemberName = txn.memberName || txn.member_name || txn.customer_name || 'Khách Vãng Lai';
   const rawUsername = txn.username || '—';
   const rawPhone = txn.phone || txn.member_phone || '—';
   const rawRankName = txn.rankName || txn.rank_name || 'Hội Viên';
   const rawComputerName = txn.computerName || txn.computer_name || 'Quầy Thu Ngân POS';
   const rawStaffName = txn.staffName || txn.staff_name || 'Thu Ngân Quầy';
-  const rawPaymentMethod = String(txn.paymentMethod || txn.payment_method || 'CASH').toUpperCase().trim();
+  const rawPaymentMethod = String(txn.paymentMethod || txn.payment_method || 'CASH')
+    .toUpperCase()
+    .trim();
   const rawNotes = txn.notes || txn.description || '';
-  const rawStatus = String(txn.status || 'COMPLETED').toUpperCase().trim();
-  const rawCategory = String(txn.category || '').toUpperCase().trim();
+  const rawStatus = String(txn.status || 'COMPLETED')
+    .toUpperCase()
+    .trim();
+  const rawCategory = String(txn.category || '')
+    .toUpperCase()
+    .trim();
 
   return {
     txnCode: escapeHtml(rawTxnCode),
     amount,
-    formattedAmount: new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(amount),
+    formattedAmount: new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(
+      amount
+    ),
     amountWords: escapeHtml(numberToWordsVietnamese(amount)),
     formattedDate: d.toLocaleString('vi-VN', {
-      hour: '2-digit', minute: '2-digit', second: '2-digit',
-      day: '2-digit', month: '2-digit', year: 'numeric'
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
     }),
     memberName: escapeHtml(rawMemberName),
     username: escapeHtml(rawUsername),
@@ -167,7 +182,7 @@ export function formatReceiptData(txn = {}, config = DEFAULT_RECEIPT_CONFIG) {
     paymentMethod: escapeHtml(PAYMENT_METHOD_LABELS[rawPaymentMethod] || rawPaymentMethod),
     notes: escapeHtml(rawNotes),
     status: escapeHtml(STATUS_LABELS[rawStatus] || rawStatus),
-    categoryName: escapeHtml(categoryMap[rawCategory] || txn.category || 'Giao dịch tài chính')
+    categoryName: escapeHtml(categoryMap[rawCategory] || txn.category || 'Giao dịch tài chính'),
   };
 }
 
@@ -354,11 +369,15 @@ export function buildReceiptTemplate(data, config = DEFAULT_RECEIPT_CONFIG) {
         <span class="info-label">Trạng thái:</span>
         <span class="info-value">${data.status}</span>
       </div>
-      ${data.notes ? `
+      ${
+        data.notes
+          ? `
       <div class="info-row">
         <span class="info-label">Ghi chú:</span>
         <span class="info-value">${data.notes}</span>
-      </div>` : ''}
+      </div>`
+          : ''
+      }
 
       <div class="double-divider"></div>
 
@@ -394,7 +413,7 @@ export function buildReceiptTemplate(data, config = DEFAULT_RECEIPT_CONFIG) {
 
 /**
  * Thao tác DOM nạp iFrame ẩn và kích hoạt in, dọn dẹp bằng onafterprint (Helper 4 - SRP & Race Condition Prevention)
- * @param {string} htmlContent 
+ * @param {string} htmlContent
  */
 export function printViaIframe(htmlContent) {
   const iframeId = '__nexus_receipt_iframe__';

@@ -1,29 +1,62 @@
 import { useState } from 'react';
 import {
-  Copy, Check, Receipt, Printer, RotateCcw, AlertCircle,
-  Clock, XCircle, Gamepad2, Utensils, Moon,
-  CreditCard, QrCode, Banknote, Wallet, Gift
+  Copy,
+  Check,
+  Receipt,
+  Printer,
+  RotateCcw,
+  AlertCircle,
+  Clock,
+  XCircle,
+  Gamepad2,
+  Utensils,
+  Moon,
+  CreditCard,
+  QrCode,
+  Banknote,
+  Wallet,
+  Gift,
 } from 'lucide-react';
 import Pagination from '../../../shared/ui/Pagination';
 import { printTransactionReceipt } from '../utils/receiptPrinter';
 
 const CATEGORY_MAP = {
   MEMBER_TOPUP: { label: 'Nạp Giờ Chơi', cls: 'bg-indigo-100 text-indigo-700', icon: Gamepad2 },
-  MEMBER_WITHDRAW: { label: 'Điều chỉnh giảm số dư', cls: 'bg-orange-100 text-orange-700', icon: Banknote },
+  MEMBER_WITHDRAW: {
+    label: 'Điều chỉnh giảm số dư',
+    cls: 'bg-orange-100 text-orange-700',
+    icon: Banknote,
+  },
   SERVICE_SALE: { label: 'Bán hàng', cls: 'bg-amber-100 text-amber-800', icon: Utensils },
   COMBO_PURCHASE: { label: 'Mua Combo', cls: 'bg-purple-100 text-purple-700', icon: Moon },
   BONUS_TOPUP: { label: 'Tặng tiền khuyến mãi', cls: 'bg-cyan-100 text-cyan-800', icon: Gift },
-  BONUS_WITHDRAW: { label: 'Thu hồi tiền khuyến mãi', cls: 'bg-rose-100 text-rose-700', icon: Gift },
+  BONUS_WITHDRAW: {
+    label: 'Thu hồi tiền khuyến mãi',
+    cls: 'bg-rose-100 text-rose-700',
+    icon: Gift,
+  },
   REFUND: { label: 'Hoàn tiền đơn hàng', cls: 'bg-rose-100 text-rose-700', icon: RotateCcw },
-  REFUND_REVERSAL: { label: 'Thu hồi hoàn đơn hàng', cls: 'bg-slate-200 text-slate-700', icon: RotateCcw }
+  REFUND_REVERSAL: {
+    label: 'Thu hồi hoàn đơn hàng',
+    cls: 'bg-slate-200 text-slate-700',
+    icon: RotateCcw,
+  },
 };
 
 function CategoryBadge({ category }) {
-  const cat = String(category || '').toUpperCase().trim();
-  const cfg = CATEGORY_MAP[cat] || { label: category || 'Khác', cls: 'bg-slate-100 text-slate-600', icon: Gamepad2 };
+  const cat = String(category || '')
+    .toUpperCase()
+    .trim();
+  const cfg = CATEGORY_MAP[cat] || {
+    label: category || 'Khác',
+    cls: 'bg-slate-100 text-slate-600',
+    icon: Gamepad2,
+  };
   const Icon = cfg.icon;
   return (
-    <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full ${cfg.cls} text-xs font-semibold whitespace-nowrap`}>
+    <span
+      className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full ${cfg.cls} text-xs font-semibold whitespace-nowrap`}
+    >
       <Icon className="w-3.5 h-3.5" />
       <span>{cfg.label}</span>
     </span>
@@ -86,7 +119,8 @@ function StatusBadge({ status }) {
 function RowActions({ txn, onSelectReceipt, onRefundTransaction }) {
   const statusUpper = String(txn.status || '').toUpperCase();
   const catUpper = String(txn.category || '').toUpperCase();
-  const canRefund = statusUpper === 'COMPLETED' && catUpper === 'MEMBER_TOPUP' && Boolean(onRefundTransaction);
+  const canRefund =
+    statusUpper === 'COMPLETED' && catUpper === 'MEMBER_TOPUP' && Boolean(onRefundTransaction);
 
   return (
     <div className="flex items-center justify-center gap-1.5">
@@ -128,7 +162,7 @@ const formatDateTime = (dateStr) => {
   const d = new Date(dateStr);
   return {
     time: d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
-    date: d.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' })
+    date: d.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' }),
   };
 };
 
@@ -147,27 +181,27 @@ function getAmountMeta(txn) {
   if (catUpper === 'REFUND') {
     return {
       prefix: '-',
-      colorClass: 'text-rose-600 font-bold'
+      colorClass: 'text-rose-600 font-bold',
     };
   }
 
   if (REFUNDED_STATUSES.has(statusUpper) || FAILED_STATUSES.has(statusUpper)) {
     return {
       prefix: '',
-      colorClass: 'text-slate-400 line-through'
+      colorClass: 'text-slate-400 line-through',
     };
   }
 
   if (typeUpper === 'EXPENSE' || catUpper === 'MEMBER_WITHDRAW') {
     return {
       prefix: '-',
-      colorClass: 'text-rose-600'
+      colorClass: 'text-rose-600',
     };
   }
 
   return {
     prefix: '+',
-    colorClass: 'text-emerald-700'
+    colorClass: 'text-emerald-700',
   };
 }
 
@@ -175,7 +209,9 @@ function EmptyTransactionsState({ onResetFilters }) {
   return (
     <div className="py-12 px-4 text-center text-slate-400 flex flex-col items-center justify-center gap-2">
       <AlertCircle className="w-8 h-8 text-slate-300" />
-      <span className="font-semibold text-sm text-slate-600">Không tìm thấy giao dịch nào phù hợp với bộ lọc.</span>
+      <span className="font-semibold text-sm text-slate-600">
+        Không tìm thấy giao dịch nào phù hợp với bộ lọc.
+      </span>
       {onResetFilters && (
         <button
           type="button"
@@ -199,7 +235,7 @@ export default function TransactionTable({
   onPageSizeChange,
   onResetFilters,
   onSelectReceipt,
-  onRefundTransaction
+  onRefundTransaction,
 }) {
   const [copiedId, setCopiedId] = useState(null);
 
@@ -234,7 +270,8 @@ export default function TransactionTable({
             <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
           </span>
           <span>
-            Đồng bộ dữ liệu: <strong className="text-emerald-700 font-bold">Trực tiếp (Realtime)</strong>
+            Đồng bộ dữ liệu:{' '}
+            <strong className="text-emerald-700 font-bold">Trực tiếp (Realtime)</strong>
           </span>
         </div>
       </div>
@@ -253,7 +290,8 @@ export default function TransactionTable({
             const id = txn.transaction_id || txn.id;
             const txnCode = txn.txnCode || txn.txn_code || `TXN-${String(id).padStart(5, '0')}`;
             const { time, date } = formatDateTime(txn.createdAt || txn.created_at);
-            const memberName = txn.memberName || txn.member_name || txn.customer_name || 'Khách Vãng Lai';
+            const memberName =
+              txn.memberName || txn.member_name || txn.customer_name || 'Khách Vãng Lai';
             const amtMeta = getAmountMeta(txn);
 
             return (
@@ -272,8 +310,11 @@ export default function TransactionTable({
                       {date} • {time}
                     </div>
                   </div>
-                  <span className={`tabular-nums text-base font-extrabold shrink-0 ${amtMeta.colorClass}`}>
-                    {amtMeta.prefix}{formatCurrency(txn.amount)}
+                  <span
+                    className={`tabular-nums text-base font-extrabold shrink-0 ${amtMeta.colorClass}`}
+                  >
+                    {amtMeta.prefix}
+                    {formatCurrency(txn.amount)}
                   </span>
                 </div>
 
@@ -301,12 +342,20 @@ export default function TransactionTable({
             <tr className="bg-slate-100/90 text-slate-700 text-[11px] uppercase tracking-wider select-none border-b border-slate-200 font-extrabold">
               <th className="py-3 px-3 xl:px-4 font-extrabold text-slate-800">Mã GD</th>
               <th className="py-3 px-3 xl:px-4 font-extrabold text-slate-800">Thời Gian</th>
-              <th className="py-3 px-3 xl:px-4 font-extrabold text-slate-800">Hội Viên / Khách Hàng</th>
+              <th className="py-3 px-3 xl:px-4 font-extrabold text-slate-800">
+                Hội Viên / Khách Hàng
+              </th>
               <th className="py-3 px-3 xl:px-4 font-extrabold text-slate-800">Khoản Mục</th>
-              <th className="py-3 px-3 xl:px-4 font-extrabold text-slate-800 text-right">Số Tiền</th>
+              <th className="py-3 px-3 xl:px-4 font-extrabold text-slate-800 text-right">
+                Số Tiền
+              </th>
               <th className="py-3 px-3 xl:px-4 font-extrabold text-slate-800">Phương Thức</th>
-              <th className="py-3 px-3 xl:px-4 font-extrabold text-slate-800 text-center">Trạng Thái</th>
-              <th className="py-3 px-3 xl:px-4 font-extrabold text-slate-800 text-center">Thao Tác</th>
+              <th className="py-3 px-3 xl:px-4 font-extrabold text-slate-800 text-center">
+                Trạng Thái
+              </th>
+              <th className="py-3 px-3 xl:px-4 font-extrabold text-slate-800 text-center">
+                Thao Tác
+              </th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-200 text-xs font-medium text-slate-800">
@@ -331,7 +380,8 @@ export default function TransactionTable({
                 const { time, date } = formatDateTime(txn.createdAt || txn.created_at);
                 const txnCode = txn.txnCode || txn.txn_code || `TXN-${String(id).padStart(5, '0')}`;
                 const isCopied = copiedId === id;
-                const memberName = txn.memberName || txn.member_name || txn.customer_name || 'Khách Vãng Lai';
+                const memberName =
+                  txn.memberName || txn.member_name || txn.customer_name || 'Khách Vãng Lai';
                 const rankName = txn.rankName || txn.member_rank;
                 const phone = txn.phone || txn.member_phone || '—';
                 const computerName = txn.computerName || txn.computer_name;
@@ -350,14 +400,20 @@ export default function TransactionTable({
                           className="text-slate-400 hover:text-sky-600 transition-colors p-0.5 cursor-pointer"
                           title="Sao chép mã GD"
                         >
-                          {isCopied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+                          {isCopied ? (
+                            <Check className="w-3.5 h-3.5 text-emerald-600" />
+                          ) : (
+                            <Copy className="w-3.5 h-3.5" />
+                          )}
                         </button>
                       </div>
                     </td>
 
                     <td className="py-3.5 px-3 xl:px-4 whitespace-nowrap">
                       <div className="flex flex-col">
-                        <span className="tabular-nums text-xs font-semibold text-slate-800">{time}</span>
+                        <span className="tabular-nums text-xs font-semibold text-slate-800">
+                          {time}
+                        </span>
                         <span className="text-[11px] text-slate-400">{date}</span>
                       </div>
                     </td>
@@ -395,7 +451,8 @@ export default function TransactionTable({
 
                     <td className="py-3.5 px-3 xl:px-4 text-right whitespace-nowrap">
                       <span className={`tabular-nums text-base font-bold ${amtMeta.colorClass}`}>
-                        {amtMeta.prefix}{formatCurrency(txn.amount)}
+                        {amtMeta.prefix}
+                        {formatCurrency(txn.amount)}
                       </span>
                     </td>
 

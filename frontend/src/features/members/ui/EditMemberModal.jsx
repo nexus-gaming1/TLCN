@@ -24,7 +24,7 @@ export default function EditMemberModal({ isOpen, onClose, member, onSubmit }) {
     if (onSubmit) {
       onSubmit(member.id, {
         full_name: fullName.trim(),
-        phone_number: phone.trim() || null
+        phone_number: phone.trim() || null,
       });
     }
     onClose();
@@ -40,9 +40,7 @@ export default function EditMemberModal({ isOpen, onClose, member, onSubmit }) {
               <User className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-base font-extrabold text-slate-900">
-                Sửa Hồ Sơ Hội Viên
-              </h3>
+              <h3 className="text-base font-extrabold text-slate-900">Sửa Hồ Sơ Hội Viên</h3>
             </div>
           </div>
           <button
@@ -61,7 +59,10 @@ export default function EditMemberModal({ isOpen, onClose, member, onSubmit }) {
           <ShieldAlert className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
           <div className="space-y-1 leading-normal">
             <p className="font-bold text-amber-950">Quy định chỉnh sửa hồ sơ:</p>
-            <p>Admin chỉ chỉnh sửa thông tin liên hệ (Họ tên, SĐT). Tên đăng nhập được cố định theo tài khoản và không thể chỉnh sửa.</p>
+            <p>
+              Admin chỉ chỉnh sửa thông tin liên hệ (Họ tên, SĐT). Tên đăng nhập được cố định theo
+              tài khoản và không thể chỉnh sửa.
+            </p>
           </div>
         </div>
 
@@ -123,7 +124,9 @@ export default function EditMemberModal({ isOpen, onClose, member, onSubmit }) {
             </div>
             <div className="p-2 bg-slate-50 border border-slate-200/80 rounded-lg">
               <span className="text-slate-400 block font-semibold">Số Dư Hiện Tại:</span>
-              <span className="font-bold text-slate-900">{(member.realBalance || member.balance || 0).toLocaleString('vi-VN')} đ</span>
+              <span className="font-bold text-slate-900">
+                {(member.realBalance || member.balance || 0).toLocaleString('vi-VN')} đ
+              </span>
             </div>
           </div>
 

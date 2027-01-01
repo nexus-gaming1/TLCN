@@ -165,7 +165,10 @@ function GameCoverField({
       />
 
       <div className="pt-1">
-        <label htmlFor="game-cover-url-input" className="block text-[11px] font-semibold text-slate-500 mb-1">
+        <label
+          htmlFor="game-cover-url-input"
+          className="block text-[11px] font-semibold text-slate-500 mb-1"
+        >
           Hoặc dán đường dẫn ảnh bìa từ web (https://...)
         </label>
         <input
@@ -186,7 +189,13 @@ function GameCoverField({
   );
 }
 
-function GameExecutableField({ executablePath, disabled, onPathChange, onLocalExeSelect, exeFileInputRef }) {
+function GameExecutableField({
+  executablePath,
+  disabled,
+  onPathChange,
+  onLocalExeSelect,
+  exeFileInputRef,
+}) {
   return (
     <div>
       <div className="flex items-center justify-between mb-1">
@@ -366,7 +375,8 @@ export default function GameFormModal({
     } else {
       const currentPath = formData.executable_path || '';
       const lastSlashIndex = Math.max(currentPath.lastIndexOf('\\'), currentPath.lastIndexOf('/'));
-      const folderPrefix = lastSlashIndex !== -1 ? currentPath.substring(0, lastSlashIndex + 1) : 'D:\\Games\\';
+      const folderPrefix =
+        lastSlashIndex !== -1 ? currentPath.substring(0, lastSlashIndex + 1) : 'D:\\Games\\';
       handleChange('executable_path', `${folderPrefix}${file.name}`);
     }
     e.target.value = '';
@@ -483,7 +493,10 @@ export default function GameFormModal({
           {/* MỤC 1: TÊN GAME & THỂ LOẠI */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
-              <label htmlFor="game-name-input" className="block text-xs font-bold text-slate-800 mb-1">
+              <label
+                htmlFor="game-name-input"
+                className="block text-xs font-bold text-slate-800 mb-1"
+              >
                 Tên Trò Chơi <span className="text-red-500">*</span>
               </label>
               <input

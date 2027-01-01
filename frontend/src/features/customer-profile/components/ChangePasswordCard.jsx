@@ -5,19 +5,19 @@ import { getPasswordFieldErrors, validatePasswordFields } from '../utils/profile
 const INITIAL_PASSWORDS = {
   current_password: '',
   new_password: '',
-  confirm_password: ''
+  confirm_password: '',
 };
 
 const INITIAL_TOUCHED = {
   current_password: false,
   new_password: false,
-  confirm_password: false
+  confirm_password: false,
 };
 
 const ALL_TOUCHED = {
   current_password: true,
   new_password: true,
-  confirm_password: true
+  confirm_password: true,
 };
 
 function PasswordField({
@@ -31,7 +31,7 @@ function PasswordField({
   error,
   onToggleVisible,
   onChange,
-  onBlur
+  onBlur,
 }) {
   const borderClass = error
     ? 'border-rose-400 focus:ring-rose-500/20 focus:border-rose-500'
@@ -134,7 +134,9 @@ export default function ChangePasswordCard({ profile, changingPassword, onChange
           </div>
           <div>
             <h3 className="text-base font-bold text-slate-900">Bảo mật &amp; Đổi mật khẩu</h3>
-            <p className="text-xs text-slate-500">Cập nhật mật khẩu định kỳ để bảo vệ tài khoản của bạn.</p>
+            <p className="text-xs text-slate-500">
+              Cập nhật mật khẩu định kỳ để bảo vệ tài khoản của bạn.
+            </p>
           </div>
         </div>
 

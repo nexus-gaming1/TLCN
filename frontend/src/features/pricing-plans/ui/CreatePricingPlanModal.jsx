@@ -10,7 +10,7 @@ export default function CreatePricingPlanModal({
   onClose,
   plan, // đối tượng pricing plan đang sửa (nếu có)
   availableZones = [],
-  onSubmit
+  onSubmit,
 }) {
   const isEdit = !!plan;
 
@@ -29,7 +29,9 @@ export default function CreatePricingPlanModal({
   useEffect(() => {
     if (plan) {
       setName(plan.name || '');
-      setPricePerHour(formatNumberWithCommas(plan.pricePerHour !== undefined ? plan.pricePerHour : 10000));
+      setPricePerHour(
+        formatNumberWithCommas(plan.pricePerHour !== undefined ? plan.pricePerHour : 10000)
+      );
       setPlanType(plan.planType || 'LOCAL');
       setPriority(plan.priority || 0);
 
@@ -42,9 +44,7 @@ export default function CreatePricingPlanModal({
       setHasSpecificDate(hasDate);
       setApplyDate(plan.applyDate || '');
 
-      const zoneIds = Array.isArray(plan.zones)
-        ? plan.zones.map((z) => Number(z.zone_id))
-        : [];
+      const zoneIds = Array.isArray(plan.zones) ? plan.zones.map((z) => Number(z.zone_id)) : [];
       setSelectedZoneIds(zoneIds);
       setIsActive(plan.isActive !== undefined ? plan.isActive : true);
     } else {
@@ -128,7 +128,7 @@ export default function CreatePricingPlanModal({
       end_time: isHappyHour ? formatTimePayload(endTime) : null,
       apply_date: hasSpecificDate && applyDate ? applyDate : null,
       is_active: isActive,
-      zone_ids: selectedZoneIds
+      zone_ids: selectedZoneIds,
     };
 
     onSubmit(payload);
@@ -201,9 +201,7 @@ export default function CreatePricingPlanModal({
             </div>
 
             <div>
-              <label className="block font-bold text-slate-700 mb-1">
-                Loại Hình Phiên Chơi
-              </label>
+              <label className="block font-bold text-slate-700 mb-1">Loại Hình Phiên Chơi</label>
               <select
                 value={planType}
                 onChange={(e) => setPlanType(e.target.value)}
@@ -218,9 +216,7 @@ export default function CreatePricingPlanModal({
           {/* Độ ưu tiên & Trạng thái */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block font-bold text-slate-700 mb-1">
-                Độ Ưu Tiên (Priority)
-              </label>
+              <label className="block font-bold text-slate-700 mb-1">Độ Ưu Tiên (Priority)</label>
               <input
                 type="number"
                 value={priority}
@@ -235,9 +231,7 @@ export default function CreatePricingPlanModal({
             </div>
 
             <div>
-              <label className="block font-bold text-slate-700 mb-1">
-                Trạng Thái Vận Hành
-              </label>
+              <label className="block font-bold text-slate-700 mb-1">Trạng Thái Vận Hành</label>
               <label className="flex items-center gap-2 h-10 px-3 rounded-lg border border-slate-200 bg-slate-50 cursor-pointer">
                 <input
                   type="checkbox"

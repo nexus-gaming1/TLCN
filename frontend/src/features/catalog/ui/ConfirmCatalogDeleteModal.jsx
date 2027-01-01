@@ -8,7 +8,7 @@ export default function ConfirmCatalogDeleteModal({
   message = '',
   confirmLabel = 'Xác nhận xóa',
   onClose,
-  onConfirm
+  onConfirm,
 }) {
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');

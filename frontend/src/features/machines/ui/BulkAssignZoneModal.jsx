@@ -6,7 +6,7 @@ export default function BulkAssignZoneModal({
   onClose,
   selectedMachines = [],
   zones = [],
-  onConfirm
+  onConfirm,
 }) {
   const [selectedZoneId, setSelectedZoneId] = useState('');
   const [autoRenamePrefix, setAutoRenamePrefix] = useState(true);
@@ -26,15 +26,15 @@ export default function BulkAssignZoneModal({
 
   if (!isOpen) return null;
 
-  const targetZone = zones.find(
-    (z) => String(z.zone_id || z.id) === String(selectedZoneId)
-  ) || zones[0];
+  const targetZone =
+    zones.find((z) => String(z.zone_id || z.id) === String(selectedZoneId)) || zones[0];
 
   // Tính toán sức chứa phân khu đích
   const currentCount = Number(targetZone?.computer_count || 0);
-  const maxCap = targetZone?.max_capacity !== null && targetZone?.max_capacity !== undefined
-    ? Number(targetZone.max_capacity)
-    : null;
+  const maxCap =
+    targetZone?.max_capacity !== null && targetZone?.max_capacity !== undefined
+      ? Number(targetZone.max_capacity)
+      : null;
   const remainingSpots = maxCap !== null ? Math.max(0, maxCap - currentCount) : null;
   const isOverCapacity = remainingSpots !== null && selectedMachines.length > remainingSpots;
 
@@ -55,7 +55,7 @@ export default function BulkAssignZoneModal({
       await onConfirm({
         targetZoneId: Number(targetZone.zone_id || targetZone.id),
         targetZone,
-        autoRenamePrefix
+        autoRenamePrefix,
       });
       onClose();
     } catch (err) {
@@ -120,13 +120,19 @@ export default function BulkAssignZoneModal({
             >
               {zones.map((zone) => {
                 const zCount = Number(zone.computer_count || 0);
-                const zMax = zone.max_capacity !== null && zone.max_capacity !== undefined ? Number(zone.max_capacity) : null;
+                const zMax =
+                  zone.max_capacity !== null && zone.max_capacity !== undefined
+                    ? Number(zone.max_capacity)
+                    : null;
                 const zRemaining = zMax !== null ? Math.max(0, zMax - zCount) : null;
                 const zPrefix = zone.code_prefix || 'PC-';
 
                 return (
                   <option key={zone.zone_id || zone.id} value={zone.zone_id || zone.id}>
-                    {zone.zone_name} (Tiền tố: {zPrefix}) — {zRemaining !== null ? `còn trống ${zRemaining}/${zMax} chỗ` : 'sức chứa không giới hạn'}
+                    {zone.zone_name} (Tiền tố: {zPrefix}) —{' '}
+                    {zRemaining !== null
+                      ? `còn trống ${zRemaining}/${zMax} chỗ`
+                      : 'sức chứa không giới hạn'}
                   </option>
                 );
               })}
@@ -144,8 +150,12 @@ export default function BulkAssignZoneModal({
               </div>
               <div className="flex items-center justify-between text-[11px]">
                 <span className="text-slate-500">Tình trạng sức chứa:</span>
-                <span className={`tabular-nums font-bold ${isOverCapacity ? 'text-rose-600' : 'text-emerald-700'}`}>
-                  {remainingSpots !== null ? `Còn trống ${remainingSpots}/${maxCap} chỗ` : '∞ máy (Không giới hạn)'}
+                <span
+                  className={`tabular-nums font-bold ${isOverCapacity ? 'text-rose-600' : 'text-emerald-700'}`}
+                >
+                  {remainingSpots !== null
+                    ? `Còn trống ${remainingSpots}/${maxCap} chỗ`
+                    : '∞ máy (Không giới hạn)'}
                 </span>
               </div>
               {isOverCapacity && (
@@ -174,7 +184,8 @@ export default function BulkAssignZoneModal({
                   Ví dụ: Máy <span className="font-mono font-bold">PC-01</span> sẽ tự đổi thành{' '}
                   <span className="font-mono font-bold text-indigo-700">
                     {targetZone?.code_prefix ? `${targetZone.code_prefix}01` : 'VIP-01'}
-                  </span>.
+                  </span>
+                  .
                 </p>
               </div>
             </label>

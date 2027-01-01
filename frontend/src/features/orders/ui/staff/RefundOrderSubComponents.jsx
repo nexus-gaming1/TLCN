@@ -19,7 +19,11 @@ function collectSelectedRefundItems(orderItems, itemSelections) {
       if (rQty <= 0) return null;
       const restockQty =
         it.track_inventory && sel?.restock ? Number.parseInt(sel.restockQty || rQty, 10) : 0;
-      return { service_item_id: it.service_item_id, refund_quantity: rQty, restock_quantity: restockQty };
+      return {
+        service_item_id: it.service_item_id,
+        refund_quantity: rQty,
+        restock_quantity: restockQty,
+      };
     })
     .filter(Boolean);
 }
@@ -51,7 +55,9 @@ export function buildRefundPayload({
         error: `Tổng tiền món chọn (${itemModeTotal.toLocaleString('vi-VN')}đ) vượt quá mức còn lại có thể hoàn (${remainingRefundable.toLocaleString('vi-VN')}đ).`,
       };
     }
-    return { payload: { items: selectedItems, reason: reason.trim(), refund_method: refundMethod } };
+    return {
+      payload: { items: selectedItems, reason: reason.trim(), refund_method: refundMethod },
+    };
   }
 
   const parsedAmount = Number.parseFloat(manualAmount);
@@ -96,7 +102,8 @@ function RefundItemRow({ item, selection, onUpdate }) {
             </p>
           ) : (
             <p className="text-[11px] text-slate-500 tabular-nums">
-              {Number.parseFloat(item.price || 0).toLocaleString('vi-VN')}đ • Còn được hoàn: {maxQty}/{item.quantity}
+              {Number.parseFloat(item.price || 0).toLocaleString('vi-VN')}đ • Còn được hoàn:{' '}
+              {maxQty}/{item.quantity}
             </p>
           )}
         </div>
@@ -136,7 +143,9 @@ function RefundItemRow({ item, selection, onUpdate }) {
             </button>
             <button
               type="button"
-              onClick={() => onUpdate(item.service_item_id, { restock: true, restockQty: sel.refundQty })}
+              onClick={() =>
+                onUpdate(item.service_item_id, { restock: true, restockQty: sel.refundQty })
+              }
               className={`py-1.5 px-2 rounded-lg border text-center transition cursor-pointer flex items-center justify-center gap-1 ${
                 sel.restock
                   ? 'bg-sky-50 text-sky-800 border-sky-300'
@@ -161,7 +170,10 @@ function RefundItemRow({ item, selection, onUpdate }) {
                 max={sel.refundQty}
                 value={sel.restockQty}
                 onChange={(e) => {
-                  const val = Math.min(sel.refundQty, Math.max(1, Number.parseInt(e.target.value, 10) || 1));
+                  const val = Math.min(
+                    sel.refundQty,
+                    Math.max(1, Number.parseInt(e.target.value, 10) || 1)
+                  );
                   onUpdate(item.service_item_id, { restockQty: val });
                 }}
                 className="w-14 px-1.5 py-0.5 rounded bg-white border border-sky-300 tabular-nums text-[11px] font-bold text-center"
@@ -301,7 +313,10 @@ function ReverseRefundInlineForm({
             const maxDeduct = Number.parseInt(it.restocked_quantity || 0, 10);
             const currentVal = Number.parseInt(reverseRestockMap[it.service_item_id] || 0, 10);
             return (
-              <div key={it.service_item_id} className="flex items-center justify-between gap-2 text-[11px]">
+              <div
+                key={it.service_item_id}
+                className="flex items-center justify-between gap-2 text-[11px]"
+              >
                 <span className="text-slate-800 font-semibold truncate">
                   {it.item_name}{' '}
                   <span className="text-slate-500 tabular-nums">(đã nhập kho: {maxDeduct})</span>
@@ -313,7 +328,10 @@ function ReverseRefundInlineForm({
                   max={maxDeduct}
                   value={currentVal}
                   onChange={(e) => {
-                    const val = Math.min(maxDeduct, Math.max(0, Number.parseInt(e.target.value, 10) || 0));
+                    const val = Math.min(
+                      maxDeduct,
+                      Math.max(0, Number.parseInt(e.target.value, 10) || 0)
+                    );
                     onChangeRestockQty(it.service_item_id, val);
                   }}
                   className="w-14 px-1.5 py-0.5 rounded bg-white border border-amber-300 tabular-nums font-bold text-center text-slate-900"
@@ -370,7 +388,10 @@ export function RefundHistorySection({
         {refundHistory.map((tx) => {
           const isEditingThisTxn = reversingTxnId === tx.transaction_id && !tx.is_reversed;
           return (
-            <div key={tx.transaction_id} className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1.5">
+            <div
+              key={tx.transaction_id}
+              className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1.5"
+            >
               <div className="flex items-center justify-between gap-2">
                 <span className="tabular-nums font-extrabold text-slate-900">
                   #{tx.transaction_id} • {tx.amount.toLocaleString('vi-VN')}đ (

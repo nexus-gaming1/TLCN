@@ -5,7 +5,7 @@ const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001';
 export const socket = io(SOCKET_URL, {
   autoConnect: false,
   transports: ['websocket', 'polling'], // Ưu tiên websocket, tự fallback sang polling nếu mạng chặn
-  withCredentials: true
+  withCredentials: true,
 });
 
 export function connectSocket() {

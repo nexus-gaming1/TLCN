@@ -17,19 +17,14 @@ import {
   MemoryStick,
   HardDrive,
   Headphones,
-  Tag
+  Tag,
 } from 'lucide-react';
 
 import MachineService from '../../../shared/api/machine.service';
 import { socket, connectSocket } from '../../../shared/socket/socket';
 import { findPricingPlan, formatCurrency } from '../../../shared/utils/pricing';
 
-export default function RentalModal({
-  station,
-  isOpen,
-  onClose,
-  onConfirm,
-}) {
+export default function RentalModal({ station, isOpen, onClose, onConfirm }) {
   const [step, setStep] = useState('INITIALIZING'); // INITIALIZING, WAITING_MOONLIGHT, PIN_INPUT, CONFIRMING, PAIRED, FAILED
   const [intentId, setIntentId] = useState(null);
   const [deviceName, setDeviceName] = useState('');
@@ -39,9 +34,7 @@ export default function RentalModal({
   const [isLoading, setIsLoading] = useState(false);
   const [showSpecs, setShowSpecs] = useState(false);
 
-  const [ipv6, setIpv6] = useState(
-    station?.ipv6 || station?.ipv6_address || ''
-  );
+  const [ipv6, setIpv6] = useState(station?.ipv6 || station?.ipv6_address || '');
 
   const activeIntentRef = useRef(null);
   activeIntentRef.current = intentId;
@@ -50,8 +43,7 @@ export default function RentalModal({
   const pendingIntentPromiseRef = useRef(null);
 
   const isCloud = station?.type === 'cloud';
-  const stationName =
-    station?.name || station?.code || station?.computer_name || 'Máy tính';
+  const stationName = station?.name || station?.code || station?.computer_name || 'Máy tính';
 
   // Lấy gói giá đang áp dụng theo logic findPricingPlan
   const activePlan = findPricingPlan(station, new Date(), 'REMOTE');
@@ -109,8 +101,8 @@ export default function RentalModal({
         setStep('FAILED');
         setError(
           err.response?.data?.message ||
-          err.message ||
-          'Không thể khởi tạo phiên ghép nối với máy trạm.'
+            err.message ||
+            'Không thể khởi tạo phiên ghép nối với máy trạm.'
         );
       } finally {
         if (isMounted) setIsLoading(false);
@@ -145,7 +137,7 @@ export default function RentalModal({
         onConfirm?.({
           station,
           intentId: data.intentId,
-          status: 'PAIRED'
+          status: 'PAIRED',
         });
       }
     };
@@ -213,15 +205,15 @@ export default function RentalModal({
         onConfirm?.({
           station,
           intentId,
-          result
+          result,
         });
       }
     } catch (err) {
       setStep('PIN_INPUT');
       setError(
         err.response?.data?.message ||
-        err.message ||
-        'Xác nhận mã PIN thất bại. Vui lòng kiểm tra lại.'
+          err.message ||
+          'Xác nhận mã PIN thất bại. Vui lòng kiểm tra lại.'
       );
     }
   };
@@ -277,10 +269,7 @@ export default function RentalModal({
     } catch (err) {
       if (isCancelledRef.current) return;
       setStep('FAILED');
-      setError(
-        err.response?.data?.message ||
-        'Không thể khởi tạo lại yêu cầu ghép nối.'
-      );
+      setError(err.response?.data?.message || 'Không thể khởi tạo lại yêu cầu ghép nối.');
     } finally {
       setIsLoading(false);
     }
@@ -294,8 +283,9 @@ export default function RentalModal({
       onClick={handleCancelOrClose}
     >
       <div
-        className={`w-full max-h-[92vh] overflow-hidden flex flex-col rounded-2xl border border-gray-200 bg-white shadow-2xl transition-all duration-300 ${showSpecs ? 'max-w-4xl' : 'max-w-md'
-          }`}
+        className={`w-full max-h-[92vh] overflow-hidden flex flex-col rounded-2xl border border-gray-200 bg-white shadow-2xl transition-all duration-300 ${
+          showSpecs ? 'max-w-4xl' : 'max-w-md'
+        }`}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -306,9 +296,7 @@ export default function RentalModal({
             </div>
 
             <div>
-              <h2 className="text-base font-semibold text-gray-900">
-                Ghép nối Moonlight Remote
-              </h2>
+              <h2 className="text-base font-semibold text-gray-900">Ghép nối Moonlight Remote</h2>
               <p className="text-xs text-gray-500">
                 Máy {stationName} • {station?.ComputerZone?.zone_name || 'Khu vực máy'}
               </p>
@@ -319,10 +307,11 @@ export default function RentalModal({
             <button
               type="button"
               onClick={() => setShowSpecs((prev) => !prev)}
-              className={`flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition ${showSpecs
+              className={`flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+                showSpecs
                   ? 'bg-purple-100 text-purple-700 shadow-xs'
                   : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                }`}
+              }`}
               title={showSpecs ? 'Đóng chi tiết cấu hình' : 'Xem chi tiết cấu hình máy'}
             >
               <Cpu size={14} className={showSpecs ? 'text-purple-600' : 'text-gray-500'} />
@@ -341,8 +330,9 @@ export default function RentalModal({
         {/* Content */}
         <div className="overflow-y-auto p-5">
           <div
-            className={`grid gap-5 ${showSpecs ? 'grid-cols-1 md:grid-cols-2 items-start' : 'grid-cols-1'
-              }`}
+            className={`grid gap-5 ${
+              showSpecs ? 'grid-cols-1 md:grid-cols-2 items-start' : 'grid-cols-1'
+            }`}
           >
             {/* Column 1: Connection & Status */}
             <div className="space-y-4">
@@ -396,7 +386,9 @@ export default function RentalModal({
                   <p className="text-xs font-bold text-purple-700">
                     {activePlan?.price_per_hour != null
                       ? `${formatCurrency(activePlan.price_per_hour)} / giờ`
-                      : (activePlan?.hourly_rate != null ? `${formatCurrency(activePlan.hourly_rate)} / giờ` : 'Đang cập nhật')}
+                      : activePlan?.hourly_rate != null
+                        ? `${formatCurrency(activePlan.hourly_rate)} / giờ`
+                        : 'Đang cập nhật'}
                   </p>
                 </div>
               </div>
@@ -422,7 +414,11 @@ export default function RentalModal({
                       onClick={handleCopyIpv6}
                       className="flex shrink-0 items-center gap-1 rounded-lg bg-white px-2.5 py-1.5 text-xs font-medium text-purple-700 shadow-sm ring-1 ring-purple-200 transition hover:bg-purple-100"
                     >
-                      {copied ? <Check size={13} className="text-emerald-600" /> : <Copy size={13} />}
+                      {copied ? (
+                        <Check size={13} className="text-emerald-600" />
+                      ) : (
+                        <Copy size={13} />
+                      )}
                       {copied ? 'Đã chép' : 'Sao chép'}
                     </button>
                   ) : null}
@@ -446,8 +442,8 @@ export default function RentalModal({
                     Đang chờ kết nối từ Moonlight...
                   </p>
                   <p className="mt-1 text-[11px] text-blue-700">
-                    Mở Moonlight trên điện thoại/laptop &gt; Bấm dấu (+) &gt; Nhập IP trên.
-                    Hệ thống sẽ tự nhận diện khi thiết bị ping đến máy trạm.
+                    Mở Moonlight trên điện thoại/laptop &gt; Bấm dấu (+) &gt; Nhập IP trên. Hệ thống
+                    sẽ tự nhận diện khi thiết bị ping đến máy trạm.
                   </p>
                 </div>
               )}
@@ -457,7 +453,9 @@ export default function RentalModal({
                   {deviceName && (
                     <div className="flex items-center gap-2 rounded-lg bg-emerald-50 px-3 py-2 text-xs text-emerald-800">
                       <CheckCircle2 size={15} className="text-emerald-600" />
-                      <span>Phát hiện: <strong>{deviceName}</strong></span>
+                      <span>
+                        Phát hiện: <strong>{deviceName}</strong>
+                      </span>
                     </div>
                   )}
 
@@ -492,7 +490,8 @@ export default function RentalModal({
                   </div>
                   <h3 className="font-bold text-emerald-900">Ghép nối thành công!</h3>
                   <p className="mt-1 text-xs text-emerald-700">
-                    Máy tính đã được kết nối với thiết bị Moonlight của bạn. Bạn có thể bấm vào máy trong Moonlight để bắt đầu chơi.
+                    Máy tính đã được kết nối với thiết bị Moonlight của bạn. Bạn có thể bấm vào máy
+                    trong Moonlight để bắt đầu chơi.
                   </p>
                 </div>
               )}
@@ -527,7 +526,10 @@ export default function RentalModal({
                     </div>
                     <div className="min-w-0 flex-1">
                       <p className="text-[10px] font-medium text-gray-400">Bộ vi xử lý (CPU)</p>
-                      <p className="font-semibold text-gray-800 truncate" title={hw.cpu_model || 'Đang cập nhật'}>
+                      <p
+                        className="font-semibold text-gray-800 truncate"
+                        title={hw.cpu_model || 'Đang cập nhật'}
+                      >
                         {hw.cpu_model || 'Đang cập nhật'}
                       </p>
                     </div>
@@ -540,7 +542,10 @@ export default function RentalModal({
                     </div>
                     <div className="min-w-0 flex-1">
                       <p className="text-[10px] font-medium text-gray-400">Card đồ họa (GPU)</p>
-                      <p className="font-semibold text-gray-800 truncate" title={hw.gpu_model || 'Đang cập nhật'}>
+                      <p
+                        className="font-semibold text-gray-800 truncate"
+                        title={hw.gpu_model || 'Đang cập nhật'}
+                      >
                         {hw.gpu_model || 'Đang cập nhật'}
                       </p>
                     </div>
@@ -554,7 +559,10 @@ export default function RentalModal({
                       </div>
                       <div className="min-w-0 flex-1">
                         <p className="text-[10px] font-medium text-gray-400">Bộ nhớ (RAM)</p>
-                        <p className="font-semibold text-gray-800 truncate" title={hw.ram_capacity || '16 GB'}>
+                        <p
+                          className="font-semibold text-gray-800 truncate"
+                          title={hw.ram_capacity || '16 GB'}
+                        >
                           {hw.ram_capacity || '16 GB'}
                         </p>
                       </div>
@@ -566,7 +574,10 @@ export default function RentalModal({
                       </div>
                       <div className="min-w-0 flex-1">
                         <p className="text-[10px] font-medium text-gray-400">Lưu trữ</p>
-                        <p className="font-semibold text-gray-800 truncate" title={hw.storage_type || 'SSD NVMe'}>
+                        <p
+                          className="font-semibold text-gray-800 truncate"
+                          title={hw.storage_type || 'SSD NVMe'}
+                        >
                           {hw.storage_type || 'SSD NVMe'}
                         </p>
                       </div>
@@ -580,7 +591,10 @@ export default function RentalModal({
                     </div>
                     <div className="min-w-0 flex-1">
                       <p className="text-[10px] font-medium text-gray-400">Màn hình hiển thị</p>
-                      <p className="font-semibold text-gray-800 truncate" title={hw.monitor || 'Tiêu chuẩn phòng máy'}>
+                      <p
+                        className="font-semibold text-gray-800 truncate"
+                        title={hw.monitor || 'Tiêu chuẩn phòng máy'}
+                      >
                         {hw.monitor || 'Tiêu chuẩn phòng máy'}
                       </p>
                     </div>
@@ -593,7 +607,10 @@ export default function RentalModal({
                     </div>
                     <div className="min-w-0 flex-1">
                       <p className="text-[10px] font-medium text-gray-400">Gaming Gear</p>
-                      <p className="font-semibold text-gray-800 truncate" title={hw.gear || 'Chuột, Bàn phím cơ & Tai nghe'}>
+                      <p
+                        className="font-semibold text-gray-800 truncate"
+                        title={hw.gear || 'Chuột, Bàn phím cơ & Tai nghe'}
+                      >
                         {hw.gear || 'Chuột, Bàn phím cơ & Tai nghe'}
                       </p>
                     </div>

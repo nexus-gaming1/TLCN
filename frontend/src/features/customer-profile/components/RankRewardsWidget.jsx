@@ -62,7 +62,8 @@ export default function RankRewardsWidget({ profile }) {
           <div className="flex justify-between items-center text-[11px] font-semibold text-slate-500 tabular-nums">
             <span>{nextRank ? `Lên hạng ${nextRank.name}` : 'Cấp độ tối đa'}</span>
             <span className="text-amber-700 font-bold">
-              {progressPercent}% ({points.toLocaleString('vi-VN')}/{targetPoints.toLocaleString('vi-VN')} Pts)
+              {progressPercent}% ({points.toLocaleString('vi-VN')}/
+              {targetPoints.toLocaleString('vi-VN')} Pts)
             </span>
           </div>
           <div className="w-full h-2 rounded-full bg-slate-200 overflow-hidden">
@@ -89,7 +90,10 @@ export default function RankRewardsWidget({ profile }) {
                 : 'Ưu đãi giờ chơi & tích điểm hội viên'}
             </span>
           </div>
-          <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200/70 px-2 py-0.5 rounded-full whitespace-nowrap shrink-0">Đang kích hoạt</span>        </div>
+          <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200/70 px-2 py-0.5 rounded-full whitespace-nowrap shrink-0">
+            Đang kích hoạt
+          </span>{' '}
+        </div>
       </div>
     </div>
   );

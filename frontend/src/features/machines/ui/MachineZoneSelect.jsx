@@ -13,23 +13,23 @@ export default function MachineZoneSelect({
   onOpenZoneManagement,
   onOpenCreateZone,
   name = 'zone_id',
-  accentColor = 'sky'
+  accentColor = 'sky',
 }) {
-  const selectedZone = zones.find(
-    (z) => String(z.zone_id) === String(selectedZoneId) || `zone-${z.zone_id}` === String(selectedZoneId)
-  ) || zones[0];
+  const selectedZone =
+    zones.find(
+      (z) =>
+        String(z.zone_id) === String(selectedZoneId) ||
+        `zone-${z.zone_id}` === String(selectedZoneId)
+    ) || zones[0];
 
-  const focusRing = accentColor === 'indigo'
-    ? 'focus:ring-indigo-500/30'
-    : 'focus:ring-sky-500/30';
-  const iconColor = accentColor === 'indigo'
-    ? 'text-indigo-600'
-    : 'text-sky-600';
+  const focusRing = accentColor === 'indigo' ? 'focus:ring-indigo-500/30' : 'focus:ring-sky-500/30';
+  const iconColor = accentColor === 'indigo' ? 'text-indigo-600' : 'text-sky-600';
 
   const currentCount = Number(selectedZone?.computer_count || 0);
-  const maxCap = selectedZone?.max_capacity !== null && selectedZone?.max_capacity !== undefined
-    ? Number(selectedZone.max_capacity)
-    : null;
+  const maxCap =
+    selectedZone?.max_capacity !== null && selectedZone?.max_capacity !== undefined
+      ? Number(selectedZone.max_capacity)
+      : null;
   const isSelectedFull = maxCap !== null && currentCount >= maxCap;
 
   return (
@@ -77,9 +77,13 @@ export default function MachineZoneSelect({
           >
             {zones.map((z) => {
               const count = Number(z.computer_count || 0);
-              const cap = z.max_capacity !== null && z.max_capacity !== undefined ? Number(z.max_capacity) : null;
+              const cap =
+                z.max_capacity !== null && z.max_capacity !== undefined
+                  ? Number(z.max_capacity)
+                  : null;
               const isFull = cap !== null && count >= cap;
-              const capText = cap !== null ? ` - [${count}/${cap} máy${isFull ? ' - ĐÃ ĐẦY' : ''}]` : '';
+              const capText =
+                cap !== null ? ` - [${count}/${cap} máy${isFull ? ' - ĐÃ ĐẦY' : ''}]` : '';
 
               return (
                 <option key={z.zone_id} value={z.zone_id}>
@@ -94,9 +98,7 @@ export default function MachineZoneSelect({
       {selectedZone && (
         <div
           className={`p-3.5 rounded-xl border flex items-center justify-between gap-3 ${
-            isSelectedFull
-              ? 'bg-rose-50 border-rose-200'
-              : 'bg-slate-50 border-slate-200'
+            isSelectedFull ? 'bg-rose-50 border-rose-200' : 'bg-slate-50 border-slate-200'
           }`}
         >
           <div className="flex items-center gap-3">
@@ -136,4 +138,3 @@ export default function MachineZoneSelect({
     </>
   );
 }
-

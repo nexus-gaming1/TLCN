@@ -175,7 +175,10 @@ function CustomDateRangeInputs({ customStart, customEnd, onStartChange, onEndCha
     <div className="space-y-1.5 pt-1">
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex items-center gap-2">
-          <label htmlFor="order-history-start-date" className="text-xs font-semibold text-slate-600">
+          <label
+            htmlFor="order-history-start-date"
+            className="text-xs font-semibold text-slate-600"
+          >
             Từ ngày
           </label>
           <input
@@ -222,7 +225,11 @@ function HistoryFilterBar({
   return (
     <div className="px-5 py-3 border-b border-slate-200 bg-slate-50/70 space-y-2.5 shrink-0">
       <div className="flex flex-wrap items-center justify-between gap-2.5">
-        <div className="flex items-center gap-1.5 flex-wrap" role="group" aria-label="Lọc trạng thái đơn">
+        <div
+          className="flex items-center gap-1.5 flex-wrap"
+          role="group"
+          aria-label="Lọc trạng thái đơn"
+        >
           {STATUS_FILTER_OPTIONS.map((opt) => {
             const isActive = statusFilter === opt.id;
             const cls = isActive
@@ -266,7 +273,11 @@ function HistoryFilterBar({
         </div>
       </div>
 
-      <div className="flex items-center gap-1.5 flex-wrap" role="group" aria-label="Lọc khoảng thời gian">
+      <div
+        className="flex items-center gap-1.5 flex-wrap"
+        role="group"
+        aria-label="Lọc khoảng thời gian"
+      >
         {TIME_PRESET_OPTIONS.map((opt) => {
           const isActive = timePreset === opt.id;
           const cls = isActive

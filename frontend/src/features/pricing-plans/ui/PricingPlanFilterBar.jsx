@@ -1,8 +1,4 @@
-import {
-  Search,
-  Filter,
-  PlusCircle
-} from 'lucide-react';
+import { Search, Filter, PlusCircle } from 'lucide-react';
 
 /**
  * PricingPlanFilterBar (Bộ lọc Bảng giá & Giờ vàng)
@@ -17,7 +13,7 @@ export default function PricingPlanFilterBar({
   onPlanTypeChange,
   hourTypeFilter,
   onHourTypeChange,
-  onOpenCreateModal
+  onOpenCreateModal,
 }) {
   return (
     <div className="bg-white p-4 rounded-xl shadow-xs border border-slate-200/90">

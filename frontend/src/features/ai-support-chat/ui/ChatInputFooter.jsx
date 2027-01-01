@@ -18,7 +18,7 @@ export default function ChatInputFooter({
   onChange,
   onSend,
   disabled = false,
-  quota = null
+  quota = null,
 }) {
   const handleSubmit = (event) => {
     event.preventDefault();

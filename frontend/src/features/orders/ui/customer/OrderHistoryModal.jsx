@@ -29,9 +29,7 @@ export function OrderItemsList({ order }) {
   if (!order.items || order.items.length === 0) {
     if (order.combo_id) {
       return (
-        <p className="text-slate-500 italic font-medium">
-          Gói Combo giờ chơi (không kèm hàng hóa)
-        </p>
+        <p className="text-slate-500 italic font-medium">Gói Combo giờ chơi (không kèm hàng hóa)</p>
       );
     }
     return <p className="text-slate-600 font-medium">{order.items_summary}</p>;
@@ -95,7 +93,11 @@ function OrderHistoryCard({ order, onClose, onReportIssue }) {
       <div className="flex items-center justify-between pt-2 border-t border-slate-100 gap-2 flex-wrap">
         <div className="text-xs">
           <span className="text-slate-400">Tổng: </span>
-          <strong className={isComboOrder ? 'text-slate-700 font-semibold' : 'tabular-nums text-slate-900'}>
+          <strong
+            className={
+              isComboOrder ? 'text-slate-700 font-semibold' : 'tabular-nums text-slate-900'
+            }
+          >
             {totalDisplay}
           </strong>
           <span className="text-[10px] ml-1.5 px-1.5 py-0.5 rounded bg-slate-100 tabular-nums text-slate-500">
@@ -165,7 +167,11 @@ export default function OrderHistoryModal({
   const cancelledCount = historyOrders.filter((o) => o.status === 'CANCELLED').length;
   const filters = [
     { id: 'ALL', label: `Tất cả (${historyOrders.length})`, activeCls: 'bg-slate-900 text-white' },
-    { id: 'COMPLETED', label: `Đã giao (${completedCount})`, activeCls: 'bg-emerald-600 text-white' },
+    {
+      id: 'COMPLETED',
+      label: `Đã giao (${completedCount})`,
+      activeCls: 'bg-emerald-600 text-white',
+    },
     { id: 'CANCELLED', label: `Đã hủy (${cancelledCount})`, activeCls: 'bg-rose-600 text-white' },
   ];
 
@@ -207,7 +213,9 @@ export default function OrderHistoryModal({
               type="button"
               onClick={() => onFilterChange(f.id)}
               className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                historyFilter === f.id ? `${f.activeCls} shadow-xs` : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                historyFilter === f.id
+                  ? `${f.activeCls} shadow-xs`
+                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
               }`}
             >
               {f.label}

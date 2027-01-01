@@ -89,8 +89,12 @@ function MemberRankingModal({ isOpen, mode, fullList, onClose }) {
     if (!q) return fullList;
     return fullList.filter(
       (m) =>
-        String(m.name || '').toLowerCase().includes(q) ||
-        String(m.username || '').toLowerCase().includes(q)
+        String(m.name || '')
+          .toLowerCase()
+          .includes(q) ||
+        String(m.username || '')
+          .toLowerCase()
+          .includes(q)
     );
   }, [fullList, searchKeyword]);
 
@@ -172,7 +176,8 @@ function MemberRankingModal({ isOpen, mode, fullList, onClose }) {
             </div>
           ) : (
             filteredMembers.map((m) => {
-              const originalRank = fullList.findIndex((item) => getMemberKey(item) === getMemberKey(m)) + 1;
+              const originalRank =
+                fullList.findIndex((item) => getMemberKey(item) === getMemberKey(m)) + 1;
               return (
                 <div key={getMemberKey(m)} className="flex items-center justify-between py-3 gap-2">
                   <div className="flex items-center gap-3 min-w-0">
@@ -202,7 +207,7 @@ export default function MemberRankingCard({
   topMembers = [],
   allMembers = [],
   topSpendingMembers = [],
-  allSpendingMembers = []
+  allSpendingMembers = [],
 }) {
   const [mode, setMode] = useState('TOPUP');
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -230,7 +235,9 @@ export default function MemberRankingCard({
                 Xếp Hạng Hội Viên
               </h3>
               <p className="text-xs text-slate-600 font-medium truncate">
-                {isSpend ? 'Chi tiêu Hàng hóa, Combo và Giờ chơi' : 'Khách nạp Ví hội viên nhiều nhất kỳ'}
+                {isSpend
+                  ? 'Chi tiêu Hàng hóa, Combo và Giờ chơi'
+                  : 'Khách nạp Ví hội viên nhiều nhất kỳ'}
               </p>
             </div>
           </div>

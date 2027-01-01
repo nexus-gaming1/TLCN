@@ -1,5 +1,9 @@
 import ExcelJS from 'exceljs';
-import { USER_STATUS_LABELS, getMemberRankLabel, MEMBER_TIERS } from '../../../shared/constants/userConstants';
+import {
+  USER_STATUS_LABELS,
+  getMemberRankLabel,
+  MEMBER_TIERS,
+} from '../../../shared/constants/userConstants';
 
 /**
  * Trình trợ giúp xuất file Excel (.xlsx) chuyên nghiệp cho module quản lý hội viên Cyber
@@ -15,14 +19,15 @@ export async function exportMemberExcel({
   reportType = 'detailed',
   dateRangeMode = 'all',
   selectedMonth = 'all',
-  selectedYear = '2026'
+  selectedYear = '2026',
 }) {
   const today = new Date().toISOString().slice(0, 10);
-  const dateSuffix = dateRangeMode === 'all' 
-    ? today 
-    : selectedMonth === 'all'
-    ? `Nam_${selectedYear}`
-    : `T${selectedMonth}_${selectedYear}`;
+  const dateSuffix =
+    dateRangeMode === 'all'
+      ? today
+      : selectedMonth === 'all'
+        ? `Nam_${selectedYear}`
+        : `T${selectedMonth}_${selectedYear}`;
 
   const workbook = new ExcelJS.Workbook();
   workbook.creator = 'Cyber Gaming Management OS';
@@ -30,15 +35,16 @@ export async function exportMemberExcel({
   workbook.created = new Date();
   workbook.modified = new Date();
 
-  const periodLabel = dateRangeMode === 'all' 
-    ? 'Tất cả thời gian' 
-    : selectedMonth === 'all' 
-    ? `Cả năm ${selectedYear}` 
-    : `Tháng ${selectedMonth}/${selectedYear}`;
+  const periodLabel =
+    dateRangeMode === 'all'
+      ? 'Tất cả thời gian'
+      : selectedMonth === 'all'
+        ? `Cả năm ${selectedYear}`
+        : `Tháng ${selectedMonth}/${selectedYear}`;
 
   if (reportType === 'detailed') {
     const sheet = workbook.addWorksheet('Danh Sách Hội Viên', {
-      views: [{ showGridLines: true }]
+      views: [{ showGridLines: true }],
     });
 
     // 1. Tiêu đề lớn
@@ -53,7 +59,8 @@ export async function exportMemberExcel({
     // 2. Phụ đề hệ thống
     sheet.mergeCells('A2:M2');
     const subCell = sheet.getCell('A2');
-    subCell.value = 'HỆ THỐNG QUẢN LÝ CYBER GAMING & CLOUD ESPORTS • BẢN ĐỐI SOÁT CÔNG NỢ & TÀI CHÍNH NỘI BỘ';
+    subCell.value =
+      'HỆ THỐNG QUẢN LÝ CYBER GAMING & CLOUD ESPORTS • BẢN ĐỐI SOÁT CÔNG NỢ & TÀI CHÍNH NỘI BỘ';
     subCell.font = { name: 'Segoe UI', size: 9.5, italic: true, color: { argb: 'FF94A3B8' } }; // Slate 400
     subCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F172A' } };
     subCell.alignment = { vertical: 'middle', horizontal: 'center' };
@@ -86,7 +93,7 @@ export async function exportMemberExcel({
       'Tổng Số Dư (VNĐ)',
       'Điểm Tích Lũy',
       'Trạng Thái',
-      'Đăng Nhập Gần Nhất'
+      'Đăng Nhập Gần Nhất',
     ];
     headerRow.height = 28;
     headerRow.eachCell((cell) => {
@@ -97,7 +104,7 @@ export async function exportMemberExcel({
         top: { style: 'thin', color: { argb: 'FF334155' } },
         left: { style: 'thin', color: { argb: 'FF334155' } },
         bottom: { style: 'medium', color: { argb: 'FF0F172A' } },
-        right: { style: 'thin', color: { argb: 'FF334155' } }
+        right: { style: 'thin', color: { argb: 'FF334155' } },
       };
     });
 
@@ -127,7 +134,7 @@ export async function exportMemberExcel({
         totalBal,
         pts,
         statusText,
-        lastLogin
+        lastLogin,
       ];
       row.height = 22;
 
@@ -161,7 +168,7 @@ export async function exportMemberExcel({
           top: { style: 'thin', color: { argb: 'FFE2E8F0' } },
           left: { style: 'thin', color: { argb: 'FFE2E8F0' } },
           bottom: { style: 'thin', color: { argb: 'FFE2E8F0' } },
-          right: { style: 'thin', color: { argb: 'FFE2E8F0' } }
+          right: { style: 'thin', color: { argb: 'FFE2E8F0' } },
         };
       });
     });
@@ -174,13 +181,19 @@ export async function exportMemberExcel({
 
     if (targetMembers.length > 0) {
       totalRow.values = [
-        '', '', '', '', '', '',
+        '',
+        '',
+        '',
+        '',
+        '',
+        '',
         'TỔNG CỘNG:',
         { formula: `SUM(H${startDataRow}:H${lastDataRow})` },
         { formula: `SUM(I${startDataRow}:I${lastDataRow})` },
         { formula: `SUM(J${startDataRow}:J${lastDataRow})` },
         { formula: `SUM(K${startDataRow}:K${lastDataRow})` },
-        '', ''
+        '',
+        '',
       ];
       totalRow.getCell(7).font = { name: 'Segoe UI', size: 10, bold: true };
       totalRow.getCell(7).alignment = { vertical: 'middle', horizontal: 'right' };
@@ -188,11 +201,11 @@ export async function exportMemberExcel({
       [8, 9, 10, 11].forEach((colIdx) => {
         const cell = totalRow.getCell(colIdx);
         cell.numFmt = '#,##0';
-        cell.font = { 
-          name: 'Segoe UI', 
-          size: 10, 
-          bold: true, 
-          color: { argb: colIdx === 10 ? 'FF0284C7' : 'FF0F172A' } 
+        cell.font = {
+          name: 'Segoe UI',
+          size: 10,
+          bold: true,
+          color: { argb: colIdx === 10 ? 'FF0284C7' : 'FF0F172A' },
         };
         cell.alignment = { vertical: 'middle', horizontal: colIdx === 11 ? 'center' : 'right' };
       });
@@ -200,31 +213,31 @@ export async function exportMemberExcel({
       totalRow.eachCell((cell) => {
         cell.border = {
           top: { style: 'medium', color: { argb: 'FF94A3B8' } },
-          bottom: { style: 'double', color: { argb: 'FF475569' } }
+          bottom: { style: 'double', color: { argb: 'FF475569' } },
         };
         cell.fill = {
           type: 'pattern',
           pattern: 'solid',
-          fgColor: { argb: 'FFF8FAFC' } // Slate 50
+          fgColor: { argb: 'FFF8FAFC' }, // Slate 50
         };
       });
     }
 
     // 8. Tự động căn chỉnh độ rộng cột (Auto-fit Column Widths) kết hợp độ rộng tối thiểu
     const minColWidths = [
-      8,   // STT
-      16,  // Mã UID
-      26,  // Tên Hội Viên
-      20,  // Tên Tài Khoản
-      18,  // Số Điện Thoại
-      28,  // Email
-      18,  // Hạng Thành Viên
-      22,  // Số Dư Chính (VNĐ)
-      24,  // Số Dư Khuyến Mãi (VNĐ)
-      22,  // Tổng Số Dư (VNĐ)
-      16,  // Điểm Tích Lũy
-      16,  // Trạng Thái
-      24   // Đăng Nhập Gần Nhất
+      8, // STT
+      16, // Mã UID
+      26, // Tên Hội Viên
+      20, // Tên Tài Khoản
+      18, // Số Điện Thoại
+      28, // Email
+      18, // Hạng Thành Viên
+      22, // Số Dư Chính (VNĐ)
+      24, // Số Dư Khuyến Mãi (VNĐ)
+      22, // Tổng Số Dư (VNĐ)
+      16, // Điểm Tích Lũy
+      16, // Trạng Thái
+      24, // Đăng Nhập Gần Nhất
     ];
 
     sheet.columns.forEach((column, index) => {
@@ -241,11 +254,15 @@ export async function exportMemberExcel({
     });
 
     const buffer = await workbook.xlsx.writeBuffer();
-    triggerFileDownload(buffer, `Bao_Cao_Chi_Tiet_Hoi_Vien_${dateSuffix}.xlsx`, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    triggerFileDownload(
+      buffer,
+      `Bao_Cao_Chi_Tiet_Hoi_Vien_${dateSuffix}.xlsx`,
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    );
   } else {
     // Báo cáo tổng quan thống kê
     const sheet = workbook.addWorksheet('Thống Kê Tổng Quan', {
-      views: [{ showGridLines: true }]
+      views: [{ showGridLines: true }],
     });
 
     sheet.mergeCells('A1:C1');
@@ -275,25 +292,51 @@ export async function exportMemberExcel({
       cell.alignment = { vertical: 'middle', horizontal: 'center' };
     });
 
-    const activeCount = targetMembers.filter((m) => (m.status || '').toUpperCase() === 'ACTIVE').length;
-    const lockedCount = targetMembers.filter((m) => (m.status || '').toUpperCase() === 'LOCKED').length;
-    const bannedCount = targetMembers.filter((m) => (m.status || '').toUpperCase() === 'BANNED').length;
-    const vipCount = targetMembers.filter((m) => m.tier === MEMBER_TIERS.DIAMOND || m.tier === MEMBER_TIERS.GOLD).length;
+    const activeCount = targetMembers.filter(
+      (m) => (m.status || '').toUpperCase() === 'ACTIVE'
+    ).length;
+    const lockedCount = targetMembers.filter(
+      (m) => (m.status || '').toUpperCase() === 'LOCKED'
+    ).length;
+    const bannedCount = targetMembers.filter(
+      (m) => (m.status || '').toUpperCase() === 'BANNED'
+    ).length;
+    const vipCount = targetMembers.filter(
+      (m) => m.tier === MEMBER_TIERS.DIAMOND || m.tier === MEMBER_TIERS.GOLD
+    ).length;
     const normalCount = targetMembers.length - vipCount;
-    const totalRealBalance = targetMembers.reduce((sum, m) => sum + Number(m.realBalance || m.balance || 0), 0);
-    const totalBonusBalance = targetMembers.reduce((sum, m) => sum + Number(m.bonusBalance || 0), 0);
+    const totalRealBalance = targetMembers.reduce(
+      (sum, m) => sum + Number(m.realBalance || m.balance || 0),
+      0
+    );
+    const totalBonusBalance = targetMembers.reduce(
+      (sum, m) => sum + Number(m.bonusBalance || 0),
+      0
+    );
     const totalBalanceAll = totalRealBalance + totalBonusBalance;
 
     const summaryRows = [
       ['Phạm vi trích xuất', targetMembers.length, 'Tài khoản'],
-      ['Hội viên VIP (Kim Cương & Vàng)', vipCount, `${((vipCount / (targetMembers.length || 1)) * 100).toFixed(1)}%`],
-      ['Hội viên Tiêu chuẩn (Bạc & Đồng)', normalCount, `${((normalCount / (targetMembers.length || 1)) * 100).toFixed(1)}%`],
-      ['Tài khoản đang hoạt động (ACTIVE)', activeCount, `${((activeCount / (targetMembers.length || 1)) * 100).toFixed(1)}%`],
+      [
+        'Hội viên VIP (Kim Cương & Vàng)',
+        vipCount,
+        `${((vipCount / (targetMembers.length || 1)) * 100).toFixed(1)}%`,
+      ],
+      [
+        'Hội viên Tiêu chuẩn (Bạc & Đồng)',
+        normalCount,
+        `${((normalCount / (targetMembers.length || 1)) * 100).toFixed(1)}%`,
+      ],
+      [
+        'Tài khoản đang hoạt động (ACTIVE)',
+        activeCount,
+        `${((activeCount / (targetMembers.length || 1)) * 100).toFixed(1)}%`,
+      ],
       ['Tài khoản bị tạm khóa (LOCKED)', lockedCount, 'Cần can thiệp quản trị'],
       ['Tài khoản bị cấm (BANNED)', bannedCount, 'Vi phạm điều khoản'],
       ['Tổng số dư chính (Tiền nạp thật)', totalRealBalance, 'VNĐ (#,##0)'],
       ['Tổng số dư khuyến mãi (Tiền thưởng)', totalBonusBalance, 'VNĐ (#,##0)'],
-      ['Tổng số dư toàn bộ tài khoản', totalBalanceAll, 'Tổng quỹ khả dụng']
+      ['Tổng số dư toàn bộ tài khoản', totalBalanceAll, 'Tổng quỹ khả dụng'],
     ];
 
     summaryRows.forEach((r, idx) => {
@@ -317,7 +360,7 @@ export async function exportMemberExcel({
           top: { style: 'thin', color: { argb: 'FFE2E8F0' } },
           left: { style: 'thin', color: { argb: 'FFE2E8F0' } },
           bottom: { style: 'thin', color: { argb: 'FFE2E8F0' } },
-          right: { style: 'thin', color: { argb: 'FFE2E8F0' } }
+          right: { style: 'thin', color: { argb: 'FFE2E8F0' } },
         };
       });
     });
@@ -327,7 +370,11 @@ export async function exportMemberExcel({
     sheet.getColumn(3).width = 24;
 
     const buffer = await workbook.xlsx.writeBuffer();
-    triggerFileDownload(buffer, `Bao_Cao_Tong_Quan_Hoi_Vien_${dateSuffix}.xlsx`, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    triggerFileDownload(
+      buffer,
+      `Bao_Cao_Tong_Quan_Hoi_Vien_${dateSuffix}.xlsx`,
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    );
   }
 }
 

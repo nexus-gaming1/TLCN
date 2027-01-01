@@ -3,7 +3,7 @@ import { ShieldAlert, Lock, Eye, EyeOff, Loader2, X } from 'lucide-react';
 
 /**
  * ReAuthModal - Hộp thoại xác thực lại danh tính khi quá 30 phút không hoạt động (Step-up Auth)
- * 
+ *
  * @param {boolean} isOpen Trạng thái hiển thị modal
  * @param {Object} user Thông tin tài khoản hiện tại
  * @param {Function} onConfirm Callback khi người dùng nhập mật khẩu (nhận vào password)
@@ -51,7 +51,7 @@ export default function ReAuthModal({ isOpen, user, onConfirm, onClose }) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm animate-in fade-in duration-200">
-      <div 
+      <div
         className="relative w-full max-w-md bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden transform transition-all"
         role="dialog"
         aria-modal="true"
@@ -77,7 +77,8 @@ export default function ReAuthModal({ isOpen, user, onConfirm, onClose }) {
             Xác Thực Phiên Làm Việc
           </h3>
           <p className="mt-1.5 text-xs text-slate-500 leading-relaxed max-w-xs">
-            Hệ thống phát hiện hơn 30 phút không có thao tác. Vui lòng xác thực lại mật khẩu để tiếp tục thao tác nhạy cảm.
+            Hệ thống phát hiện hơn 30 phút không có thao tác. Vui lòng xác thực lại mật khẩu để tiếp
+            tục thao tác nhạy cảm.
           </p>
         </div>
 
@@ -91,9 +92,7 @@ export default function ReAuthModal({ isOpen, user, onConfirm, onClose }) {
               <p className="text-sm font-semibold text-slate-800 leading-none">
                 {user?.full_name || user?.username || 'Người dùng'}
               </p>
-              <p className="text-[11px] text-slate-500 mt-1 tabular-nums">
-                @{user?.username}
-              </p>
+              <p className="text-[11px] text-slate-500 mt-1 tabular-nums">@{user?.username}</p>
             </div>
           </div>
           <span className="text-[10px] font-bold tracking-wider px-2 py-0.5 rounded bg-slate-200 text-slate-700">

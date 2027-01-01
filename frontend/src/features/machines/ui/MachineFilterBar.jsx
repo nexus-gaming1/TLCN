@@ -14,7 +14,7 @@ export default function MachineFilterBar({
   hardwareFilter = 'all',
   onHardwareChange,
   onOpenCreateModal,
-  onExportReport
+  onExportReport,
 }) {
   const searchInputRef = useRef(null);
 

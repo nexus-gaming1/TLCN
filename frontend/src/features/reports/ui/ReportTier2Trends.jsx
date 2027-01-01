@@ -13,14 +13,14 @@ function SessionComparisonBlock({ sessionBreakdown }) {
     totalHours: 0,
     hoursSharePercent: 0,
     revenue: 0,
-    revenueSharePercent: 0
+    revenueSharePercent: 0,
   };
   const remote = sessionBreakdown?.remote || {
     sessionCount: 0,
     totalHours: 0,
     hoursSharePercent: 0,
     revenue: 0,
-    revenueSharePercent: 0
+    revenueSharePercent: 0,
   };
 
   return (
@@ -33,15 +33,17 @@ function SessionComparisonBlock({ sessionBreakdown }) {
           </h3>
         </div>
         <span className="text-xs font-bold text-slate-700 tabular-nums">
-          Tổng: {sessionBreakdown?.totalSessions || 0} phiên • {sessionBreakdown?.totalHours || 0} giờ •{' '}
-          {formatVnd(Math.round(Number(sessionBreakdown?.totalRevenue || 0)))} ₫
+          Tổng: {sessionBreakdown?.totalSessions || 0} phiên • {sessionBreakdown?.totalHours || 0}{' '}
+          giờ • {formatVnd(Math.round(Number(sessionBreakdown?.totalRevenue || 0)))} ₫
         </span>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-slate-200">
         <div className="p-5 space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-extrabold text-slate-900">Chơi Trực Tiếp Tại Quán (LOCAL)</span>
+            <span className="text-xs font-extrabold text-slate-900">
+              Chơi Trực Tiếp Tại Quán (LOCAL)
+            </span>
             <span className="px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-slate-800 text-xs font-bold">
               {local.hoursSharePercent}% tổng giờ
             </span>
@@ -50,9 +52,16 @@ function SessionComparisonBlock({ sessionBreakdown }) {
             {formatVnd(Math.round(Number(local.revenue || 0)))} ₫
           </p>
           <ul className="space-y-1 text-xs text-slate-700 list-disc pl-4">
-            <li>Số phiên chơi: <strong className="tabular-nums">{local.sessionCount}</strong> phiên</li>
-            <li>Tổng giờ chơi: <strong className="tabular-nums">{local.totalHours}</strong> giờ</li>
-            <li>Tỷ trọng doanh thu giờ chơi: <strong className="tabular-nums">{local.revenueSharePercent}%</strong></li>
+            <li>
+              Số phiên chơi: <strong className="tabular-nums">{local.sessionCount}</strong> phiên
+            </li>
+            <li>
+              Tổng giờ chơi: <strong className="tabular-nums">{local.totalHours}</strong> giờ
+            </li>
+            <li>
+              Tỷ trọng doanh thu giờ chơi:{' '}
+              <strong className="tabular-nums">{local.revenueSharePercent}%</strong>
+            </li>
           </ul>
         </div>
 
@@ -67,15 +76,24 @@ function SessionComparisonBlock({ sessionBreakdown }) {
             {formatVnd(Math.round(Number(remote.revenue || 0)))} ₫
           </p>
           <ul className="space-y-1 text-xs text-slate-700 list-disc pl-4">
-            <li>Số phiên thuê từ xa: <strong className="tabular-nums">{remote.sessionCount}</strong> phiên</li>
-            <li>Tổng giờ chơi: <strong className="tabular-nums">{remote.totalHours}</strong> giờ</li>
-            <li>Tỷ trọng doanh thu giờ chơi: <strong className="tabular-nums">{remote.revenueSharePercent}%</strong></li>
+            <li>
+              Số phiên thuê từ xa: <strong className="tabular-nums">{remote.sessionCount}</strong>{' '}
+              phiên
+            </li>
+            <li>
+              Tổng giờ chơi: <strong className="tabular-nums">{remote.totalHours}</strong> giờ
+            </li>
+            <li>
+              Tỷ trọng doanh thu giờ chơi:{' '}
+              <strong className="tabular-nums">{remote.revenueSharePercent}%</strong>
+            </li>
           </ul>
         </div>
       </div>
 
       <div className="px-5 py-2.5 bg-slate-50/70 border-t border-slate-200 text-xs italic text-slate-600">
-        Ghi chú: Doanh thu giờ chơi phản ánh tổng tiền phiên chơi (gộp cả Ví chính và Ví khuyến mãi).
+        Ghi chú: Doanh thu giờ chơi phản ánh tổng tiền phiên chơi (gộp cả Ví chính và Ví khuyến
+        mãi).
       </div>
     </div>
   );
@@ -107,7 +125,8 @@ export default function ReportTier2Trends({ overview, loading }) {
           </span>
         </div>
         <p className="text-xs text-slate-500">
-          Trái: Chi tiêu từ số dư Ví chính khách đã nạp trước • Phải: Tiền mặt và VietQR thực nhận tại quán trong kỳ.
+          Trái: Chi tiêu từ số dư Ví chính khách đã nạp trước • Phải: Tiền mặt và VietQR thực nhận
+          tại quán trong kỳ.
         </p>
       </div>
 

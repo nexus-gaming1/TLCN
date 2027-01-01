@@ -13,7 +13,7 @@ export default function ProfileAccountForm({
   emailOtpState = null,
   onRequestEmailOtp,
   onVerifyEmailOtp,
-  onChange
+  onChange,
 }) {
   const [otpInput, setOtpInput] = useState('');
 
@@ -45,7 +45,8 @@ export default function ProfileAccountForm({
   const savedLower = (savedEmail || '').trim().toLowerCase();
   const isEmailLocked = isGoogleLinked || Boolean(savedLower);
   const canRequestOtp = !isEmailLocked && Boolean(trimmedEmail);
-  const showOtpBox = !isEmailLocked && Boolean(emailOtpState?.token) && emailOtpState.targetEmail === trimmedEmail;
+  const showOtpBox =
+    !isEmailLocked && Boolean(emailOtpState?.token) && emailOtpState.targetEmail === trimmedEmail;
   let otpActionLabel = 'Gửi mã xác nhận';
   if (emailOtpState?.sending) {
     otpActionLabel = 'Đang gửi...';
@@ -63,7 +64,10 @@ export default function ProfileAccountForm({
     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
       {/* Full Name */}
       <div className="flex flex-col gap-1.5">
-        <label htmlFor="profile-fullname-input" className="text-xs font-semibold text-slate-600 flex items-center gap-1.5">
+        <label
+          htmlFor="profile-fullname-input"
+          className="text-xs font-semibold text-slate-600 flex items-center gap-1.5"
+        >
           <UserCheck className="w-4 h-4 text-slate-500" />
           Họ và tên <span className="text-rose-500">*</span>
         </label>
@@ -79,12 +83,17 @@ export default function ProfileAccountForm({
           required
           readOnly={!onChange}
         />
-        {errors.full_name && <p className="text-xs text-rose-600 font-medium">{errors.full_name}</p>}
+        {errors.full_name && (
+          <p className="text-xs text-rose-600 font-medium">{errors.full_name}</p>
+        )}
       </div>
 
       {/* Phone Number */}
       <div className="flex flex-col gap-1.5">
-        <label htmlFor="profile-phone-input" className="text-xs font-semibold text-slate-600 flex items-center gap-1.5">
+        <label
+          htmlFor="profile-phone-input"
+          className="text-xs font-semibold text-slate-600 flex items-center gap-1.5"
+        >
           <Phone className="w-4 h-4 text-slate-500" />
           Số điện thoại
         </label>
@@ -105,7 +114,10 @@ export default function ProfileAccountForm({
 
       {/* Email Address */}
       <div className="flex flex-col gap-2 md:col-span-2">
-        <label htmlFor="profile-email-input" className="text-xs font-semibold text-slate-600 flex items-center gap-1.5">
+        <label
+          htmlFor="profile-email-input"
+          className="text-xs font-semibold text-slate-600 flex items-center gap-1.5"
+        >
           <Mail className="w-4 h-4 text-slate-500" />
           Địa chỉ Email
         </label>
@@ -141,7 +153,10 @@ export default function ProfileAccountForm({
 
         {showOtpBox && (
           <div className="p-3 rounded-xl bg-cyan-50/70 border border-cyan-200 flex flex-col sm:flex-row sm:items-center gap-2.5">
-            <label htmlFor="profile-email-otp" className="text-xs font-bold text-cyan-900 whitespace-nowrap">
+            <label
+              htmlFor="profile-email-otp"
+              className="text-xs font-bold text-cyan-900 whitespace-nowrap"
+            >
               Mã OTP (6 số):
             </label>
             <input
@@ -172,7 +187,8 @@ export default function ProfileAccountForm({
         )}
         {!isEmailLocked && !canRequestOtp && (
           <p className="text-xs text-slate-500">
-            Cần xác nhận mã OTP gửi về email mới để liên kết địa chỉ email (sau khi liên kết sẽ khóa cố định).
+            Cần xác nhận mã OTP gửi về email mới để liên kết địa chỉ email (sau khi liên kết sẽ khóa
+            cố định).
           </p>
         )}
         {errors.email && <p className="text-xs text-rose-600 font-medium">{errors.email}</p>}

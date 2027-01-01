@@ -7,9 +7,10 @@ export default function RentalWidgetButton({
   widgetStatus,
   isSocketConnected,
   computerName,
-  onClick
+  onClick,
 }) {
-  const isActive = widgetStatus === WIDGET_STATUS.ACTIVE || widgetStatus === WIDGET_STATUS.LOGGING_OUT;
+  const isActive =
+    widgetStatus === WIDGET_STATUS.ACTIVE || widgetStatus === WIDGET_STATUS.LOGGING_OUT;
   const isEnded = widgetStatus === WIDGET_STATUS.ENDED;
   const isError = widgetStatus === WIDGET_STATUS.ERROR;
 

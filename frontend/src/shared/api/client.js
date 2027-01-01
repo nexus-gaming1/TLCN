@@ -1,4 +1,5 @@
-export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_API_URL || 'http://localhost:3001/api';
+export const API_BASE_URL =
+  import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_API_URL || 'http://localhost:3001/api';
 
 // Biến lưu trữ Access Token trong React Memory (Chống XSS, không lưu localStorage)
 let inMemoryAccessToken = null;
@@ -102,7 +103,11 @@ export const apiClient = {
         endpoint.includes('/auth/google/') ||
         endpoint.includes('/auth/refresh') ||
         endpoint.includes('/auth/logout');
-      if ((res.status === 401 || (res.status === 403 && data.error?.code === 'INVALID_TOKEN')) && !isRetry && !isAuthEndpoint) {
+      if (
+        (res.status === 401 || (res.status === 403 && data.error?.code === 'INVALID_TOKEN')) &&
+        !isRetry &&
+        !isAuthEndpoint
+      ) {
         // Tự động kích hoạt cơ chế Refresh Token ngầm
         try {
           await this.handleTokenRefresh();
@@ -125,12 +130,19 @@ export const apiClient = {
     } catch (err) {
       clearTimeout(timeoutId);
       if (err.name === 'AbortError') {
-        const timeoutErr = new Error(`Yêu cầu máy chủ quá thời gian chờ (${Math.round(timeoutMs / 1000)}s). Vui lòng kiểm tra lại kết nối mạng.`);
+        const timeoutErr = new Error(
+          `Yêu cầu máy chủ quá thời gian chờ (${Math.round(timeoutMs / 1000)}s). Vui lòng kiểm tra lại kết nối mạng.`
+        );
         console.error(`[API Timeout] ${endpoint}:`, timeoutErr);
         throw timeoutErr;
       }
-      if (err.message && (err.message.includes('Failed to fetch') || err.message.includes('NetworkError'))) {
-        const netErr = new Error('Mất kết nối với máy chủ backend (Port 3001). Vui lòng kiểm tra đường truyền.');
+      if (
+        err.message &&
+        (err.message.includes('Failed to fetch') || err.message.includes('NetworkError'))
+      ) {
+        const netErr = new Error(
+          'Mất kết nối với máy chủ backend (Port 3001). Vui lòng kiểm tra đường truyền.'
+        );
         console.error(`[API Network Error] ${endpoint}:`, netErr);
         throw netErr;
       }

@@ -38,4 +38,3 @@ export default function CustomerLayout({ user, onLogout, activeTab = 'profile', 
     </div>
   );
 }
-

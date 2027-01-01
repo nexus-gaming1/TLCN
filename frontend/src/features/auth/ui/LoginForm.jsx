@@ -41,7 +41,11 @@ export default function LoginForm({ onSuccess, onOpenForgotPassword }) {
   };
 
   return (
-    <form className="flex flex-col items-start w-full space-y-4" data-purpose="credential-form" onSubmit={handleSubmit}>
+    <form
+      className="flex flex-col items-start w-full space-y-4"
+      data-purpose="credential-form"
+      onSubmit={handleSubmit}
+    >
       {errorMsg && (
         <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-start gap-2.5 shadow-xs animate-fadeIn">
           <AlertCircle className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />
@@ -118,7 +122,10 @@ export default function LoginForm({ onSuccess, onOpenForgotPassword }) {
             onChange={handleChange}
             disabled={loading}
           />
-          <label className="block text-xs font-medium text-slate-700 cursor-pointer select-none" htmlFor="remember-me">
+          <label
+            className="block text-xs font-medium text-slate-700 cursor-pointer select-none"
+            htmlFor="remember-me"
+          >
             Ghi nhớ đăng nhập
           </label>
         </div>

@@ -22,7 +22,7 @@ const VALID_TXN_CATEGORIES = new Set([
   'BONUS_TOPUP',
   'BONUS_WITHDRAW',
   'REFUND',
-  'REFUND_REVERSAL'
+  'REFUND_REVERSAL',
 ]);
 const ISO_DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -33,7 +33,7 @@ const INITIAL_FILTERS = {
   paymentMethod: 'all',
   status: 'all',
   startDate: '',
-  endDate: ''
+  endDate: '',
 };
 
 function parseSafeIsoDay(rawValue) {
@@ -48,7 +48,9 @@ function parseSafeIsoDay(rawValue) {
 }
 
 function buildInitialFiltersFromSearchParams(searchParams) {
-  const rawCategory = String(searchParams.get('category') || '').trim().toUpperCase();
+  const rawCategory = String(searchParams.get('category') || '')
+    .trim()
+    .toUpperCase();
   const category = VALID_TXN_CATEGORIES.has(rawCategory) ? rawCategory : 'all';
   const startDate = parseSafeIsoDay(searchParams.get('startDate'));
   const endDate = parseSafeIsoDay(searchParams.get('endDate'));
@@ -62,7 +64,7 @@ function buildInitialFiltersFromSearchParams(searchParams) {
     category,
     dateRange: hasCustomDates ? 'custom' : 'all',
     startDate: safeStartDate,
-    endDate: safeEndDate
+    endDate: safeEndDate,
   };
 }
 
@@ -80,7 +82,7 @@ function resolveDateQueryParams(filters) {
     return {
       dateRange: undefined,
       startDate: filters.startDate || undefined,
-      endDate: filters.endDate || undefined
+      endDate: filters.endDate || undefined,
     };
   }
   if (filters.dateRange === 'yesterday') {
@@ -91,7 +93,7 @@ function resolveDateQueryParams(filters) {
   return {
     dateRange: isPreset ? filters.dateRange : undefined,
     startDate: undefined,
-    endDate: undefined
+    endDate: undefined,
   };
 }
 
@@ -122,7 +124,9 @@ export default function TransactionManagementPage({ user, onLogout }) {
   const [metrics, setMetrics] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [isOffline, setIsOffline] = useState(typeof navigator !== 'undefined' ? !navigator.onLine : false);
+  const [isOffline, setIsOffline] = useState(
+    typeof navigator !== 'undefined' ? !navigator.onLine : false
+  );
   const [toast, setToast] = useState(null);
 
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
@@ -136,7 +140,7 @@ export default function TransactionManagementPage({ user, onLogout }) {
       setToast({
         type,
         title: type === 'warning' ? 'Cảnh báo' : type === 'error' ? 'Lỗi' : 'Thành công',
-        message: payload
+        message: payload,
       });
     } else {
       setToast(payload);
@@ -190,7 +194,7 @@ export default function TransactionManagementPage({ user, onLogout }) {
         ...dateQuery,
         category: filters.category !== 'all' ? filters.category : undefined,
         paymentMethod: filters.paymentMethod !== 'all' ? filters.paymentMethod : undefined,
-        status: filters.status !== 'all' ? filters.status : undefined
+        status: filters.status !== 'all' ? filters.status : undefined,
       };
       const data = await TransactionService.getTransactions(queryParams);
       setTransactions(data.transactions || []);
@@ -198,7 +202,8 @@ export default function TransactionManagementPage({ user, onLogout }) {
       setMetrics(data.metrics || null);
     } catch (err) {
       console.error('Lỗi khi tải giao dịch:', err);
-      const errMsg = err?.message || 'Không thể kết nối máy chủ hệ thống. Vui lòng kiểm tra lại dịch vụ.';
+      const errMsg =
+        err?.message || 'Không thể kết nối máy chủ hệ thống. Vui lòng kiểm tra lại dịch vụ.';
       setError(errMsg);
       showToast(errMsg, 'error');
     } finally {
@@ -214,7 +219,7 @@ export default function TransactionManagementPage({ user, onLogout }) {
     filters.category,
     filters.paymentMethod,
     filters.status,
-    showToast
+    showToast,
   ]);
 
   useEffect(() => {
@@ -225,11 +230,19 @@ export default function TransactionManagementPage({ user, onLogout }) {
   useEffect(() => {
     const handleOffline = () => {
       setIsOffline(true);
-      showToast({ type: 'error', title: 'Mất kết nối mạng', message: 'Không thể đồng bộ dữ liệu sổ cái khi ngoại tuyến.' });
+      showToast({
+        type: 'error',
+        title: 'Mất kết nối mạng',
+        message: 'Không thể đồng bộ dữ liệu sổ cái khi ngoại tuyến.',
+      });
     };
     const handleOnline = () => {
       setIsOffline(false);
-      showToast({ type: 'success', title: 'Đã khôi phục kết nối', message: 'Đang tải lại sổ cái giao dịch...' });
+      showToast({
+        type: 'success',
+        title: 'Đã khôi phục kết nối',
+        message: 'Đang tải lại sổ cái giao dịch...',
+      });
       void fetchTransactionsData();
     };
     window.addEventListener('offline', handleOffline);
@@ -265,10 +278,22 @@ export default function TransactionManagementPage({ user, onLogout }) {
   const handleCreateTopUpSubmit = async (formData) => {
     const { actionType = 'TOPUP', ...payload } = formData;
     const actionMap = {
-      TOPUP: { fn: () => TransactionService.createTopUp(payload), msg: 'Nạp tiền vào ví chính tại quầy thành công!' },
-      WITHDRAW: { fn: () => TransactionService.createWithdraw(payload), msg: 'Điều chỉnh giảm số dư ví chính thành công!' },
-      BONUS_ADD: { fn: () => TransactionService.createBonusTopUp(payload), msg: 'Tặng tiền khuyến mãi cho hội viên thành công!' },
-      BONUS_DEDUCT: { fn: () => TransactionService.createBonusWithdraw(payload), msg: 'Thu hồi tiền khuyến mãi của hội viên thành công!' },
+      TOPUP: {
+        fn: () => TransactionService.createTopUp(payload),
+        msg: 'Nạp tiền vào ví chính tại quầy thành công!',
+      },
+      WITHDRAW: {
+        fn: () => TransactionService.createWithdraw(payload),
+        msg: 'Điều chỉnh giảm số dư ví chính thành công!',
+      },
+      BONUS_ADD: {
+        fn: () => TransactionService.createBonusTopUp(payload),
+        msg: 'Tặng tiền khuyến mãi cho hội viên thành công!',
+      },
+      BONUS_DEDUCT: {
+        fn: () => TransactionService.createBonusWithdraw(payload),
+        msg: 'Thu hồi tiền khuyến mãi của hội viên thành công!',
+      },
     };
     const handler = actionMap[actionType] || actionMap.TOPUP;
     await handler.fn();
@@ -282,7 +307,7 @@ export default function TransactionManagementPage({ user, onLogout }) {
     showToast({
       type: 'success',
       title: 'Hoàn tiền thành công',
-      message: `Giao dịch ${transaction.txnCode || `#${txnId}`} đã được hoàn tiền.`
+      message: `Giao dịch ${transaction.txnCode || `#${txnId}`} đã được hoàn tiền.`,
     });
     if (selectedReceipt && (selectedReceipt.transaction_id || selectedReceipt.id) === txnId) {
       setSelectedReceipt(null);
@@ -303,14 +328,25 @@ export default function TransactionManagementPage({ user, onLogout }) {
       return `"${str.replace(/"/g, '""')}"`;
     };
 
-    const headers = ['Mã GD', 'Thời Gian', 'Khách Hàng', 'SĐT', 'Khoản Mục', 'Số Tiền (VNĐ)', 'Phương Thức', 'Trạng Thái', 'Ghi Chú'];
+    const headers = [
+      'Mã GD',
+      'Thời Gian',
+      'Khách Hàng',
+      'SĐT',
+      'Khoản Mục',
+      'Số Tiền (VNĐ)',
+      'Phương Thức',
+      'Trạng Thái',
+      'Ghi Chú',
+    ];
     const csvRows = [
       headers.map(sanitizeCsvCell).join(','),
       ...transactions.map((t) => {
         const catUpper = String(t.category || '').toUpperCase();
         const typeUpper = String(t.type || '').toUpperCase();
         const statusUpper = String(t.status || '').toUpperCase();
-        const isRefunded = statusUpper === 'REFUNDED' || statusUpper === 'HOÀN TIỀN' || catUpper === 'REFUND';
+        const isRefunded =
+          statusUpper === 'REFUNDED' || statusUpper === 'HOÀN TIỀN' || catUpper === 'REFUND';
         const isNegative = typeUpper === 'EXPENSE' || catUpper === 'MEMBER_WITHDRAW' || isRefunded;
         const rawAmt = Math.abs(Number(t.amount) || 0);
         const signedAmt = isNegative ? -rawAmt : rawAmt;
@@ -323,16 +359,19 @@ export default function TransactionManagementPage({ user, onLogout }) {
           sanitizeCsvCell(signedAmt),
           sanitizeCsvCell(t.paymentMethod || t.payment_method || ''),
           sanitizeCsvCell(t.status || ''),
-          sanitizeCsvCell(t.notes || '')
+          sanitizeCsvCell(t.notes || ''),
         ].join(',');
-      })
+      }),
     ];
 
     const blob = new Blob(['\uFEFF' + csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.setAttribute('href', url);
-    link.setAttribute('download', `transactions_ledger_${new Date().toISOString().slice(0, 10)}.csv`);
+    link.setAttribute(
+      'download',
+      `transactions_ledger_${new Date().toISOString().slice(0, 10)}.csv`
+    );
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -390,7 +429,11 @@ export default function TransactionManagementPage({ user, onLogout }) {
               onOpenCreateModal={() => setIsCreateModalOpen(true)}
             />
 
-            <TransactionKpiCards metrics={metrics} loading={loading} dateRange={filters.dateRange} />
+            <TransactionKpiCards
+              metrics={metrics}
+              loading={loading}
+              dateRange={filters.dateRange}
+            />
 
             <TransactionTable
               transactions={transactions}

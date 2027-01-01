@@ -25,7 +25,9 @@ export default function PricingPlanDetailModal({ isOpen, onClose, plan }) {
                   ID: #{plan.id}
                 </span>
               </div>
-              <p className="text-xs text-slate-500 font-medium">Bảng giá cước & Khung giờ khuyến mãi</p>
+              <p className="text-xs text-slate-500 font-medium">
+                Bảng giá cước & Khung giờ khuyến mãi
+              </p>
             </div>
           </div>
           <button
@@ -42,7 +44,9 @@ export default function PricingPlanDetailModal({ isOpen, onClose, plan }) {
           <div className="grid grid-cols-2 gap-3">
             <div className="p-3 bg-slate-50 rounded-xl border border-slate-200/80">
               <span className="text-slate-500 font-bold block mb-1">Mức Giá / Giờ</span>
-              <span className="text-xl font-black text-slate-900">{formatVND(plan.pricePerHour)}</span>
+              <span className="text-xl font-black text-slate-900">
+                {formatVND(plan.pricePerHour)}
+              </span>
             </div>
 
             <div className="p-3 bg-slate-50 rounded-xl border border-slate-200/80">
@@ -66,7 +70,7 @@ export default function PricingPlanDetailModal({ isOpen, onClose, plan }) {
           {/* Timing details */}
           <div className="p-3.5 bg-slate-50/80 rounded-xl border border-slate-200 space-y-2">
             <span className="font-bold text-slate-800 block">Quy Tắc Thời Gian Áp Dụng</span>
-            
+
             <div className="flex items-center gap-2 text-slate-700">
               <Clock className="w-4 h-4 text-amber-600 shrink-0" />
               <span>
@@ -99,7 +103,9 @@ export default function PricingPlanDetailModal({ isOpen, onClose, plan }) {
                 ))}
               </div>
             ) : (
-              <p className="text-slate-500 italic">Bảng giá áp dụng mặc định cho tất cả các máy tính.</p>
+              <p className="text-slate-500 italic">
+                Bảng giá áp dụng mặc định cho tất cả các máy tính.
+              </p>
             )}
           </div>
 
@@ -110,7 +116,9 @@ export default function PricingPlanDetailModal({ isOpen, onClose, plan }) {
               <span className="tabular-nums font-bold text-slate-900">P{plan.priority || 0}</span>
             </div>
             <div className="flex items-center gap-1.5 font-bold">
-              <span className={`w-2 h-2 rounded-full ${plan.isActive ? 'bg-emerald-500' : 'bg-slate-400'}`}></span>
+              <span
+                className={`w-2 h-2 rounded-full ${plan.isActive ? 'bg-emerald-500' : 'bg-slate-400'}`}
+              ></span>
               <span className={plan.isActive ? 'text-emerald-700' : 'text-slate-500'}>
                 {plan.isActive ? 'Đang Hoạt Động' : 'Đang Tạm Ngưng'}
               </span>

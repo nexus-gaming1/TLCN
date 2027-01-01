@@ -5,7 +5,7 @@ import {
   MESSAGE_SENDER,
   clearAiChatSessionStorage,
   loadPersistedChatState,
-  persistChatState
+  persistChatState,
 } from '../model/chat.types';
 import { aiChatService, formatChatTimestamp } from '../api/aiChatService';
 import { useAuth } from '../../../shared/context/AuthContext';
@@ -69,7 +69,7 @@ export function useAiSupportChat({ defaultOpen = false } = {}) {
       viewMode,
       activeSessionId,
       messages,
-      inputValue
+      inputValue,
     });
   }, [currentUserId, isOpen, viewMode, activeSessionId, messages, inputValue]);
 
@@ -105,9 +105,12 @@ export function useAiSupportChat({ defaultOpen = false } = {}) {
     if (!isOpen || !quota || quota.remaining >= quota.limit || !quota.resetInSeconds) {
       return undefined;
     }
-    const timer = setTimeout(() => {
-      refreshQuota();
-    }, quota.resetInSeconds * 1000 + 250);
+    const timer = setTimeout(
+      () => {
+        refreshQuota();
+      },
+      quota.resetInSeconds * 1000 + 250
+    );
     return () => clearTimeout(timer);
   }, [isOpen, quota, refreshQuota]);
 
@@ -159,7 +162,7 @@ export function useAiSupportChat({ defaultOpen = false } = {}) {
         id: `user-${Date.now()}`,
         sender: MESSAGE_SENDER.USER,
         lines: [trimmed],
-        timestamp: formatChatTimestamp()
+        timestamp: formatChatTimestamp(),
       };
 
       const historyPayload = messages
@@ -167,7 +170,7 @@ export function useAiSupportChat({ defaultOpen = false } = {}) {
         .slice(-MAX_HISTORY_MESSAGES)
         .map((msg) => ({
           sender: msg.sender,
-          text: msg.lines.join('\n')
+          text: msg.lines.join('\n'),
         }));
 
       const streamingBotId = `bot-${Date.now() + 1}`;
@@ -199,17 +202,15 @@ export function useAiSupportChat({ defaultOpen = false } = {}) {
                   id: streamingBotId,
                   sender: MESSAGE_SENDER.BOT,
                   lines: nextLines,
-                  timestamp: formatChatTimestamp()
-                }
+                  timestamp: formatChatTimestamp(),
+                },
               ]);
             } else {
               setMessages((prev) =>
-                prev.map((msg) =>
-                  msg.id === streamingBotId ? { ...msg, lines: nextLines } : msg
-                )
+                prev.map((msg) => (msg.id === streamingBotId ? { ...msg, lines: nextLines } : msg))
               );
             }
-          }
+          },
         });
 
         if (!hasStartedStreaming && result?.message) {
@@ -237,8 +238,8 @@ export function useAiSupportChat({ defaultOpen = false } = {}) {
             id: `bot-err-${Date.now()}`,
             sender: MESSAGE_SENDER.BOT,
             lines: [errorText],
-            timestamp: formatChatTimestamp()
-          }
+            timestamp: formatChatTimestamp(),
+          },
         ]);
       } finally {
         setIsTyping(false);
@@ -279,9 +280,7 @@ export function useAiSupportChat({ defaultOpen = false } = {}) {
       const sessionData = await aiChatService.getSessionMessages(sessionId);
       if (!sessionData) return;
       setActiveSessionId(sessionData.id);
-      setMessages(
-        sessionData.messages?.length ? sessionData.messages : [INITIAL_WELCOME_MESSAGE]
-      );
+      setMessages(sessionData.messages?.length ? sessionData.messages : [INITIAL_WELCOME_MESSAGE]);
       setShowQuickReplies(true);
       setIsTyping(false);
       setViewMode('chat');
@@ -345,6 +344,6 @@ export function useAiSupportChat({ defaultOpen = false } = {}) {
     messagesEndRef,
     handleSendMessage,
     handleQuickReply,
-    resetConversation
+    resetConversation,
   };
 }

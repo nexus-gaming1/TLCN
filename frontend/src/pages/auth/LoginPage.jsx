@@ -11,7 +11,8 @@ import GoogleSetupModal from '../../features/auth/ui/GoogleSetupModal';
 import { useAuth } from '../../shared/context/AuthContext';
 
 const OAUTH_ERROR_MESSAGES = {
-  google_not_configured: 'Đăng nhập Google chưa được cấu hình trên máy chủ (thiếu GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET).',
+  google_not_configured:
+    'Đăng nhập Google chưa được cấu hình trên máy chủ (thiếu GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET).',
   access_denied: 'Bạn đã hủy quá trình đăng nhập bằng Google.',
   invalid_state: 'Phiên xác thực Google không hợp lệ hoặc đã hết hạn. Vui lòng thử lại.',
   missing_code: 'Không nhận được mã xác thực từ Google. Vui lòng thử lại.',
@@ -46,7 +47,11 @@ export default function LoginPage({ onLoginSuccess }) {
     <>
       {/* Top Header Navigation */}
       <header className="flex items-center justify-between pb-2" data-purpose="brand-header">
-        <a className="flex items-center space-x-2.5 group" href="/" title="NEXUS Cyber Command Home">
+        <a
+          className="flex items-center space-x-2.5 group"
+          href="/"
+          title="NEXUS Cyber Command Home"
+        >
           <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-brand-600 via-brand-500 to-sky-400 flex items-center justify-center shadow-md shadow-brand-500/25 group-hover:scale-105 transition-transform duration-200">
             <svg
               aria-hidden="true"
@@ -72,7 +77,9 @@ export default function LoginPage({ onLoginSuccess }) {
                 CLOUD
               </span>
             </div>
-            <p className="text-[10px] tracking-widest text-slate-500 font-semibold uppercase">Cyber OS &amp; Cloud Gaming</p>
+            <p className="text-[10px] tracking-widest text-slate-500 font-semibold uppercase">
+              Cyber OS &amp; Cloud Gaming
+            </p>
           </div>
         </a>
       </header>
@@ -80,8 +87,12 @@ export default function LoginPage({ onLoginSuccess }) {
       {/* Main Login Form Wrapper */}
       <div className="my-auto py-2 max-w-md w-full mx-auto" data-purpose="login-form-area">
         <div className="mb-5 text-left w-full">
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 text-left">Chào mừng trở lại!</h1>
-          <p className="text-xs sm:text-sm text-slate-600 mt-1.5 text-left leading-snug">Đăng nhập tài khoản hội viên để mở khóa trạm máy và quản lý giờ chơi.</p>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 text-left">
+            Chào mừng trở lại!
+          </h1>
+          <p className="text-xs sm:text-sm text-slate-600 mt-1.5 text-left leading-snug">
+            Đăng nhập tài khoản hội viên để mở khóa trạm máy và quản lý giờ chơi.
+          </p>
         </div>
 
         {oauthErrorMessage && (
@@ -124,7 +135,13 @@ export default function LoginPage({ onLoginSuccess }) {
       >
         <div className="flex items-center space-x-3 text-xs text-slate-700 font-medium">
           <span className="inline-flex items-center">
-            <svg aria-hidden="true" className="w-4 h-4 text-emerald-500 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg
+              aria-hidden="true"
+              className="w-4 h-4 text-emerald-500 mr-1.5"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
               <path
                 d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"
                 strokeLinecap="round"
@@ -144,7 +161,7 @@ export default function LoginPage({ onLoginSuccess }) {
 
   const rightContent = <ShowcaseVisuals />;
 
-return (
+  return (
     <>
       <SplitScreenLayout leftContent={leftContent} rightContent={rightContent} />
       <RegisterModal
@@ -152,10 +169,7 @@ return (
         onClose={() => setIsRegisterOpen(false)}
         onSuccess={handleNewMemberAuthenticated}
       />
-      <ForgotPasswordModal
-        isOpen={isForgotOpen}
-        onClose={() => setIsForgotOpen(false)}
-      />
+      <ForgotPasswordModal isOpen={isForgotOpen} onClose={() => setIsForgotOpen(false)} />
       <GoogleSetupModal
         isOpen={isGoogleSetupOpen}
         onClose={handleCloseGoogleSetup}

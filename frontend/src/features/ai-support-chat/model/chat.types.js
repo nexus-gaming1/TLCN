@@ -23,7 +23,7 @@
 
 export const MESSAGE_SENDER = Object.freeze({
   BOT: 'bot',
-  USER: 'user'
+  USER: 'user',
 });
 
 /** @type {ChatMessage} */
@@ -33,12 +33,12 @@ export const INITIAL_WELCOME_MESSAGE = {
   lines: [
     'Xin chào! 👋',
     'Mình là trợ lý AI của NEXUS Cloud Gaming.',
-    'Mình có thể hỗ trợ gì cho bạn hôm nay?'
+    'Mình có thể hỗ trợ gì cho bạn hôm nay?',
   ],
   timestamp: new Date().toLocaleTimeString('vi-VN', {
     hour: '2-digit',
-    minute: '2-digit'
-  })
+    minute: '2-digit',
+  }),
 };
 
 /** @type {QuickReplyItem[]} */
@@ -46,23 +46,23 @@ export const DEFAULT_QUICK_REPLIES = [
   {
     id: 'remote_rental',
     label: 'Thuê máy từ xa',
-    iconName: 'Monitor'
+    iconName: 'Monitor',
   },
   {
     id: 'wallet_topup',
     label: 'Nạp tiền & Ví',
-    iconName: 'CreditCard'
+    iconName: 'CreditCard',
   },
   {
     id: 'combo_plans',
     label: 'Gói Combo Time',
-    iconName: 'Package'
+    iconName: 'Package',
   },
   {
     id: 'talk_to_agent',
     label: 'Gặp nhân viên',
-    iconName: 'User'
-  }
+    iconName: 'User',
+  },
 ];
 
 export const CHAT_STORAGE_PREFIX = 'nexus_ai_support_chat_state_v1';
@@ -111,7 +111,7 @@ export function loadPersistedChatState(
         Array.isArray(parsed.messages) && parsed.messages.length > 0
           ? parsed.messages
           : [INITIAL_WELCOME_MESSAGE],
-      inputValue: typeof parsed.inputValue === 'string' ? parsed.inputValue : ''
+      inputValue: typeof parsed.inputValue === 'string' ? parsed.inputValue : '',
     };
   } catch {
     return null;
@@ -130,7 +130,7 @@ export function persistChatState(
       storageKey,
       JSON.stringify({
         userId,
-        ...state
+        ...state,
       })
     );
     return true;

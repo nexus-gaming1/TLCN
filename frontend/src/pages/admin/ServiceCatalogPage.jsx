@@ -12,7 +12,18 @@ import CreateItemModal from '../../features/catalog/ui/CreateItemModal';
 import CategoryFormModal from '../../features/catalog/ui/CategoryFormModal';
 import ConfirmCatalogDeleteModal from '../../features/catalog/ui/ConfirmCatalogDeleteModal';
 import ComboManagementSection from '../../features/catalog/ui/ComboManagementSection';
-import { Package, Utensils, Plus, FolderPlus, RefreshCw, Clock, Search, Tag, Filter, X } from 'lucide-react';
+import {
+  Package,
+  Utensils,
+  Plus,
+  FolderPlus,
+  RefreshCw,
+  Clock,
+  Search,
+  Tag,
+  Filter,
+  X,
+} from 'lucide-react';
 
 export default function ServiceCatalogPage({ user, onLogout }) {
   const { role } = useAuth();
@@ -92,7 +103,7 @@ export default function ServiceCatalogPage({ user, onLogout }) {
       kind: 'category',
       id: categoryId,
       title: 'Xóa danh mục dịch vụ',
-      message: `Bạn có chắc chắn muốn xóa ${target?.name ? `danh mục "${target.name}"` : 'danh mục này'}? Thao tác này không thể hoàn tác.`
+      message: `Bạn có chắc chắn muốn xóa ${target?.name ? `danh mục "${target.name}"` : 'danh mục này'}? Thao tác này không thể hoàn tác.`,
     });
   };
 
@@ -114,7 +125,8 @@ export default function ServiceCatalogPage({ user, onLogout }) {
       kind: 'item',
       id: itemId,
       title: 'Xóa sản phẩm',
-      message: 'Bạn có chắc chắn muốn xóa món dịch vụ này khỏi thực đơn? Thao tác này không thể hoàn tác.'
+      message:
+        'Bạn có chắc chắn muốn xóa món dịch vụ này khỏi thực đơn? Thao tác này không thể hoàn tác.',
     });
   };
 
@@ -136,7 +148,11 @@ export default function ServiceCatalogPage({ user, onLogout }) {
       await catalogService.adjustItemStock(itemId, delta);
       await fetchCatalog();
     } catch (err) {
-      showToast('Không thể điều chỉnh tồn kho', err.message || 'Lỗi khi điều chỉnh tồn kho', 'error');
+      showToast(
+        'Không thể điều chỉnh tồn kho',
+        err.message || 'Lỗi khi điều chỉnh tồn kho',
+        'error'
+      );
     }
   };
 
@@ -144,11 +160,13 @@ export default function ServiceCatalogPage({ user, onLogout }) {
     setActionError('');
     try {
       await catalogService.updateItem(item.service_item_id, {
-        is_available: !item.is_available
+        is_available: !item.is_available,
       });
       await fetchCatalog();
     } catch (err) {
-      setActionError(err.response?.data?.message || err.message || 'Lỗi khi cập nhật trạng thái món');
+      setActionError(
+        err.response?.data?.message || err.message || 'Lỗi khi cập nhật trạng thái món'
+      );
     }
   };
 
@@ -158,7 +176,9 @@ export default function ServiceCatalogPage({ user, onLogout }) {
     const hasFilter = Boolean(keyword) || categoryFilter !== 'all' || statusFilter !== 'all';
 
     return categories
-      .filter((cat) => categoryFilter === 'all' || String(cat.category_id) === String(categoryFilter))
+      .filter(
+        (cat) => categoryFilter === 'all' || String(cat.category_id) === String(categoryFilter)
+      )
       .map((cat) => {
         const items = (cat.ServiceItems || []).filter((item) => {
           if (keyword) {
@@ -182,7 +202,8 @@ export default function ServiceCatalogPage({ user, onLogout }) {
       .filter((cat) => !hasFilter || cat.ServiceItems.length > 0);
   }, [categories, searchQuery, categoryFilter, statusFilter]);
 
-  const hasActiveFnbFilters = Boolean(searchQuery.trim()) || categoryFilter !== 'all' || statusFilter !== 'all';
+  const hasActiveFnbFilters =
+    Boolean(searchQuery.trim()) || categoryFilter !== 'all' || statusFilter !== 'all';
 
   return (
     <div className="bg-[#F8F9FA] font-sans text-slate-900 antialiased min-h-screen">
@@ -217,10 +238,11 @@ export default function ServiceCatalogPage({ user, onLogout }) {
                 <button
                   type="button"
                   onClick={() => setActiveTab('fnb')}
-                  className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${activeTab === 'fnb'
-                    ? 'bg-cyan-50 text-cyan-700 border border-cyan-200 shadow-2xs'
-                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-                    }`}
+                  className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${
+                    activeTab === 'fnb'
+                      ? 'bg-cyan-50 text-cyan-700 border border-cyan-200 shadow-2xs'
+                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                  }`}
                 >
                   <Utensils className="w-4 h-4" />
                   <span>Sản Phẩm &amp; Hàng Hóa</span>
@@ -232,10 +254,11 @@ export default function ServiceCatalogPage({ user, onLogout }) {
                 <button
                   type="button"
                   onClick={() => setActiveTab('combo')}
-                  className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${activeTab === 'combo'
-                    ? 'bg-cyan-50 text-cyan-700 border border-cyan-200 shadow-2xs'
-                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-                    }`}
+                  className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${
+                    activeTab === 'combo'
+                      ? 'bg-cyan-50 text-cyan-700 border border-cyan-200 shadow-2xs'
+                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                  }`}
                 >
                   <Clock className="w-4 h-4" />
                   <span>Gói Combo Time &amp; Giờ Chơi</span>
@@ -254,7 +277,9 @@ export default function ServiceCatalogPage({ user, onLogout }) {
                     title="Tải lại dữ liệu"
                     aria-label="Tải lại danh sách sản phẩm"
                   >
-                    <RefreshCw className={`w-4 h-4 text-slate-500 ${loading ? 'animate-spin' : ''}`} />
+                    <RefreshCw
+                      className={`w-4 h-4 text-slate-500 ${loading ? 'animate-spin' : ''}`}
+                    />
                   </button>
 
                   {!isReadOnly && (
@@ -421,7 +446,7 @@ export default function ServiceCatalogPage({ user, onLogout }) {
           {/* Footer */}
           <Footer />
         </main>
-      </div >
+      </div>
 
       {/* Các Modal quản trị Danh mục & Món dịch vụ */}
       {!isReadOnly && (
@@ -457,6 +482,6 @@ export default function ServiceCatalogPage({ user, onLogout }) {
           />
         </>
       )}
-    </div >
+    </div>
   );
 }

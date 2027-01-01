@@ -101,7 +101,7 @@ export default function ReportPaidOrdersLookup({
   itemColHeader,
   emptyMessage,
   ordersPage,
-  onPageChange
+  onPageChange,
 }) {
   const [expanded, setExpanded] = useState(false);
 

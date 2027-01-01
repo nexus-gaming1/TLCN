@@ -15,7 +15,7 @@ import BotAvatar from './BotAvatar';
  */
 export default function AiSupportChatWidget({
   defaultOpen = false,
-  positionClassName = 'bottom-5 right-5'
+  positionClassName = 'bottom-5 right-5',
 }) {
   const {
     isOpen,
@@ -39,7 +39,7 @@ export default function AiSupportChatWidget({
     messagesEndRef,
     handleSendMessage,
     handleQuickReply,
-    resetConversation
+    resetConversation,
   } = useAiSupportChat({ defaultOpen });
 
   return (

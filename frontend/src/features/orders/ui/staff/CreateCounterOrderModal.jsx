@@ -174,9 +174,7 @@ function useCounterOrderResources({
 
 function CounterMenuGrid({ loadingMenu, filteredMenu, selectedQtyMap, onAddItem }) {
   if (loadingMenu) {
-    return (
-      <p className="text-center text-slate-400 text-xs py-12">Đang tải danh mục dịch vụ...</p>
-    );
+    return <p className="text-center text-slate-400 text-xs py-12">Đang tải danh mục dịch vụ...</p>;
   }
   if (filteredMenu.length === 0) {
     return (
@@ -479,7 +477,7 @@ export default function CreateCounterOrderModal({
     0
   );
 
-  const activeMember = lockedMember ? (freshLockedMember || lockedMember) : selectedMember;
+  const activeMember = lockedMember ? freshLockedMember || lockedMember : selectedMember;
   const activeRealBalance = Number.parseFloat(activeMember?.real_balance || 0);
   const activeBonusBalance = Number.parseFloat(activeMember?.bonus_balance || 0);
   const activeStationName =
@@ -530,7 +528,10 @@ export default function CreateCounterOrderModal({
     setSubmitting(true);
     setErrorMsg('');
     try {
-      const { paymentMethod, collectNow } = resolveCounterPaymentPayload(paymentMode, instantMethod);
+      const { paymentMethod, collectNow } = resolveCounterPaymentPayload(
+        paymentMode,
+        instantMethod
+      );
       const payload = {
         target_member_id: activeMember.member_id,
         paymentMethod,

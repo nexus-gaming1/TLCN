@@ -12,7 +12,7 @@ import {
   Headphones,
   Layers,
   CheckSquare,
-  Square
+  Square,
 } from 'lucide-react';
 
 const HARDWARE_FIELDS = [
@@ -23,7 +23,7 @@ const HARDWARE_FIELDS = [
     iconColor: 'text-sky-600',
     listKey: 'cpus',
     placeholder: 'Nhập tên CPU tùy chỉnh...',
-    extractValue: (hw) => hw?.cpu?.model || ''
+    extractValue: (hw) => hw?.cpu?.model || '',
   },
   {
     key: 'gpu',
@@ -32,7 +32,7 @@ const HARDWARE_FIELDS = [
     iconColor: 'text-indigo-600',
     listKey: 'gpus',
     placeholder: 'Nhập tên GPU tùy chỉnh...',
-    extractValue: (hw) => hw?.gpu?.model || ''
+    extractValue: (hw) => hw?.gpu?.model || '',
   },
   {
     key: 'ram',
@@ -41,7 +41,7 @@ const HARDWARE_FIELDS = [
     iconColor: 'text-purple-600',
     listKey: 'rams',
     placeholder: 'Nhập dung lượng/bus RAM tùy chỉnh...',
-    extractValue: (hw) => hw?.ram?.capacity || ''
+    extractValue: (hw) => hw?.ram?.capacity || '',
   },
   {
     key: 'storage',
@@ -50,7 +50,7 @@ const HARDWARE_FIELDS = [
     iconColor: 'text-emerald-600',
     listKey: 'storages',
     placeholder: 'Nhập chuẩn SAN Boot/SSD...',
-    extractValue: (hw) => hw?.storage?.type || ''
+    extractValue: (hw) => hw?.storage?.type || '',
   },
   {
     key: 'monitor',
@@ -59,7 +59,7 @@ const HARDWARE_FIELDS = [
     iconColor: 'text-amber-600',
     listKey: 'monitors',
     placeholder: 'Nhập kích thước & tần số quét...',
-    extractValue: (hw) => hw?.monitor || ''
+    extractValue: (hw) => hw?.monitor || '',
   },
   {
     key: 'gear',
@@ -68,8 +68,8 @@ const HARDWARE_FIELDS = [
     iconColor: 'text-rose-600',
     listKey: 'gears',
     placeholder: 'Nhập bàn phím, chuột, tai nghe...',
-    extractValue: (hw) => hw?.gear || ''
-  }
+    extractValue: (hw) => hw?.gear || '',
+  },
 ];
 
 /**
@@ -85,7 +85,7 @@ export default function HardwareProfileFormModal({
   zones = [],
   computers = [],
   hardwarePresets = {},
-  existingProfiles = []
+  existingProfiles = [],
 }) {
   const isEditMode = mode === 'edit';
   const presets = hardwarePresets || {};
@@ -93,7 +93,7 @@ export default function HardwareProfileFormModal({
   const [formData, setFormData] = useState({
     profileName: '',
     zoneId: '1',
-    description: ''
+    description: '',
   });
 
   const [specsState, setSpecsState] = useState({
@@ -102,7 +102,7 @@ export default function HardwareProfileFormModal({
     ram: { select: '', custom: '' },
     storage: { select: '', custom: '' },
     monitor: { select: '', custom: '' },
-    gear: { select: '', custom: '' }
+    gear: { select: '', custom: '' },
   });
 
   const [selectedComputers, setSelectedComputers] = useState([]);
@@ -122,13 +122,13 @@ export default function HardwareProfileFormModal({
 
         if (isEditMode) {
           newSpecs[field.key] = {
-            select: isInList ? rawVal : (rawVal ? 'custom' : (list[0] || 'custom')),
-            custom: isInList ? '' : rawVal
+            select: isInList ? rawVal : rawVal ? 'custom' : list[0] || 'custom',
+            custom: isInList ? '' : rawVal,
           };
         } else {
           newSpecs[field.key] = {
             select: list.length > 0 ? list[0] : 'custom',
-            custom: ''
+            custom: '',
           };
         }
       });
@@ -138,8 +138,12 @@ export default function HardwareProfileFormModal({
       if (isEditMode && hardware) {
         setFormData({
           profileName: hardware.profileName || hardware.id || '',
-          zoneId: hardware.zoneId ? String(hardware.zoneId) : (zones[0]?.zone_id ? String(zones[0].zone_id) : '1'),
-          description: hardware.description || ''
+          zoneId: hardware.zoneId
+            ? String(hardware.zoneId)
+            : zones[0]?.zone_id
+              ? String(zones[0].zone_id)
+              : '1',
+          description: hardware.description || '',
         });
         setSelectedComputers(hardware.assignedComputers || (hardware.id ? [hardware.id] : []));
       } else {
@@ -148,8 +152,12 @@ export default function HardwareProfileFormModal({
         );
         setFormData({
           profileName: '',
-          zoneId: firstAvailableZone ? String(firstAvailableZone.zone_id) : (zones[0]?.zone_id ? String(zones[0].zone_id) : '1'),
-          description: ''
+          zoneId: firstAvailableZone
+            ? String(firstAvailableZone.zone_id)
+            : zones[0]?.zone_id
+              ? String(zones[0].zone_id)
+              : '1',
+          description: '',
         });
         setSelectedComputers([]);
       }
@@ -163,14 +171,14 @@ export default function HardwareProfileFormModal({
   const handleSpecSelectChange = (key, val) => {
     setSpecsState((prev) => ({
       ...prev,
-      [key]: { ...prev[key], select: val }
+      [key]: { ...prev[key], select: val },
     }));
   };
 
   const handleSpecCustomChange = (key, val) => {
     setSpecsState((prev) => ({
       ...prev,
-      [key]: { ...prev[key], custom: val }
+      [key]: { ...prev[key], custom: val },
     }));
   };
 
@@ -245,7 +253,8 @@ export default function HardwareProfileFormModal({
       const isSameZone = String(p.zoneId) === String(formData.zoneId);
       if (!isSameZone) return false;
       if (!isEditMode) return true;
-      const isCurrentEditing = (hardware?.profile_id && p.profile_id === hardware.profile_id) ||
+      const isCurrentEditing =
+        (hardware?.profile_id && p.profile_id === hardware.profile_id) ||
         (hardware?.id && p.id === hardware.id) ||
         (hardware?.profileName && p.profileName === hardware.profileName);
       return !isCurrentEditing;
@@ -271,23 +280,23 @@ export default function HardwareProfileFormModal({
         description: formData.description.trim(),
         cpu: {
           model: finalSpecs.cpu,
-          specs: hardware?.cpu?.specs || 'Hiệu năng cao'
+          specs: hardware?.cpu?.specs || 'Hiệu năng cao',
         },
         ram: {
           capacity: finalSpecs.ram,
-          specs: hardware?.ram?.specs || 'Low-latency'
+          specs: hardware?.ram?.specs || 'Low-latency',
         },
         gpu: {
           model: finalSpecs.gpu,
-          edition: hardware?.gpu?.edition || 'Gaming Edition'
+          edition: hardware?.gpu?.edition || 'Gaming Edition',
         },
         storage: {
           type: finalSpecs.storage,
-          specs: hardware?.storage?.specs || 'High-Speed'
+          specs: hardware?.storage?.specs || 'High-Speed',
         },
         monitor: finalSpecs.monitor,
         gear: finalSpecs.gear,
-        assignedComputers: selectedComputers
+        assignedComputers: selectedComputers,
       };
     } else {
       payload = {
@@ -305,7 +314,7 @@ export default function HardwareProfileFormModal({
         monitor: finalSpecs.monitor,
         gear: finalSpecs.gear,
         assignedComputers: selectedComputers,
-        telemetry: { cpuTemp: 48, gpuTemp: 45, fanSpeed: '55%', sanPing: '0.20ms' }
+        telemetry: { cpuTemp: 48, gpuTemp: 45, fanSpeed: '55%', sanPing: '0.20ms' },
       };
     }
 
@@ -326,19 +335,20 @@ export default function HardwareProfileFormModal({
   const ModalIcon = isEditMode ? Edit3 : PlusCircle;
   const headerTheme = isEditMode
     ? {
-      bgIcon: 'bg-indigo-600',
-      title: `Chỉnh Sửa Mẫu Cấu Hình: ${hardware?.profileName || hardware?.id}`,
-      subTitle: 'Cập nhật thông số linh kiện & Gán máy trạm áp dụng hàng loạt',
-      btnText: 'Lưu Thay Đổi Cấu Hình',
-      btnBg: 'bg-indigo-600 hover:bg-indigo-700'
-    }
+        bgIcon: 'bg-indigo-600',
+        title: `Chỉnh Sửa Mẫu Cấu Hình: ${hardware?.profileName || hardware?.id}`,
+        subTitle: 'Cập nhật thông số linh kiện & Gán máy trạm áp dụng hàng loạt',
+        btnText: 'Lưu Thay Đổi Cấu Hình',
+        btnBg: 'bg-indigo-600 hover:bg-indigo-700',
+      }
     : {
-      bgIcon: 'bg-sky-600',
-      title: 'Tạo Mẫu Cấu Hình Phần Cứng (Hardware Profile)',
-      subTitle: 'Thiết lập gói cấu hình chuẩn (CPU, GPU, RAM, SAN Boot, Peripherals) & Áp dụng hàng loạt',
-      btnText: '+ Lưu Mẫu Cấu Hình',
-      btnBg: 'bg-sky-600 hover:bg-sky-700'
-    };
+        bgIcon: 'bg-sky-600',
+        title: 'Tạo Mẫu Cấu Hình Phần Cứng (Hardware Profile)',
+        subTitle:
+          'Thiết lập gói cấu hình chuẩn (CPU, GPU, RAM, SAN Boot, Peripherals) & Áp dụng hàng loạt',
+        btnText: '+ Lưu Mẫu Cấu Hình',
+        btnBg: 'bg-sky-600 hover:bg-sky-700',
+      };
 
   return (
     <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
@@ -346,7 +356,9 @@ export default function HardwareProfileFormModal({
         {/* Header */}
         <div className="px-4 sm:px-6 py-3.5 border-b border-slate-100 flex items-center justify-between gap-3 shrink-0 bg-slate-50/80">
           <div className="flex items-center gap-3 min-w-0">
-            <div className={`w-9 h-9 rounded-xl ${headerTheme.bgIcon} text-white flex items-center justify-center font-bold shadow-xs shrink-0`}>
+            <div
+              className={`w-9 h-9 rounded-xl ${headerTheme.bgIcon} text-white flex items-center justify-center font-bold shadow-xs shrink-0`}
+            >
               <ModalIcon className="w-5 h-5" />
             </div>
             <div className="min-w-0">
@@ -376,7 +388,10 @@ export default function HardwareProfileFormModal({
         )}
 
         {/* Form Body - Scrollable */}
-        <form onSubmit={handleSubmit} className="p-4 sm:p-6 overflow-y-auto space-y-5 flex-1 text-xs">
+        <form
+          onSubmit={handleSubmit}
+          className="p-4 sm:p-6 overflow-y-auto space-y-5 flex-1 text-xs"
+        >
           {/* SECTION 1: Thông tin chung gói cấu hình */}
           <div className="space-y-3">
             <div className="flex items-center gap-2 text-slate-900 font-extrabold text-xs uppercase tracking-wider border-b border-slate-100 pb-2">
@@ -401,8 +416,12 @@ export default function HardwareProfileFormModal({
 
               <div>
                 <label className="block font-bold text-slate-700 mb-1 text-[11px] flex items-center justify-between">
-                  <span>Phân khu chuẩn (Zone) <span className="text-rose-500">*</span></span>
-                  <span className="text-[10px] text-sky-600 font-bold">1 Phân khu = 1 Cấu hình</span>
+                  <span>
+                    Phân khu chuẩn (Zone) <span className="text-rose-500">*</span>
+                  </span>
+                  <span className="text-[10px] text-sky-600 font-bold">
+                    1 Phân khu = 1 Cấu hình
+                  </span>
                 </label>
                 <select
                   value={formData.zoneId}
@@ -414,7 +433,8 @@ export default function HardwareProfileFormModal({
                       const isSameZone = String(p.zoneId) === String(z.zone_id);
                       if (!isSameZone) return false;
                       if (!isEditMode) return true;
-                      const isCurrentEditing = (hardware?.profile_id && p.profile_id === hardware.profile_id) ||
+                      const isCurrentEditing =
+                        (hardware?.profile_id && p.profile_id === hardware.profile_id) ||
                         (hardware?.id && p.id === hardware.id) ||
                         (hardware?.profileName && p.profileName === hardware.profileName);
                       return !isCurrentEditing;
@@ -426,9 +446,16 @@ export default function HardwareProfileFormModal({
                         key={z.zone_id}
                         value={z.zone_id}
                         disabled={isTaken}
-                        className={isTaken ? 'text-slate-400 bg-slate-100 italic' : 'text-slate-900 font-medium'}
+                        className={
+                          isTaken
+                            ? 'text-slate-400 bg-slate-100 italic'
+                            : 'text-slate-900 font-medium'
+                        }
                       >
-                        {z.zone_name} {isTaken ? `(Đã có cấu hình: ${assignedProfile.profileName || assignedProfile.id})` : '✓ Sẵn sàng'}
+                        {z.zone_name}{' '}
+                        {isTaken
+                          ? `(Đã có cấu hình: ${assignedProfile.profileName || assignedProfile.id})`
+                          : '✓ Sẵn sàng'}
                       </option>
                     );
                   })}
@@ -440,7 +467,9 @@ export default function HardwareProfileFormModal({
             </div>
 
             <div>
-              <label className="block font-bold text-slate-700 mb-1 text-[11px]">Mô tả / Ghi chú kỹ thuật</label>
+              <label className="block font-bold text-slate-700 mb-1 text-[11px]">
+                Mô tả / Ghi chú kỹ thuật
+              </label>
               <input
                 type="text"
                 placeholder="VD: Dàn máy chuyên phục vụ giải đấu FPS, màn hình 240Hz..."
@@ -461,7 +490,10 @@ export default function HardwareProfileFormModal({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               {HARDWARE_FIELDS.map((field) => {
                 const list = presets[field.listKey] || [];
-                const fieldState = specsState[field.key] || { select: list[0] || 'custom', custom: '' };
+                const fieldState = specsState[field.key] || {
+                  select: list[0] || 'custom',
+                  custom: '',
+                };
                 const IconComponent = field.icon;
 
                 return (
@@ -475,7 +507,11 @@ export default function HardwareProfileFormModal({
                       className="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold text-slate-900 focus:bg-white focus:ring-2 focus:ring-sky-500/30 outline-none cursor-pointer"
                     >
                       {list.map((item, idx) => (
-                        <option key={idx} value={item} className="text-xs font-medium text-slate-800">
+                        <option
+                          key={idx}
+                          value={item}
+                          className="text-xs font-medium text-slate-800"
+                        >
                           {item}
                         </option>
                       ))}
@@ -517,7 +553,8 @@ export default function HardwareProfileFormModal({
             </div>
 
             <p className="text-[11px] text-slate-500 font-medium">
-              Hoặc để trống mục này, việc gán máy sẽ do màn hình &quot;Quản Lý Máy Trạm&quot; thực hiện sau.
+              Hoặc để trống mục này, việc gán máy sẽ do màn hình &quot;Quản Lý Máy Trạm&quot; thực
+              hiện sau.
             </p>
 
             {computers.length > 0 ? (
@@ -530,12 +567,17 @@ export default function HardwareProfileFormModal({
                       type="button"
                       key={compName}
                       onClick={() => toggleSelectComputer(compName)}
-                      className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-bold transition-all text-left ${isChecked
-                        ? 'bg-sky-600 text-white border-sky-600 shadow-2xs'
-                        : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
-                        }`}
+                      className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-bold transition-all text-left ${
+                        isChecked
+                          ? 'bg-sky-600 text-white border-sky-600 shadow-2xs'
+                          : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
+                      }`}
                     >
-                      {isChecked ? <CheckSquare className="w-3.5 h-3.5 shrink-0 text-white" /> : <Square className="w-3.5 h-3.5 shrink-0 text-slate-400" />}
+                      {isChecked ? (
+                        <CheckSquare className="w-3.5 h-3.5 shrink-0 text-white" />
+                      ) : (
+                        <Square className="w-3.5 h-3.5 shrink-0 text-slate-400" />
+                      )}
                       <span className="truncate">{compName}</span>
                     </button>
                   );
@@ -543,7 +585,8 @@ export default function HardwareProfileFormModal({
               </div>
             ) : (
               <div className="p-3 bg-slate-50 rounded-xl text-slate-500 font-medium text-xs text-center border border-slate-200">
-                Chưa có dữ liệu danh sách máy trạm để gán trực tiếp. Bạn có thể lưu mẫu cấu hình này để gán sau.
+                Chưa có dữ liệu danh sách máy trạm để gán trực tiếp. Bạn có thể lưu mẫu cấu hình này
+                để gán sau.
               </div>
             )}
           </div>

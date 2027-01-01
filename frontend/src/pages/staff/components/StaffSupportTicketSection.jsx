@@ -25,7 +25,14 @@ function getOrderRefundInfo(ticket) {
   return { orderTotal, alreadyRefunded, remainingRefundable };
 }
 
-function ActiveTicketsGrid({ loading, tickets, onProcessTicket, onOpenResolve, onOpenRefund, onOpenReject }) {
+function ActiveTicketsGrid({
+  loading,
+  tickets,
+  onProcessTicket,
+  onOpenResolve,
+  onOpenRefund,
+  onOpenReject,
+}) {
   if (loading) {
     return (
       <div className="py-20 text-center text-slate-400 text-xs font-medium">
@@ -119,7 +126,13 @@ export default function StaffSupportTicketSection({
   const handleConfirmReject = (e) => {
     e.preventDefault();
     if (!rejectModalTicket || !rejectReason.trim()) return;
-    onProcessTicket(rejectModalTicket.request_id, 'REJECT', null, rejectReason.trim(), rejectModalTicket.type);
+    onProcessTicket(
+      rejectModalTicket.request_id,
+      'REJECT',
+      null,
+      rejectReason.trim(),
+      rejectModalTicket.type
+    );
     setRejectModalTicket(null);
     setRejectReason('');
   };

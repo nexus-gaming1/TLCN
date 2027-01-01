@@ -7,7 +7,7 @@ function formatHistoryDate(timestamp) {
     hour: '2-digit',
     minute: '2-digit',
     day: '2-digit',
-    month: '2-digit'
+    month: '2-digit',
   });
 }
 
@@ -21,7 +21,7 @@ export default function ChatHistoryView({
   onSelectSession,
   onDeleteSession,
   onClearAll,
-  onBack
+  onBack,
 }) {
   return (
     <div className="flex-1 flex flex-col bg-white overflow-hidden">
@@ -53,9 +53,7 @@ export default function ChatHistoryView({
             <div className="w-11 h-11 rounded-full bg-[#EFF6FF] flex items-center justify-center text-[#0E55E5] mb-3">
               <MessageSquare className="w-5 h-5" />
             </div>
-            <p className="text-[14px] font-semibold text-[#1F2937]">
-              Chưa có lịch sử trò chuyện
-            </p>
+            <p className="text-[14px] font-semibold text-[#1F2937]">Chưa có lịch sử trò chuyện</p>
             <p className="text-[12.5px] text-[#6B7280] mt-1">
               Các cuộc trò chuyện của bạn sẽ tự động được lưu lại tại đây.
             </p>
@@ -96,9 +94,7 @@ export default function ChatHistoryView({
                     )}
                   </div>
                   {preview && (
-                    <p className="text-[12px] text-[#6B7280] truncate mt-0.5">
-                      {preview}
-                    </p>
+                    <p className="text-[12px] text-[#6B7280] truncate mt-0.5">{preview}</p>
                   )}
                   <span className="block text-[11px] text-[#9CA3AF] mt-1">
                     {formatHistoryDate(session.updatedAt)}

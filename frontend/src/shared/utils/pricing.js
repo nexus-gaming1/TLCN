@@ -14,20 +14,26 @@ export function findPricingPlan(station, at = new Date(), preferredType = 'REMOT
   if (!station) return null;
 
   const zone = station.ComputerZone || station.zone || {};
-  const rawPlans = zone?.PricingPlans || zone?.pricing_plans || station.PricingPlans || station.pricing_plans;
+  const rawPlans =
+    zone?.PricingPlans || zone?.pricing_plans || station.PricingPlans || station.pricing_plans;
 
   const normalizePlan = (p) => {
     if (!p) return null;
-    const rate = p.price_per_hour != null
-      ? Number(p.price_per_hour)
-      : (p.hourly_rate != null ? Number(p.hourly_rate) : (p.price != null ? Number(p.price) : 0));
+    const rate =
+      p.price_per_hour != null
+        ? Number(p.price_per_hour)
+        : p.hourly_rate != null
+          ? Number(p.hourly_rate)
+          : p.price != null
+            ? Number(p.price)
+            : 0;
     const title = p.name || p.plan_name || 'Gói cước theo giờ';
     return {
       ...p,
       price_per_hour: rate,
       hourly_rate: rate,
       name: title,
-      plan_name: title
+      plan_name: title,
     };
   };
 
@@ -37,7 +43,7 @@ export function findPricingPlan(station, at = new Date(), preferredType = 'REMOT
       return normalizePlan({
         name: 'Gói cước tiêu chuẩn',
         price_per_hour: fallbackRate,
-        plan_type: preferredType
+        plan_type: preferredType,
       });
     }
     return null;
@@ -58,7 +64,7 @@ export function findPricingPlan(station, at = new Date(), preferredType = 'REMOT
       return normalizePlan({
         name: 'Gói cước tiêu chuẩn',
         price_per_hour: fallbackRate,
-        plan_type: preferredType
+        plan_type: preferredType,
       });
     }
     return null;

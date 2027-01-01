@@ -1,5 +1,15 @@
 import { useState } from 'react';
-import { UserPlus, X, User, Phone, Lock, Award, DollarSign, ShieldCheck, Check } from 'lucide-react';
+import {
+  UserPlus,
+  X,
+  User,
+  Phone,
+  Lock,
+  Award,
+  DollarSign,
+  ShieldCheck,
+  Check,
+} from 'lucide-react';
 
 export default function CreateMemberModal({ isOpen = false, onClose, onSubmit, ranks = [] }) {
   const [formData, setFormData] = useState({
@@ -8,7 +18,7 @@ export default function CreateMemberModal({ isOpen = false, onClose, onSubmit, r
     password: '123456',
     phone: '',
     rank_id: ranks[0]?.rank_id || 1,
-    deposit: 50000
+    deposit: 50000,
   });
 
   if (!isOpen) return null;
@@ -17,7 +27,7 @@ export default function CreateMemberModal({ isOpen = false, onClose, onSubmit, r
     const { name, value, type, checked } = e.target;
     setFormData((prev) => ({
       ...prev,
-      [name]: type === 'checkbox' ? checked : value
+      [name]: type === 'checkbox' ? checked : value,
     }));
   };
 
@@ -143,14 +153,15 @@ export default function CreateMemberModal({ isOpen = false, onClose, onSubmit, r
               </label>
               <select
                 name="rank_id"
-                value={formData.rank_id || (ranks[0]?.rank_id || 1)}
+                value={formData.rank_id || ranks[0]?.rank_id || 1}
                 onChange={handleChange}
                 className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold text-slate-800 focus:bg-white focus:ring-2 focus:ring-sky-500/30 focus:border-sky-500 outline-none transition cursor-pointer"
               >
                 {ranks.length > 0 ? (
                   ranks.map((r) => (
                     <option key={r.rank_id} value={r.rank_id}>
-                      {r.name} {Number(r.discount_percent) > 0 ? `(+${r.discount_percent}% Bonus nạp)` : ''}
+                      {r.name}{' '}
+                      {Number(r.discount_percent) > 0 ? `(+${r.discount_percent}% Bonus nạp)` : ''}
                     </option>
                   ))
                 ) : (
@@ -201,4 +212,3 @@ export default function CreateMemberModal({ isOpen = false, onClose, onSubmit, r
     </div>
   );
 }
-

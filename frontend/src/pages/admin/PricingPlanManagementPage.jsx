@@ -9,7 +9,7 @@ import {
   PricingPlanFilterBar,
   PricingPlanTable,
   CreatePricingPlanModal,
-  PricingPlanDetailModal
+  PricingPlanDetailModal,
 } from '../../features/pricing-plans';
 import Pagination from '../../shared/ui/Pagination';
 import FloatingToast from '../../shared/ui/FloatingToast';
@@ -49,7 +49,7 @@ export default function PricingPlanManagementPage({ user, onLogout }) {
       setToast({
         type,
         title: type === 'warning' ? 'Đã tạm ngưng' : type === 'error' ? 'Lỗi' : 'Thành công',
-        message: payload
+        message: payload,
       });
     } else {
       setToast(payload);
@@ -147,7 +147,7 @@ export default function PricingPlanManagementPage({ user, onLogout }) {
       showToast({
         type: 'error',
         title: 'Lỗi',
-        message: err.message || 'Có lỗi xảy ra khi lưu bảng giá'
+        message: err.message || 'Có lỗi xảy ra khi lưu bảng giá',
       });
     }
   };
@@ -155,9 +155,7 @@ export default function PricingPlanManagementPage({ user, onLogout }) {
   const handleToggleActive = async (plan) => {
     const nextActive = !plan.isActive;
     // Cập nhật giao diện tức thì (Optimistic Update 0ms giống Kho Game)
-    setPlans((prev) =>
-      prev.map((p) => (p.id === plan.id ? { ...p, isActive: nextActive } : p))
-    );
+    setPlans((prev) => prev.map((p) => (p.id === plan.id ? { ...p, isActive: nextActive } : p)));
     try {
       await pricingPlanService.togglePricingPlanStatus(plan.id, nextActive);
       showToast({
@@ -165,7 +163,7 @@ export default function PricingPlanManagementPage({ user, onLogout }) {
         title: nextActive ? 'Đã kích hoạt bảng giá' : 'Đã tạm ngưng bảng giá',
         message: nextActive
           ? `Bảng giá "${plan.name}" đã được kích hoạt thành công.`
-          : `Bảng giá "${plan.name}" đã chuyển sang trạng thái tạm ngưng.`
+          : `Bảng giá "${plan.name}" đã chuyển sang trạng thái tạm ngưng.`,
       });
       await fetchPlans(true);
     } catch (err) {
@@ -176,7 +174,7 @@ export default function PricingPlanManagementPage({ user, onLogout }) {
       showToast({
         type: 'error',
         title: 'Lỗi cập nhật trạng thái',
-        message: err.message || 'Có lỗi xảy ra khi cập nhật trạng thái kích hoạt bảng giá'
+        message: err.message || 'Có lỗi xảy ra khi cập nhật trạng thái kích hoạt bảng giá',
       });
       await fetchPlans(true);
     }

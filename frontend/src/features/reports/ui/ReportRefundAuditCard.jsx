@@ -6,11 +6,12 @@ export default function ReportRefundAuditCard({
   refundSummary,
   supportSummary,
   startDate,
-  endDate
+  endDate,
 }) {
   const refundLedgerUrl = buildTransactionsFilterUrl('REFUND', startDate, endDate);
   const reversalLedgerUrl = buildTransactionsFilterUrl('REFUND_REVERSAL', startDate, endDate);
-  const complaintCount = refundSummary.complaintRefundCount ?? supportSummary.complaintRefundCount ?? 0;
+  const complaintCount =
+    refundSummary.complaintRefundCount ?? supportSummary.complaintRefundCount ?? 0;
 
   return (
     <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
@@ -23,10 +24,12 @@ export default function ReportRefundAuditCard({
         </div>
         <div className="flex flex-wrap items-center gap-3 text-xs tabular-nums">
           <span className="text-rose-700 font-bold">
-            Tổng tiền đã hoàn: -{formatVnd(refundSummary.grossRefundAmount)} ₫ ({refundSummary.refundCount || 0})
+            Tổng tiền đã hoàn: -{formatVnd(refundSummary.grossRefundAmount)} ₫ (
+            {refundSummary.refundCount || 0})
           </span>
           <span className="text-cyan-800 font-bold">
-            Thu hồi tiền hoàn: +{formatVnd(refundSummary.reversalAmount)} ₫ ({refundSummary.reversalCount || 0})
+            Thu hồi tiền hoàn: +{formatVnd(refundSummary.reversalAmount)} ₫ (
+            {refundSummary.reversalCount || 0})
           </span>
           <span className="text-slate-900 font-black">
             Hoàn thực tế: -{formatVnd(refundSummary.netRefundAmount)} ₫
@@ -46,7 +49,8 @@ export default function ReportRefundAuditCard({
         <div className="p-4 space-y-1">
           <span className="font-bold text-slate-700 block">Hoàn Trực Tiếp Tại Quầy</span>
           <p className="tabular-nums text-base font-black text-sky-800">
-            {refundSummary.counterRefundCount || 0} ca • {formatVnd(refundSummary.counterRefundAmount)} ₫
+            {refundSummary.counterRefundCount || 0} ca •{' '}
+            {formatVnd(refundSummary.counterRefundAmount)} ₫
           </p>
           <span className="text-slate-600 block">Nhân viên xử lý trực tiếp theo mã Đơn</span>
         </div>
@@ -70,7 +74,8 @@ export default function ReportRefundAuditCard({
 
       <div className="px-5 py-4 bg-white flex flex-wrap items-center justify-between gap-3">
         <p className="text-xs font-medium text-slate-500">
-          Tra cứu chi tiết từng mã hoàn tiền, thu hồi hoàn, nguồn khiếu nại và xử lý tồn kho tại Sổ cái giao dịch.
+          Tra cứu chi tiết từng mã hoàn tiền, thu hồi hoàn, nguồn khiếu nại và xử lý tồn kho tại Sổ
+          cái giao dịch.
         </p>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">

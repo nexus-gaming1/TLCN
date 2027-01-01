@@ -24,7 +24,9 @@ export default function ManageConfigPage({ user, onLogout }) {
   const [hardwarePresets, setHardwarePresets] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [isOffline, setIsOffline] = useState(typeof navigator !== 'undefined' ? !navigator.onLine : false);
+  const [isOffline, setIsOffline] = useState(
+    typeof navigator !== 'undefined' ? !navigator.onLine : false
+  );
   const [togglingId, setTogglingId] = useState(null);
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -44,7 +46,7 @@ export default function ManageConfigPage({ user, onLogout }) {
       setToast({
         type,
         title: type === 'warning' ? 'Đã tạm ngưng' : type === 'error' ? 'Lỗi' : 'Thành công',
-        message: payload
+        message: payload,
       });
     } else {
       setToast(payload);
@@ -97,7 +99,7 @@ export default function ManageConfigPage({ user, onLogout }) {
       showToast({
         type: 'error',
         title: 'Mất kết nối mạng',
-        message: 'Thiết bị đang ngoại tuyến. Một số thao tác đồng bộ có thể bị gián đoạn.'
+        message: 'Thiết bị đang ngoại tuyến. Một số thao tác đồng bộ có thể bị gián đoạn.',
       });
     };
     const handleOnline = () => {
@@ -105,7 +107,7 @@ export default function ManageConfigPage({ user, onLogout }) {
       showToast({
         type: 'success',
         title: 'Đã khôi phục kết nối',
-        message: 'Đang đồng bộ lại dữ liệu cấu hình máy...'
+        message: 'Đang đồng bộ lại dữ liệu cấu hình máy...',
       });
       fetchHardwareData();
     };
@@ -142,7 +144,8 @@ export default function ManageConfigPage({ user, onLogout }) {
         !query ||
         itemIdStr.includes(query) ||
         profileNameStr.includes(query) ||
-        (item.assignedComputers && item.assignedComputers.some((c) => String(c).toLowerCase().includes(query))) ||
+        (item.assignedComputers &&
+          item.assignedComputers.some((c) => String(c).toLowerCase().includes(query))) ||
         (item.cpu?.model && item.cpu.model.toLowerCase().includes(query)) ||
         (item.gpu?.model && item.gpu.model.toLowerCase().includes(query)) ||
         (item.ram?.capacity && item.ram.capacity.toLowerCase().includes(query)) ||
@@ -159,8 +162,10 @@ export default function ManageConfigPage({ user, onLogout }) {
         const itemStatusNorm = String(item.status || '').toLowerCase();
         matchStatus =
           itemStatusNorm === statusFilter.toLowerCase() ||
-          (statusFilter === 'ready' && (itemStatusNorm === 'available' || itemStatusNorm === 'ready')) ||
-          (statusFilter === 'online' && (itemStatusNorm === 'occupied' || itemStatusNorm === 'online')) ||
+          (statusFilter === 'ready' &&
+            (itemStatusNorm === 'available' || itemStatusNorm === 'ready')) ||
+          (statusFilter === 'online' &&
+            (itemStatusNorm === 'occupied' || itemStatusNorm === 'online')) ||
           (statusFilter === 'maintenance' && itemStatusNorm === 'maintenance');
       }
 
@@ -186,7 +191,10 @@ export default function ManageConfigPage({ user, onLogout }) {
       await fetchHardwareData();
     } catch (err) {
       console.error('Lỗi khi cập nhật mẫu cấu hình máy:', err);
-      const msg = err.response?.data?.message || err.message || 'Không thể cập nhật cấu hình máy. Vui lòng thử lại!';
+      const msg =
+        err.response?.data?.message ||
+        err.message ||
+        'Không thể cập nhật cấu hình máy. Vui lòng thử lại!';
       showToast(msg, 'error');
       throw new Error(msg);
     }
@@ -210,13 +218,13 @@ export default function ManageConfigPage({ user, onLogout }) {
         showToast({
           type: 'success',
           title: 'Đã kích hoạt cấu hình máy',
-          message: `Mẫu cấu hình "${profileName}" đã được kích hoạt thành công.`
+          message: `Mẫu cấu hình "${profileName}" đã được kích hoạt thành công.`,
         });
       } else {
         showToast({
           type: 'warning',
           title: 'Đã ngưng kích hoạt cấu hình máy',
-          message: `Mẫu cấu hình "${profileName}" đã tạm ngưng kích hoạt.`
+          message: `Mẫu cấu hình "${profileName}" đã tạm ngưng kích hoạt.`,
         });
       }
       await fetchHardwareData();
@@ -226,11 +234,12 @@ export default function ManageConfigPage({ user, onLogout }) {
       setSpecs((prev) =>
         prev.map((s) => (s.id === item.id ? { ...s, is_active: prevActiveState } : s))
       );
-      const errorMsg = err.response?.data?.message || err.message || 'Không thể thay đổi trạng thái cấu hình máy';
+      const errorMsg =
+        err.response?.data?.message || err.message || 'Không thể thay đổi trạng thái cấu hình máy';
       showToast({
         type: 'error',
         title: 'Lỗi cập nhật trạng thái',
-        message: errorMsg
+        message: errorMsg,
       });
     } finally {
       setTogglingId(null);
@@ -244,7 +253,10 @@ export default function ManageConfigPage({ user, onLogout }) {
       await fetchHardwareData();
     } catch (err) {
       console.error('Lỗi khi tạo mẫu cấu hình máy:', err);
-      const msg = err.response?.data?.message || err.message || 'Không thể tạo cấu hình máy. Vui lòng thử lại!';
+      const msg =
+        err.response?.data?.message ||
+        err.message ||
+        'Không thể tạo cấu hình máy. Vui lòng thử lại!';
       showToast(msg, 'error');
       throw new Error(msg);
     }
@@ -255,7 +267,7 @@ export default function ManageConfigPage({ user, onLogout }) {
       showToast({
         type: 'warning',
         title: 'Không có dữ liệu',
-        message: 'Danh sách cấu hình đang trống, không thể xuất báo cáo CSV.'
+        message: 'Danh sách cấu hình đang trống, không thể xuất báo cáo CSV.',
       });
       return;
     }
@@ -269,7 +281,17 @@ export default function ManageConfigPage({ user, onLogout }) {
       return `"${str.replace(/"/g, '""')}"`;
     };
 
-    const headers = ['Tên Cấu Hình / Mã Máy', 'Phân Khu', 'Status', 'CPU Model', 'RAM', 'GPU', 'Storage', 'Màn hình', 'Peripherals'];
+    const headers = [
+      'Tên Cấu Hình / Mã Máy',
+      'Phân Khu',
+      'Status',
+      'CPU Model',
+      'RAM',
+      'GPU',
+      'Storage',
+      'Màn hình',
+      'Peripherals',
+    ];
     const csvRows = [
       headers.map(sanitizeCsvCell).join(','),
       ...filteredSpecs.map((item) =>
@@ -282,16 +304,19 @@ export default function ManageConfigPage({ user, onLogout }) {
           sanitizeCsvCell(item.gpu?.model || ''),
           sanitizeCsvCell(item.storage?.type || ''),
           sanitizeCsvCell(item.monitor || ''),
-          sanitizeCsvCell(item.gear || '')
+          sanitizeCsvCell(item.gear || ''),
         ].join(',')
-      )
+      ),
     ];
 
     const blob = new Blob(['\uFEFF' + csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.setAttribute('href', url);
-    link.setAttribute('download', `hardware_fleet_report_${new Date().toISOString().slice(0, 10)}.csv`);
+    link.setAttribute(
+      'download',
+      `hardware_fleet_report_${new Date().toISOString().slice(0, 10)}.csv`
+    );
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -328,7 +353,9 @@ export default function ManageConfigPage({ user, onLogout }) {
               <div className="flex items-center justify-between gap-3 p-3.5 bg-amber-50 border border-amber-200 text-amber-900 rounded-xl text-xs font-semibold shadow-xs">
                 <div className="flex items-center gap-2">
                   <WifiOff className="w-4 h-4 text-amber-600 shrink-0" />
-                  <span>Thiết bị đang mất kết nối mạng. Vui lòng kiểm tra Wi-Fi / LAN của bạn.</span>
+                  <span>
+                    Thiết bị đang mất kết nối mạng. Vui lòng kiểm tra Wi-Fi / LAN của bạn.
+                  </span>
                 </div>
               </div>
             )}

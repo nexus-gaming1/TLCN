@@ -1,12 +1,4 @@
-import {
-  Edit,
-  Trash2,
-  Plus,
-  Minus,
-  CheckCircle2,
-  XCircle,
-  ChefHat,
-} from 'lucide-react';
+import { Edit, Trash2, Plus, Minus, CheckCircle2, XCircle, ChefHat } from 'lucide-react';
 import MenuItemImage from '../../../shared/ui/MenuItemImage';
 import {
   isTrackedInventory,
@@ -37,11 +29,7 @@ function ItemStockSummary({ trackInventory, stockQuantity }) {
     );
   }
 
-  return (
-    <span className="text-[11px] font-semibold text-slate-600">
-      Còn: {stockQuantity}
-    </span>
-  );
+  return <span className="text-[11px] font-semibold text-slate-600">Còn: {stockQuantity}</span>;
 }
 
 function ItemCardStockStepper({ itemName, itemId, stockQuantity, onAdjustStock }) {

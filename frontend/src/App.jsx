@@ -81,7 +81,8 @@ const LoginWrapper = () => {
   }
 
   const handleLoginSuccess = async (user) => {
-    const userRole = user?.role === 'EMPLOYEE' ? 'STAFF' : user?.role === 'MEMBER' ? 'CUSTOMER' : user?.role;
+    const userRole =
+      user?.role === 'EMPLOYEE' ? 'STAFF' : user?.role === 'MEMBER' ? 'CUSTOMER' : user?.role;
     if (userRole === 'ADMIN') void navigate('/admin');
     else if (userRole === 'STAFF') void navigate('/staff');
     else void navigate('/customer');
@@ -276,7 +277,7 @@ function App() {
           <Route
             path="/staff/*"
             element={
-              <ProtectedRoute allowedRoles={['ADMIN','STAFF']}>
+              <ProtectedRoute allowedRoles={['ADMIN', 'STAFF']}>
                 <StaffWrapper />
               </ProtectedRoute>
             }
@@ -351,7 +352,7 @@ function App() {
                 <CustomerRemoteRentalWrapper />
               </ProtectedRoute>
             }
-          />  
+          />
 
           {/* Root & Catch-all Redirect */}
           <Route path="/" element={<RoleRedirect />} />

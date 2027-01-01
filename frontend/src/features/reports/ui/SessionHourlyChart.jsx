@@ -6,13 +6,13 @@ import {
   YAxis,
   CartesianGrid,
   Tooltip,
-  Legend
+  Legend,
 } from 'recharts';
 import { Clock, Loader2 } from 'lucide-react';
 
 const BAR_LABELS = Object.freeze({
   localHours: 'Chơi tại quán (LOCAL)',
-  remoteHours: 'Thuê máy từ xa (REMOTE)'
+  remoteHours: 'Thuê máy từ xa (REMOTE)',
 });
 
 function findPeakSlot(data) {
@@ -117,8 +117,20 @@ function SessionHourlyChartBody({ data, loading, hasData }) {
               <span className="text-slate-700 ml-1">{BAR_LABELS[value] || value}</span>
             )}
           />
-          <Bar dataKey="localHours" name="localHours" fill="#0284c7" radius={[4, 4, 0, 0]} maxBarSize={28} />
-          <Bar dataKey="remoteHours" name="remoteHours" fill="#059669" radius={[4, 4, 0, 0]} maxBarSize={28} />
+          <Bar
+            dataKey="localHours"
+            name="localHours"
+            fill="#0284c7"
+            radius={[4, 4, 0, 0]}
+            maxBarSize={28}
+          />
+          <Bar
+            dataKey="remoteHours"
+            name="remoteHours"
+            fill="#059669"
+            radius={[4, 4, 0, 0]}
+            maxBarSize={28}
+          />
         </BarChart>
       </ResponsiveContainer>
     </div>

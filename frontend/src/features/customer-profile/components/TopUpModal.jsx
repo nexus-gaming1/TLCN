@@ -61,7 +61,15 @@ function buildVietQrUrl(amount, transferContent) {
   return `https://img.vietqr.io/image/${VIETQR_BANK_CODE}-${VIETQR_ACCOUNT_NO}-compact2.png?${params.toString()}`;
 }
 
-function VietQrPreviewBox({ isValidAmount, validationError, qrUrl, qrLoading, qrError, onLoad, onError }) {
+function VietQrPreviewBox({
+  isValidAmount,
+  validationError,
+  qrUrl,
+  qrLoading,
+  qrError,
+  onLoad,
+  onError,
+}) {
   if (!isValidAmount) {
     return (
       <div className="text-center p-4 space-y-1.5">
@@ -88,7 +96,9 @@ function VietQrPreviewBox({ isValidAmount, validationError, qrUrl, qrLoading, qr
       {qrLoading && (
         <div className="absolute inset-0 flex flex-col items-center justify-center space-y-1.5 bg-white rounded-xl">
           <div className="w-7 h-7 border-3 border-cyan-500 border-t-transparent rounded-full animate-spin" />
-          <span className="text-[10px] text-slate-400 font-medium tabular-nums">Đang tạo QR...</span>
+          <span className="text-[10px] text-slate-400 font-medium tabular-nums">
+            Đang tạo QR...
+          </span>
         </div>
       )}
       <img
@@ -185,8 +195,12 @@ export default function TopUpModal({ isOpen, onClose, memberId }) {
               <QrCode className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-sm font-black text-slate-900 leading-tight">Nạp Tiền Vào Ví Chính</h3>
-              <p className="text-[11px] text-slate-500 font-medium">Tự động cộng tiền qua VietQR 24/7</p>
+              <h3 className="text-sm font-black text-slate-900 leading-tight">
+                Nạp Tiền Vào Ví Chính
+              </h3>
+              <p className="text-[11px] text-slate-500 font-medium">
+                Tự động cộng tiền qua VietQR 24/7
+              </p>
             </div>
           </div>
           <button
@@ -281,7 +295,8 @@ export default function TopUpModal({ isOpen, onClose, memberId }) {
                 NEXUS CYBER - {VIETQR_ACCOUNT_NAME}
               </span>
               <span className="text-[11px] tabular-nums text-slate-600 font-medium">
-                Vietcombank (VCB) - STK: <strong className="text-slate-900 font-bold">{VIETQR_ACCOUNT_NO}</strong>
+                Vietcombank (VCB) - STK:{' '}
+                <strong className="text-slate-900 font-bold">{VIETQR_ACCOUNT_NO}</strong>
               </span>
             </div>
           </div>
@@ -291,21 +306,28 @@ export default function TopUpModal({ isOpen, onClose, memberId }) {
             <div className="flex items-start gap-1.5">
               <AlertCircle className="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5" />
               <p className="text-[11px] text-amber-900 font-semibold leading-tight">
-                <strong>Không chỉnh sửa nội dung chuyển khoản</strong> bên dưới để hệ thống SePay tự động cộng đúng tiền vào Ví chính của bạn.
+                <strong>Không chỉnh sửa nội dung chuyển khoản</strong> bên dưới để hệ thống SePay tự
+                động cộng đúng tiền vào Ví chính của bạn.
               </p>
             </div>
 
             <div className="grid grid-cols-2 gap-2 pt-0.5">
               <div className="bg-white px-2.5 py-1.5 rounded-xl border border-amber-200 shadow-2xs flex flex-col justify-center">
-                <span className="text-[9px] text-slate-400 font-bold uppercase tracking-wider">Số tiền nạp</span>
+                <span className="text-[9px] text-slate-400 font-bold uppercase tracking-wider">
+                  Số tiền nạp
+                </span>
                 <span className="text-xs tabular-nums font-black text-slate-900">
-                  {amountValidation.isValid ? `${amountValidation.amount.toLocaleString('vi-VN')} đ` : '—'}
+                  {amountValidation.isValid
+                    ? `${amountValidation.amount.toLocaleString('vi-VN')} đ`
+                    : '—'}
                 </span>
               </div>
 
               <div className="bg-white px-2.5 py-1.5 rounded-xl border border-amber-200 shadow-2xs flex items-center justify-between">
                 <div className="flex flex-col min-w-0">
-                  <span className="text-[9px] text-slate-400 font-bold uppercase tracking-wider">Nội dung CK</span>
+                  <span className="text-[9px] text-slate-400 font-bold uppercase tracking-wider">
+                    Nội dung CK
+                  </span>
                   <span className="text-xs tabular-nums font-black text-amber-900 truncate">
                     {transferContent}
                   </span>

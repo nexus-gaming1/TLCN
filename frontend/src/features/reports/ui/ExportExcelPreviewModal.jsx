@@ -9,7 +9,7 @@ const EXCEL_SECTIONS = [
   { id: 'revenue', sheetTab: '2. Đơn Hàng Hóa & Combo' },
   { id: 'items', sheetTab: '3. Hàng Hóa Đã Bán' },
   { id: 'wallets', sheetTab: '4. Ví Hội Viên & Khuyến Mãi' },
-  { id: 'operations', sheetTab: '5. Khiếu Nại & Hoàn Tiền' }
+  { id: 'operations', sheetTab: '5. Khiếu Nại & Hoàn Tiền' },
 ];
 
 const DEFAULT_SELECTED_SECTIONS = EXCEL_SECTIONS.map((section) => section.id);
@@ -37,12 +37,21 @@ function SheetSelectorChip({ section, checked, onToggle }) {
   );
 }
 
-function ExcelPreviewBody({ loadingPreview, selectedCount, activeSheet, previewData, periodText, exportedAtText }) {
+function ExcelPreviewBody({
+  loadingPreview,
+  selectedCount,
+  activeSheet,
+  previewData,
+  periodText,
+  exportedAtText,
+}) {
   if (loadingPreview) {
     return (
       <div className="py-16 flex flex-col items-center justify-center gap-2.5 text-slate-700">
         <Loader2 className="w-6 h-6 animate-spin text-cyan-600" />
-        <p className="text-xs font-bold">Đang đồng bộ dữ liệu xem trước định dạng bảng tính Excel...</p>
+        <p className="text-xs font-bold">
+          Đang đồng bộ dữ liệu xem trước định dạng bảng tính Excel...
+        </p>
       </div>
     );
   }
@@ -50,7 +59,8 @@ function ExcelPreviewBody({ loadingPreview, selectedCount, activeSheet, previewD
     return (
       <div className="py-16 px-4 text-center rounded-xl border border-dashed border-slate-300 bg-slate-50">
         <p className="text-xs font-bold text-slate-800">
-          Chưa chọn sheet nào. Hãy tick ít nhất 1 sheet ở thanh trên để xem trước bảng tính và tải file Excel.
+          Chưa chọn sheet nào. Hãy tick ít nhất 1 sheet ở thanh trên để xem trước bảng tính và tải
+          file Excel.
         </p>
       </div>
     );
@@ -82,7 +92,7 @@ export default function ExportExcelPreviewModal({
   previewData,
   loadingPreview,
   isExporting,
-  onConfirmExport
+  onConfirmExport,
 }) {
   const [selectedSections, setSelectedSections] = useState(() => [...DEFAULT_SELECTED_SECTIONS]);
   const [activeSheet, setActiveSheet] = useState('overview');
@@ -128,12 +138,15 @@ export default function ExportExcelPreviewModal({
   };
 
   const visibleTabs = EXCEL_SECTIONS.filter((sec) => selectedSections.includes(sec.id));
-  const resolvedSheet = selectedSections.includes(activeSheet) ? activeSheet : visibleTabs[0]?.id || '';
+  const resolvedSheet = selectedSections.includes(activeSheet)
+    ? activeSheet
+    : visibleTabs[0]?.id || '';
   const summaryStart = previewData?.overview?.summary?.startDateTime;
   const summaryEnd = previewData?.overview?.summary?.endDateTime;
-  const periodText = summaryStart && summaryEnd
-    ? `${summaryStart} đến ${summaryEnd}`
-    : `${formatLocalInputDateTime(startDate)} đến ${formatLocalInputDateTime(endDate)}`;
+  const periodText =
+    summaryStart && summaryEnd
+      ? `${summaryStart} đến ${summaryEnd}`
+      : `${formatLocalInputDateTime(startDate)} đến ${formatLocalInputDateTime(endDate)}`;
   const exportedAtText = formatDateTimeVN(new Date());
 
   return createPortal(
@@ -204,7 +217,11 @@ export default function ExportExcelPreviewModal({
         </div>
 
         <div className="px-6 pt-3 pb-0 bg-slate-100 border-b border-slate-300 flex items-center justify-between gap-3 flex-wrap">
-          <div className="flex items-end gap-1 overflow-x-auto" role="tablist" aria-label="Danh sách sheet xem trước">
+          <div
+            className="flex items-end gap-1 overflow-x-auto"
+            role="tablist"
+            aria-label="Danh sách sheet xem trước"
+          >
             {visibleTabs.map((sec) => {
               const isActive = sec.id === resolvedSheet;
               const tabClass = isActive
@@ -244,7 +261,8 @@ export default function ExportExcelPreviewModal({
 
         <div className="px-6 py-4 border-t border-slate-200 bg-white flex flex-wrap items-center justify-between gap-3">
           <span className="text-xs text-slate-700 font-medium">
-            File .xlsx xuất đầy đủ dữ liệu theo kỳ đã lọc (giới hạn an toàn: tối đa 2.000 dòng mỗi bảng).
+            File .xlsx xuất đầy đủ dữ liệu theo kỳ đã lọc (giới hạn an toàn: tối đa 2.000 dòng mỗi
+            bảng).
           </span>
           <div className="flex items-center gap-2">
             <button

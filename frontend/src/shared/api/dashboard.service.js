@@ -13,7 +13,7 @@ export const dashboardService = {
       });
       const [res, overviewRes] = await Promise.all([
         apiClient.get('/computers/grid'),
-        overviewRequest
+        overviewRequest,
       ]);
       if (res && res.status === 'success' && res.data) {
         const gridData = res.data;
@@ -29,24 +29,25 @@ export const dashboardService = {
           name: z.zone_name,
           description: z.description,
           price_per_hour: z.price_per_hour,
-          stations: (z.stations || []).map((computer) => mapComputerToMachineDTO({
-            ...computer,
-            ...(overviewByIp.get(computer.ip_address) || {})
-          }))
+          stations: (z.stations || []).map((computer) =>
+            mapComputerToMachineDTO({
+              ...computer,
+              ...(overviewByIp.get(computer.ip_address) || {}),
+            })
+          ),
         }));
 
         return {
           metrics: {
             totalStations: summary.total || 0,
-            occupancyRate: summary.total > 0
-              ? ((summary.in_use / summary.total) * 100).toFixed(1)
-              : '0.0',
+            occupancyRate:
+              summary.total > 0 ? ((summary.in_use / summary.total) * 100).toFixed(1) : '0.0',
             localCount: summary.in_use || 0,
             cloudCount: summary.remote || 0,
             readyCount: summary.online || 0,
-            maintCount: summary.maintenance || 0
+            maintCount: summary.maintenance || 0,
           },
-          zones: formattedZones
+          zones: formattedZones,
         };
       }
     } catch (error) {
@@ -60,11 +61,11 @@ export const dashboardService = {
         localCount: 0,
         cloudCount: 0,
         readyCount: 0,
-        maintCount: 0
+        maintCount: 0,
       },
-      zones: []
+      zones: [],
     };
-  }
+  },
 };
 
 export default dashboardService;

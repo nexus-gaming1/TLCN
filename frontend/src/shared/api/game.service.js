@@ -52,7 +52,8 @@ class GameService {
     try {
       const query = new URLSearchParams();
       if (params.search) query.append('search', params.search);
-      if (params.category_id && params.category_id !== 'all') query.append('category_id', params.category_id);
+      if (params.category_id && params.category_id !== 'all')
+        query.append('category_id', params.category_id);
       if (params.is_remote_supported !== undefined && params.is_remote_supported !== 'all') {
         query.append('is_remote_supported', params.is_remote_supported);
       }
@@ -62,10 +63,10 @@ class GameService {
 
       const queryString = query.toString() ? `?${query.toString()}` : '';
       const response = await apiClient.get(`/games${queryString}`);
-      
+
       return {
         games: response?.data || [],
-        metrics: response?.metrics || null
+        metrics: response?.metrics || null,
       };
     } catch (error) {
       console.error('Lỗi khi tải danh sách game:', error);
@@ -195,7 +196,9 @@ class GameService {
    */
   async getGameAssignments(gameId) {
     const response = await apiClient.get(`/games/${gameId}/computers`);
-    return response?.data || { game: null, assignedComputers: [], availableComputers: [], zones: [] };
+    return (
+      response?.data || { game: null, assignedComputers: [], availableComputers: [], zones: [] }
+    );
   }
 
   /**
@@ -220,7 +223,7 @@ class GameService {
   async unassignComputers(gameId, computerIds) {
     const response = await apiClient.request(`/games/${gameId}/computers`, {
       method: 'DELETE',
-      body: JSON.stringify({ computer_ids: computerIds })
+      body: JSON.stringify({ computer_ids: computerIds }),
     });
     return response?.data || null;
   }

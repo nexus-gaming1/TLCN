@@ -48,7 +48,7 @@ export default function AccountManagementPage({ user, onLogout }) {
       setToast({
         type,
         title: type === 'warning' ? 'Đã tạm khóa' : type === 'error' ? 'Lỗi' : 'Thành công',
-        message: payload
+        message: payload,
       });
     } else {
       setToast(payload);
@@ -68,11 +68,17 @@ export default function AccountManagementPage({ user, onLogout }) {
     const vipDiamondCount = members.filter((m) => m.tier === 'diamond').length;
     const vipGoldCount = members.filter((m) => m.tier === 'gold').length;
     const vipCount = vipDiamondCount + vipGoldCount;
-    const activeMembersCount = members.filter((m) => (m.status || '').toUpperCase() === 'ACTIVE').length;
+    const activeMembersCount = members.filter(
+      (m) => (m.status || '').toUpperCase() === 'ACTIVE'
+    ).length;
     const activePlaying = members.filter((m) => Boolean(m.stationCode)).length;
-    const totalBalance = members.reduce((sum, m) => sum + (Number(m.totalBalance || m.realBalance || 0)), 0);
+    const totalBalance = members.reduce(
+      (sum, m) => sum + Number(m.totalBalance || m.realBalance || 0),
+      0
+    );
     const totalComputers = 36;
-    const capacityPercent = totalComputers > 0 ? ((activePlaying / totalComputers) * 100).toFixed(1) : '0.0';
+    const capacityPercent =
+      totalComputers > 0 ? ((activePlaying / totalComputers) * 100).toFixed(1) : '0.0';
     const vipShare = totalMembers > 0 ? ((vipCount / totalMembers) * 100).toFixed(1) : '0.0';
     const avgBalance = totalMembers > 0 ? Math.round(totalBalance / totalMembers) : 0;
 
@@ -87,7 +93,7 @@ export default function AccountManagementPage({ user, onLogout }) {
       vipGoldCount,
       vipShare,
       shiftRevenue: totalBalance,
-      avgBalance
+      avgBalance,
     };
   }, [members]);
 
@@ -102,7 +108,9 @@ export default function AccountManagementPage({ user, onLogout }) {
       }
     } catch (err) {
       console.error('Lỗi khi tải danh sách hội viên:', err);
-      setError('Không thể kết nối máy chủ hoặc cơ sở dữ liệu để tải danh sách hội viên. Vui lòng thử lại.');
+      setError(
+        'Không thể kết nối máy chủ hoặc cơ sở dữ liệu để tải danh sách hội viên. Vui lòng thử lại.'
+      );
     } finally {
       setLoading(false);
     }
@@ -184,11 +192,11 @@ export default function AccountManagementPage({ user, onLogout }) {
         prev.map((m) =>
           m.id === memberId
             ? {
-              ...m,
-              name: updatedFields.full_name || m.name,
-              full_name: updatedFields.full_name || m.full_name,
-              phone: updatedFields.phone_number || updatedFields.phone || m.phone
-            }
+                ...m,
+                name: updatedFields.full_name || m.name,
+                full_name: updatedFields.full_name || m.full_name,
+                phone: updatedFields.phone_number || updatedFields.phone || m.phone,
+              }
             : m
         )
       );
@@ -208,21 +216,19 @@ export default function AccountManagementPage({ user, onLogout }) {
     const memberName = member?.name || member?.username || 'Hội viên';
     try {
       // Optimistic update để giao diện phản hồi trạng thái mới ngay lập tức
-      setMembers((prev) =>
-        prev.map((m) => (m.id === memberId ? { ...m, status: newStatus } : m))
-      );
+      setMembers((prev) => prev.map((m) => (m.id === memberId ? { ...m, status: newStatus } : m)));
       await memberService.updateAccountStatus(memberId, newStatus);
       if (newStatus === 'ACTIVE') {
         showToast({
           type: 'success',
           title: 'Đã kích hoạt tài khoản',
-          message: `Tài khoản "${memberName}" đã được kích hoạt thành công.`
+          message: `Tài khoản "${memberName}" đã được kích hoạt thành công.`,
         });
       } else {
         showToast({
           type: 'warning',
           title: 'Đã tạm khóa tài khoản',
-          message: `Tài khoản "${memberName}" đã được tạm khóa.`
+          message: `Tài khoản "${memberName}" đã được tạm khóa.`,
         });
       }
       await fetchMemberData();
@@ -231,7 +237,7 @@ export default function AccountManagementPage({ user, onLogout }) {
       showToast({
         type: 'error',
         title: 'Lỗi cập nhật trạng thái',
-        message: err.message || 'Có lỗi xảy ra khi cập nhật trạng thái tài khoản'
+        message: err.message || 'Có lỗi xảy ra khi cập nhật trạng thái tài khoản',
       });
       await fetchMemberData();
     }
@@ -254,7 +260,7 @@ export default function AccountManagementPage({ user, onLogout }) {
     setPrintConfig({
       members: filteredMembers,
       reportType: 'detailed',
-      periodLabel: ''
+      periodLabel: '',
     });
     setTimeout(() => {
       window.print();
@@ -266,7 +272,7 @@ export default function AccountManagementPage({ user, onLogout }) {
     setPrintConfig({
       members: targetMembers,
       reportType,
-      periodLabel
+      periodLabel,
     });
     setTimeout(() => {
       window.print();
@@ -402,7 +408,7 @@ export default function AccountManagementPage({ user, onLogout }) {
           showToast({
             type: 'success',
             title: 'Đã cấp lại mật khẩu tạm',
-            message: `Đã tạo mật khẩu tạm mới cho hội viên @${res.username}.`
+            message: `Đã tạo mật khẩu tạm mới cho hội viên @${res.username}.`,
           });
         }}
       />
@@ -429,4 +435,3 @@ export default function AccountManagementPage({ user, onLogout }) {
     </div>
   );
 }
-

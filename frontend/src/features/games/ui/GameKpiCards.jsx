@@ -4,16 +4,22 @@ import { Gamepad2, CheckCircle2, Wifi, Layers, TrendingUp, AlertTriangle } from 
 export default function GameKpiCards({ metrics, games = [] }) {
   const totalGames = metrics?.totalGames ?? games.length;
   const availableGames = metrics?.availableGames ?? games.filter((g) => g.is_available).length;
-  const maintenanceGames = metrics?.maintenanceGames ?? (totalGames - availableGames);
-  const remoteSupportedGames = metrics?.remoteSupportedGames ?? games.filter((g) => g.is_remote_supported).length;
-  const availabilityRate = metrics?.availabilityRate ?? (totalGames > 0 ? ((availableGames / totalGames) * 100).toFixed(1) : '100.0');
-  const remoteRate = metrics?.remoteRate ?? (totalGames > 0 ? ((remoteSupportedGames / totalGames) * 100).toFixed(1) : '0.0');
+  const maintenanceGames = metrics?.maintenanceGames ?? totalGames - availableGames;
+  const remoteSupportedGames =
+    metrics?.remoteSupportedGames ?? games.filter((g) => g.is_remote_supported).length;
+  const availabilityRate =
+    metrics?.availabilityRate ??
+    (totalGames > 0 ? ((availableGames / totalGames) * 100).toFixed(1) : '100.0');
+  const remoteRate =
+    metrics?.remoteRate ??
+    (totalGames > 0 ? ((remoteSupportedGames / totalGames) * 100).toFixed(1) : '0.0');
 
   const categoryDistribution = metrics?.categoryDistribution || {};
   const totalCategories = metrics?.totalCategories ?? Object.keys(categoryDistribution).length;
   const totalInstallations = metrics?.totalInstallations ?? 0;
   const topCategory = metrics?.topCategory;
-  const categoriesSummary = metrics?.categoriesSummary || Object.keys(categoryDistribution).join(', ');
+  const categoriesSummary =
+    metrics?.categoriesSummary || Object.keys(categoryDistribution).join(', ');
 
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
@@ -47,9 +53,7 @@ export default function GameKpiCards({ metrics, games = [] }) {
               <span className="text-3xl font-black text-emerald-700 tracking-tight tabular-nums">
                 {availableGames}
               </span>
-              <span className="text-xs font-bold text-slate-500">
-                / {totalGames} Game
-              </span>
+              <span className="text-xs font-bold text-slate-500">/ {totalGames} Game</span>
             </div>
           </div>
           <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-200/80 flex items-center justify-center shrink-0">
@@ -123,9 +127,7 @@ export default function GameKpiCards({ metrics, games = [] }) {
               <span className="text-3xl font-black text-amber-700 tracking-tight tabular-nums">
                 {totalCategories}
               </span>
-              <span className="text-xs font-bold text-slate-600">
-                Nhóm thể loại
-              </span>
+              <span className="text-xs font-bold text-slate-600">Nhóm thể loại</span>
             </div>
           </div>
           <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 border border-amber-200/80 flex items-center justify-center shrink-0">

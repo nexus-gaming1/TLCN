@@ -8,7 +8,7 @@ const CUSTOMER_TXN_QUERY_KEYS = [
   'paymentMethod',
   'status',
   'startDate',
-  'endDate'
+  'endDate',
 ];
 
 /**
@@ -42,15 +42,15 @@ class TransactionService {
           page: 1,
           limit: 10,
           totalItems: 0,
-          totalPages: 0
+          totalPages: 0,
         },
         summary: response?.summary || {
           totalTopUp: 0,
           totalWalletSpent: 0,
           totalDirectSpent: 0,
           totalRefunded: 0,
-          totalCount: 0
-        }
+          totalCount: 0,
+        },
       };
     } catch (error) {
       console.error('Lỗi khi tải lịch sử ví từ /api/transactions/my-transactions:', error);
@@ -71,7 +71,7 @@ class TransactionService {
           total: response.total || 0,
           page: response.page || 1,
           totalPages: response.totalPages || 1,
-          metrics: response.metrics || null
+          metrics: response.metrics || null,
         };
       }
       return { transactions: [], metrics: null, total: 0, page: 1, totalPages: 1 };

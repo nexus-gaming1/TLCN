@@ -16,7 +16,7 @@ export default function CustomerSidebar({ activeTab, onTabChange, isOpen = false
     { id: 'orders', label: 'Đặt đơn hàng', icon: UtensilsCrossed, path: '/customer/orders' },
     { id: 'games', label: 'Kho Game', icon: Gamepad2, path: '/customer/games' },
     { id: 'combos', label: 'Gói Combo Time', icon: Clock, path: '/customer/combos' },
-    { id: 'remote-rental', label: 'Thuê máy từ xa', icon: Radio, path: '/customer/remote-rental' }
+    { id: 'remote-rental', label: 'Thuê máy từ xa', icon: Radio, path: '/customer/remote-rental' },
   ];
 
   const handleNavClick = (item) => {
@@ -95,7 +95,9 @@ export default function CustomerSidebar({ activeTab, onTabChange, isOpen = false
                       : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 border-l-4 border-transparent'
                   }`}
                 >
-                  <Icon className={`w-5 h-5 shrink-0 ${isActive ? 'text-cyan-600' : 'text-slate-400'}`} />
+                  <Icon
+                    className={`w-5 h-5 shrink-0 ${isActive ? 'text-cyan-600' : 'text-slate-400'}`}
+                  />
                   <span className="truncate">{item.label}</span>
                 </button>
               );
