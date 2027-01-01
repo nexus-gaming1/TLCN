@@ -10,23 +10,23 @@ const STATUS_DISPLAY_MAP = {
   ACTIVE: {
     label: 'Trạng thái: Hoạt động (Active)',
     containerClass: 'bg-green-50 text-green-700 border-green-200',
-    dotClass: 'bg-green-500 animate-pulse'
+    dotClass: 'bg-green-500 animate-pulse',
   },
   INACTIVE: {
     label: 'Trạng thái: Tạm ngưng (Inactive)',
     containerClass: 'bg-slate-100 text-slate-700 border-slate-200',
-    dotClass: 'bg-slate-400'
+    dotClass: 'bg-slate-400',
   },
   LOCKED: {
     label: 'Trạng thái: Đang khóa (Locked)',
     containerClass: 'bg-amber-50 text-amber-700 border-amber-200',
-    dotClass: 'bg-amber-500'
+    dotClass: 'bg-amber-500',
   },
   BANNED: {
     label: 'Trạng thái: Bị cấm (Banned)',
     containerClass: 'bg-rose-50 text-rose-700 border-rose-200',
-    dotClass: 'bg-rose-500'
-  }
+    dotClass: 'bg-rose-500',
+  },
 };
 
 function compressAvatarImage(file) {
@@ -39,7 +39,11 @@ function compressAvatarImage(file) {
         if (typeof dataUrl === 'string' && dataUrl.length <= MAX_AVATAR_DATA_URL_LENGTH) {
           resolve(dataUrl);
         } else {
-          reject(new Error('Ảnh GIF quá lớn (tối đa ~48KB). Vui lòng chọn ảnh nhỏ hơn hoặc định dạng JPG/PNG.'));
+          reject(
+            new Error(
+              'Ảnh GIF quá lớn (tối đa ~48KB). Vui lòng chọn ảnh nhỏ hơn hoặc định dạng JPG/PNG.'
+            )
+          );
         }
         return;
       }
@@ -61,7 +65,9 @@ function compressAvatarImage(file) {
         ctx.drawImage(img, 0, 0, width, height);
         const compressed = canvas.toDataURL('image/jpeg', 0.8);
         if (compressed.length > MAX_AVATAR_DATA_URL_LENGTH) {
-          reject(new Error('Ảnh sau khi nén vẫn vượt quá giới hạn lưu trữ. Vui lòng chọn ảnh khác.'));
+          reject(
+            new Error('Ảnh sau khi nén vẫn vượt quá giới hạn lưu trữ. Vui lòng chọn ảnh khác.')
+          );
           return;
         }
         resolve(compressed);
@@ -89,7 +95,7 @@ export default function ProfileIdentityHeader({
   profile,
   saving = false,
   onAvatarChange,
-  onAvatarError
+  onAvatarError,
 }) {
   const [copied, setCopied] = useState(false);
   const [pendingPreview, setPendingPreview] = useState(null);
@@ -149,16 +155,21 @@ export default function ProfileIdentityHeader({
       {/* Top Banner Gradient */}
       <div
         className="h-24 w-full relative overflow-hidden flex items-start justify-between p-4"
-        style={{ background: 'linear-gradient(135deg, #090e1a 0%, #171d3d 45%, #0369a1 80%, #06b6d4 100%)' }}
+        style={{
+          background: 'linear-gradient(135deg, #090e1a 0%, #171d3d 45%, #0369a1 80%, #06b6d4 100%)',
+        }}
       >
         <div
           className="absolute inset-0 opacity-20 pointer-events-none"
-          style={{ backgroundImage: 'radial-gradient(#00f2fe 1px, transparent 1px)', backgroundSize: '16px 16px' }}
+          style={{
+            backgroundImage: 'radial-gradient(#00f2fe 1px, transparent 1px)',
+            backgroundSize: '16px 16px',
+          }}
         ></div>
 
         <div className="relative z-10 flex items-center gap-2 px-3.5 py-1 rounded-full bg-black/50 backdrop-blur-md text-white border border-white/20 shadow-xs">
           <span className="w-2 h-2 rounded-full bg-[#00f2fe] animate-pulse"></span>
-          <span className="font-mono text-[11px] uppercase tracking-wider text-[#a5f3fc] font-bold">
+          <span className="tabular-nums text-[11px] uppercase tracking-wider text-[#a5f3fc] font-bold">
             THÀNH VIÊN HỆ THỐNG NEXUS
           </span>
         </div>
@@ -215,12 +226,12 @@ export default function ProfileIdentityHeader({
 
               {/* Row 2: Nickname & Rank Badge */}
               <div className="flex items-center flex-wrap gap-2.5">
-                <span className="text-sm font-semibold text-slate-500 font-mono">
+                <span className="text-sm font-semibold text-slate-500 tabular-nums">
                   (@{profile?.username || 'user'})
                 </span>
                 <div className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-400/20 text-amber-800 border border-amber-400/40 shadow-xs">
                   <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-400" />
-                  <span className="text-[11px] font-extrabold uppercase tracking-wider font-mono">
+                  <span className="text-[11px] font-extrabold uppercase tracking-wider tabular-nums">
                     {(profile?.rank?.name || 'Đồng').toUpperCase()}
                   </span>
                 </div>
@@ -228,7 +239,9 @@ export default function ProfileIdentityHeader({
 
               {/* Row 3: Dynamic Activity Status Tag */}
               <div className="flex flex-wrap items-center gap-2 mt-1">
-                <div className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md border shadow-sm ${statusInfo.containerClass}`}>
+                <div
+                  className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md border shadow-sm ${statusInfo.containerClass}`}
+                >
                   <span className={`w-2 h-2 rounded-full ${statusInfo.dotClass}`}></span>
                   <span className="text-xs font-medium">{statusInfo.label}</span>
                 </div>
@@ -239,14 +252,20 @@ export default function ProfileIdentityHeader({
           {/* UID Box Container (Right Aligned) */}
           <div className="flex items-center gap-2 bg-slate-50 px-4 py-2.5 rounded-xl border border-slate-200 shadow-xs shrink-0 mt-4 md:mt-0 self-start md:self-center">
             <span className="text-[11px] text-slate-500 uppercase font-bold">UID:</span>
-            <span className="text-xs font-extrabold text-cyan-700 font-mono tracking-wide">{uidString}</span>
+            <span className="text-xs font-extrabold text-cyan-700 tabular-nums tracking-wide">
+              {uidString}
+            </span>
             <button
               onClick={handleCopyUid}
               className="text-slate-400 hover:text-cyan-600 transition-colors flex items-center ml-1 cursor-pointer"
               title="Sao chép UID"
               type="button"
             >
-              {copied ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
+              {copied ? (
+                <Check className="w-4 h-4 text-emerald-600" />
+              ) : (
+                <Copy className="w-4 h-4" />
+              )}
             </button>
           </div>
         </div>

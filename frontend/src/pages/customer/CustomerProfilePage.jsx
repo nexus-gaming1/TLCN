@@ -8,4 +8,3 @@ export default function CustomerProfilePage({ user, onLogout }) {
     </CustomerLayout>
   );
 }
-

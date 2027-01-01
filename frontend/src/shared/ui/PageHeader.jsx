@@ -24,9 +24,7 @@ export default function PageHeader({
             <h1 className="text-xl font-extrabold text-slate-900 tracking-tight">{title}</h1>
             {badge && <div className="shrink-0">{badge}</div>}
           </div>
-          {subtitle && (
-            <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">{subtitle}</p>
-          )}
+          {subtitle && <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">{subtitle}</p>}
         </div>
       </div>
 

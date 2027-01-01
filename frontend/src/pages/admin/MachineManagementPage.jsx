@@ -60,7 +60,7 @@ export default function MachineManagementPage({ user, onLogout }) {
       setToast({
         type,
         title: type === 'warning' ? 'Đã chuyển bảo trì' : type === 'error' ? 'Lỗi' : 'Thành công',
-        message: payload
+        message: payload,
       });
     } else {
       setToast(payload);
@@ -81,7 +81,7 @@ export default function MachineManagementPage({ user, onLogout }) {
     try {
       const [machinesData, zonesData] = await Promise.all([
         machineService.getMachines(),
-        machineService.getZones()
+        machineService.getZones(),
       ]);
       if (Array.isArray(machinesData)) {
         setMachines(machinesData);
@@ -110,7 +110,7 @@ export default function MachineManagementPage({ user, onLogout }) {
     });
     return Array.from(gpuMap.entries()).map(([val, label]) => ({
       value: val,
-      label
+      label,
     }));
   }, [machines]);
 
@@ -153,7 +153,7 @@ export default function MachineManagementPage({ user, onLogout }) {
       maintenancePercent: calcPercent(maintenanceCount),
       offlineCount,
       offlinePercent: calcPercent(offlineCount),
-      occupancyRate: totalMachines > 0 ? ((inUseCount / totalMachines) * 100).toFixed(1) : '0.0'
+      occupancyRate: totalMachines > 0 ? ((inUseCount / totalMachines) * 100).toFixed(1) : '0.0',
     };
   }, [machines]);
 
@@ -330,7 +330,9 @@ export default function MachineManagementPage({ user, onLogout }) {
         })
       );
 
-      showToast(`Đã gán ${selectedMachines.length} máy sang phân khu "${targetZone.zone_name}" thành công!`);
+      showToast(
+        `Đã gán ${selectedMachines.length} máy sang phân khu "${targetZone.zone_name}" thành công!`
+      );
       setSelectedIds([]);
       await refreshMachineList(false);
     } catch (error) {
@@ -348,7 +350,7 @@ export default function MachineManagementPage({ user, onLogout }) {
       // Cập nhật giao diện lập tức (0ms)
       setMachines((prev) =>
         prev.map((m) =>
-          (m.id === machine.id || m.computer_id === computerId)
+          m.id === machine.id || m.computer_id === computerId
             ? { ...m, status: targetStatus, cleanStatus: isMaintenance ? 'Tắt nguồn' : 'Bảo trì' }
             : m
         )
@@ -359,13 +361,13 @@ export default function MachineManagementPage({ user, onLogout }) {
         showToast({
           type: 'warning',
           title: 'Đã chuyển sang bảo trì',
-          message: `Trạm máy "${machine.id}" đã được chuyển sang chế độ bảo trì.`
+          message: `Trạm máy "${machine.id}" đã được chuyển sang chế độ bảo trì.`,
         });
       } else {
         showToast({
           type: 'success',
           title: 'Đã kích hoạt máy trạm',
-          message: `Trạm máy "${machine.id}" đã sẵn sàng hoạt động.`
+          message: `Trạm máy "${machine.id}" đã sẵn sàng hoạt động.`,
         });
       }
       await refreshMachineList(false);
@@ -374,7 +376,7 @@ export default function MachineManagementPage({ user, onLogout }) {
       showToast({
         type: 'error',
         title: 'Lỗi cập nhật trạng thái',
-        message: err.message || 'Không thể thay đổi trạng thái máy trạm'
+        message: err.message || 'Không thể thay đổi trạng thái máy trạm',
       });
       await refreshMachineList(false);
     }
@@ -418,7 +420,7 @@ export default function MachineManagementPage({ user, onLogout }) {
       'Cấu Hình Phần Cứng',
       'Giá Tiền (đ/h)',
       'Người Dùng Hiện Tại',
-      'Trạng Thái'
+      'Trạng Thái',
     ];
 
     const rows = filteredMachines.map((m) => [
@@ -430,7 +432,7 @@ export default function MachineManagementPage({ user, onLogout }) {
       `"${(m.specDescription || `${m.cpu} | ${m.gpu} | ${m.ram}`).replace(/"/g, '""')}"`,
       `"${m.price_per_hour || 0}"`,
       `"${(m.userName || 'Chưa có').replace(/"/g, '""')}"`,
-      `"${m.statusLabel || m.cleanStatus || m.status || ''}"`
+      `"${m.statusLabel || m.cleanStatus || m.status || ''}"`,
     ]);
 
     const csvContent = '\uFEFF' + [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
@@ -438,7 +440,10 @@ export default function MachineManagementPage({ user, onLogout }) {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.setAttribute('download', `Bao_Cao_Danh_Sach_May_Tram_${new Date().toISOString().slice(0, 10)}.csv`);
+    link.setAttribute(
+      'download',
+      `Bao_Cao_Danh_Sach_May_Tram_${new Date().toISOString().slice(0, 10)}.csv`
+    );
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -515,7 +520,9 @@ export default function MachineManagementPage({ user, onLogout }) {
             <MachineBulkActionBar
               selectedCount={selectedIds.length}
               totalItems={filteredMachines.length}
-              isAllSystemSelected={selectedIds.length > 0 && selectedIds.length === filteredMachines.length}
+              isAllSystemSelected={
+                selectedIds.length > 0 && selectedIds.length === filteredMachines.length
+              }
               onSelectAllSystem={handleSelectAllSystem}
               onClearSelection={() => setSelectedIds([])}
               onAssignZone={handleOpenAssignZoneModal}
@@ -527,7 +534,8 @@ export default function MachineManagementPage({ user, onLogout }) {
             {/* Content: Dedicated Professional Machine Table with Dynamic Pagination */}
             {loading ? (
               <div className="p-12 text-center text-slate-500 text-xs bg-white rounded-xl border border-slate-200 shadow-xs flex items-center justify-center gap-2">
-                <span className="animate-spin text-slate-700">⏳</span> Đang tải danh sách máy trạm...
+                <span className="animate-spin text-slate-700">⏳</span> Đang tải danh sách máy
+                trạm...
               </div>
             ) : (
               <div className="w-full bg-white rounded-xl shadow-xs border border-slate-200/90 overflow-hidden flex flex-col">
@@ -621,4 +629,3 @@ export default function MachineManagementPage({ user, onLogout }) {
     </div>
   );
 }
-

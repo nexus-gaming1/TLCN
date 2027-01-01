@@ -4,16 +4,22 @@ import { Gamepad2, CheckCircle2, Wifi, Layers, TrendingUp, AlertTriangle } from 
 export default function GameKpiCards({ metrics, games = [] }) {
   const totalGames = metrics?.totalGames ?? games.length;
   const availableGames = metrics?.availableGames ?? games.filter((g) => g.is_available).length;
-  const maintenanceGames = metrics?.maintenanceGames ?? (totalGames - availableGames);
-  const remoteSupportedGames = metrics?.remoteSupportedGames ?? games.filter((g) => g.is_remote_supported).length;
-  const availabilityRate = metrics?.availabilityRate ?? (totalGames > 0 ? ((availableGames / totalGames) * 100).toFixed(1) : '100.0');
-  const remoteRate = metrics?.remoteRate ?? (totalGames > 0 ? ((remoteSupportedGames / totalGames) * 100).toFixed(1) : '0.0');
+  const maintenanceGames = metrics?.maintenanceGames ?? totalGames - availableGames;
+  const remoteSupportedGames =
+    metrics?.remoteSupportedGames ?? games.filter((g) => g.is_remote_supported).length;
+  const availabilityRate =
+    metrics?.availabilityRate ??
+    (totalGames > 0 ? ((availableGames / totalGames) * 100).toFixed(1) : '100.0');
+  const remoteRate =
+    metrics?.remoteRate ??
+    (totalGames > 0 ? ((remoteSupportedGames / totalGames) * 100).toFixed(1) : '0.0');
 
   const categoryDistribution = metrics?.categoryDistribution || {};
   const totalCategories = metrics?.totalCategories ?? Object.keys(categoryDistribution).length;
   const totalInstallations = metrics?.totalInstallations ?? 0;
   const topCategory = metrics?.topCategory;
-  const categoriesSummary = metrics?.categoriesSummary || Object.keys(categoryDistribution).join(', ');
+  const categoriesSummary =
+    metrics?.categoriesSummary || Object.keys(categoryDistribution).join(', ');
 
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
@@ -21,11 +27,11 @@ export default function GameKpiCards({ metrics, games = [] }) {
       <div className="bg-white p-4.5 rounded-xl shadow-xs border border-slate-200/90 flex flex-col justify-between group hover:shadow-md transition-all">
         <div className="flex items-start justify-between">
           <div className="flex flex-col">
-            <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
               TỔNG GAME TRONG KHO
             </span>
             <div className="flex items-baseline gap-2 mt-1">
-              <span className="text-3xl font-black text-slate-900 tracking-tight font-mono">
+              <span className="text-3xl font-black text-slate-900 tracking-tight tabular-nums">
                 {totalGames}
               </span>
             </div>
@@ -34,30 +40,20 @@ export default function GameKpiCards({ metrics, games = [] }) {
             <Gamepad2 className="w-5 h-5" />
           </div>
         </div>
-        <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
-          <div className="flex items-center gap-1 font-bold text-slate-600 truncate max-w-[210px]" title={topCategory ? `Chủ đạo: ${topCategory.name} (${topCategory.count} game)` : 'Thư viện trò chơi hệ thống'}>
-            <span>{topCategory ? `Chủ đạo: ${topCategory.name} (${topCategory.count})` : 'Thư viện hệ thống'}</span>
-          </div>
-          <span className="text-[10px] font-bold text-slate-700 bg-slate-100 px-1.5 py-0.5 rounded shrink-0">
-            Sẵn sàng
-          </span>
-        </div>
       </div>
 
       {/* KPI 2: Game Sẵn Sàng Phục Vụ */}
       <div className="bg-white p-4.5 rounded-xl shadow-xs border border-slate-200/90 flex flex-col justify-between group hover:shadow-md transition-all">
         <div className="flex items-start justify-between">
           <div className="flex flex-col">
-            <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
               SẴN SÀNG PHỤC VỤ
             </span>
             <div className="flex items-baseline gap-2 mt-1">
-              <span className="text-3xl font-black text-emerald-700 tracking-tight font-mono">
+              <span className="text-3xl font-black text-emerald-700 tracking-tight tabular-nums">
                 {availableGames}
               </span>
-              <span className="text-xs font-bold text-slate-500">
-                / {totalGames} Game
-              </span>
+              <span className="text-xs font-bold text-slate-500">/ {totalGames} Game</span>
             </div>
           </div>
           <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-200/80 flex items-center justify-center shrink-0">
@@ -87,11 +83,11 @@ export default function GameKpiCards({ metrics, games = [] }) {
       <div className="bg-white p-4.5 rounded-xl shadow-xs border border-slate-200/90 flex flex-col justify-between group hover:shadow-md transition-all">
         <div className="flex items-start justify-between">
           <div className="flex flex-col">
-            <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
               HỖ TRỢ REMOTE PLAY
             </span>
             <div className="flex items-baseline gap-2 mt-1">
-              <span className="text-3xl font-black text-indigo-700 tracking-tight font-mono">
+              <span className="text-3xl font-black text-indigo-700 tracking-tight tabular-nums">
                 {remoteSupportedGames}
               </span>
               <span className="text-[11px] font-extrabold px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 border border-indigo-200">
@@ -124,16 +120,14 @@ export default function GameKpiCards({ metrics, games = [] }) {
       <div className="bg-white p-4.5 rounded-xl shadow-xs border border-slate-200/90 flex flex-col justify-between group hover:shadow-md transition-all">
         <div className="flex items-start justify-between">
           <div className="flex flex-col">
-            <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
               PHÂN LOẠI & THỂ LOẠI
             </span>
             <div className="flex items-baseline gap-2 mt-1">
-              <span className="text-3xl font-black text-amber-700 tracking-tight font-mono">
+              <span className="text-3xl font-black text-amber-700 tracking-tight tabular-nums">
                 {totalCategories}
               </span>
-              <span className="text-xs font-bold text-slate-600">
-                Nhóm thể loại
-              </span>
+              <span className="text-xs font-bold text-slate-600">Nhóm thể loại</span>
             </div>
           </div>
           <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 border border-amber-200/80 flex items-center justify-center shrink-0">

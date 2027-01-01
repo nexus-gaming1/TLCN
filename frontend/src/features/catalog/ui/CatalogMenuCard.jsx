@@ -1,12 +1,4 @@
-import {
-  Edit,
-  Trash2,
-  Plus,
-  Minus,
-  CheckCircle2,
-  XCircle,
-  ChefHat,
-} from 'lucide-react';
+import { Edit, Trash2, Plus, Minus, CheckCircle2, XCircle, ChefHat } from 'lucide-react';
 import MenuItemImage from '../../../shared/ui/MenuItemImage';
 import {
   isTrackedInventory,
@@ -37,11 +29,7 @@ function ItemStockSummary({ trackInventory, stockQuantity }) {
     );
   }
 
-  return (
-    <span className="text-[11px] font-semibold text-slate-600">
-      Còn: {stockQuantity}
-    </span>
-  );
+  return <span className="text-[11px] font-semibold text-slate-600">Còn: {stockQuantity}</span>;
 }
 
 function ItemCardStockStepper({ itemName, itemId, stockQuantity, onAdjustStock }) {
@@ -69,7 +57,7 @@ function ItemCardStockStepper({ itemName, itemId, stockQuantity, onAdjustStock }
           <Minus className="w-3 h-3" />
         </button>
 
-        <span className="min-w-[1.5rem] text-center font-mono text-[11px] font-bold text-slate-900">
+        <span className="min-w-[1.5rem] text-center tabular-nums text-[11px] font-bold text-slate-900">
           {stockQuantity}
         </span>
 
@@ -213,7 +201,7 @@ export default function CatalogMenuCard({
             {item.name}
           </h4>
 
-          <p className="font-mono text-sm font-extrabold text-sky-700">
+          <p className="tabular-nums text-sm font-extrabold text-sky-700">
             {formatItemPrice(item.price)} đ
           </p>
 

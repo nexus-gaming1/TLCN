@@ -9,7 +9,7 @@ export const WIDGET_STATUS = Object.freeze({
   ACTIVE: 'ACTIVE',
   ERROR: 'ERROR',
   LOGGING_OUT: 'LOGGING_OUT',
-  ENDED: 'ENDED'
+  ENDED: 'ENDED',
 });
 
 const SYNC_CHANNEL_NAME = 'nexus_rental_session_sync';
@@ -32,53 +32,56 @@ export function useActiveRentalSession() {
   const logoutInFlightRef = useRef(false);
   const broadcastRef = useRef(null);
 
-  const fetchSession = useCallback(async ({ silent = false } = {}) => {
-    const requestId = ++fetchRequestRef.current;
-    if (!isAuthenticated || !memberId) {
-      setSession(null);
-      setWidgetStatus(WIDGET_STATUS.NO_ACTIVE_SESSION);
-      setErrorMessage('');
-      return;
-    }
+  const fetchSession = useCallback(
+    async ({ silent = false } = {}) => {
+      const requestId = ++fetchRequestRef.current;
+      if (!isAuthenticated || !memberId) {
+        setSession(null);
+        setWidgetStatus(WIDGET_STATUS.NO_ACTIVE_SESSION);
+        setErrorMessage('');
+        return;
+      }
 
-    if (silent) {
-      setIsRefreshing(true);
-    } else if (!sessionRef.current) {
-      setWidgetStatus(WIDGET_STATUS.LOADING);
-    }
+      if (silent) {
+        setIsRefreshing(true);
+      } else if (!sessionRef.current) {
+        setWidgetStatus(WIDGET_STATUS.LOADING);
+      }
 
-    try {
-      const result = await MachineService.getMyActiveSession();
-      if (requestId !== fetchRequestRef.current) return;
-      setErrorMessage('');
+      try {
+        const result = await MachineService.getMyActiveSession();
+        if (requestId !== fetchRequestRef.current) return;
+        setErrorMessage('');
 
-      if (result?.hasActiveSession && result?.session) {
-        setSession(result.session);
-        setWidgetStatus(WIDGET_STATUS.ACTIVE);
-        setLogoutFeedback(null);
-      } else {
-        // Nếu trước đó đang ACTIVE mà giờ backend không còn phiên -> đã kết thúc từ nơi khác
-        if (sessionRef.current) {
-          setSession(null);
-          setWidgetStatus(WIDGET_STATUS.ENDED);
+        if (result?.hasActiveSession && result?.session) {
+          setSession(result.session);
+          setWidgetStatus(WIDGET_STATUS.ACTIVE);
+          setLogoutFeedback(null);
         } else {
-          setSession(null);
-          setWidgetStatus(WIDGET_STATUS.NO_ACTIVE_SESSION);
+          // Nếu trước đó đang ACTIVE mà giờ backend không còn phiên -> đã kết thúc từ nơi khác
+          if (sessionRef.current) {
+            setSession(null);
+            setWidgetStatus(WIDGET_STATUS.ENDED);
+          } else {
+            setSession(null);
+            setWidgetStatus(WIDGET_STATUS.NO_ACTIVE_SESSION);
+          }
+        }
+      } catch (err) {
+        if (requestId !== fetchRequestRef.current) return;
+        const msg = err?.message || 'Không thể tải thông tin phiên thuê từ máy chủ.';
+        setErrorMessage(msg);
+        if (!sessionRef.current) {
+          setWidgetStatus(WIDGET_STATUS.ERROR);
+        }
+      } finally {
+        if (requestId === fetchRequestRef.current) {
+          setIsRefreshing(false);
         }
       }
-    } catch (err) {
-      if (requestId !== fetchRequestRef.current) return;
-      const msg = err?.message || 'Không thể tải thông tin phiên thuê từ máy chủ.';
-      setErrorMessage(msg);
-      if (!sessionRef.current) {
-        setWidgetStatus(WIDGET_STATUS.ERROR);
-      }
-    } finally {
-      if (requestId === fetchRequestRef.current) {
-        setIsRefreshing(false);
-      }
-    }
-  }, [isAuthenticated, memberId]);
+    },
+    [isAuthenticated, memberId]
+  );
 
   // Initial load on mount / user change
   useEffect(() => {
@@ -100,7 +103,7 @@ export function useActiveRentalSession() {
         setWidgetStatus(WIDGET_STATUS.ENDED);
         setLogoutFeedback({
           type: 'success',
-          message: 'Phiên thuê máy đã được kết thúc từ một tab khác.'
+          message: 'Phiên thuê máy đã được kết thúc từ một tab khác.',
         });
       } else if (payload.type === 'SESSION_REFRESH') {
         fetchSession({ silent: true });
@@ -143,7 +146,8 @@ export function useActiveRentalSession() {
       if (!data) return;
       const current = sessionRef.current;
       const matchesMember = data.memberId && Number(data.memberId) === Number(memberId);
-      const matchesComputer = current && data.computerId && Number(data.computerId) === Number(current.computer_id);
+      const matchesComputer =
+        current && data.computerId && Number(data.computerId) === Number(current.computer_id);
 
       if (!matchesMember && !matchesComputer) return;
       if (!current) {
@@ -162,7 +166,7 @@ export function useActiveRentalSession() {
           real_balance: data.realBalance ?? prev.real_balance,
           bonus_balance: data.bonusBalance ?? prev.bonus_balance,
           total_balance: data.totalBalance ?? prev.total_balance,
-          has_active_combo: data.hasActiveCombo ?? prev.has_active_combo
+          has_active_combo: data.hasActiveCombo ?? prev.has_active_combo,
         };
       });
     };
@@ -179,7 +183,7 @@ export function useActiveRentalSession() {
           ...prev,
           real_balance: data.realBalance ?? prev.real_balance,
           bonus_balance: data.bonusBalance ?? prev.bonus_balance,
-          total_balance: data.totalBalance ?? prev.total_balance
+          total_balance: data.totalBalance ?? prev.total_balance,
         };
       });
     };
@@ -188,7 +192,11 @@ export function useActiveRentalSession() {
       if (!machine) return;
       const current = sessionRef.current;
       if (!current) {
-        if (machine.memberId && Number(machine.memberId) === Number(memberId) && machine.status === 'IN_USE') {
+        if (
+          machine.memberId &&
+          Number(machine.memberId) === Number(memberId) &&
+          machine.status === 'IN_USE'
+        ) {
           fetchSession({ silent: true });
         }
         return;
@@ -217,7 +225,7 @@ export function useActiveRentalSession() {
           real_balance: machine.realBalance ?? prev.real_balance,
           bonus_balance: machine.bonusBalance ?? prev.bonus_balance,
           total_balance: machine.totalBalance ?? prev.total_balance,
-          has_active_combo: machine.hasActiveCombo ?? prev.has_active_combo
+          has_active_combo: machine.hasActiveCombo ?? prev.has_active_combo,
         };
       });
     };
@@ -229,7 +237,7 @@ export function useActiveRentalSession() {
       if (data?.reason === 'INSUFFICIENT_BALANCE') {
         setLogoutFeedback({
           type: 'error',
-          message: 'Phiên thuê đã kết thúc do số dư tài khoản không đủ.'
+          message: 'Phiên thuê đã kết thúc do số dư tài khoản không đủ.',
         });
       }
     };
@@ -273,7 +281,7 @@ export function useActiveRentalSession() {
       setWidgetStatus(WIDGET_STATUS.ENDED);
       setLogoutFeedback({
         type: 'success',
-        message: res?.message || 'Đã kết thúc phiên thuê máy thành công.'
+        message: res?.message || 'Đã kết thúc phiên thuê máy thành công.',
       });
 
       if (broadcastRef.current) {
@@ -285,7 +293,7 @@ export function useActiveRentalSession() {
       setWidgetStatus(sessionRef.current ? WIDGET_STATUS.ACTIVE : WIDGET_STATUS.ERROR);
       setLogoutFeedback({
         type: 'error',
-        message: msg
+        message: msg,
       });
       return { ok: false, error: msg };
     } finally {
@@ -308,6 +316,6 @@ export function useActiveRentalSession() {
     isSocketConnected,
     refreshSession: () => fetchSession({ silent: Boolean(sessionRef.current) }),
     logoutSession,
-    dismissEndedState
+    dismissEndedState,
   };
 }

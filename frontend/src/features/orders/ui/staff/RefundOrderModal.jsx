@@ -48,11 +48,16 @@ export default function RefundOrderModal({
       ? Math.max(0, orderTotal - alreadyRefunded)
       : Math.max(0, Number.parseFloat(order.remaining_refundable));
 
-  const originalMethod = ORIGINAL_METHOD_LABELS[order?.payment_method] ? order.payment_method : 'WALLET';
+  const originalMethod = ORIGINAL_METHOD_LABELS[order?.payment_method]
+    ? order.payment_method
+    : 'WALLET';
   const orderItems = useMemo(() => order?.items || [], [order]);
   const refundHistory = useMemo(() => order?.refund_transactions || [], [order]);
   const restockedItems = useMemo(
-    () => orderItems.filter((it) => it.track_inventory && Number.parseInt(it.restocked_quantity || 0, 10) > 0),
+    () =>
+      orderItems.filter(
+        (it) => it.track_inventory && Number.parseInt(it.restocked_quantity || 0, 10) > 0
+      ),
     [orderItems]
   );
 
@@ -191,17 +196,19 @@ export default function RefundOrderModal({
         <div className="p-3.5 rounded-2xl bg-amber-50/60 border border-amber-200 text-xs text-slate-700 space-y-1">
           <div className="flex justify-between">
             <span>Giá trị gốc của đơn:</span>
-            <strong className="font-mono text-slate-900">{orderTotal.toLocaleString('vi-VN')}đ</strong>
+            <strong className="tabular-nums text-slate-900">
+              {orderTotal.toLocaleString('vi-VN')}đ
+            </strong>
           </div>
           {alreadyRefunded > 0 && (
             <div className="flex justify-between text-rose-600">
               <span>Đã hoàn ròng trước đó:</span>
-              <strong className="font-mono">-{alreadyRefunded.toLocaleString('vi-VN')}đ</strong>
+              <strong className="tabular-nums">-{alreadyRefunded.toLocaleString('vi-VN')}đ</strong>
             </div>
           )}
           <div className="flex justify-between pt-1 border-t border-amber-200/80 font-bold text-amber-900">
             <span>Còn lại có thể hoàn:</span>
-            <span className="font-mono">{remainingRefundable.toLocaleString('vi-VN')}đ</span>
+            <span className="tabular-nums">{remainingRefundable.toLocaleString('vi-VN')}đ</span>
           </div>
         </div>
 
@@ -219,7 +226,9 @@ export default function RefundOrderModal({
                 type="button"
                 onClick={() => setMode('ITEM')}
                 className={`py-1.5 rounded-lg transition cursor-pointer ${
-                  mode === 'ITEM' ? 'bg-white text-amber-800 shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+                  mode === 'ITEM'
+                    ? 'bg-white text-amber-800 shadow-2xs'
+                    : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
                 Hoàn theo từng món
@@ -228,7 +237,9 @@ export default function RefundOrderModal({
                 type="button"
                 onClick={() => setMode('MANUAL')}
                 className={`py-1.5 rounded-lg transition cursor-pointer ${
-                  mode === 'MANUAL' ? 'bg-white text-amber-800 shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+                  mode === 'MANUAL'
+                    ? 'bg-white text-amber-800 shadow-2xs'
+                    : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
                 Hoàn theo số tiền
@@ -248,7 +259,9 @@ export default function RefundOrderModal({
             />
 
             <div>
-              <span className="block text-xs font-bold text-slate-700 mb-1">Phương thức hoàn tiền</span>
+              <span className="block text-xs font-bold text-slate-700 mb-1">
+                Phương thức hoàn tiền
+              </span>
               <RefundMethodSelector
                 originalMethod={originalMethod}
                 refundMethod={refundMethod}
@@ -257,7 +270,10 @@ export default function RefundOrderModal({
             </div>
 
             <div>
-              <label htmlFor="refund-reason-textarea" className="block text-xs font-bold text-slate-700 mb-1">
+              <label
+                htmlFor="refund-reason-textarea"
+                className="block text-xs font-bold text-slate-700 mb-1"
+              >
                 Lý do sự cố <span className="text-rose-500">*</span>
               </label>
               <textarea
@@ -306,7 +322,9 @@ export default function RefundOrderModal({
           }}
           onCloseReverse={() => setReversingTxnId(null)}
           onChangeReason={setReverseReason}
-          onChangeRestockQty={(itemId, val) => setReverseRestockMap((prev) => ({ ...prev, [itemId]: val }))}
+          onChangeRestockQty={(itemId, val) =>
+            setReverseRestockMap((prev) => ({ ...prev, [itemId]: val }))
+          }
           onConfirmReverse={handleConfirmReverse}
         />
       </div>

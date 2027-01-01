@@ -17,9 +17,10 @@ export default function RentalWidgetPanel({
   onRequestLogout,
   onConfirmLogout,
   onCancelLogout,
-  onDismissEnded
+  onDismissEnded,
 }) {
-  const isActive = widgetStatus === WIDGET_STATUS.ACTIVE || widgetStatus === WIDGET_STATUS.LOGGING_OUT;
+  const isActive =
+    widgetStatus === WIDGET_STATUS.ACTIVE || widgetStatus === WIDGET_STATUS.LOGGING_OUT;
   const isLoggingOut = widgetStatus === WIDGET_STATUS.LOGGING_OUT;
 
   return (

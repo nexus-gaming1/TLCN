@@ -6,7 +6,7 @@ export default function ResetMemberPasswordModal({
   member,
   onClose,
   onConfirmReset,
-  onSuccess
+  onSuccess,
 }) {
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
@@ -88,7 +88,7 @@ export default function ResetMemberPasswordModal({
               <h3 id="reset-member-password-title" className="text-base font-bold text-slate-900">
                 {resetResult ? 'Mật khẩu tạm mới' : 'Cấp lại mật khẩu tạm'}
               </h3>
-              <p className="text-[11px] text-slate-500 font-mono">
+              <p className="text-[11px] text-slate-500 tabular-nums">
                 {member.name} (@{member.username})
               </p>
             </div>
@@ -116,11 +116,13 @@ export default function ResetMemberPasswordModal({
             <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-col gap-3">
               <div className="flex items-center justify-between text-xs text-slate-600">
                 <span>Tài khoản hội viên</span>
-                <span className="font-mono font-bold text-slate-900">@{resetResult.username}</span>
+                <span className="tabular-nums font-bold text-slate-900">
+                  @{resetResult.username}
+                </span>
               </div>
 
               <div className="flex items-center justify-between gap-2 p-3 rounded-xl bg-white border border-cyan-200">
-                <span className="font-mono text-lg font-black tracking-widest text-cyan-800 select-all">
+                <span className="tabular-nums text-lg font-black tracking-widest text-cyan-800 select-all">
                   {resetResult.tempPassword}
                 </span>
                 <button
@@ -144,7 +146,8 @@ export default function ResetMemberPasswordModal({
             </div>
 
             <div className="p-3 rounded-xl bg-rose-50/80 border border-rose-200 text-rose-800 text-xs leading-relaxed">
-              <strong>Chỉ hiển thị 1 lần.</strong> Vui lòng gửi cho hội viên và nhắc đổi mật khẩu ngay sau khi đăng nhập.
+              <strong>Chỉ hiển thị 1 lần.</strong> Vui lòng gửi cho hội viên và nhắc đổi mật khẩu
+              ngay sau khi đăng nhập.
             </div>
 
             <div className="flex items-center justify-end pt-2 border-t border-slate-100">
@@ -162,9 +165,12 @@ export default function ResetMemberPasswordModal({
             <div className="p-3.5 rounded-xl bg-amber-50/80 border border-amber-200 text-amber-900 text-xs leading-relaxed flex items-start gap-2.5">
               <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
               <div className="space-y-1">
-                <p className="font-bold">Xác nhận đặt lại mật khẩu cho hội viên @{member.username}?</p>
+                <p className="font-bold">
+                  Xác nhận đặt lại mật khẩu cho hội viên @{member.username}?
+                </p>
                 <p className="text-amber-800">
-                  Hệ thống sẽ tạo mật khẩu tạm ngẫu nhiên mới. <strong>Phiên đăng nhập cũ của hội viên sẽ bị đăng xuất</strong> ngay lập tức.
+                  Hệ thống sẽ tạo mật khẩu tạm ngẫu nhiên mới.{' '}
+                  <strong>Phiên đăng nhập cũ của hội viên sẽ bị đăng xuất</strong> ngay lập tức.
                 </p>
               </div>
             </div>

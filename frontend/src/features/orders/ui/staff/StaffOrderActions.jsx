@@ -50,7 +50,9 @@ function CompletedOrderActionButtons({
           className={`w-full py-1.5 px-3 rounded-xl font-extrabold text-xs border transition flex items-center justify-center gap-1.5 shadow-2xs cursor-pointer ${refundBtnClass}`}
         >
           <RotateCcw className="w-3.5 h-3.5 text-amber-600" />
-          <span>{getRefundButtonLabel({ isFullyRefunded, alreadyRefunded, remainingRefundable })}</span>
+          <span>
+            {getRefundButtonLabel({ isFullyRefunded, alreadyRefunded, remainingRefundable })}
+          </span>
         </button>
       )}
 
@@ -163,7 +165,9 @@ export default function StaffOrderActions({
             className="w-full py-1.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-extrabold text-xs shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
           >
             <CheckCheck className="w-3.5 h-3.5 shrink-0" />
-            <span>{getLoadingActionLabel(isLoading, 'Đang cập nhật...', 'Thu tiền & Giao xong')}</span>
+            <span>
+              {getLoadingActionLabel(isLoading, 'Đang cập nhật...', 'Thu tiền & Giao xong')}
+            </span>
           </button>
         </>
       )}

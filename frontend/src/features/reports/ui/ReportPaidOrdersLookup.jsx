@@ -64,7 +64,7 @@ function PaidOrdersTable({ rows = [], itemColHeader, emptyMessage }) {
               <td className="py-2.5 px-3 font-mono font-bold text-slate-900 whitespace-nowrap">
                 {order.orderCode || `#${order.orderId}`}
               </td>
-              <td className="py-2.5 px-3 font-mono text-slate-700 whitespace-nowrap">
+              <td className="py-2.5 px-3 tabular-nums text-slate-700 whitespace-nowrap">
                 {formatDateTimeVN(order.createdAt)}
               </td>
               <td className="py-2.5 px-3">
@@ -82,7 +82,7 @@ function PaidOrdersTable({ rows = [], itemColHeader, emptyMessage }) {
                   <span className="text-xs font-bold text-rose-700">Chưa thu tiền</span>
                 )}
               </td>
-              <td className="py-2.5 px-3 text-right font-mono font-black text-slate-900 whitespace-nowrap">
+              <td className="py-2.5 px-3 text-right tabular-nums font-black text-slate-900 whitespace-nowrap">
                 {formatVnd(order.totalAmount)} ₫
               </td>
             </tr>
@@ -101,7 +101,7 @@ export default function ReportPaidOrdersLookup({
   itemColHeader,
   emptyMessage,
   ordersPage,
-  onPageChange
+  onPageChange,
 }) {
   const [expanded, setExpanded] = useState(false);
 

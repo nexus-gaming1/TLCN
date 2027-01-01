@@ -51,7 +51,7 @@ function MemberMetricColumn({ member, mode }) {
     const session = Number(member.sessionSpend || 0);
     return (
       <div className="flex flex-col items-end shrink-0 pl-3 text-right">
-        <span className="font-mono font-black text-xs text-cyan-800">
+        <span className="tabular-nums font-black text-xs text-cyan-800">
           {formatVnd(member.totalSpend)} ₫
         </span>
         <span className="text-xs text-slate-600 font-medium">
@@ -63,7 +63,7 @@ function MemberMetricColumn({ member, mode }) {
 
   return (
     <div className="flex flex-col items-end shrink-0 pl-3 text-right">
-      <span className="font-mono font-black text-xs text-cyan-800">
+      <span className="tabular-nums font-black text-xs text-cyan-800">
         {formatVnd(member.totalTopup)} ₫
       </span>
       <span className="text-xs text-slate-600 font-medium">Tổng nạp Ví hội viên</span>
@@ -89,8 +89,12 @@ function MemberRankingModal({ isOpen, mode, fullList, onClose }) {
     if (!q) return fullList;
     return fullList.filter(
       (m) =>
-        String(m.name || '').toLowerCase().includes(q) ||
-        String(m.username || '').toLowerCase().includes(q)
+        String(m.name || '')
+          .toLowerCase()
+          .includes(q) ||
+        String(m.username || '')
+          .toLowerCase()
+          .includes(q)
     );
   }, [fullList, searchKeyword]);
 
@@ -133,7 +137,7 @@ function MemberRankingModal({ isOpen, mode, fullList, onClose }) {
             </h3>
             <p className="text-xs text-slate-600 font-medium">
               {fullList.length} hội viên — {summaryLabel}{' '}
-              <span className="font-mono font-extrabold text-cyan-800">
+              <span className="tabular-nums font-extrabold text-cyan-800">
                 {formatVnd(grandTotal)} ₫
               </span>
             </p>
@@ -172,7 +176,8 @@ function MemberRankingModal({ isOpen, mode, fullList, onClose }) {
             </div>
           ) : (
             filteredMembers.map((m) => {
-              const originalRank = fullList.findIndex((item) => getMemberKey(item) === getMemberKey(m)) + 1;
+              const originalRank =
+                fullList.findIndex((item) => getMemberKey(item) === getMemberKey(m)) + 1;
               return (
                 <div key={getMemberKey(m)} className="flex items-center justify-between py-3 gap-2">
                   <div className="flex items-center gap-3 min-w-0">
@@ -181,7 +186,7 @@ function MemberRankingModal({ isOpen, mode, fullList, onClose }) {
                       <span className="text-xs font-extrabold text-slate-900 truncate">
                         {m.name || 'Hội viên không tên'}
                       </span>
-                      <span className="font-mono text-xs text-slate-600 truncate">
+                      <span className="tabular-nums text-xs text-slate-600 truncate">
                         @{m.username || `id-${m.memberId}`}
                       </span>
                     </div>
@@ -202,7 +207,7 @@ export default function MemberRankingCard({
   topMembers = [],
   allMembers = [],
   topSpendingMembers = [],
-  allSpendingMembers = []
+  allSpendingMembers = [],
 }) {
   const [mode, setMode] = useState('TOPUP');
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -230,7 +235,9 @@ export default function MemberRankingCard({
                 Xếp Hạng Hội Viên
               </h3>
               <p className="text-xs text-slate-600 font-medium truncate">
-                {isSpend ? 'Chi tiêu Hàng hóa, Combo và Giờ chơi' : 'Khách nạp Ví hội viên nhiều nhất kỳ'}
+                {isSpend
+                  ? 'Chi tiêu Hàng hóa, Combo và Giờ chơi'
+                  : 'Khách nạp Ví hội viên nhiều nhất kỳ'}
               </p>
             </div>
           </div>
@@ -291,7 +298,7 @@ export default function MemberRankingCard({
                     <span className="text-xs font-extrabold text-slate-900 truncate">
                       {m.name || 'Hội viên không tên'}
                     </span>
-                    <span className="font-mono text-xs text-slate-600 truncate">
+                    <span className="tabular-nums text-xs text-slate-600 truncate">
                       @{m.username || `id-${m.memberId}`}
                     </span>
                   </div>

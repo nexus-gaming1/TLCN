@@ -9,7 +9,10 @@ function computeInventoryOverviewStats(revenue, soldItems, soldCombos, lowStockI
   const goodsOrderCount = Number(revenue?.serviceOrders?.total || 0);
   const comboOrderCount = Number(revenue?.comboOrders?.total || 0);
   const totalGoodsRevenue = soldItems.reduce((sum, item) => sum + Number(item.netRevenue || 0), 0);
-  const totalComboRevenue = soldCombos.reduce((sum, item) => sum + Number(item.totalRevenue || 0), 0);
+  const totalComboRevenue = soldCombos.reduce(
+    (sum, item) => sum + Number(item.totalRevenue || 0),
+    0
+  );
   const totalComboCount = soldCombos.reduce((sum, item) => sum + Number(item.soldCount || 0), 0);
 
   return {
@@ -19,11 +22,16 @@ function computeInventoryOverviewStats(revenue, soldItems, soldCombos, lowStockI
     totalGoodsRevenue,
     totalComboRevenue,
     totalComboCount,
-    lowStockCount: lowStockItems.length
+    lowStockCount: lowStockItems.length,
   };
 }
 
-function InventoryOverviewKpiStrip({ revenue, soldItems = [], soldCombos = [], lowStockItems = [] }) {
+function InventoryOverviewKpiStrip({
+  revenue,
+  soldItems = [],
+  soldCombos = [],
+  lowStockItems = [],
+}) {
   const stats = computeInventoryOverviewStats(revenue, soldItems, soldCombos, lowStockItems);
   const hasLowStock = stats.lowStockCount > 0;
 
@@ -31,19 +39,22 @@ function InventoryOverviewKpiStrip({ revenue, soldItems = [], soldCombos = [], l
     <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200">
         <div className="p-5 space-y-1">
-          <span className="text-xs font-bold text-slate-700 block">Tổng Đơn Hàng Hóa &amp; Combo</span>
-          <p className="text-lg font-black font-mono text-slate-900">
+          <span className="text-xs font-bold text-slate-700 block">
+            Tổng Đơn Hàng Hóa &amp; Combo
+          </span>
+          <p className="text-lg font-black tabular-nums text-slate-900">
             {stats.totalOrders.toLocaleString('vi-VN')}{' '}
             <span className="text-xs font-sans font-bold text-slate-600">đơn</span>
           </p>
           <span className="text-xs text-slate-600 block">
-            {stats.goodsOrderCount.toLocaleString('vi-VN')} đơn lẻ • {stats.comboOrderCount.toLocaleString('vi-VN')} đơn Combo
+            {stats.goodsOrderCount.toLocaleString('vi-VN')} đơn lẻ •{' '}
+            {stats.comboOrderCount.toLocaleString('vi-VN')} đơn Combo
           </span>
         </div>
 
         <div className="p-5 space-y-1">
           <span className="text-xs font-bold text-slate-700 block">Doanh Thu Hàng Hóa Thực Tế</span>
-          <p className="text-lg font-black font-mono text-slate-900">
+          <p className="text-lg font-black tabular-nums text-slate-900">
             {formatVnd(stats.totalGoodsRevenue)} ₫
           </p>
           <span className="text-xs text-slate-600 block">
@@ -53,22 +64,27 @@ function InventoryOverviewKpiStrip({ revenue, soldItems = [], soldCombos = [], l
 
         <div className="p-5 space-y-1">
           <span className="text-xs font-bold text-slate-700 block">Doanh Số Gói Combo</span>
-          <p className="text-lg font-black font-mono text-slate-900">
+          <p className="text-lg font-black tabular-nums text-slate-900">
             {formatVnd(stats.totalComboRevenue)} ₫
           </p>
           <span className="text-xs text-slate-600 block">
-            {stats.totalComboCount.toLocaleString('vi-VN')} lượt bán ({soldCombos.length.toLocaleString('vi-VN')} gói)
+            {stats.totalComboCount.toLocaleString('vi-VN')} lượt bán (
+            {soldCombos.length.toLocaleString('vi-VN')} gói)
           </span>
         </div>
 
         <div className="p-5 space-y-1">
           <span className="text-xs font-bold text-slate-700 block">Cảnh Báo Tồn Kho Thấp</span>
-          <p className={`text-lg font-black font-mono ${hasLowStock ? 'text-rose-700' : 'text-slate-900'}`}>
+          <p
+            className={`text-lg font-black tabular-nums ${hasLowStock ? 'text-rose-700' : 'text-slate-900'}`}
+          >
             {stats.lowStockCount.toLocaleString('vi-VN')}{' '}
             <span className="text-xs font-sans font-bold text-slate-600">mặt hàng</span>
           </p>
           <span className="text-xs text-slate-600 block">
-            {hasLowStock ? 'Hàng đóng gói tồn ≤ 10 cần nhập thêm' : 'Tồn kho ổn định (không có mặt hàng ≤ 10)'}
+            {hasLowStock
+              ? 'Hàng đóng gói tồn ≤ 10 cần nhập thêm'
+              : 'Tồn kho ổn định (không có mặt hàng ≤ 10)'}
           </span>
         </div>
       </div>
@@ -83,7 +99,7 @@ function InventoryQuantityStrip({ soldItems = [] }) {
       net: acc.net + Number(item.netSoldQuantity || 0),
       refunded: acc.refunded + Number(item.refundedQuantity || 0),
       restocked: acc.restocked + (item.trackInventory ? Number(item.restockedQuantity || 0) : 0),
-      discarded: acc.discarded + (item.trackInventory ? Number(item.discardedQuantity || 0) : 0)
+      discarded: acc.discarded + (item.trackInventory ? Number(item.discardedQuantity || 0) : 0),
     }),
     { gross: 0, net: 0, refunded: 0, restocked: 0, discarded: 0 }
   );
@@ -93,27 +109,30 @@ function InventoryQuantityStrip({ soldItems = [] }) {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200">
         <div className="p-5 space-y-1">
           <span className="text-xs font-bold text-slate-700 block">Số Lượng Thực Bán</span>
-          <p className="text-lg font-black font-mono text-slate-900">
+          <p className="text-lg font-black tabular-nums text-slate-900">
             {totals.net.toLocaleString('vi-VN')}{' '}
             <span className="text-xs font-sans font-bold text-slate-600">món</span>
           </p>
           <span className="text-xs text-slate-600 block">
-            Xuất bán: {totals.gross.toLocaleString('vi-VN')} • Khách hoàn: {totals.refunded.toLocaleString('vi-VN')}
+            Xuất bán: {totals.gross.toLocaleString('vi-VN')} • Khách hoàn:{' '}
+            {totals.refunded.toLocaleString('vi-VN')}
           </span>
         </div>
 
         <div className="p-5 space-y-1">
           <span className="text-xs font-bold text-slate-700 block">Số Lượng Khách Hoàn</span>
-          <p className="text-lg font-black font-mono text-rose-700">
+          <p className="text-lg font-black tabular-nums text-rose-700">
             {totals.refunded.toLocaleString('vi-VN')}{' '}
             <span className="text-xs font-sans font-bold text-slate-600">món</span>
           </p>
-          <span className="text-xs text-slate-600 block">Chỉ áp dụng cho hàng hóa &amp; dịch vụ lẻ</span>
+          <span className="text-xs text-slate-600 block">
+            Chỉ áp dụng cho hàng hóa &amp; dịch vụ lẻ
+          </span>
         </div>
 
         <div className="p-5 space-y-1">
           <span className="text-xs font-bold text-slate-700 block">Hoàn Lại Vào Kho</span>
-          <p className="text-lg font-black font-mono text-sky-800">
+          <p className="text-lg font-black tabular-nums text-sky-800">
             {totals.restocked.toLocaleString('vi-VN')}{' '}
             <span className="text-xs font-sans font-bold text-slate-600">món</span>
           </p>
@@ -122,7 +141,7 @@ function InventoryQuantityStrip({ soldItems = [] }) {
 
         <div className="p-5 space-y-1">
           <span className="text-xs font-bold text-slate-700 block">Hủy Bỏ Hao Hụt</span>
-          <p className="text-lg font-black font-mono text-rose-700">
+          <p className="text-lg font-black tabular-nums text-rose-700">
             {totals.discarded.toLocaleString('vi-VN')}{' '}
             <span className="text-xs font-sans font-bold text-slate-600">món</span>
           </p>
@@ -138,7 +157,7 @@ export default function ReportTier3ServicesInventory({
   activated,
   loading,
   startDate,
-  endDate
+  endDate,
 }) {
   if (!activated || (loading && !revenue)) {
     return (
@@ -179,7 +198,8 @@ export default function ReportTier3ServicesInventory({
 
       <div className="px-5 py-4 bg-white rounded-2xl border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-3">
         <p className="text-xs font-medium text-slate-500">
-          Tra cứu chi tiết từng mã giao dịch bán hàng hóa và gói Combo trong kỳ tại Sổ cái giao dịch.
+          Tra cứu chi tiết từng mã giao dịch bán hàng hóa và gói Combo trong kỳ tại Sổ cái giao
+          dịch.
         </p>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">

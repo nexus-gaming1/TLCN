@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import supportService from '../../../shared/api/support.service';
 import { socket, connectSocket } from '../../../shared/socket/socket';
-import { BellRing, Star, History, X, CheckCircle2, AlertCircle, Wrench} from 'lucide-react';
+import { BellRing, Star, History, X, CheckCircle2, AlertCircle, Wrench } from 'lucide-react';
 
 export default function CustomerSupportModal({ isOpen, onClose }) {
   const [activeTab, setActiveTab] = useState('ASSIST'); // 'ASSIST' | 'FEEDBACK' | 'HISTORY'
@@ -65,16 +65,20 @@ export default function CustomerSupportModal({ isOpen, onClose }) {
       await supportService.createRequest({
         type: 'MACHINE_SUPPORT',
         title,
-        description: supportDesc.trim() || supportTag
+        description: supportDesc.trim() || supportTag,
       });
-      setToast({ type: 'success', msg: 'Đã gửi yêu cầu gọi nhân viên! Nhân viên quầy sẽ tới máy hỗ trợ bạn ngay.' });
+      setToast({
+        type: 'success',
+        msg: 'Đã gửi yêu cầu gọi nhân viên! Nhân viên quầy sẽ tới máy hỗ trợ bạn ngay.',
+      });
       setSupportDesc('');
       setTimeout(() => {
         setToast(null);
         setActiveTab('HISTORY');
       }, 1200);
     } catch (err) {
-      const errorMessage = err.message || err.response?.data?.message || 'Không thể gửi yêu cầu hỗ trợ';
+      const errorMessage =
+        err.message || err.response?.data?.message || 'Không thể gửi yêu cầu hỗ trợ';
       setToast({ type: 'error', msg: errorMessage });
     } finally {
       setSubmitting(false);
@@ -88,7 +92,7 @@ export default function CustomerSupportModal({ isOpen, onClose }) {
       await supportService.createRequest({
         type: 'FEEDBACK',
         rating: ratingStars,
-        description: feedbackText.trim()
+        description: feedbackText.trim(),
       });
       setToast({ type: 'success', msg: 'Cảm ơn bạn đã đóng góp ý kiến đánh giá dịch vụ quán!' });
       setFeedbackText('');
@@ -106,13 +110,29 @@ export default function CustomerSupportModal({ isOpen, onClose }) {
   const statusBadge = (st) => {
     switch (st) {
       case 'PENDING':
-        return <span className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-bold">Chờ tiếp nhận</span>;
+        return (
+          <span className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-bold">
+            Chờ tiếp nhận
+          </span>
+        );
       case 'IN_PROGRESS':
-        return <span className="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-bold animate-pulse">Đang xử lý</span>;
+        return (
+          <span className="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-bold animate-pulse">
+            Đang xử lý
+          </span>
+        );
       case 'RESOLVED':
-        return <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">Đã xử lý</span>;
+        return (
+          <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">
+            Đã xử lý
+          </span>
+        );
       case 'REJECTED':
-        return <span className="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-bold">Đã từ chối</span>;
+        return (
+          <span className="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-bold">
+            Đã từ chối
+          </span>
+        );
       default:
         return null;
     }
@@ -132,7 +152,11 @@ export default function CustomerSupportModal({ isOpen, onClose }) {
               <p className="text-[11px] text-slate-400 font-medium">NEXUS Cyber Care Desk</p>
             </div>
           </div>
-          <button type="button" onClick={onClose} className="p-1 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-700 cursor-pointer">
+          <button
+            type="button"
+            onClick={onClose}
+            className="p-1 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-700 cursor-pointer"
+          >
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -143,7 +167,9 @@ export default function CustomerSupportModal({ isOpen, onClose }) {
             type="button"
             onClick={() => setActiveTab('ASSIST')}
             className={`flex-1 py-2 rounded-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-              activeTab === 'ASSIST' ? 'bg-white text-cyan-900 shadow-xs font-black' : 'text-slate-500 hover:text-slate-800'
+              activeTab === 'ASSIST'
+                ? 'bg-white text-cyan-900 shadow-xs font-black'
+                : 'text-slate-500 hover:text-slate-800'
             }`}
           >
             <Wrench className="w-3.5 h-3.5" />
@@ -153,7 +179,9 @@ export default function CustomerSupportModal({ isOpen, onClose }) {
             type="button"
             onClick={() => setActiveTab('FEEDBACK')}
             className={`flex-1 py-2 rounded-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-              activeTab === 'FEEDBACK' ? 'bg-white text-cyan-900 shadow-xs font-black' : 'text-slate-500 hover:text-slate-800'
+              activeTab === 'FEEDBACK'
+                ? 'bg-white text-cyan-900 shadow-xs font-black'
+                : 'text-slate-500 hover:text-slate-800'
             }`}
           >
             <Star className="w-3.5 h-3.5 text-amber-500" />
@@ -163,7 +191,9 @@ export default function CustomerSupportModal({ isOpen, onClose }) {
             type="button"
             onClick={() => setActiveTab('HISTORY')}
             className={`flex-1 py-2 rounded-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-              activeTab === 'HISTORY' ? 'bg-white text-cyan-900 shadow-xs font-black' : 'text-slate-500 hover:text-slate-800'
+              activeTab === 'HISTORY'
+                ? 'bg-white text-cyan-900 shadow-xs font-black'
+                : 'text-slate-500 hover:text-slate-800'
             }`}
           >
             <History className="w-3.5 h-3.5" />
@@ -173,10 +203,18 @@ export default function CustomerSupportModal({ isOpen, onClose }) {
 
         {/* Alert Toast */}
         {toast && (
-          <div className={`p-3 rounded-xl text-xs flex items-center gap-2 ${
-            toast.type === 'error' ? 'bg-rose-50 border border-rose-200 text-rose-700' : 'bg-emerald-50 border border-emerald-200 text-emerald-700'
-          }`}>
-            {toast.type === 'error' ? <AlertCircle className="w-4 h-4 shrink-0" /> : <CheckCircle2 className="w-4 h-4 shrink-0" />}
+          <div
+            className={`p-3 rounded-xl text-xs flex items-center gap-2 ${
+              toast.type === 'error'
+                ? 'bg-rose-50 border border-rose-200 text-rose-700'
+                : 'bg-emerald-50 border border-emerald-200 text-emerald-700'
+            }`}
+          >
+            {toast.type === 'error' ? (
+              <AlertCircle className="w-4 h-4 shrink-0" />
+            ) : (
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+            )}
             <span>{toast.msg}</span>
           </div>
         )}
@@ -185,7 +223,9 @@ export default function CustomerSupportModal({ isOpen, onClose }) {
         {activeTab === 'ASSIST' && (
           <form onSubmit={handleSupportSubmit} className="space-y-3.5">
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1.5">Bạn đang gặp vấn đề gì?</label>
+              <span className="block text-xs font-bold text-slate-700 mb-1.5">
+                Bạn đang gặp vấn đề gì?
+              </span>
               <div className="grid grid-cols-2 gap-2">
                 {[
                   'Lỗi chuột / Bàn phím',
@@ -200,7 +240,9 @@ export default function CustomerSupportModal({ isOpen, onClose }) {
                     type="button"
                     onClick={() => setSupportTag(tag)}
                     className={`p-2.5 rounded-xl border text-left text-xs font-bold transition cursor-pointer ${
-                      supportTag === tag ? 'bg-cyan-50 border-cyan-300 text-cyan-900 shadow-2xs' : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-white'
+                      supportTag === tag
+                        ? 'bg-cyan-50 border-cyan-300 text-cyan-900 shadow-2xs'
+                        : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-white'
                     }`}
                   >
                     {tag}
@@ -210,10 +252,12 @@ export default function CustomerSupportModal({ isOpen, onClose }) {
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
-                Mô tả thêm {supportTag === 'Vấn đề khác' && <span className="text-rose-500">*</span>}
+              <label htmlFor="support-desc" className="block text-xs font-bold text-slate-700 mb-1">
+                Mô tả thêm{' '}
+                {supportTag === 'Vấn đề khác' && <span className="text-rose-500">*</span>}
               </label>
               <textarea
+                id="support-desc"
                 rows={2}
                 value={supportDesc}
                 onChange={(e) => setSupportDesc(e.target.value)}
@@ -238,7 +282,9 @@ export default function CustomerSupportModal({ isOpen, onClose }) {
         {activeTab === 'FEEDBACK' && (
           <form onSubmit={handleFeedbackSubmit} className="space-y-4">
             <div className="text-center space-y-2">
-              <label className="block text-xs font-bold text-slate-700">Chất lượng phiên chơi hôm nay thế nào?</label>
+              <span className="block text-xs font-bold text-slate-700">
+                Chất lượng phiên chơi hôm nay thế nào?
+              </span>
               <div className="flex items-center justify-center gap-2">
                 {[1, 2, 3, 4, 5].map((star) => (
                   <button
@@ -254,13 +300,25 @@ export default function CustomerSupportModal({ isOpen, onClose }) {
                 ))}
               </div>
               <span className="text-xs font-black text-amber-600 block">
-                {ratingStars === 5 ? 'Tuyệt vời, máy cực mượt! ⭐⭐⭐⭐⭐' : ratingStars === 4 ? 'Khá hài lòng! ⭐⭐⭐⭐' : ratingStars === 3 ? 'Bình thường ⭐⭐⭐' : 'Cần cải thiện ⭐⭐'}
+                {ratingStars === 5
+                  ? 'Tuyệt vời, máy cực mượt! ⭐⭐⭐⭐⭐'
+                  : ratingStars === 4
+                    ? 'Khá hài lòng! ⭐⭐⭐⭐'
+                    : ratingStars === 3
+                      ? 'Bình thường ⭐⭐⭐'
+                      : 'Cần cải thiện ⭐⭐'}
               </span>
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Đóng góp ý kiến cho quán <span className="text-rose-500">*</span></label>
+              <label
+                htmlFor="feedback-text"
+                className="block text-xs font-bold text-slate-700 mb-1"
+              >
+                Đóng góp ý kiến cho quán <span className="text-rose-500">*</span>
+              </label>
               <textarea
+                id="feedback-text"
                 rows={3}
                 value={feedbackText}
                 onChange={(e) => setFeedbackText(e.target.value)}
@@ -287,22 +345,32 @@ export default function CustomerSupportModal({ isOpen, onClose }) {
             {loadingHistory ? (
               <p className="text-xs text-center text-slate-400 py-6">Đang tải lịch sử...</p>
             ) : historyList.length === 0 ? (
-              <p className="text-xs text-center text-slate-400 py-6">Bạn chưa có yêu cầu hỗ trợ nào.</p>
+              <p className="text-xs text-center text-slate-400 py-6">
+                Bạn chưa có yêu cầu hỗ trợ nào.
+              </p>
             ) : (
               historyList.map((item) => (
-                <div key={item.request_id} className="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 text-xs space-y-1">
+                <div
+                  key={item.request_id}
+                  className="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 text-xs space-y-1"
+                >
                   <div className="flex items-center justify-between">
-                    <span className="font-extrabold text-slate-900 truncate max-w-[240px]">{item.title}</span>
+                    <span className="font-extrabold text-slate-900 truncate max-w-[240px]">
+                      {item.title}
+                    </span>
                     {statusBadge(item.status)}
                   </div>
-                  {item.description && <p className="text-slate-600 italic text-[11px]">"{item.description}"</p>}
+                  {item.description && (
+                    <p className="text-slate-600 italic text-[11px]">"{item.description}"</p>
+                  )}
                   {item.resolution_note && (
                     <p className="text-emerald-700 bg-emerald-50/80 p-1.5 rounded-lg border border-emerald-200 text-[11px] font-medium">
                       ✓ Phản hồi từ quầy: {item.resolution_note}
                     </p>
                   )}
-                  <span className="text-[10px] text-slate-400 font-mono block">
-                    {new Date(item.created_at).toLocaleString('vi-VN')} {item.computer?.computer_name && `• Tại ${item.computer.computer_name}`}
+                  <span className="text-[10px] text-slate-400 tabular-nums block">
+                    {new Date(item.created_at).toLocaleString('vi-VN')}{' '}
+                    {item.computer?.computer_name && `• Tại ${item.computer.computer_name}`}
                   </span>
                 </div>
               ))

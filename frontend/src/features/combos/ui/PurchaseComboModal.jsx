@@ -1,5 +1,14 @@
 import { useState } from 'react';
-import { X, Clock, Wallet, CheckCircle, AlertCircle, Coffee, ShieldCheck, Plus } from 'lucide-react';
+import {
+  X,
+  Clock,
+  Wallet,
+  CheckCircle,
+  AlertCircle,
+  Coffee,
+  ShieldCheck,
+  Plus,
+} from 'lucide-react';
 import comboService from '../../../shared/api/combo.service';
 import { openCustomerTopUpModal } from '../../../shared/utils/customerWalletEvents';
 
@@ -9,7 +18,7 @@ export default function PurchaseComboModal({
   combo,
   memberId,
   userBalance = 0,
-  onSuccess
+  onSuccess,
 }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -25,7 +34,9 @@ export default function PurchaseComboModal({
   const handleConfirmPurchase = async () => {
     setError(null);
     if (isInsufficientWallet) {
-      setError('Số dư Ví chính không đủ để thanh toán. Vui lòng nạp thêm tiền trước khi mua gói Combo (không áp dụng Ví khuyến mãi).');
+      setError(
+        'Số dư Ví chính không đủ để thanh toán. Vui lòng nạp thêm tiền trước khi mua gói Combo (không áp dụng Ví khuyến mãi).'
+      );
       return;
     }
 
@@ -34,7 +45,7 @@ export default function PurchaseComboModal({
       const res = await comboService.purchaseCombo({
         combo_id: combo.combo_id,
         payment_method: 'WALLET',
-        member_id: memberId
+        member_id: memberId,
       });
 
       if (onSuccess) {
@@ -92,14 +103,17 @@ export default function PurchaseComboModal({
                 </span>
                 <h4 className="text-base font-black text-slate-900 mt-1.5">{combo.name}</h4>
                 <p className="text-xs text-slate-700 mt-0.5">
-                  Thời lượng: <strong className="text-slate-900 font-mono">{durationMinutes} phút</strong> (~
+                  Thời lượng:{' '}
+                  <strong className="text-slate-900 tabular-nums">{durationMinutes} phút</strong> (~
                   {(durationMinutes / 60).toFixed(1)} giờ)
                 </p>
               </div>
 
               <div className="text-right">
-                <span className="text-xs text-slate-600 font-bold uppercase block">Giá Trọn Gói</span>
-                <span className="text-xl font-black font-mono text-emerald-700">
+                <span className="text-xs text-slate-600 font-bold uppercase block">
+                  Giá Trọn Gói
+                </span>
+                <span className="text-xl font-black tabular-nums text-emerald-700">
                   {price.toLocaleString('vi-VN')}đ
                 </span>
               </div>
@@ -113,14 +127,15 @@ export default function PurchaseComboModal({
                 </span>
                 <div className="flex flex-wrap gap-1.5">
                   {items.map((it) => {
-                    const itemKey = it.service_item_id || it.serviceItem?.service_item_id || it.serviceItem?.name;
+                    const itemKey =
+                      it.service_item_id || it.serviceItem?.service_item_id || it.serviceItem?.name;
                     return (
                       <span
                         key={itemKey}
                         className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-white border border-amber-200 text-slate-800 text-xs font-bold shadow-2xs"
                       >
                         <span>{it.serviceItem?.name || `Món #${it.service_item_id}`}</span>
-                        <span className="text-amber-800 font-mono text-xs">x{it.quantity}</span>
+                        <span className="text-amber-800 tabular-nums text-xs">x{it.quantity}</span>
                         <span className="text-xs text-emerald-800 font-extrabold bg-emerald-50 px-1 rounded ml-1">
                           0đ
                         </span>
@@ -143,7 +158,9 @@ export default function PurchaseComboModal({
                   <Wallet className="w-4 h-4" />
                 </div>
                 <div>
-                  <p className="text-xs font-extrabold text-slate-900">Ví chính hội viên (Mặc định)</p>
+                  <p className="text-xs font-extrabold text-slate-900">
+                    Ví chính hội viên (Mặc định)
+                  </p>
                   <p className="text-xs text-slate-700">
                     Chỉ thanh toán bằng Ví chính (không áp dụng Ví khuyến mãi)
                   </p>
@@ -151,7 +168,7 @@ export default function PurchaseComboModal({
               </div>
               <div className="text-right shrink-0">
                 <span className="text-xs text-slate-600 block">Số dư ví chính</span>
-                <span className="text-sm font-mono font-black text-slate-900">
+                <span className="text-sm tabular-nums font-black text-slate-900">
                   {balance.toLocaleString('vi-VN')}đ
                 </span>
               </div>
@@ -162,7 +179,8 @@ export default function PurchaseComboModal({
                 <p className="text-xs text-rose-700 font-bold flex items-start gap-1.5 flex-1 min-w-[200px]">
                   <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                   <span>
-                    Số dư Ví chính chưa đủ ({balance.toLocaleString('vi-VN')}đ &lt; {price.toLocaleString('vi-VN')}đ). Vui lòng nạp thêm tiền vào ví chính.
+                    Số dư Ví chính chưa đủ ({balance.toLocaleString('vi-VN')}đ &lt;{' '}
+                    {price.toLocaleString('vi-VN')}đ). Vui lòng nạp thêm tiền vào ví chính.
                   </span>
                 </p>
                 <button

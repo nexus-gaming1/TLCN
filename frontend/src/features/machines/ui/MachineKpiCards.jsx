@@ -2,11 +2,7 @@
  * MachineKpiCards component for Fleet Summary Statuses
  * Responsive grid with gap-4/gap-5 and wrap protection to prevent squishing
  */
-export default function MachineKpiCards({
-  metrics = {},
-  selectedStatus = 'all',
-  onSelectStatus
-}) {
+export default function MachineKpiCards({ metrics = {}, selectedStatus = 'all', onSelectStatus }) {
   const {
     totalMachines = 0,
     onlineCount = 0,
@@ -18,7 +14,7 @@ export default function MachineKpiCards({
     maintenanceCount = 0,
     maintenancePercent = '0.0%',
     offlineCount = 0,
-    offlinePercent = '0.0%'
+    offlinePercent = '0.0%',
   } = metrics;
 
   const cards = [
@@ -35,7 +31,7 @@ export default function MachineKpiCards({
       countColor: 'text-[#14532d]',
       subColor: 'text-[#166534]',
       dotBg: 'bg-[#16a34a]',
-      pulse: true
+      pulse: true,
     },
     {
       id: 'in-use',
@@ -49,7 +45,7 @@ export default function MachineKpiCards({
       percentColor: 'text-[#075985]',
       countColor: 'text-[#0c4a6e]',
       subColor: 'text-[#075985]',
-      dotBg: 'bg-[#0284c7]'
+      dotBg: 'bg-[#0284c7]',
     },
     {
       id: 'reserved',
@@ -63,7 +59,7 @@ export default function MachineKpiCards({
       percentColor: 'text-[#6b21a8]',
       countColor: 'text-[#581c87]',
       subColor: 'text-[#6b21a8]',
-      dotBg: 'bg-[#9333ea]'
+      dotBg: 'bg-[#9333ea]',
     },
     {
       id: 'maintenance',
@@ -77,7 +73,7 @@ export default function MachineKpiCards({
       percentColor: 'text-[#9f1239]',
       countColor: 'text-[#881337]',
       subColor: 'text-[#9f1239]',
-      dotBg: 'bg-[#e11d48]'
+      dotBg: 'bg-[#e11d48]',
     },
     {
       id: 'offline',
@@ -91,8 +87,8 @@ export default function MachineKpiCards({
       percentColor: 'text-[#334155]',
       countColor: 'text-[#1e293b]',
       subColor: 'text-[#475569]',
-      dotBg: 'bg-[#64748b]'
-    }
+      dotBg: 'bg-[#64748b]',
+    },
   ];
 
   return (
@@ -113,9 +109,13 @@ export default function MachineKpiCards({
               <div className="flex items-center gap-2 min-w-0">
                 <span className="relative flex h-2.5 w-2.5 shrink-0">
                   {c.pulse && (
-                    <span className={`animate-ping absolute inline-flex h-full w-full rounded-full ${c.dotBg} opacity-75`}></span>
+                    <span
+                      className={`animate-ping absolute inline-flex h-full w-full rounded-full ${c.dotBg} opacity-75`}
+                    ></span>
                   )}
-                  <span className={`relative inline-flex rounded-full h-2.5 w-2.5 ${c.dotBg}`}></span>
+                  <span
+                    className={`relative inline-flex rounded-full h-2.5 w-2.5 ${c.dotBg}`}
+                  ></span>
                 </span>
                 <span
                   className={`text-[11px] sm:text-xs xl:text-[13px] font-extrabold truncate ${c.titleColor}`}
@@ -124,7 +124,9 @@ export default function MachineKpiCards({
                   {c.title}
                 </span>
               </div>
-              <span className={`font-mono text-[10px] sm:text-xs font-extrabold ${c.percentColor} ${c.percentBg} px-2 py-0.5 rounded-full shrink-0 ml-1`}>
+              <span
+                className={`tabular-nums text-[10px] sm:text-xs font-extrabold ${c.percentColor} ${c.percentBg} px-2 py-0.5 rounded-full shrink-0 ml-1`}
+              >
                 {c.percent}
               </span>
             </div>
@@ -132,14 +134,16 @@ export default function MachineKpiCards({
             {/* Card Body */}
             <div className="mt-4">
               <div className="flex items-baseline gap-1.5">
-                <span className={`text-2xl sm:text-3xl font-black font-mono tracking-tight ${c.countColor}`}>
+                <span
+                  className={`text-2xl sm:text-3xl font-black tabular-nums tracking-tight ${c.countColor}`}
+                >
                   {c.count}
                 </span>
-                <span className={`text-xs font-bold ${c.subColor}`}>
-                  / {totalMachines} máy
-                </span>
+                <span className={`text-xs font-bold ${c.subColor}`}>/ {totalMachines} máy</span>
               </div>
-              <div className={`text-xs ${c.subColor} mt-1 font-semibold leading-relaxed line-clamp-2`}>
+              <div
+                className={`text-xs ${c.subColor} mt-1 font-semibold leading-relaxed line-clamp-2`}
+              >
                 {c.sub}
               </div>
             </div>

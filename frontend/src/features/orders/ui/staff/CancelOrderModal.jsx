@@ -107,16 +107,25 @@ export default function CancelOrderModal({
 
         <p className="text-xs text-slate-700">
           Đơn dịch vụ tại{' '}
-          <span className="font-bold text-slate-900">{order.computer_name || 'Tại quầy'}</span> sẽ bị hủy. Hàng tồn kho
-          (nếu có) sẽ được <span className="font-bold text-emerald-700">cộng hoàn lại</span> và tiền đã thanh toán sẽ
-          được <span className="font-bold text-emerald-700">hoàn trả theo phương thức đã chọn</span>.
+          <span className="font-bold text-slate-900">{order.computer_name || 'Tại quầy'}</span> sẽ
+          bị hủy. Hàng tồn kho (nếu có) sẽ được{' '}
+          <span className="font-bold text-emerald-700">cộng hoàn lại</span> và tiền đã thanh toán sẽ
+          được <span className="font-bold text-emerald-700">hoàn trả theo phương thức đã chọn</span>
+          .
         </p>
 
         <form onSubmit={handleFormSubmit} className="space-y-4">
-          <CancelRefundMethodBlock order={order} refundMethod={refundMethod} onChange={setRefundMethod} />
+          <CancelRefundMethodBlock
+            order={order}
+            refundMethod={refundMethod}
+            onChange={setRefundMethod}
+          />
 
           <div>
-            <label htmlFor="staff-cancel-order-reason" className="block text-xs font-bold text-slate-700 mb-1">
+            <label
+              htmlFor="staff-cancel-order-reason"
+              className="block text-xs font-bold text-slate-700 mb-1"
+            >
               Lý do từ chối / hủy đơn <span className="text-rose-500">*</span>
             </label>
             <textarea

@@ -4,7 +4,7 @@ import { formatVnd } from './reportUiHelpers';
 const TOP_RANK_STYLES = Object.freeze({
   1: 'bg-amber-200 text-amber-950 border-amber-400',
   2: 'bg-slate-200 text-slate-800 border-slate-300',
-  3: 'bg-slate-200 text-slate-800 border-slate-300'
+  3: 'bg-slate-200 text-slate-800 border-slate-300',
 });
 
 function TopRankBadge({ rank }) {
@@ -23,7 +23,7 @@ export default function ReportComboSalesTable({ soldCombos = [] }) {
   const sums = soldCombos.reduce(
     (acc, combo) => ({
       soldCount: acc.soldCount + Number(combo.soldCount || 0),
-      totalRevenue: acc.totalRevenue + Number(combo.totalRevenue || 0)
+      totalRevenue: acc.totalRevenue + Number(combo.totalRevenue || 0),
     }),
     { soldCount: 0, totalRevenue: 0 }
   );
@@ -61,7 +61,9 @@ export default function ReportComboSalesTable({ soldCombos = [] }) {
             </thead>
             <tbody className="divide-y divide-slate-100">
               {soldCombos.map((combo, idx) => {
-                const rowKey = combo.comboId ? `combo-${combo.comboId}` : `combo-name-${combo.name}`;
+                const rowKey = combo.comboId
+                  ? `combo-${combo.comboId}`
+                  : `combo-name-${combo.name}`;
                 return (
                   <tr key={rowKey} className="hover:bg-slate-50">
                     <td className="py-2.5 px-3 font-bold text-slate-900 whitespace-nowrap">
@@ -70,17 +72,19 @@ export default function ReportComboSalesTable({ soldCombos = [] }) {
                         <span>{combo.name}</span>
                       </div>
                     </td>
-                    <td className="py-2.5 px-3 text-slate-700 font-medium">{combo.packageContents || '—'}</td>
-                    <td className="py-2.5 px-3 text-right font-mono text-slate-800 whitespace-nowrap">
+                    <td className="py-2.5 px-3 text-slate-700 font-medium">
+                      {combo.packageContents || '—'}
+                    </td>
+                    <td className="py-2.5 px-3 text-right tabular-nums text-slate-800 whitespace-nowrap">
                       {formatVnd(combo.unitPrice)} ₫
                     </td>
-                    <td className="py-2.5 px-2.5 text-center font-mono font-bold text-sky-800">
+                    <td className="py-2.5 px-2.5 text-center tabular-nums font-bold text-sky-800">
                       {combo.soldCount}
                     </td>
-                    <td className="py-2.5 px-2.5 text-center font-mono text-slate-700">
+                    <td className="py-2.5 px-2.5 text-center tabular-nums text-slate-700">
                       {combo.revenueSharePercent || 0}%
                     </td>
-                    <td className="py-2.5 px-3 text-right font-mono font-black text-slate-900 whitespace-nowrap">
+                    <td className="py-2.5 px-3 text-right tabular-nums font-black text-slate-900 whitespace-nowrap">
                       {formatVnd(combo.totalRevenue)} ₫
                     </td>
                   </tr>
@@ -89,10 +93,16 @@ export default function ReportComboSalesTable({ soldCombos = [] }) {
             </tbody>
             <tfoot>
               <tr className="bg-slate-100 border-t-2 border-slate-300 font-black text-slate-900">
-                <td className="py-3 px-3" colSpan={3}>TỔNG CỘNG</td>
-                <td className="py-3 px-2.5 text-center font-mono text-sky-800">{sums.soldCount}</td>
-                <td className="py-3 px-2.5 text-center font-mono">100%</td>
-                <td className="py-3 px-3 text-right font-mono whitespace-nowrap">{formatVnd(sums.totalRevenue)} ₫</td>
+                <td className="py-3 px-3" colSpan={3}>
+                  TỔNG CỘNG
+                </td>
+                <td className="py-3 px-2.5 text-center tabular-nums text-sky-800">
+                  {sums.soldCount}
+                </td>
+                <td className="py-3 px-2.5 text-center tabular-nums">100%</td>
+                <td className="py-3 px-3 text-right tabular-nums whitespace-nowrap">
+                  {formatVnd(sums.totalRevenue)} ₫
+                </td>
               </tr>
             </tfoot>
           </table>

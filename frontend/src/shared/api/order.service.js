@@ -94,7 +94,7 @@ class OrderService {
       return {
         orders: Array.isArray(response?.data) ? response.data : [],
         counts: response?.counts || { pending: 0, preparing: 0, unpaid: 0 },
-        total: response?.total ?? 0
+        total: response?.total ?? 0,
       };
     } catch (error) {
       console.error('[OrderService] Lỗi khi lấy danh sách đơn chờ:', error);
@@ -102,7 +102,7 @@ class OrderService {
     }
   }
 
-    async confirmCashPayment(orderId, options = {}) {
+  async confirmCashPayment(orderId, options = {}) {
     try {
       const response = await apiClient.post(`/orders/staff/${orderId}/confirm-cash`, options);
       return response?.data;
@@ -163,7 +163,6 @@ class OrderService {
       throw error;
     }
   }
-
 }
 
 export default new OrderService();

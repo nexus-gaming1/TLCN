@@ -2,11 +2,15 @@ import { useState, useEffect } from 'react';
 import { Monitor, X, Check, Network, ShieldAlert, Cpu } from 'lucide-react';
 import machineService from '../../../shared/api/machine.service';
 import hardwareService from '../../../shared/api/hardwareService';
-import { ComputerStatus, COMPUTER_STATUS_OPTIONS } from '../../../shared/constants/stationConstants';
+import {
+  ComputerStatus,
+  COMPUTER_STATUS_OPTIONS,
+} from '../../../shared/constants/stationConstants';
 import MachineZoneSelect from './MachineZoneSelect';
 
 // Strict Format Validation Regexes
-const IPV4_REGEX = /^(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$/;
+const IPV4_REGEX =
+  /^(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$/;
 const MAC_REGEX = /^([0-9A-Fa-f]{2}[:-]){5}([0-9A-Fa-f]{2})$/;
 
 /**
@@ -30,7 +34,7 @@ export default function EditMachineModal({ isOpen = false, machine = null, onClo
     ip_address: '',
     mac_address: '',
     status: ComputerStatus.ONLINE,
-    is_remote_enabled: false
+    is_remote_enabled: false,
   });
 
   // Extract primitive identifiers for optimized useEffect dependency array
@@ -45,12 +49,8 @@ export default function EditMachineModal({ isOpen = false, machine = null, onClo
   // Optimized useEffect: Depend on primitive identifiers instead of whole object reference
   useEffect(() => {
     if (isOpen && machine) {
-      const rawZoneId = machineZoneId
-        ? String(machineZoneId).replace('zone-', '')
-        : '1';
-      const rawProfileId = machineProfileId
-        ? String(machineProfileId)
-        : rawZoneId;
+      const rawZoneId = machineZoneId ? String(machineZoneId).replace('zone-', '') : '1';
+      const rawProfileId = machineProfileId ? String(machineProfileId) : rawZoneId;
 
       // Auto-sanitize legacy malformed MAC if present (e.g. 3-char octet like :16B)
       let cleanMac = (machineMac || '').trim();
@@ -72,12 +72,21 @@ export default function EditMachineModal({ isOpen = false, machine = null, onClo
         ip_address: machineIp || '',
         mac_address: cleanMac,
         status: String(machineStatus || ComputerStatus.ONLINE).toUpperCase(),
-        is_remote_enabled: Boolean(machineRemote)
+        is_remote_enabled: Boolean(machineRemote),
       });
       setErrors({});
       setErrorNotice(null);
     }
-  }, [isOpen, machineId, machineIp, machineMac, machineStatus, machineZoneId, machineProfileId, machineRemote]);
+  }, [
+    isOpen,
+    machineId,
+    machineIp,
+    machineMac,
+    machineStatus,
+    machineZoneId,
+    machineProfileId,
+    machineRemote,
+  ]);
 
   // Load active computer zones and hardware profiles from backend API
   useEffect(() => {
@@ -88,7 +97,7 @@ export default function EditMachineModal({ isOpen = false, machine = null, onClo
         try {
           const [zonesData, specsData] = await Promise.all([
             machineService.getZones(),
-            hardwareService.getHardwareSpecs()
+            hardwareService.getHardwareSpecs(),
           ]);
           if (Array.isArray(zonesData) && zonesData.length > 0) {
             setZones(zonesData);
@@ -114,7 +123,7 @@ export default function EditMachineModal({ isOpen = false, machine = null, onClo
     setFormData((prev) => {
       const next = {
         ...prev,
-        [name]: type === 'checkbox' ? checked : value
+        [name]: type === 'checkbox' ? checked : value,
       };
       // Khi người dùng thay đổi Zone, tự động đề xuất hardware_profile_id chuẩn của Zone đó
       if (name === 'zone_id') {
@@ -176,7 +185,7 @@ export default function EditMachineModal({ isOpen = false, machine = null, onClo
         ip_address: formData.ip_address.trim(),
         mac_address: formData.mac_address.trim(),
         status: formData.status,
-        is_remote_enabled: formData.is_remote_enabled
+        is_remote_enabled: formData.is_remote_enabled,
       };
 
       if (onSubmit) {
@@ -232,10 +241,14 @@ export default function EditMachineModal({ isOpen = false, machine = null, onClo
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {/* Machine Name */}
               <div className="flex flex-col gap-1">
-                <label className="text-[11px] uppercase font-mono font-bold text-slate-600">
+                <label
+                  htmlFor="edit-machine-name"
+                  className="text-[11px] uppercase tabular-nums font-bold text-slate-600"
+                >
                   Tên Máy Trạm *
                 </label>
                 <input
+                  id="edit-machine-name"
                   type="text"
                   name="computer_name"
                   value={formData.computer_name}
@@ -249,16 +262,22 @@ export default function EditMachineModal({ isOpen = false, machine = null, onClo
                   }`}
                 />
                 {errors.computer_name && (
-                  <span className="text-[10px] text-rose-600 font-semibold">{errors.computer_name}</span>
+                  <span className="text-[10px] text-rose-600 font-semibold">
+                    {errors.computer_name}
+                  </span>
                 )}
               </div>
 
               {/* Status */}
               <div className="flex flex-col gap-1">
-                <label className="text-[11px] uppercase font-mono font-bold text-slate-600">
+                <label
+                  htmlFor="edit-machine-status"
+                  className="text-[11px] uppercase tabular-nums font-bold text-slate-600"
+                >
                   Trạng Thái Hoạt Động *
                 </label>
                 <select
+                  id="edit-machine-status"
                   name="status"
                   value={formData.status}
                   onChange={handleChange}
@@ -288,9 +307,10 @@ export default function EditMachineModal({ isOpen = false, machine = null, onClo
               const defaultZoneProfile = hardwareProfiles.find(
                 (hp) => String(hp.zoneId || hp.zone_id) === String(formData.zone_id)
               );
-              const selectedProfile = hardwareProfiles.find(
-                (hp) => String(hp.profile_id) === String(formData.hardware_profile_id)
-              ) || defaultZoneProfile;
+              const selectedProfile =
+                hardwareProfiles.find(
+                  (hp) => String(hp.profile_id) === String(formData.hardware_profile_id)
+                ) || defaultZoneProfile;
 
               const isOverrideHardware = Boolean(
                 selectedProfile &&
@@ -307,8 +327,10 @@ export default function EditMachineModal({ isOpen = false, machine = null, onClo
                   }`}
                 >
                   <div className="flex items-center justify-between">
-                    <label className="text-[11px] uppercase font-mono font-bold text-slate-700 flex items-center gap-1.5">
-                      <Cpu className={`w-3.5 h-3.5 ${isOverrideHardware ? 'text-amber-600' : 'text-indigo-600'}`} />
+                    <label className="text-[11px] uppercase tabular-nums font-bold text-slate-700 flex items-center gap-1.5">
+                      <Cpu
+                        className={`w-3.5 h-3.5 ${isOverrideHardware ? 'text-amber-600' : 'text-indigo-600'}`}
+                      />
                       Cấu Hình Phần Cứng (Hardware Profile)
                     </label>
                     {isOverrideHardware ? (
@@ -323,7 +345,7 @@ export default function EditMachineModal({ isOpen = false, machine = null, onClo
                   </div>
 
                   {loadingProfiles ? (
-                    <div className="text-slate-400 font-mono text-xs flex items-center gap-2">
+                    <div className="text-slate-400 tabular-nums text-xs flex items-center gap-2">
                       <span className="animate-spin">⏳</span> Đang tải danh sách cấu hình...
                     </div>
                   ) : (
@@ -338,10 +360,15 @@ export default function EditMachineModal({ isOpen = false, machine = null, onClo
                       }`}
                     >
                       {hardwareProfiles.map((hp) => {
-                        const isDefault = String(hp.zoneId || hp.zone_id) === String(formData.zone_id);
+                        const isDefault =
+                          String(hp.zoneId || hp.zone_id) === String(formData.zone_id);
                         return (
                           <option key={hp.profile_id} value={String(hp.profile_id)}>
-                            {hp.profileName} {isDefault ? '(Mặc định Zone này)' : `(Khác: Zone ${hp.zoneId || hp.zone_id})`} - {hp.gpu?.model || hp.gpu_model || ''}
+                            {hp.profileName}{' '}
+                            {isDefault
+                              ? '(Mặc định Zone này)'
+                              : `(Khác: Zone ${hp.zoneId || hp.zone_id})`}{' '}
+                            - {hp.gpu?.model || hp.gpu_model || ''}
                           </option>
                         );
                       })}
@@ -359,16 +386,34 @@ export default function EditMachineModal({ isOpen = false, machine = null, onClo
                           </span>
                         )}
                       </div>
-                      <div className="flex items-center gap-2 flex-wrap font-mono text-[10px] text-slate-600">
-                        <span>CPU: <strong className="text-slate-800">{selectedProfile.cpu?.model || selectedProfile.cpu_model || 'Chuẩn'}</strong></span>
+                      <div className="flex items-center gap-2 flex-wrap tabular-nums text-[10px] text-slate-600">
+                        <span>
+                          CPU:{' '}
+                          <strong className="text-slate-800">
+                            {selectedProfile.cpu?.model || selectedProfile.cpu_model || 'Chuẩn'}
+                          </strong>
+                        </span>
                         <span>•</span>
-                        <span>GPU: <strong className="text-indigo-700 font-bold">{selectedProfile.gpu?.model || selectedProfile.gpu_model || 'Chuẩn'}</strong></span>
+                        <span>
+                          GPU:{' '}
+                          <strong className="text-indigo-700 font-bold">
+                            {selectedProfile.gpu?.model || selectedProfile.gpu_model || 'Chuẩn'}
+                          </strong>
+                        </span>
                         <span>•</span>
-                        <span>RAM: <strong className="text-slate-800">{selectedProfile.ram?.capacity || selectedProfile.ram_capacity || 'Chuẩn'}</strong></span>
+                        <span>
+                          RAM:{' '}
+                          <strong className="text-slate-800">
+                            {selectedProfile.ram?.capacity ||
+                              selectedProfile.ram_capacity ||
+                              'Chuẩn'}
+                          </strong>
+                        </span>
                       </div>
                       {isOverrideHardware && (
                         <p className="text-[10px] text-amber-700 font-medium border-t border-amber-100 pt-1 mt-0.5">
-                          * Lưu ý: Máy trạm đang áp dụng mẫu cấu hình này khác với cấu hình mặc định của Phân khu hiện tại.
+                          * Lưu ý: Máy trạm đang áp dụng mẫu cấu hình này khác với cấu hình mặc định
+                          của Phân khu hiện tại.
                         </p>
                       )}
                     </div>
@@ -399,8 +444,11 @@ export default function EditMachineModal({ isOpen = false, machine = null, onClo
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {/* IP Field */}
                 <div className="flex flex-col gap-1">
-                  <label className="text-[11px] font-mono font-bold text-slate-600">Địa Chỉ IP *</label>
+                  <label htmlFor="edit-machine-ip" className="text-[11px] font-bold text-slate-600">
+                    Địa Chỉ IP *
+                  </label>
                   <input
+                    id="edit-machine-ip"
                     type="text"
                     name="ip_address"
                     value={formData.ip_address}
@@ -415,14 +463,22 @@ export default function EditMachineModal({ isOpen = false, machine = null, onClo
                     }`}
                   />
                   {errors.ip_address && (
-                    <span className="text-[10px] text-rose-600 font-semibold mt-0.5">{errors.ip_address}</span>
+                    <span className="text-[10px] text-rose-600 font-semibold mt-0.5">
+                      {errors.ip_address}
+                    </span>
                   )}
                 </div>
 
                 {/* MAC Field */}
                 <div className="flex flex-col gap-1">
-                  <label className="text-[11px] font-mono font-bold text-slate-600">Địa Chỉ MAC *</label>
+                  <label
+                    htmlFor="edit-machine-mac"
+                    className="text-[11px] font-bold text-slate-600"
+                  >
+                    Địa Chỉ MAC *
+                  </label>
                   <input
+                    id="edit-machine-mac"
                     type="text"
                     name="mac_address"
                     value={formData.mac_address}
@@ -437,7 +493,9 @@ export default function EditMachineModal({ isOpen = false, machine = null, onClo
                     }`}
                   />
                   {errors.mac_address && (
-                    <span className="text-[10px] text-rose-600 font-semibold mt-0.5">{errors.mac_address}</span>
+                    <span className="text-[10px] text-rose-600 font-semibold mt-0.5">
+                      {errors.mac_address}
+                    </span>
                   )}
                 </div>
               </div>
@@ -467,4 +525,3 @@ export default function EditMachineModal({ isOpen = false, machine = null, onClo
     </div>
   );
 }
-

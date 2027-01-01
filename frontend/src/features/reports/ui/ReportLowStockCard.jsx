@@ -35,7 +35,10 @@ export default function ReportLowStockCard({ lowStockItems = [] }) {
           const stockQty = Number(item.stockQuantity || 0);
           const isOut = stockQty <= 0 || item.severity === 'OUT_OF_STOCK';
           return (
-            <div key={`low-${item.itemId}`} className="px-5 py-3 flex items-center justify-between gap-3 text-xs">
+            <div
+              key={`low-${item.itemId}`}
+              className="px-5 py-3 flex items-center justify-between gap-3 text-xs"
+            >
               <div className="min-w-0">
                 <p className="font-bold text-slate-900 truncate">{item.name}</p>
                 <p className="text-slate-600 truncate">
@@ -48,9 +51,7 @@ export default function ReportLowStockCard({ lowStockItems = [] }) {
                     Hết hàng
                   </span>
                 ) : (
-                  <span className="font-mono font-black text-rose-700">
-                    Còn {stockQty}
-                  </span>
+                  <span className="tabular-nums font-black text-rose-700">Còn {stockQty}</span>
                 )}
               </div>
             </div>

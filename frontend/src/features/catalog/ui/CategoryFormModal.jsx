@@ -8,12 +8,7 @@ function normalizeCategoryName(raw) {
   return trimmed ? trimmed.charAt(0).toUpperCase() + trimmed.slice(1) : '';
 }
 
-export default function CategoryFormModal({
-  isOpen,
-  category = null,
-  onClose,
-  onSubmit
-}) {
+export default function CategoryFormModal({ isOpen, category = null, onClose, onSubmit }) {
   const isEdit = Boolean(category);
   const [name, setName] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -60,7 +55,9 @@ export default function CategoryFormModal({
       await onSubmit(formatted, category?.category_id || null);
       onClose();
     } catch (err) {
-      setErrorMsg(err.message || (isEdit ? 'Lỗi khi cập nhật danh mục.' : 'Lỗi khi tạo danh mục mới.'));
+      setErrorMsg(
+        err.message || (isEdit ? 'Lỗi khi cập nhật danh mục.' : 'Lỗi khi tạo danh mục mới.')
+      );
     } finally {
       setSubmitting(false);
     }
@@ -93,7 +90,9 @@ export default function CategoryFormModal({
                 {isEdit ? 'Chỉnh Sửa Danh Mục' : 'Thêm Danh Mục Mới'}
               </h3>
               <p className="text-[11px] text-slate-500">
-                {isEdit ? `Đổi tên hiển thị cho danh mục "${category.name}"` : 'Phân loại món ăn, đồ uống hoặc hàng hóa bán tại quán'}
+                {isEdit
+                  ? `Đổi tên hiển thị cho danh mục "${category.name}"`
+                  : 'Phân loại món ăn, đồ uống hoặc hàng hóa bán tại quán'}
               </p>
             </div>
           </div>
@@ -117,7 +116,10 @@ export default function CategoryFormModal({
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           <div>
-            <label htmlFor="catalog-category-name" className="block text-xs font-bold text-slate-700 mb-1.5">
+            <label
+              htmlFor="catalog-category-name"
+              className="block text-xs font-bold text-slate-700 mb-1.5"
+            >
               Tên danh mục <span className="text-rose-500">*</span>
             </label>
             <input

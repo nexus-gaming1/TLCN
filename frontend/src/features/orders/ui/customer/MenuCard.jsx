@@ -17,7 +17,7 @@ function MenuStockBadge({ trackInventory, isOutOfStock, stockQuantity }) {
     );
   }
   return (
-    <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-mono font-bold">
+    <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] tabular-nums font-bold">
       Còn: {stockQuantity}
     </span>
   );
@@ -54,7 +54,7 @@ function MenuCardAction({
         >
           <Minus className="w-3.5 h-3.5" />
         </button>
-        <span className="font-mono font-extrabold text-sm text-cyan-900 px-2">
+        <span className="tabular-nums font-extrabold text-sm text-cyan-900 px-2">
           {quantityInCart}
         </span>
         <button
@@ -82,12 +82,7 @@ function MenuCardAction({
   );
 }
 
-export default function MenuCard({
-  item,
-  cartItem,
-  onAddToCart,
-  onUpdateQuantity,
-}) {
+export default function MenuCard({ item, cartItem, onAddToCart, onUpdateQuantity }) {
   const trackInventory = item.track_inventory !== false;
   const isOutOfStock = trackInventory && (!item.stock_quantity || item.stock_quantity <= 0);
   const quantityInCart = cartItem?.quantity || 0;
@@ -115,7 +110,10 @@ export default function MenuCard({
               <span className="text-[11px] font-bold text-cyan-600 uppercase tracking-wider block mb-0.5">
                 {item.category_name || 'MÓN NGON'}
               </span>
-              <h4 className="font-extrabold text-slate-800 text-sm leading-snug line-clamp-2" title={item.name}>
+              <h4
+                className="font-extrabold text-slate-800 text-sm leading-snug line-clamp-2"
+                title={item.name}
+              >
                 {item.name}
               </h4>
             </div>
@@ -130,7 +128,7 @@ export default function MenuCard({
           </div>
 
           <div className="mt-1 mb-3">
-            <span className="text-base font-extrabold font-mono text-slate-900">
+            <span className="text-base font-extrabold tabular-nums text-slate-900">
               {Number.parseFloat(item.price || 0).toLocaleString('vi-VN')} đ
             </span>
           </div>

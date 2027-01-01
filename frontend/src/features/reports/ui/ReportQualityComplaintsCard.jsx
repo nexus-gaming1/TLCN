@@ -10,7 +10,7 @@ const STAR_LEVELS = [5, 4, 3, 2, 1];
 const INCIDENT_TYPE_OPTIONS = [
   { value: 'INCIDENTS', label: 'Tất cả sự cố và khiếu nại' },
   { value: 'MACHINE_SUPPORT', label: 'Hỗ trợ máy trạm' },
-  { value: 'ORDER_DISPUTE', label: 'Khiếu nại đơn hàng' }
+  { value: 'ORDER_DISPUTE', label: 'Khiếu nại đơn hàng' },
 ];
 
 function IncidentTicketsTable({ rows = [] }) {
@@ -41,26 +41,38 @@ function IncidentTicketsTable({ rows = [] }) {
             return (
               <tr key={`inc-${req.requestId}`} className="hover:bg-slate-50">
                 <td className="py-2.5 px-3 whitespace-nowrap">
-                  <div className="font-mono font-bold text-slate-900">Phiếu #{req.requestId}</div>
-                  <div className="font-mono text-xs text-slate-600">{formatDateTimeVN(req.createdAt)}</div>
+                  <div className="tabular-nums font-bold text-slate-900">
+                    Phiếu #{req.requestId}
+                  </div>
+                  <div className="tabular-nums text-xs text-slate-600">
+                    {formatDateTimeVN(req.createdAt)}
+                  </div>
                 </td>
                 <td className="py-2.5 px-3 font-bold text-slate-800 whitespace-nowrap">
                   {SUPPORT_TYPE_LABELS[req.type] || req.type}
                 </td>
                 <td className="py-2.5 px-3">
                   <div className="font-bold text-slate-900">{req.memberName}</div>
-                  {req.username && <div className="font-mono text-xs text-slate-600">@{req.username}</div>}
+                  {req.username && (
+                    <div className="tabular-nums text-xs text-slate-600">@{req.username}</div>
+                  )}
                 </td>
-                <td className="py-2.5 px-3 font-mono text-slate-800 whitespace-nowrap">{targetLabel}</td>
+                <td className="py-2.5 px-3 tabular-nums text-slate-800 whitespace-nowrap">
+                  {targetLabel}
+                </td>
                 <td className="py-2.5 px-3 max-w-[320px] space-y-1">
-                  <div className="font-medium text-slate-800 break-words">{req.description || req.title || '—'}</div>
+                  <div className="font-medium text-slate-800 break-words">
+                    {req.description || req.title || '—'}
+                  </div>
                   {req.resolutionNote && (
                     <div className="text-xs text-cyan-800 font-semibold break-words">
                       Xử lý: {req.resolutionNote}
                     </div>
                   )}
                 </td>
-                <td className="py-2.5 px-3 text-slate-800 whitespace-nowrap">{req.resolverName || '—'}</td>
+                <td className="py-2.5 px-3 text-slate-800 whitespace-nowrap">
+                  {req.resolverName || '—'}
+                </td>
               </tr>
             );
           })}
@@ -76,7 +88,7 @@ function IncidentTicketsModal({
   supportType,
   onChangeSupportType,
   onSupportPageChange,
-  onClose
+  onClose,
 }) {
   useEffect(() => {
     if (!isOpen) return undefined;
@@ -109,7 +121,8 @@ function IncidentTicketsModal({
             <LifeBuoy className="w-5 h-5 text-cyan-700 shrink-0" />
             <div>
               <h3 id="incident-tickets-modal-title" className="text-base font-black text-slate-900">
-                Danh Sách Phiếu Hỗ Trợ &amp; Khiếu Nại ({(supportPage.total || 0).toLocaleString('vi-VN')})
+                Danh Sách Phiếu Hỗ Trợ &amp; Khiếu Nại (
+                {(supportPage.total || 0).toLocaleString('vi-VN')})
               </h3>
               <p className="text-xs text-slate-600 font-medium">
                 Toàn bộ phiếu phát sinh trong kỳ báo cáo đang chọn
@@ -166,7 +179,7 @@ export default function ReportQualityComplaintsCard({
   supportType,
   onFeedbackPageChange,
   onChangeSupportType,
-  onSupportPageChange
+  onSupportPageChange,
 }) {
   const [isTicketsModalOpen, setIsTicketsModalOpen] = useState(false);
 
@@ -184,8 +197,9 @@ export default function ReportQualityComplaintsCard({
             1. Chất Lượng Phục Vụ Và Khiếu Nại Khách Hàng
           </h3>
         </div>
-        <span className="text-xs font-bold text-slate-700 font-mono">
-          {totalReviews.toLocaleString('vi-VN')} đánh giá • {totalComplaints.toLocaleString('vi-VN')} phiếu hỗ trợ &amp; khiếu nại
+        <span className="text-xs font-bold text-slate-700 tabular-nums">
+          {totalReviews.toLocaleString('vi-VN')} đánh giá •{' '}
+          {totalComplaints.toLocaleString('vi-VN')} phiếu hỗ trợ &amp; khiếu nại
         </span>
       </div>
 
@@ -193,7 +207,7 @@ export default function ReportQualityComplaintsCard({
         <div className="lg:col-span-3 p-5 flex flex-col justify-center gap-2">
           <span className="text-xs font-extrabold text-slate-700">Điểm Hài Lòng (CSAT)</span>
           <div className="flex items-baseline gap-2">
-            <span className="text-3xl font-black font-mono text-slate-900">
+            <span className="text-3xl font-black tabular-nums text-slate-900">
               {summary.averageRating || '0.0'}
             </span>
             <span className="text-xs font-bold text-slate-700">/ 5.0 sao</span>
@@ -204,17 +218,19 @@ export default function ReportQualityComplaintsCard({
         </div>
 
         <div className="lg:col-span-5 p-5 space-y-2">
-          <span className="text-xs font-extrabold text-slate-800 block">Phân Bố Đánh Giá Từ 1 Đến 5 Sao</span>
+          <span className="text-xs font-extrabold text-slate-800 block">
+            Phân Bố Đánh Giá Từ 1 Đến 5 Sao
+          </span>
           {STAR_LEVELS.map((star) => {
             const count = dist[star] || 0;
             const pct = totalReviews > 0 ? Math.round((count / totalReviews) * 100) : 0;
             return (
               <div key={`star-${star}`} className="flex items-center gap-3 text-xs">
-                <span className="font-mono font-bold text-slate-800 w-8">{star}★</span>
+                <span className="tabular-nums font-bold text-slate-800 w-8">{star}★</span>
                 <div className="flex-1 h-2.5 rounded-full bg-slate-200 overflow-hidden">
                   <div className="h-full bg-amber-500 rounded-full" style={{ width: `${pct}%` }} />
                 </div>
-                <span className="font-mono text-slate-700 w-20 text-right">
+                <span className="tabular-nums text-slate-700 w-20 text-right">
                   {count} ({pct}%)
                 </span>
               </div>
@@ -228,26 +244,40 @@ export default function ReportQualityComplaintsCard({
           </span>
           <ul className="space-y-1.5 text-xs text-slate-700 list-disc pl-4">
             <li>
-              Hỗ trợ máy trạm: <strong className="font-mono text-slate-900">{summary.machineSupportCount || 0}</strong> phiếu
+              Hỗ trợ máy trạm:{' '}
+              <strong className="tabular-nums text-slate-900">
+                {summary.machineSupportCount || 0}
+              </strong>{' '}
+              phiếu
             </li>
             <li>
-              Khiếu nại đơn hàng: <strong className="font-mono text-slate-900">{summary.orderDisputeCount || 0}</strong> phiếu
+              Khiếu nại đơn hàng:{' '}
+              <strong className="tabular-nums text-slate-900">
+                {summary.orderDisputeCount || 0}
+              </strong>{' '}
+              phiếu
             </li>
             <li>
-              Đánh giá chất lượng: <strong className="font-mono text-slate-900">{summary.feedbackCount || 0}</strong> lượt
+              Đánh giá chất lượng:{' '}
+              <strong className="tabular-nums text-slate-900">{summary.feedbackCount || 0}</strong>{' '}
+              lượt
             </li>
             <li>
               Ca khiếu nại dẫn đến hoàn tiền:{' '}
-              <strong className="font-mono text-rose-700">{summary.complaintRefundCount || 0}</strong> ca
+              <strong className="tabular-nums text-rose-700">
+                {summary.complaintRefundCount || 0}
+              </strong>{' '}
+              ca
             </li>
           </ul>
         </div>
       </div>
 
-<div className="p-5 pb-6 space-y-3.5">
+      <div className="p-5 pb-6 space-y-3.5">
         <div className="w-full sm:w-[96%] lg:w-[97%] mx-auto space-y-3">
           <p className="text-xs font-extrabold text-slate-800">
-            Nhận Xét Đánh Giá Của Khách Hàng ({(feedbacks?.total || 0).toLocaleString('vi-VN')} nhận xét)
+            Nhận Xét Đánh Giá Của Khách Hàng ({(feedbacks?.total || 0).toLocaleString('vi-VN')} nhận
+            xét)
           </p>
           {feedbackRows.length === 0 ? (
             <p className="text-xs text-slate-600 text-center py-6">
@@ -256,10 +286,13 @@ export default function ReportQualityComplaintsCard({
           ) : (
             <div className="divide-y divide-slate-100 border-t border-slate-200">
               {feedbackRows.map((fb) => (
-                <div key={`fb-${fb.requestId}`} className="py-3 flex flex-wrap items-start justify-between gap-3 text-xs">
+                <div
+                  key={`fb-${fb.requestId}`}
+                  className="py-3 flex flex-wrap items-start justify-between gap-3 text-xs"
+                >
                   <div className="space-y-1 min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-slate-900 font-mono font-black inline-flex items-center gap-1">
+                      <span className="px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-slate-900 tabular-nums font-black inline-flex items-center gap-1">
                         {fb.rating ? (
                           <>
                             <span>{fb.rating}</span>
@@ -270,7 +303,7 @@ export default function ReportQualityComplaintsCard({
                         )}
                       </span>
                       <strong className="text-slate-900">{fb.memberName}</strong>
-                      {fb.username && <span className="font-mono text-slate-600">@{fb.username}</span>}
+                      {fb.username && <span className="text-slate-600">@{fb.username}</span>}
                       {fb.computerName && (
                         <span className="text-slate-600 font-medium">• Máy {fb.computerName}</span>
                       )}
@@ -279,7 +312,7 @@ export default function ReportQualityComplaintsCard({
                       {fb.description || fb.title || 'Khách hàng chấm sao không kèm nhận xét.'}
                     </p>
                   </div>
-                  <span className="font-mono text-slate-600 whitespace-nowrap">
+                  <span className="tabular-nums text-slate-600 whitespace-nowrap">
                     {formatDateTimeVN(fb.createdAt)}
                   </span>
                 </div>

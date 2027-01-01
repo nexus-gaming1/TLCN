@@ -3,7 +3,7 @@ import React, { useId } from 'react';
 const VARIANT_CLASSES = {
   header: 'w-11 h-11 bg-[#EFF6FF] shadow-sm',
   message: 'w-9 h-9 bg-[#0E55E5]',
-  bubble: 'w-11 h-11 bg-[#EFF6FF]'
+  bubble: 'w-11 h-11 bg-[#EFF6FF]',
 };
 
 /**

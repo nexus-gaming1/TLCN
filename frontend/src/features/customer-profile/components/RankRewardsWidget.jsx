@@ -36,7 +36,7 @@ export default function RankRewardsWidget({ profile }) {
             Hạng &amp; Quà Thưởng
           </span>
         </div>
-        <span className="text-xs font-bold text-amber-700 bg-amber-50 border border-amber-200/80 px-2.5 py-0.5 rounded-full font-mono">
+        <span className="text-xs font-bold text-amber-700 bg-amber-50 border border-amber-200/80 px-2.5 py-0.5 rounded-full tabular-nums">
           ⭐ BẬC {rankLevel}
         </span>
       </div>
@@ -52,17 +52,18 @@ export default function RankRewardsWidget({ profile }) {
               VIP {rankName}
             </span>
           </div>
-          <span className="text-xs font-bold text-slate-700 font-mono">
+          <span className="text-xs font-bold text-slate-700 tabular-nums">
             {points.toLocaleString('vi-VN')} Pts
           </span>
         </div>
 
         {/* Progress Bar */}
         <div className="flex flex-col gap-1.5 pt-1">
-          <div className="flex justify-between items-center text-[11px] font-semibold text-slate-500 font-mono">
+          <div className="flex justify-between items-center text-[11px] font-semibold text-slate-500 tabular-nums">
             <span>{nextRank ? `Lên hạng ${nextRank.name}` : 'Cấp độ tối đa'}</span>
             <span className="text-amber-700 font-bold">
-              {progressPercent}% ({points.toLocaleString('vi-VN')}/{targetPoints.toLocaleString('vi-VN')} Pts)
+              {progressPercent}% ({points.toLocaleString('vi-VN')}/
+              {targetPoints.toLocaleString('vi-VN')} Pts)
             </span>
           </div>
           <div className="w-full h-2 rounded-full bg-slate-200 overflow-hidden">
@@ -89,7 +90,10 @@ export default function RankRewardsWidget({ profile }) {
                 : 'Ưu đãi giờ chơi & tích điểm hội viên'}
             </span>
           </div>
-          <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200/70 px-2 py-0.5 rounded-full whitespace-nowrap shrink-0">Đang kích hoạt</span>        </div>
+          <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200/70 px-2 py-0.5 rounded-full whitespace-nowrap shrink-0">
+            Đang kích hoạt
+          </span>{' '}
+        </div>
       </div>
     </div>
   );

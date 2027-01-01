@@ -39,7 +39,9 @@ export default function ForgotPasswordModal({ isOpen, onClose }) {
     setSuccessMsg('');
     try {
       const res = await authService.forgotPassword(identifier.trim());
-      setSuccessMsg(res.message || 'Nếu tài khoản đã liên kết email, liên kết đặt lại mật khẩu đã được gửi.');
+      setSuccessMsg(
+        res.message || 'Nếu tài khoản đã liên kết email, liên kết đặt lại mật khẩu đã được gửi.'
+      );
     } catch (err) {
       setErrorMsg(err.message || 'Không thể gửi yêu cầu. Vui lòng thử lại.');
     } finally {
@@ -48,23 +50,44 @@ export default function ForgotPasswordModal({ isOpen, onClose }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="forgot-password-title">
-      <button type="button" tabIndex={-1} aria-label="Đóng hộp thoại quên mật khẩu" disabled={submitting} onClick={handleClose} className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs cursor-default" />
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="forgot-password-title"
+    >
+      <button
+        type="button"
+        tabIndex={-1}
+        aria-label="Đóng hộp thoại quên mật khẩu"
+        disabled={submitting}
+        onClick={handleClose}
+        className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs cursor-default"
+      />
       <div className="relative z-10 w-full max-w-md bg-white rounded-2xl border border-slate-200 shadow-2xl p-6 flex flex-col gap-4">
         <div className="flex items-center justify-between border-b border-slate-100 pb-3">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-xl bg-cyan-50 border border-cyan-100 flex items-center justify-center text-cyan-700">
               <Mail className="w-4 h-4" />
             </div>
-            <h3 id="forgot-password-title" className="text-base font-bold text-slate-900">Quên mật khẩu</h3>
+            <h3 id="forgot-password-title" className="text-base font-bold text-slate-900">
+              Quên mật khẩu
+            </h3>
           </div>
-          <button type="button" onClick={handleClose} disabled={submitting} aria-label="Đóng" className="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center cursor-pointer">
+          <button
+            type="button"
+            onClick={handleClose}
+            disabled={submitting}
+            aria-label="Đóng"
+            className="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center cursor-pointer"
+          >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         <p className="text-xs text-slate-600 leading-relaxed">
-          Nhập <strong>tên đăng nhập</strong> hoặc <strong>email</strong> đã liên kết. Nếu tài khoản chưa liên kết email, vui lòng liên hệ nhân viên quầy để được hỗ trợ.
+          Nhập <strong>tên đăng nhập</strong> hoặc <strong>email</strong> đã liên kết. Nếu tài khoản
+          chưa liên kết email, vui lòng liên hệ nhân viên quầy để được hỗ trợ.
         </p>
 
         {errorMsg && (
@@ -83,7 +106,10 @@ export default function ForgotPasswordModal({ isOpen, onClose }) {
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           <div>
-            <label htmlFor="forgot-identifier" className="block text-xs font-bold text-slate-700 mb-1">
+            <label
+              htmlFor="forgot-identifier"
+              className="block text-xs font-bold text-slate-700 mb-1"
+            >
               Tên đăng nhập hoặc Email <span className="text-rose-500">*</span>
             </label>
             <input
@@ -99,11 +125,27 @@ export default function ForgotPasswordModal({ isOpen, onClose }) {
           </div>
 
           <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-100">
-            <button type="button" onClick={handleClose} disabled={submitting} className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs cursor-pointer">
+            <button
+              type="button"
+              onClick={handleClose}
+              disabled={submitting}
+              className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs cursor-pointer"
+            >
               Đóng
             </button>
-            <button type="submit" disabled={submitting} className="px-5 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white font-extrabold text-xs flex items-center gap-2 cursor-pointer disabled:opacity-60">
-              {submitting ? <><Loader2 className="w-4 h-4 animate-spin" /><span>Đang gửi...</span></> : <span>Gửi liên kết đặt lại</span>}
+            <button
+              type="submit"
+              disabled={submitting}
+              className="px-5 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white font-extrabold text-xs flex items-center gap-2 cursor-pointer disabled:opacity-60"
+            >
+              {submitting ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span>Đang gửi...</span>
+                </>
+              ) : (
+                <span>Gửi liên kết đặt lại</span>
+              )}
             </button>
           </div>
         </form>

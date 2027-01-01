@@ -30,11 +30,13 @@ class MachineService {
   async getZones({ includeDeleted = false } = {}) {
     try {
       const response = await apiClient.get('/computers/zones', {
-        params: includeDeleted ? { include_deleted: 'true' } : {}
+        params: includeDeleted ? { include_deleted: 'true' } : {},
       });
       const rawData = Array.isArray(response?.data)
         ? response.data
-        : (Array.isArray(response?.data?.data) ? response.data.data : []);
+        : Array.isArray(response?.data?.data)
+          ? response.data.data
+          : [];
       return rawData;
     } catch (error) {
       console.warn('Lỗi khi lấy danh sách phân khu từ CSDL:', error.message);
@@ -81,7 +83,7 @@ class MachineService {
     const response = await apiClient.patch(`/computers/${computerId}/status`, {
       status,
       member_id: memberId,
-      notes
+      notes,
     });
     return response.data;
   }
@@ -91,7 +93,7 @@ class MachineService {
       ipAddress,
       macAddress,
       command,
-      message
+      message,
     });
     return response.data;
   }
@@ -99,7 +101,7 @@ class MachineService {
   async logoutByAddress(ipAddress, macAddress) {
     const response = await apiClient.post('/computers/by-address/logout', {
       ipAddress,
-      macAddress
+      macAddress,
     });
     return response.data;
   }
@@ -110,7 +112,7 @@ class MachineService {
   async switchStation(fromComputerId, targetComputerId, memberId = null) {
     const response = await apiClient.post(`/computers/${fromComputerId}/switch`, {
       target_computer_id: targetComputerId,
-      member_id: memberId
+      member_id: memberId,
     });
     return response.data;
   }
@@ -133,7 +135,9 @@ class MachineService {
       // Extract computers array from response.data (or response.data.data)
       const rawData = Array.isArray(response?.data)
         ? response.data
-        : (Array.isArray(response?.data?.data) ? response.data.data : []);
+        : Array.isArray(response?.data?.data)
+          ? response.data.data
+          : [];
 
       if (Array.isArray(rawData) && rawData.length > 0) {
         return rawData.map(mapComputerToMachineDTO);
@@ -149,7 +153,9 @@ class MachineService {
       // Extract computers array from response.data (or response.data.data)
       const rawData = Array.isArray(response?.data)
         ? response.data
-        : (Array.isArray(response?.data?.data) ? response.data.data : []);
+        : Array.isArray(response?.data?.data)
+          ? response.data.data
+          : [];
 
       if (Array.isArray(rawData) && rawData.length > 0) {
         return rawData;
@@ -172,7 +178,7 @@ class MachineService {
       ip_address: computerData.ip || computerData.ip_address,
       zone_id: zoneId,
       status: computerData.status || 'OFFLINE',
-      is_remote_enabled: Boolean(computerData.is_remote_enabled || zoneId === 5)
+      is_remote_enabled: Boolean(computerData.is_remote_enabled || zoneId === 5),
     });
     return response.data;
   }
@@ -191,7 +197,7 @@ class MachineService {
   async startPairingIntent(computerId, timeoutSeconds = 300) {
     const response = await apiClient.post('/computers/remote/pairing/intent', {
       computer_id: computerId,
-      timeout_seconds: timeoutSeconds
+      timeout_seconds: timeoutSeconds,
     });
     return response.data;
   }
@@ -210,7 +216,7 @@ class MachineService {
   async confirmPairingPin(intentId, pin) {
     const response = await apiClient.post('/computers/remote/pairing/confirm', {
       intent_id: intentId,
-      pin: String(pin).trim()
+      pin: String(pin).trim(),
     });
     return response.data;
   }
@@ -220,7 +226,7 @@ class MachineService {
    */
   async cancelPairingIntent(intentId) {
     const response = await apiClient.post('/computers/remote/pairing/cancel', {
-      intent_id: intentId
+      intent_id: intentId,
     });
     return response.data;
   }
@@ -231,7 +237,7 @@ class MachineService {
   async pairMachine(computerId, pin, intentId = null) {
     const payload = {
       computer_id: computerId,
-      pin: String(pin).trim()
+      pin: String(pin).trim(),
     };
     if (intentId) payload.intent_id = intentId;
 
@@ -254,13 +260,22 @@ class MachineService {
   /**
    * Gửi thông báo đến một máy trạm cụ thể
    */
-  async sendNotification(machineId, { title, message, type = 'SYSTEM', groupType = 'ADMIN_MESSAGE', groupTitle = 'Tin nhắn quản trị' }) {
+  async sendNotification(
+    machineId,
+    {
+      title,
+      message,
+      type = 'SYSTEM',
+      groupType = 'ADMIN_MESSAGE',
+      groupTitle = 'Tin nhắn quản trị',
+    }
+  ) {
     const response = await apiClient.post(`/computers/${machineId}/notification`, {
       title,
       message,
       type,
       groupType,
-      groupTitle
+      groupTitle,
     });
     return response.data;
   }
@@ -268,13 +283,19 @@ class MachineService {
   /**
    * Phát thông báo đến tất cả máy trạm
    */
-  async broadcastNotification({ title, message, type = 'SYSTEM', groupType = 'BROADCAST_MESSAGE', groupTitle = 'Thông báo phòng máy' }) {
+  async broadcastNotification({
+    title,
+    message,
+    type = 'SYSTEM',
+    groupType = 'BROADCAST_MESSAGE',
+    groupTitle = 'Thông báo phòng máy',
+  }) {
     const response = await apiClient.post('/computers/commands/broadcast', {
       type: type || 'notification',
       title,
       message,
       groupType,
-      groupTitle
+      groupTitle,
     });
     return response.data;
   }
@@ -292,7 +313,7 @@ class MachineService {
    */
   async logoutMySession(rentalSessionId = null) {
     const response = await apiClient.post('/computers/my-session/logout', {
-      rental_session_id: rentalSessionId
+      rental_session_id: rentalSessionId,
     });
     return response?.data || response;
   }

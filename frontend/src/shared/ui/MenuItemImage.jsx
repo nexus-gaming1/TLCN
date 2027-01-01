@@ -29,10 +29,7 @@ export default function MenuItemImage({
         />
       ) : (
         fallbackIcon || (
-          <ImageOff
-            aria-hidden="true"
-            className={`text-slate-400 ${fallbackIconClassName}`}
-          />
+          <ImageOff aria-hidden="true" className={`text-slate-400 ${fallbackIconClassName}`} />
         )
       )}
     </div>

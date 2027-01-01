@@ -4,13 +4,13 @@ import { ShoppingBag } from 'lucide-react';
 const METHOD_COLORS = Object.freeze({
   WALLET: '#4f46e5',
   CASH: '#047857',
-  VIETQR: '#0284c7'
+  VIETQR: '#0284c7',
 });
 
 const METHOD_LABELS = Object.freeze({
   WALLET: 'Ví hội viên',
   CASH: 'Tiền mặt tại quầy',
-  VIETQR: 'Chuyển khoản VietQR'
+  VIETQR: 'Chuyển khoản VietQR',
 });
 
 const ALLOWED_METHODS = new Set(['WALLET', 'CASH', 'VIETQR']);
@@ -25,7 +25,7 @@ const CustomGoodsPieTooltip = ({ active, payload, totalAmount }) => {
   return (
     <div className="bg-slate-900 text-white px-3 py-2 rounded-xl shadow-xl border border-slate-700 text-xs">
       <span className="font-bold block text-slate-200">{name}</span>
-      <span className="font-mono text-sm font-black text-amber-300 mt-0.5 block">
+      <span className="tabular-nums text-sm font-black text-amber-300 mt-0.5 block">
         {total.toLocaleString('vi-VN')} ₫ ({pct}%)
       </span>
     </div>
@@ -45,7 +45,9 @@ export default function GoodsComboPaymentChart({ data = [] }) {
           <ShoppingBag className="w-5 h-5" />
         </div>
         <h3 className="text-sm font-black text-slate-900">Cơ Cấu Thanh Toán Hàng Hóa Và Combo</h3>
-        <p className="text-xs text-slate-600 mt-1">Chưa phát sinh đơn hàng hóa hoặc gói Combo trong kỳ này.</p>
+        <p className="text-xs text-slate-600 mt-1">
+          Chưa phát sinh đơn hàng hóa hoặc gói Combo trong kỳ này.
+        </p>
       </div>
     );
   }
@@ -59,7 +61,8 @@ export default function GoodsComboPaymentChart({ data = [] }) {
             Cơ Cấu Thanh Toán Hàng Hóa Và Combo
           </h3>
           <p className="text-xs text-slate-600 font-medium">
-            Phân bổ nguồn chi trả đơn hàng hóa, dịch vụ và gói Combo qua Ví hội viên, Tiền mặt và VietQR.
+            Phân bổ nguồn chi trả đơn hàng hóa, dịch vụ và gói Combo qua Ví hội viên, Tiền mặt và
+            VietQR.
           </p>
         </div>
       </div>
@@ -95,13 +98,18 @@ export default function GoodsComboPaymentChart({ data = [] }) {
           return (
             <div key={entry.method} className="flex items-center justify-between gap-2 text-xs">
               <div className="flex items-center gap-2 min-w-0">
-                <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: color }} />
+                <span
+                  className="w-2.5 h-2.5 rounded-full shrink-0"
+                  style={{ backgroundColor: color }}
+                />
                 <span className="font-bold text-slate-800 truncate">
                   {METHOD_LABELS[entry.method] || entry.method}
                 </span>
               </div>
-              <div className="flex items-center gap-1.5 font-mono shrink-0">
-                <span className="font-black text-slate-900">{amount.toLocaleString('vi-VN')} ₫</span>
+              <div className="flex items-center gap-1.5 tabular-nums shrink-0">
+                <span className="font-black text-slate-900">
+                  {amount.toLocaleString('vi-VN')} ₫
+                </span>
                 <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-bold text-xs">
                   {pct}%
                 </span>

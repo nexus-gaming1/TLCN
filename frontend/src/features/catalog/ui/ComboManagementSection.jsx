@@ -201,7 +201,7 @@ function ComboIncludedItems({ items }) {
               className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-50/80 border border-amber-200 text-amber-900 text-xs font-semibold"
             >
               <span>{it.serviceItem?.name || `Món #${it.service_item_id}`}</span>
-              <span className="font-mono font-bold text-amber-700 bg-amber-100 px-1 rounded text-[10px]">
+              <span className="tabular-nums font-bold text-amber-700 bg-amber-100 px-1 rounded text-[10px]">
                 x{it.quantity}
               </span>
             </span>
@@ -299,7 +299,9 @@ function ComboCard({ combo, readOnly, onToggleStatus, onEdit, onDelete }) {
           </div>
 
           <div className="text-right shrink-0">
-            <span className="text-lg font-black font-mono text-emerald-600">{formattedPrice}đ</span>
+            <span className="text-lg font-black tabular-nums text-emerald-600">
+              {formattedPrice}đ
+            </span>
           </div>
         </div>
 
@@ -311,8 +313,10 @@ function ComboCard({ combo, readOnly, onToggleStatus, onEdit, onDelete }) {
           <div className="p-2 rounded-xl bg-slate-50 border border-slate-100 flex items-center gap-2">
             <Clock className="w-4 h-4 text-amber-500 shrink-0" />
             <div>
-              <span className="text-[10px] text-slate-400 font-bold uppercase block">Thời lượng</span>
-              <span className="font-extrabold font-mono text-slate-800">
+              <span className="text-[10px] text-slate-400 font-bold uppercase block">
+                Thời lượng
+              </span>
+              <span className="font-extrabold tabular-nums text-slate-800">
                 {durationMins} phút ({hours}h)
               </span>
             </div>
@@ -321,7 +325,9 @@ function ComboCard({ combo, readOnly, onToggleStatus, onEdit, onDelete }) {
           <div className="p-2 rounded-xl bg-slate-50 border border-slate-100 flex items-center gap-2">
             <Layers className="w-4 h-4 text-sky-500 shrink-0" />
             <div>
-              <span className="text-[10px] text-slate-400 font-bold uppercase block">Khung Giờ</span>
+              <span className="text-[10px] text-slate-400 font-bold uppercase block">
+                Khung Giờ
+              </span>
               <span className="font-extrabold text-slate-800 text-[11px]">
                 {formatComboTimeWindow(combo)}
               </span>
@@ -344,7 +350,16 @@ function ComboCard({ combo, readOnly, onToggleStatus, onEdit, onDelete }) {
   );
 }
 
-function ComboGridContent({ loading, combos, readOnly, hasActiveFilters, onCreate, onToggleStatus, onEdit, onDelete }) {
+function ComboGridContent({
+  loading,
+  combos,
+  readOnly,
+  hasActiveFilters,
+  onCreate,
+  onToggleStatus,
+  onEdit,
+  onDelete,
+}) {
   if (loading) {
     return (
       <div className="py-20 text-center bg-white rounded-2xl border border-slate-200">
@@ -355,7 +370,13 @@ function ComboGridContent({ loading, combos, readOnly, hasActiveFilters, onCreat
   }
 
   if (combos.length === 0) {
-    return <ComboEmptyState readOnly={readOnly} hasActiveFilters={hasActiveFilters} onCreate={onCreate} />;
+    return (
+      <ComboEmptyState
+        readOnly={readOnly}
+        hasActiveFilters={hasActiveFilters}
+        onCreate={onCreate}
+      />
+    );
   }
 
   return (
@@ -439,7 +460,8 @@ export default function ComboManagementSection({
   };
 
   const normalizedSearch = searchQuery.toLowerCase().trim();
-  const hasActiveFilters = Boolean(normalizedSearch) || statusFilter !== 'all' || zoneFilter !== 'all';
+  const hasActiveFilters =
+    Boolean(normalizedSearch) || statusFilter !== 'all' || zoneFilter !== 'all';
 
   const filteredCombos = combos.filter((c) => {
     const matchesSearch =
@@ -450,8 +472,7 @@ export default function ComboManagementSection({
       statusFilter === 'all' ||
       (statusFilter === 'active' && Boolean(c.is_active)) ||
       (statusFilter === 'inactive' && !c.is_active);
-    const matchesZone =
-      zoneFilter === 'all' || Number(c.allowed_tier || 1) === Number(zoneFilter);
+    const matchesZone = zoneFilter === 'all' || Number(c.allowed_tier || 1) === Number(zoneFilter);
 
     return matchesSearch && matchesStatus && matchesZone;
   });

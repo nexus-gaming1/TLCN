@@ -48,7 +48,7 @@ function CustomerWalletPill({ balanceText, onOpenTopUp }) {
         <span className="hidden md:inline text-[11px] font-semibold text-slate-500 whitespace-nowrap">
           Ví chính:
         </span>
-        <span className="text-xs font-mono font-extrabold text-slate-900 whitespace-nowrap">
+        <span className="text-xs tabular-nums font-extrabold text-slate-900 whitespace-nowrap">
           {balanceText}
         </span>
       </div>
@@ -128,7 +128,7 @@ function CustomerUserDropdown({
         />
         <div className="flex flex-col min-w-0">
           <p className="text-xs font-extrabold text-slate-900 truncate">{profileName}</p>
-          <p className="text-[11px] text-slate-500 font-mono truncate mt-0.5">@{usernameText}</p>
+          <p className="text-[11px] text-slate-500 tabular-nums truncate mt-0.5">@{usernameText}</p>
           <div className="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-bold w-fit max-w-full">
             <Award className="w-3 h-3 text-amber-600 shrink-0" />
             <span className="truncate">{rankBadgeText}</span>
@@ -271,7 +271,7 @@ export default function CustomerHeader({ user, onLogout, onMenuClick }) {
                 <span className="text-xs font-extrabold text-slate-900 leading-tight group-hover:text-cyan-700 transition-colors">
                   {profileName}
                 </span>
-                <span className="font-mono text-[10px] text-cyan-600 font-bold flex items-center gap-1 leading-tight mt-0.5">
+                <span className="tabular-nums text-[10px] text-cyan-600 font-bold flex items-center gap-1 leading-tight mt-0.5">
                   <ShieldCheck className="w-3 h-3 inline text-cyan-500" />
                   <span>@{usernameText}</span>
                 </span>
@@ -306,11 +306,7 @@ export default function CustomerHeader({ user, onLogout, onMenuClick }) {
       />
 
       {/* Modal nạp tiền VietQR dùng chung cho toàn bộ Cổng Khách Hàng */}
-      <TopUpModal
-        isOpen={isTopUpModalOpen}
-        onClose={closeTopUpModal}
-        memberId={memberId}
-      />
+      <TopUpModal isOpen={isTopUpModalOpen} onClose={closeTopUpModal} memberId={memberId} />
     </>
   );
 }

@@ -13,7 +13,7 @@ export default function MachineBulkActionBar({
   onAssignZone,
   onMaintenance,
   onReboot,
-  onShutdown
+  onShutdown,
 }) {
   if (selectedCount === 0) return null;
 

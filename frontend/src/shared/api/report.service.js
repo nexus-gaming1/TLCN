@@ -1,9 +1,7 @@
 import { apiClient } from './client';
 
 const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL ||
-  import.meta.env.VITE_API_URL ||
-  'http://localhost:3001/api';
+  import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_API_URL || 'http://localhost:3001/api';
 
 const OPTIONAL_QUERY_KEYS = [
   'tab',
@@ -25,7 +23,7 @@ const OPTIONAL_QUERY_KEYS = [
   'supportPage',
   'feedbackPage',
   'refundPage',
-  'sections'
+  'sections',
 ];
 
 export function normalizeDateTimeParam(rawValue, isEnd = false) {
@@ -104,7 +102,7 @@ class ReportService {
     const response = await fetch(`${API_BASE_URL}/reports/revenue/export?${qs}`, {
       method: 'GET',
       signal,
-      headers: token ? { Authorization: `Bearer ${token}` } : {}
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
     });
 
     if (!response.ok) {
@@ -123,9 +121,7 @@ class ReportService {
         ? String(params.startDate).slice(0, 10)
         : String(params);
     const endTag =
-      typeof params === 'object' && params?.endDate
-        ? String(params.endDate).slice(0, 10)
-        : 'ngay';
+      typeof params === 'object' && params?.endDate ? String(params.endDate).slice(0, 10) : 'ngay';
     const fallbackFilename = `Bao_Cao_Doanh_Thu_NEXUS_${startTag}_den_${endTag}.xlsx`;
     const disposition = response.headers.get('Content-Disposition');
     const filename = extractFilenameFromDisposition(disposition, fallbackFilename);

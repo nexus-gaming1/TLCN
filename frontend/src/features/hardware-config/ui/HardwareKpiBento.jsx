@@ -42,7 +42,7 @@ export default function HardwareKpiBento({ metrics = {}, isLoading = false }) {
     totalRamCapacity = '0 GB Total',
     bootromHealth = '100% Đồng Bộ',
     sanNetwork = 'Dual SAN NVMe',
-    ioErrors = 0
+    ioErrors = 0,
   } = metrics || {};
 
   const cards = [
@@ -55,7 +55,7 @@ export default function HardwareKpiBento({ metrics = {}, isLoading = false }) {
       badge: `${availability} Khả dụng`,
       iconBg: 'bg-sky-50 text-sky-600 border border-sky-200/80',
       dotColor: 'bg-sky-500',
-      badgeColor: 'text-sky-700 font-bold'
+      badgeColor: 'text-sky-700 font-bold',
     },
     {
       id: 'gpu',
@@ -66,7 +66,7 @@ export default function HardwareKpiBento({ metrics = {}, isLoading = false }) {
       badge: `${topGpuPercent} Hạm đội`,
       iconBg: 'bg-indigo-50 text-indigo-600 border border-indigo-200/80',
       dotColor: 'bg-indigo-500',
-      badgeColor: 'text-indigo-700 font-bold'
+      badgeColor: 'text-indigo-700 font-bold',
     },
     {
       id: 'ram',
@@ -77,7 +77,7 @@ export default function HardwareKpiBento({ metrics = {}, isLoading = false }) {
       badge: totalRamCapacity,
       iconBg: 'bg-purple-50 text-purple-600 border border-purple-200/80',
       dotColor: 'bg-purple-500',
-      badgeColor: 'text-purple-700 font-bold'
+      badgeColor: 'text-purple-700 font-bold',
     },
     {
       id: 'bootrom',
@@ -88,8 +88,8 @@ export default function HardwareKpiBento({ metrics = {}, isLoading = false }) {
       badge: `${ioErrors} IO Errors`,
       iconBg: 'bg-emerald-50 text-emerald-600 border border-emerald-200/80',
       dotColor: 'bg-emerald-500',
-      badgeColor: 'text-emerald-700 font-bold'
-    }
+      badgeColor: 'text-emerald-700 font-bold',
+    },
   ];
 
   return (
@@ -104,14 +104,16 @@ export default function HardwareKpiBento({ metrics = {}, isLoading = false }) {
           >
             <div className="flex items-start justify-between gap-3">
               <div className="flex flex-col space-y-1 min-w-0">
-                <span className="font-mono text-[10px] sm:text-[11px] uppercase tracking-wider text-slate-600 font-medium">
+                <span className="tabular-nums text-[10px] sm:text-[11px] uppercase tracking-wider text-slate-600 font-medium">
                   {c.label}
                 </span>
                 <span className="text-lg sm:text-xl font-extrabold text-slate-900 truncate">
                   {c.title}
                 </span>
               </div>
-              <div className={`w-10 h-10 rounded-xl ${c.iconBg} flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform`}>
+              <div
+                className={`w-10 h-10 rounded-xl ${c.iconBg} flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform`}
+              >
                 <IconComponent className="w-5 h-5" />
               </div>
             </div>
@@ -121,7 +123,7 @@ export default function HardwareKpiBento({ metrics = {}, isLoading = false }) {
                 <span className={`w-2 h-2 rounded-full ${c.dotColor} shrink-0`}></span>
                 <span className="truncate font-medium">{c.subText}</span>
               </span>
-              <span className={`font-mono text-xs ${c.badgeColor} shrink-0 ml-1`}>
+              <span className={`tabular-nums text-xs ${c.badgeColor} shrink-0 ml-1`}>
                 {c.badge}
               </span>
             </div>

@@ -13,7 +13,7 @@ import {
   Monitor,
   Tag,
   ArrowRight,
-  RotateCcw
+  RotateCcw,
 } from 'lucide-react';
 import machineService from '../../../shared/api/machine.service';
 
@@ -21,7 +21,7 @@ const ZONE_MODES = Object.freeze({
   LIST: 'list',
   CREATE: 'create',
   EDIT: 'edit',
-  DELETED: 'deleted'
+  DELETED: 'deleted',
 });
 
 const DEFAULT_ZONE_FORM = Object.freeze({
@@ -29,7 +29,7 @@ const DEFAULT_ZONE_FORM = Object.freeze({
   code_prefix: 'PC-',
   tier_level: 1,
   max_capacity: '',
-  description: ''
+  description: '',
 });
 
 export default function ZoneManagementModal({
@@ -37,7 +37,7 @@ export default function ZoneManagementModal({
   onClose,
   initialMode = ZONE_MODES.LIST,
   initialEditZone = null,
-  onSuccess
+  onSuccess,
 }) {
   const navigate = useNavigate();
   const [zones, setZones] = useState([]);
@@ -83,7 +83,7 @@ export default function ZoneManagementModal({
           : zone.maxCapacity !== null && zone.maxCapacity !== undefined
             ? String(zone.maxCapacity)
             : DEFAULT_ZONE_FORM.max_capacity,
-      description: zone.description || DEFAULT_ZONE_FORM.description
+      description: zone.description || DEFAULT_ZONE_FORM.description,
     });
     setErrorMessage(null);
   }, []);
@@ -125,7 +125,7 @@ export default function ZoneManagementModal({
     const { name, value } = e.target;
     setFormData((prev) => ({
       ...prev,
-      [name]: value
+      [name]: value,
     }));
   };
 
@@ -140,7 +140,7 @@ export default function ZoneManagementModal({
         code_prefix: formData.code_prefix,
         tier_level: Number(formData.tier_level) || 1,
         max_capacity: formData.max_capacity.trim() !== '' ? Number(formData.max_capacity) : null,
-        description: formData.description
+        description: formData.description,
       };
 
       if (activeTab === ZONE_MODES.EDIT && editZoneId) {
@@ -246,10 +246,11 @@ export default function ZoneManagementModal({
                 setActiveTab(ZONE_MODES.LIST);
                 setErrorMessage(null);
               }}
-              className={`px-3.5 py-2 text-xs font-bold rounded-t-lg transition flex items-center gap-1.5 border-b-2 cursor-pointer ${activeTab === ZONE_MODES.LIST
-                ? 'border-sky-600 text-sky-700 bg-white shadow-2xs font-extrabold'
-                : 'border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-100/70'
-                }`}
+              className={`px-3.5 py-2 text-xs font-bold rounded-t-lg transition flex items-center gap-1.5 border-b-2 cursor-pointer ${
+                activeTab === ZONE_MODES.LIST
+                  ? 'border-sky-600 text-sky-700 bg-white shadow-2xs font-extrabold'
+                  : 'border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-100/70'
+              }`}
             >
               <Layers className="w-3.5 h-3.5" />
               <span>Phân Khu Hoạt Động ({activeZones.length})</span>
@@ -259,10 +260,11 @@ export default function ZoneManagementModal({
             <button
               type="button"
               onClick={handleOpenCreate}
-              className={`px-3.5 py-2 text-xs font-bold rounded-t-lg transition flex items-center gap-1.5 border-b-2 cursor-pointer ${activeTab === ZONE_MODES.CREATE
-                ? 'border-sky-600 text-sky-700 bg-white shadow-2xs font-extrabold'
-                : 'border-transparent text-emerald-700 hover:text-emerald-800 hover:bg-emerald-50/60 font-extrabold'
-                }`}
+              className={`px-3.5 py-2 text-xs font-bold rounded-t-lg transition flex items-center gap-1.5 border-b-2 cursor-pointer ${
+                activeTab === ZONE_MODES.CREATE
+                  ? 'border-sky-600 text-sky-700 bg-white shadow-2xs font-extrabold'
+                  : 'border-transparent text-emerald-700 hover:text-emerald-800 hover:bg-emerald-50/60 font-extrabold'
+              }`}
             >
               <Plus className="w-3.5 h-3.5 text-emerald-600" />
               <span>Thêm Phân Khu Mới</span>
@@ -275,10 +277,11 @@ export default function ZoneManagementModal({
                 setActiveTab(ZONE_MODES.DELETED);
                 setErrorMessage(null);
               }}
-              className={`px-3.5 py-2 text-xs font-bold rounded-t-lg transition flex items-center gap-1.5 border-b-2 cursor-pointer ${activeTab === ZONE_MODES.DELETED
-                ? 'border-rose-600 text-rose-700 bg-white shadow-2xs font-extrabold'
-                : 'border-transparent text-slate-500 hover:text-slate-800 hover:bg-slate-100/70'
-                }`}
+              className={`px-3.5 py-2 text-xs font-bold rounded-t-lg transition flex items-center gap-1.5 border-b-2 cursor-pointer ${
+                activeTab === ZONE_MODES.DELETED
+                  ? 'border-rose-600 text-rose-700 bg-white shadow-2xs font-extrabold'
+                  : 'border-transparent text-slate-500 hover:text-slate-800 hover:bg-slate-100/70'
+              }`}
             >
               <Trash2 className="w-3.5 h-3.5 text-slate-400" />
               <span>Đã Xóa ({deletedZones.length})</span>
@@ -317,7 +320,7 @@ export default function ZoneManagementModal({
             /* ================= VIEW: LIST OF ZONES ================= */
             <div className="space-y-4">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-mono font-bold uppercase text-slate-400">
+                <span className="text-xs tabular-nums font-bold uppercase text-slate-400">
                   Phân khu đang hoạt động trên hệ thống ({activeZones.length})
                 </span>
                 <button
@@ -331,7 +334,7 @@ export default function ZoneManagementModal({
               </div>
 
               {loading ? (
-                <div className="py-12 text-center text-slate-400 text-xs font-mono">
+                <div className="py-12 text-center text-slate-400 text-xs tabular-nums">
                   ⏳ Đang tải dữ liệu phân khu từ CSDL...
                 </div>
               ) : activeZones.length === 0 ? (
@@ -342,9 +345,10 @@ export default function ZoneManagementModal({
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
                   {activeZones.map((zone) => {
                     const count = Number(zone.computer_count || 0);
-                    const maxCap = zone.max_capacity !== null && zone.max_capacity !== undefined
-                      ? Number(zone.max_capacity)
-                      : null;
+                    const maxCap =
+                      zone.max_capacity !== null && zone.max_capacity !== undefined
+                        ? Number(zone.max_capacity)
+                        : null;
                     const isFull = maxCap !== null && count >= maxCap;
                     const percent = maxCap ? Math.min(100, Math.round((count / maxCap) * 100)) : 0;
 
@@ -364,13 +368,15 @@ export default function ZoneManagementModal({
                                 {zone.zone_name}
                               </h4>
                             </div>
-                            <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[10px] font-mono font-bold">
+                            <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[10px] tabular-nums font-bold">
                               Tier #{zone.tier_level}
                             </span>
                           </div>
 
-                          <div className="flex items-center gap-2 mt-1.5 text-xs text-slate-500 font-mono">
-                            <span>Tiền tố: <strong>{zone.code_prefix || 'PC-'}</strong></span>
+                          <div className="flex items-center gap-2 mt-1.5 text-xs text-slate-500 tabular-nums">
+                            <span>
+                              Tiền tố: <strong>{zone.code_prefix || 'PC-'}</strong>
+                            </span>
                             <span>•</span>
                             <span>{zone.description || 'Không có mô tả'}</span>
                           </div>
@@ -380,7 +386,7 @@ export default function ZoneManagementModal({
                               {zone.PricingPlans.map((p) => (
                                 <span
                                   key={p.pricing_plan_id}
-                                  className="inline-flex items-center gap-1 text-[10px] bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md font-mono"
+                                  className="inline-flex items-center gap-1 text-[10px] bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md tabular-nums"
                                 >
                                   <Tag className="w-2.5 h-2.5 text-slate-500" />
                                   <span>{p.name}</span>
@@ -396,13 +402,14 @@ export default function ZoneManagementModal({
                         {/* Capacity Progress Bar */}
                         <div className="space-y-1.5 pt-2 border-t border-slate-100">
                           <div className="flex items-center justify-between text-xs font-bold">
-                            <span className="text-slate-500 flex items-center gap-1 font-mono text-[11px]">
+                            <span className="text-slate-500 flex items-center gap-1 tabular-nums text-[11px]">
                               <Monitor className="w-3.5 h-3.5 text-slate-400" />
                               Sức chứa:
                             </span>
                             <span
-                              className={`font-mono text-[11px] ${isFull ? 'text-rose-600 font-extrabold' : 'text-slate-700'
-                                }`}
+                              className={`tabular-nums text-[11px] ${
+                                isFull ? 'text-rose-600 font-extrabold' : 'text-slate-700'
+                              }`}
                             >
                               {count} / {maxCap !== null ? `${maxCap} máy` : '∞ (Không giới hạn)'}
                             </span>
@@ -411,12 +418,13 @@ export default function ZoneManagementModal({
                           {maxCap !== null && (
                             <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
                               <div
-                                className={`h-full transition-all duration-300 ${isFull
-                                  ? 'bg-rose-500'
-                                  : percent >= 80
-                                    ? 'bg-amber-500'
-                                    : 'bg-emerald-500'
-                                  }`}
+                                className={`h-full transition-all duration-300 ${
+                                  isFull
+                                    ? 'bg-rose-500'
+                                    : percent >= 80
+                                      ? 'bg-amber-500'
+                                      : 'bg-emerald-500'
+                                }`}
                                 style={{ width: `${percent}%` }}
                               />
                             </div>
@@ -462,17 +470,18 @@ export default function ZoneManagementModal({
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <span className="text-xs font-mono font-bold uppercase text-slate-400">
+                  <span className="text-xs tabular-nums font-bold uppercase text-slate-400">
                     Phân khu đã xóa mềm ({deletedZones.length})
                   </span>
                   <p className="text-[11px] text-slate-500 font-medium">
-                    Áp dụng BR-ZONE-DELETE: Lưu vết lịch sử phiên chơi, giao dịch và có thể khôi phục
+                    Áp dụng BR-ZONE-DELETE: Lưu vết lịch sử phiên chơi, giao dịch và có thể khôi
+                    phục
                   </p>
                 </div>
               </div>
 
               {loading ? (
-                <div className="py-12 text-center text-slate-400 text-xs font-mono">
+                <div className="py-12 text-center text-slate-400 text-xs tabular-nums">
                   ⏳ Đang tải dữ liệu phân khu từ CSDL...
                 </div>
               ) : deletedZones.length === 0 ? (
@@ -498,33 +507,33 @@ export default function ZoneManagementModal({
                                 {zone.zone_name}
                               </h4>
                             </div>
-                            <span className="px-2 py-0.5 rounded-md bg-rose-100 text-rose-700 text-[10px] font-mono font-bold">
+                            <span className="px-2 py-0.5 rounded-md bg-rose-100 text-rose-700 text-[10px] tabular-nums font-bold">
                               Đã xóa mềm
                             </span>
                           </div>
 
-                          <div className="flex items-center gap-2 mt-1.5 text-xs text-slate-500 font-mono">
-                            <span>Tiền tố: <strong>{zone.code_prefix || 'PC-'}</strong></span>
+                          <div className="flex items-center gap-2 mt-1.5 text-xs text-slate-500 tabular-nums">
+                            <span>
+                              Tiền tố: <strong>{zone.code_prefix || 'PC-'}</strong>
+                            </span>
                             <span>•</span>
                             <span>Tier #{zone.tier_level}</span>
                           </div>
 
                           {zone.deleted_at && (
-                            <div className="mt-2 text-[11px] text-rose-600/90 font-mono">
+                            <div className="mt-2 text-[11px] text-rose-600/90 tabular-nums">
                               Thời điểm xóa: {new Date(zone.deleted_at).toLocaleString('vi-VN')}
                             </div>
                           )}
 
                           {zone.description && (
-                            <p className="mt-1 text-xs text-slate-500 italic">
-                              {zone.description}
-                            </p>
+                            <p className="mt-1 text-xs text-slate-500 italic">{zone.description}</p>
                           )}
                         </div>
 
                         {/* Card Actions: Restore */}
                         <div className="flex items-center justify-between pt-2 border-t border-slate-200/80">
-                          <span className="text-[11px] text-slate-400 font-mono">
+                          <span className="text-[11px] text-slate-400 tabular-nums">
                             Zone ID: #{zone.zone_id}
                           </span>
                           <button
@@ -609,7 +618,9 @@ export default function ZoneManagementModal({
                 <div className="space-y-1">
                   <label className="text-xs font-bold text-slate-700 flex items-center justify-between">
                     <span>Sức Chứa Tối Đa (Số Máy)</span>
-                    <span className="text-[10px] font-normal text-slate-400">Trống = Không giới hạn</span>
+                    <span className="text-[10px] font-normal text-slate-400">
+                      Trống = Không giới hạn
+                    </span>
                   </label>
                   <input
                     type="number"
@@ -618,13 +629,12 @@ export default function ZoneManagementModal({
                     value={formData.max_capacity}
                     onChange={handleFormChange}
                     placeholder="VD: 10 (Để trống nếu không giới hạn)"
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono font-bold text-slate-900 focus:bg-white focus:ring-2 focus:ring-sky-500/30 focus:outline-none"
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs tabular-nums font-bold text-slate-900 focus:bg-white focus:ring-2 focus:ring-sky-500/30 focus:outline-none"
                   />
                   <p className="text-[10px] text-slate-400 font-medium">
                     Hệ thống sẽ chặn nhân viên thêm máy vượt quá sức chứa vật lý phòng
                   </p>
                 </div>
-
               </div>
 
               {/* Bảng Giá Đang Áp Dụng (Read-only) */}
@@ -649,7 +659,8 @@ export default function ZoneManagementModal({
 
                 {activeTab === 'edit' ? (
                   (() => {
-                    const currentZone = zones.find((z) => z.zone_id === editZoneId) || initialEditZone;
+                    const currentZone =
+                      zones.find((z) => z.zone_id === editZoneId) || initialEditZone;
                     const currentPlans =
                       currentZone?.PricingPlans ||
                       (currentZone?.PricingPlan ? [currentZone.PricingPlan] : []) ||
@@ -672,7 +683,7 @@ export default function ZoneManagementModal({
                           >
                             <Tag className="w-3 h-3 text-sky-600" />
                             <span className="font-semibold text-slate-800">{plan.name}</span>
-                            <span className="font-mono text-[11px] font-bold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded">
+                            <span className="tabular-nums text-[11px] font-bold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded">
                               {Number(plan.price_per_hour || 0).toLocaleString()}đ/h
                             </span>
                           </div>
@@ -682,7 +693,8 @@ export default function ZoneManagementModal({
                   })()
                 ) : (
                   <div className="py-2.5 px-3 bg-white border border-dashed border-slate-200 rounded-lg text-slate-500 text-xs">
-                    Phân khu mới tạo sẽ áp dụng bảng giá tiêu chuẩn. Bạn có thể gán bảng giá riêng tại trang Bảng giá & Giờ vàng sau khi tạo.
+                    Phân khu mới tạo sẽ áp dụng bảng giá tiêu chuẩn. Bạn có thể gán bảng giá riêng
+                    tại trang Bảng giá & Giờ vàng sau khi tạo.
                   </div>
                 )}
               </div>
@@ -714,7 +726,11 @@ export default function ZoneManagementModal({
                   disabled={submitting}
                   className="px-5 py-2 bg-sky-600 hover:bg-sky-700 text-white rounded-xl text-xs font-extrabold shadow-xs transition cursor-pointer disabled:opacity-50"
                 >
-                  {submitting ? 'Đang lưu...' : activeTab === 'edit' ? 'Lưu Thay Đổi' : 'Tạo Phân Khu'}
+                  {submitting
+                    ? 'Đang lưu...'
+                    : activeTab === 'edit'
+                      ? 'Lưu Thay Đổi'
+                      : 'Tạo Phân Khu'}
                 </button>
               </div>
             </form>
@@ -722,102 +738,118 @@ export default function ZoneManagementModal({
         </div>
 
         {/* Delete Confirmation Panel (Contained within modal, no nested dark backdrop) */}
-        {deletingZone && (() => {
-          const deleteZoneCount = Number(deletingZone.computer_count || 0);
-          const deleteZoneInUseCount = Number(deletingZone.in_use_count || 0);
-          const deleteZoneHpCount = Number(deletingZone.hardware_profile_count || 0);
-          const hasMachines = deleteZoneCount > 0;
-          const hasInUseMachines = deleteZoneInUseCount > 0;
-          const hasHardwareProfiles = deleteZoneHpCount > 0;
-          const canDelete = !hasMachines && !hasInUseMachines && !hasHardwareProfiles;
+        {deletingZone &&
+          (() => {
+            const deleteZoneCount = Number(deletingZone.computer_count || 0);
+            const deleteZoneInUseCount = Number(deletingZone.in_use_count || 0);
+            const deleteZoneHpCount = Number(deletingZone.hardware_profile_count || 0);
+            const hasMachines = deleteZoneCount > 0;
+            const hasInUseMachines = deleteZoneInUseCount > 0;
+            const hasHardwareProfiles = deleteZoneHpCount > 0;
+            const canDelete = !hasMachines && !hasInUseMachines && !hasHardwareProfiles;
 
-          return (
-            <div className="absolute inset-0 z-30 bg-slate-900/40 backdrop-blur-[2px] flex items-center justify-center p-4 animate-in fade-in duration-150">
-              <div className="bg-white rounded-2xl p-6 max-w-md w-full space-y-4 border border-slate-200 shadow-2xl animate-in zoom-in-95 duration-150">
-                <div className="flex items-center gap-3 text-rose-600 border-b border-slate-100 pb-3">
-                  <div className="w-10 h-10 rounded-xl bg-rose-50 border border-rose-200 flex items-center justify-center text-rose-600 shrink-0">
-                    <Trash2 className="w-5 h-5" />
+            return (
+              <div className="absolute inset-0 z-30 bg-slate-900/40 backdrop-blur-[2px] flex items-center justify-center p-4 animate-in fade-in duration-150">
+                <div className="bg-white rounded-2xl p-6 max-w-md w-full space-y-4 border border-slate-200 shadow-2xl animate-in zoom-in-95 duration-150">
+                  <div className="flex items-center gap-3 text-rose-600 border-b border-slate-100 pb-3">
+                    <div className="w-10 h-10 rounded-xl bg-rose-50 border border-rose-200 flex items-center justify-center text-rose-600 shrink-0">
+                      <Trash2 className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <h4 className="font-extrabold text-base text-slate-900">
+                        Xác nhận xóa phân khu
+                      </h4>
+                      <p className="text-xs text-slate-500 font-medium">{deletingZone.zone_name}</p>
+                    </div>
                   </div>
-                  <div>
-                    <h4 className="font-extrabold text-base text-slate-900">Xác nhận xóa phân khu</h4>
-                    <p className="text-xs text-slate-500 font-medium">{deletingZone.zone_name}</p>
+
+                  <div className="space-y-3 text-xs leading-relaxed">
+                    <p className="text-slate-700 font-medium">
+                      Bạn có chắc chắn muốn xóa mềm phân khu{' '}
+                      <strong>"{deletingZone.zone_name}"</strong>?
+                    </p>
+
+                    {hasInUseMachines ? (
+                      <div className="p-3.5 bg-rose-50 rounded-xl border border-rose-200 text-rose-800 space-y-1">
+                        <div className="font-extrabold flex items-center gap-1.5 text-rose-900">
+                          <AlertTriangle className="w-4 h-4 shrink-0 text-rose-600" />
+                          <span>Không thể xóa phân khu này</span>
+                        </div>
+                        <p className="text-[11px] text-rose-700 font-medium">
+                          Không thể xóa vì phân khu đang có <strong>{deleteZoneInUseCount}</strong>{' '}
+                          máy trạm đang trong phiên sử dụng. Vui lòng kết thúc phiên chơi trước.
+                        </p>
+                      </div>
+                    ) : hasMachines ? (
+                      <div className="p-3.5 bg-rose-50 rounded-xl border border-rose-200 text-rose-800 space-y-1">
+                        <div className="font-extrabold flex items-center gap-1.5 text-rose-900">
+                          <AlertTriangle className="w-4 h-4 shrink-0 text-rose-600" />
+                          <span>Không thể xóa phân khu này</span>
+                        </div>
+                        <p className="text-[11px] text-rose-700 font-medium">
+                          Không thể xóa vì phân khu đang chứa <strong>{deleteZoneCount}</strong> máy
+                          trạm. Vui lòng chuyển hoặc xóa máy trước khi xóa phân khu.
+                        </p>
+                      </div>
+                    ) : hasHardwareProfiles ? (
+                      <div className="p-3.5 bg-amber-50 rounded-xl border border-amber-200 text-amber-800 space-y-1">
+                        <div className="font-extrabold flex items-center gap-1.5 text-amber-900">
+                          <AlertTriangle className="w-4 h-4 shrink-0 text-amber-600" />
+                          <span>Không thể xóa phân khu này</span>
+                        </div>
+                        <p className="text-[11px] text-amber-700 font-medium">
+                          Không thể xóa vì phân khu đang có <strong>{deleteZoneHpCount}</strong> cấu
+                          hình phần cứng (HardwareProfile) liên kết. Vui lòng chuyển hoặc xóa cấu
+                          hình liên kết trước.
+                        </p>
+                      </div>
+                    ) : (
+                      <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 text-slate-600 space-y-2">
+                        <p className="text-xs text-slate-700 font-medium leading-relaxed">
+                          Hệ thống áp dụng <strong>Xóa mềm (Soft Delete)</strong>. Phân khu này sẽ
+                          được gỡ khỏi Sơ đồ phòng máy và danh sách chọn khi tạo máy mới.
+                        </p>
+                        <p className="text-[11px] text-slate-500 font-medium">
+                          Toàn bộ lịch sử phiên chơi, giao dịch và dữ liệu kiểm toán được bảo toàn
+                          nguyên vẹn. Bạn có thể khôi phục lại phân khu này bất kỳ lúc nào tại tab
+                          "Đã Xóa".
+                        </p>
+                      </div>
+                    )}
                   </div>
-                </div>
 
-                <div className="space-y-3 text-xs leading-relaxed">
-                  <p className="text-slate-700 font-medium">
-                    Bạn có chắc chắn muốn xóa mềm phân khu <strong>"{deletingZone.zone_name}"</strong>?
-                  </p>
-
-                  {hasInUseMachines ? (
-                    <div className="p-3.5 bg-rose-50 rounded-xl border border-rose-200 text-rose-800 space-y-1">
-                      <div className="font-extrabold flex items-center gap-1.5 text-rose-900">
-                        <AlertTriangle className="w-4 h-4 shrink-0 text-rose-600" />
-                        <span>Không thể xóa phân khu này</span>
-                      </div>
-                      <p className="text-[11px] text-rose-700 font-medium">
-                        Không thể xóa vì phân khu đang có <strong>{deleteZoneInUseCount}</strong> máy trạm đang trong phiên sử dụng. Vui lòng kết thúc phiên chơi trước.
-                      </p>
-                    </div>
-                  ) : hasMachines ? (
-                    <div className="p-3.5 bg-rose-50 rounded-xl border border-rose-200 text-rose-800 space-y-1">
-                      <div className="font-extrabold flex items-center gap-1.5 text-rose-900">
-                        <AlertTriangle className="w-4 h-4 shrink-0 text-rose-600" />
-                        <span>Không thể xóa phân khu này</span>
-                      </div>
-                      <p className="text-[11px] text-rose-700 font-medium">
-                        Không thể xóa vì phân khu đang chứa <strong>{deleteZoneCount}</strong> máy trạm. Vui lòng chuyển hoặc xóa máy trước khi xóa phân khu.
-                      </p>
-                    </div>
-                  ) : hasHardwareProfiles ? (
-                    <div className="p-3.5 bg-amber-50 rounded-xl border border-amber-200 text-amber-800 space-y-1">
-                      <div className="font-extrabold flex items-center gap-1.5 text-amber-900">
-                        <AlertTriangle className="w-4 h-4 shrink-0 text-amber-600" />
-                        <span>Không thể xóa phân khu này</span>
-                      </div>
-                      <p className="text-[11px] text-amber-700 font-medium">
-                        Không thể xóa vì phân khu đang có <strong>{deleteZoneHpCount}</strong> cấu hình phần cứng (HardwareProfile) liên kết. Vui lòng chuyển hoặc xóa cấu hình liên kết trước.
-                      </p>
-                    </div>
-                  ) : (
-                    <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 text-slate-600 space-y-2">
-                      <p className="text-xs text-slate-700 font-medium leading-relaxed">
-                        Hệ thống áp dụng <strong>Xóa mềm (Soft Delete)</strong>. Phân khu này sẽ được gỡ khỏi Sơ đồ phòng máy và danh sách chọn khi tạo máy mới.
-                      </p>
-                      <p className="text-[11px] text-slate-500 font-medium">
-                        Toàn bộ lịch sử phiên chơi, giao dịch và dữ liệu kiểm toán được bảo toàn nguyên vẹn. Bạn có thể khôi phục lại phân khu này bất kỳ lúc nào tại tab "Đã Xóa".
-                      </p>
-                    </div>
-                  )}
-                </div>
-
-                {/* Action Buttons */}
-                <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-100">
-                  <button
-                    type="button"
-                    onClick={() => setDeletingZone(null)}
-                    className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition cursor-pointer"
-                  >
-                    Hủy bỏ
-                  </button>
-                  <button
-                    type="button"
-                    disabled={!canDelete || submitting}
-                    onClick={handleDelete}
-                    className={`px-5 py-2 rounded-xl text-xs font-extrabold transition shadow-xs flex items-center gap-1.5 ${canDelete
-                      ? 'bg-rose-600 hover:bg-rose-700 text-white cursor-pointer'
-                      : 'bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed opacity-60'
+                  {/* Action Buttons */}
+                  <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-100">
+                    <button
+                      type="button"
+                      onClick={() => setDeletingZone(null)}
+                      className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition cursor-pointer"
+                    >
+                      Hủy bỏ
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!canDelete || submitting}
+                      onClick={handleDelete}
+                      className={`px-5 py-2 rounded-xl text-xs font-extrabold transition shadow-xs flex items-center gap-1.5 ${
+                        canDelete
+                          ? 'bg-rose-600 hover:bg-rose-700 text-white cursor-pointer'
+                          : 'bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed opacity-60'
                       }`}
-                    title={!canDelete ? 'Không đủ điều kiện xóa theo quy định BR-ZONE-DELETE' : 'Xác nhận xóa mềm phân khu'}
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                    <span>{submitting ? 'Đang xóa...' : 'Xác nhận xóa mềm'}</span>
-                  </button>
+                      title={
+                        !canDelete
+                          ? 'Không đủ điều kiện xóa theo quy định BR-ZONE-DELETE'
+                          : 'Xác nhận xóa mềm phân khu'
+                      }
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>{submitting ? 'Đang xóa...' : 'Xác nhận xóa mềm'}</span>
+                    </button>
+                  </div>
                 </div>
               </div>
-            </div>
-          );
-        })()}
+            );
+          })()}
       </div>
     </div>
   );

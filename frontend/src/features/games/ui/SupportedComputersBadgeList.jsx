@@ -32,9 +32,7 @@ export default function SupportedComputersBadgeList({ computers = [], maxVisible
           )}
         </div>
       ) : (
-        <span className="text-[11px] text-slate-400 italic">
-          Chưa gán máy nào
-        </span>
+        <span className="text-[11px] text-slate-400 italic">Chưa gán máy nào</span>
       )}
     </div>
   );

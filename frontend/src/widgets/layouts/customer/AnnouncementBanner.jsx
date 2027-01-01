@@ -33,7 +33,7 @@ export default function AnnouncementBanner() {
   if (visibleAnnouncements.length === 0) return null;
   const current = visibleAnnouncements[0];
 
-const typeConfig = {
+  const typeConfig = {
     PROMOTION: {
       wrapper: 'bg-amber-50/90 border-amber-200/90 text-amber-950',
       iconBg: 'bg-amber-100 text-amber-600',
@@ -72,23 +72,23 @@ const typeConfig = {
   const IconComponent = config.icon;
 
   return (
-    <div className={`mb-5 px-4 py-3 rounded-2xl border shadow-2xs flex items-center justify-between gap-3 ${config.wrapper}`}>
+    <div
+      className={`mb-5 px-4 py-3 rounded-2xl border shadow-2xs flex items-center justify-between gap-3 ${config.wrapper}`}
+    >
       <div className="flex items-center gap-3 min-w-0">
         <div className={`p-2 rounded-xl shrink-0 ${config.iconBg}`}>
           <IconComponent className="w-4 h-4" />
         </div>
         <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <span className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider ${config.badge}`}>
+            <span
+              className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider ${config.badge}`}
+            >
               {config.label}
             </span>
-            <strong className="text-xs sm:text-sm font-extrabold truncate">
-              {current.title}
-            </strong>
+            <strong className="text-xs sm:text-sm font-extrabold truncate">{current.title}</strong>
           </div>
-          <p className={`text-xs truncate mt-0.5 font-medium ${config.desc}`}>
-            {current.content}
-          </p>
+          <p className={`text-xs truncate mt-0.5 font-medium ${config.desc}`}>{current.content}</p>
         </div>
       </div>
       <button

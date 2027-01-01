@@ -49,7 +49,9 @@ class HardwareService {
    */
   async toggleHardwareSpec(id, isActive) {
     try {
-      const response = await apiClient.patch(`/computers/specs/${id}/toggle`, { is_active: isActive });
+      const response = await apiClient.patch(`/computers/specs/${id}/toggle`, {
+        is_active: isActive,
+      });
       return response.data;
     } catch (error) {
       console.error('Lỗi khi chuyển đổi trạng thái cấu hình phần cứng:', error);

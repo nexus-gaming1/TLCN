@@ -122,9 +122,7 @@ export default function MenuItemImagePicker({
         </div>
       </div>
 
-      {errorMessage && (
-        <p className="text-xs font-semibold text-rose-700">{errorMessage}</p>
-      )}
+      {errorMessage && <p className="text-xs font-semibold text-rose-700">{errorMessage}</p>}
     </div>
   );
 }

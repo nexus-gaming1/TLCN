@@ -92,7 +92,7 @@ function CategoryGroupHeader({
         <h3 className="font-extrabold text-sm text-slate-900 tracking-tight truncate">
           {category.name}
         </h3>
-        <span className="font-mono text-xs font-bold text-sky-800 bg-sky-50 border border-sky-200 px-2 py-0.5 rounded-full shrink-0">
+        <span className="tabular-nums text-xs font-bold text-sky-800 bg-sky-50 border border-sky-200 px-2 py-0.5 rounded-full shrink-0">
           {itemCount} món
         </span>
       </div>

@@ -1,4 +1,4 @@
-import  { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import {
   Search,
   PlusCircle,
@@ -9,7 +9,7 @@ import {
   ChevronDown,
   Check,
   Loader2,
-  X
+  X,
 } from 'lucide-react';
 
 /**
@@ -25,9 +25,10 @@ function FilterDropdown({
   onChange,
   isOpen,
   onToggle,
-  onClose
+  onClose,
 }) {
-  const currentOption = options.find((opt) => String(opt.value) === String(selectedValue)) || options[0];
+  const currentOption =
+    options.find((opt) => String(opt.value) === String(selectedValue)) || options[0];
 
   return (
     <div className="relative w-full">
@@ -47,9 +48,7 @@ function FilterDropdown({
             {currentOption?.dotColor && (
               <span className={`w-2 h-2 rounded-full shrink-0 ${currentOption.dotColor}`} />
             )}
-            <span className="font-bold text-slate-900 truncate">
-              {currentOption?.label}
-            </span>
+            <span className="font-bold text-slate-900 truncate">{currentOption?.label}</span>
           </div>
         </div>
         <ChevronDown
@@ -101,7 +100,7 @@ export default function GameFilterBar({
   onOpenCreateModal,
   onExport,
   isSearching = false,
-  isAdmin = true
+  isAdmin = true,
 }) {
   const [openDropdown, setOpenDropdown] = useState(null);
   const filterBarRef = useRef(null);
@@ -159,22 +158,22 @@ export default function GameFilterBar({
     ...categories.map((cat) => ({
       value: String(cat.category_id),
       label: cat.name,
-      dotColor: 'bg-sky-500'
-    }))
+      dotColor: 'bg-sky-500',
+    })),
   ];
 
   // Cấu hình danh sách lựa chọn cho Remote Play
   const remotePlayOptions = [
     { value: 'all', label: 'Tất cả', dotColor: 'bg-slate-400' },
     { value: 'true', label: 'Có hỗ trợ WebRTC', dotColor: 'bg-indigo-500' },
-    { value: 'false', label: 'Chỉ chơi tại trạm (Local)', dotColor: 'bg-slate-400' }
+    { value: 'false', label: 'Chỉ chơi tại trạm (Local)', dotColor: 'bg-slate-400' },
   ];
 
   // Cấu hình danh sách lựa chọn cho Trạng thái phục vụ
   const statusOptions = [
     { value: 'all', label: 'Tất cả trạng thái', dotColor: 'bg-slate-400' },
     { value: 'true', label: 'Sẵn sàng phục vụ', dotColor: 'bg-emerald-500' },
-    { value: 'false', label: 'Tạm ngưng / Bảo trì', dotColor: 'bg-amber-500' }
+    { value: 'false', label: 'Tạm ngưng / Bảo trì', dotColor: 'bg-amber-500' },
   ];
 
   return (
@@ -209,7 +208,7 @@ export default function GameFilterBar({
                 <X className="w-3 h-3" />
               </button>
             ) : (
-              <kbd className="font-mono text-[10px] font-bold text-slate-400 px-1.5 py-0.5 bg-slate-200/70 rounded pointer-events-none select-none">
+              <kbd className="tabular-nums text-[10px] font-bold text-slate-400 px-1.5 py-0.5 bg-slate-200/70 rounded pointer-events-none select-none">
                 ⌘K
               </kbd>
             )}
@@ -263,7 +262,9 @@ export default function GameFilterBar({
           icon={Wifi}
           iconColor="text-indigo-600"
           options={remotePlayOptions}
-          selectedValue={filters.is_remote_supported !== undefined ? String(filters.is_remote_supported) : 'all'}
+          selectedValue={
+            filters.is_remote_supported !== undefined ? String(filters.is_remote_supported) : 'all'
+          }
           onChange={(val) => onFilterChange('is_remote_supported', val)}
           isOpen={openDropdown === 'remote'}
           onToggle={() => setOpenDropdown(openDropdown === 'remote' ? null : 'remote')}

@@ -60,7 +60,7 @@ export default function ReportIssueModal({
         <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100 text-xs space-y-1">
           <div className="flex justify-between text-slate-500 font-medium">
             <span>Tổng tiền thanh toán:</span>
-            <span className="font-bold text-slate-800 font-mono">
+            <span className="font-bold text-slate-800 tabular-nums">
               {Number.parseFloat(order.total_amount || 0).toLocaleString('vi-VN')}đ
             </span>
           </div>

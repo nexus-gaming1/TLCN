@@ -31,7 +31,7 @@ export default function GameManagementPage({ user, onLogout }) {
     search: '',
     category_id: 'all',
     is_remote_supported: 'all',
-    is_available: 'all'
+    is_available: 'all',
   });
 
   // Modals State
@@ -50,7 +50,7 @@ export default function GameManagementPage({ user, onLogout }) {
       setToast({
         type,
         title: type === 'warning' ? 'Đã tạm ngưng' : type === 'error' ? 'Lỗi' : 'Thành công',
-        message: payload
+        message: payload,
       });
     } else {
       setToast(payload);
@@ -86,7 +86,7 @@ export default function GameManagementPage({ user, onLogout }) {
     showToast({
       type: 'success',
       title: 'Thêm thể loại mới',
-      message: `Đã tạo thể loại "${newCat.name}" vào danh mục.`
+      message: `Đã tạo thể loại "${newCat.name}" vào danh mục.`,
     });
   };
 
@@ -122,7 +122,7 @@ export default function GameManagementPage({ user, onLogout }) {
       search: '',
       category_id: 'all',
       is_remote_supported: 'all',
-      is_available: 'all'
+      is_available: 'all',
     });
     setCurrentPage(1);
   };
@@ -174,7 +174,6 @@ export default function GameManagementPage({ user, onLogout }) {
     return filteredGames.slice(startIndex, startIndex + pageSize);
   }, [filteredGames, currentPage, pageSize]);
 
-
   // Thao tác Tạo Game Mới (hỗ trợ cả JSON lẫn FormData khi tải ảnh bìa)
   const handleCreateGame = async (gameData) => {
     const created = await gameService.createGame(gameData);
@@ -183,7 +182,7 @@ export default function GameManagementPage({ user, onLogout }) {
     showToast({
       type: 'success',
       title: 'Thêm trò chơi thành công',
-      message: `Đã thêm "${createdName}" vào kho game.`
+      message: `Đã thêm "${createdName}" vào kho game.`,
     });
     void fetchGamesData();
   };
@@ -194,12 +193,10 @@ export default function GameManagementPage({ user, onLogout }) {
     showToast({
       type: 'success',
       title: 'Cập nhật thành công',
-      message: 'Thông tin trò chơi đã được cập nhật thành công!'
+      message: 'Thông tin trò chơi đã được cập nhật thành công!',
     });
     const mergedPatch = updated || (updateData instanceof FormData ? {} : updateData);
-    setAllGames((prev) =>
-      prev.map((g) => (g.game_id === gameId ? { ...g, ...mergedPatch } : g))
-    );
+    setAllGames((prev) => prev.map((g) => (g.game_id === gameId ? { ...g, ...mergedPatch } : g)));
     if (editingGame && editingGame.game_id === gameId) {
       setEditingGame((prev) => (prev ? { ...prev, ...mergedPatch } : null));
     }
@@ -223,13 +220,13 @@ export default function GameManagementPage({ user, onLogout }) {
         showToast({
           type: 'success',
           title: 'Đã kích hoạt trò chơi',
-          message: `Trò chơi "${game.name}" đã sẵn sàng phục vụ trên các máy trạm.`
+          message: `Trò chơi "${game.name}" đã sẵn sàng phục vụ trên các máy trạm.`,
         });
       } else {
         showToast({
           type: 'warning',
           title: 'Đã ngưng kích hoạt trò chơi',
-          message: `Trò chơi "${game.name}" đã tạm ngưng hiển thị trên máy trạm hội viên.`
+          message: `Trò chơi "${game.name}" đã tạm ngưng hiển thị trên máy trạm hội viên.`,
         });
       }
       // Đồng bộ lại metrics tổng thể
@@ -238,7 +235,7 @@ export default function GameManagementPage({ user, onLogout }) {
       showToast({
         type: 'error',
         title: 'Lỗi cập nhật trạng thái',
-        message: err?.message || 'Không thể thay đổi trạng thái trò chơi'
+        message: err?.message || 'Không thể thay đổi trạng thái trò chơi',
       });
       void fetchGamesData();
     }
@@ -254,14 +251,14 @@ export default function GameManagementPage({ user, onLogout }) {
       showToast({
         type: 'success',
         title: 'Đã xóa trò chơi',
-        message: `Đã chuyển trò chơi "${game.name}" vào thùng rác thành công!`
+        message: `Đã chuyển trò chơi "${game.name}" vào thùng rác thành công!`,
       });
       void fetchGamesData();
     } catch (err) {
       showToast({
         type: 'error',
         title: 'Lỗi khi xóa trò chơi',
-        message: err?.message || 'Không thể xóa trò chơi'
+        message: err?.message || 'Không thể xóa trò chơi',
       });
     }
   };
@@ -412,7 +409,9 @@ export default function GameManagementPage({ user, onLogout }) {
             <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
               <div className="flex items-center gap-2">
                 <Gamepad2 className="w-4.5 h-4.5 text-sky-600" />
-                <h3 className="text-sm font-extrabold text-slate-900">Chi tiết trò chơi (Chỉ đọc)</h3>
+                <h3 className="text-sm font-extrabold text-slate-900">
+                  Chi tiết trò chơi (Chỉ đọc)
+                </h3>
               </div>
               <button
                 type="button"
@@ -430,11 +429,15 @@ export default function GameManagementPage({ user, onLogout }) {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <p className="text-slate-400 font-bold uppercase text-[10px]">Thể loại</p>
-                  <p className="font-bold text-slate-800 mt-0.5">{viewingGame.GameCategory?.name || 'Chưa phân loại'}</p>
+                  <p className="font-bold text-slate-800 mt-0.5">
+                    {viewingGame.GameCategory?.name || 'Chưa phân loại'}
+                  </p>
                 </div>
                 <div>
                   <p className="text-slate-400 font-bold uppercase text-[10px]">Trạng thái</p>
-                  <p className="font-bold text-slate-800 mt-0.5">{viewingGame.is_available ? 'Đang mở' : 'Tạm tắt'}</p>
+                  <p className="font-bold text-slate-800 mt-0.5">
+                    {viewingGame.is_available ? 'Đang mở' : 'Tạm tắt'}
+                  </p>
                 </div>
               </div>
               <div>
@@ -445,7 +448,9 @@ export default function GameManagementPage({ user, onLogout }) {
                 </p>
               </div>
               <div>
-                <p className="text-slate-400 font-bold uppercase text-[10px]">Máy tính đang liên kết</p>
+                <p className="text-slate-400 font-bold uppercase text-[10px]">
+                  Máy tính đang liên kết
+                </p>
                 <p className="font-semibold text-slate-700 mt-0.5">
                   {Array.isArray(viewingGame.Computers) && viewingGame.Computers.length > 0
                     ? viewingGame.Computers.map((c) => c.computer_name).join(', ')

@@ -10,11 +10,12 @@ export default function LiveStats() {
             <span className="text-xs text-slate-500">•</span>
             <span className="text-xs font-semibold text-slate-200">Vận hành Cyber Cafe</span>
           </div>
-          <span className="text-[11px] font-mono font-semibold text-cyan-300">24/7 Ready</span>
+          <span className="text-[11px] tabular-nums font-semibold text-cyan-300">24/7 Ready</span>
         </div>
 
         <p className="text-sm font-medium text-slate-100 leading-relaxed">
-          Hệ thống trạm máy Esports cấu hình cao, đồng bộ tài khoản hội viên, giờ chơi và gọi món trực tiếp tại máy.
+          Hệ thống trạm máy Esports cấu hình cao, đồng bộ tài khoản hội viên, giờ chơi và gọi món
+          trực tiếp tại máy.
         </p>
 
         <div className="mt-3.5 pt-3 border-t border-white/10 flex items-center justify-between text-xs font-semibold text-slate-200">

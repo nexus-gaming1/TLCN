@@ -8,7 +8,7 @@ export const DATE_PRESETS = [
   { id: 'this_week', label: 'Tuần này' },
   { id: 'this_month', label: 'Tháng này' },
   { id: '7d', label: '7 ngày' },
-  { id: '30d', label: '30 ngày' }
+  { id: '30d', label: '30 ngày' },
 ];
 
 function pad2(num) {
@@ -31,7 +31,7 @@ export function computePreviousDateLabels(startDateStr, endDateStr, preset = 'cu
     return {
       comparisonLabel: preset === 'today' ? 'So với trọn Hôm qua' : 'So với trọn Hôm kia',
       startLabel: label,
-      endLabel: label
+      endLabel: label,
     };
   }
 
@@ -41,7 +41,7 @@ export function computePreviousDateLabels(startDateStr, endDateStr, preset = 'cu
   return {
     comparisonLabel: 'So với kỳ liền trước',
     startLabel: formatShortDateVN(toLocalDateStr(prevStart)),
-    endLabel: formatShortDateVN(toLocalDateStr(prevEnd))
+    endLabel: formatShortDateVN(toLocalDateStr(prevEnd)),
   };
 }
 
@@ -89,7 +89,7 @@ export default function ReportTimeFilterBar({
   filterError,
   onSelectPreset,
   onChangeStartDate,
-  onChangeEndDate
+  onChangeEndDate,
 }) {
   const handleStartChange = (e) => {
     onChangeStartDate(normalizeDateTimeParam(e.target.value, false));
@@ -105,7 +105,8 @@ export default function ReportTimeFilterBar({
   const fallbackPrev = computePreviousDateLabels(startDate, endDate, activePreset);
   const prevStartLabel = previousPeriod?.previousStartDate || fallbackPrev?.startLabel;
   const prevEndLabel = previousPeriod?.previousEndDate || fallbackPrev?.endLabel;
-  const comparisonTitle = previousPeriod?.comparisonLabel || fallbackPrev?.comparisonLabel || 'Kỳ trước đối chiếu';
+  const comparisonTitle =
+    previousPeriod?.comparisonLabel || fallbackPrev?.comparisonLabel || 'Kỳ trước đối chiếu';
   const prevRangeDisplay =
     prevStartLabel && prevEndLabel && prevStartLabel === prevEndLabel
       ? prevStartLabel
@@ -143,11 +144,13 @@ export default function ReportTimeFilterBar({
               step="1"
               value={startDate}
               onChange={handleStartChange}
-              className="bg-transparent font-mono text-xs font-bold text-slate-900 outline-none cursor-pointer"
+              className="bg-transparent tabular-nums text-xs font-bold text-slate-900 outline-none cursor-pointer"
             />
           </div>
 
-          <span className="text-slate-600 font-bold" aria-hidden="true">→</span>
+          <span className="text-slate-600 font-bold" aria-hidden="true">
+            →
+          </span>
 
           <div className="flex items-center gap-1.5 bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-200">
             <Calendar className="w-4 h-4 text-slate-600 shrink-0" />
@@ -160,7 +163,7 @@ export default function ReportTimeFilterBar({
               step="1"
               value={endDate}
               onChange={handleEndChange}
-              className="bg-transparent font-mono text-xs font-bold text-slate-900 outline-none cursor-pointer"
+              className="bg-transparent tabular-nums text-xs font-bold text-slate-900 outline-none cursor-pointer"
             />
           </div>
         </div>
@@ -170,13 +173,13 @@ export default function ReportTimeFilterBar({
         <span className="inline-flex items-center gap-1.5">
           <Clock className="w-4 h-4 text-emerald-700 shrink-0" />
           <span>
-            Đang xem: <strong className="font-mono text-slate-900">{currentRangeText}</strong>
+            Đang xem: <strong className="tabular-nums text-slate-900">{currentRangeText}</strong>
           </span>
         </span>
         {prevStartLabel && prevEndLabel && (
           <span className="text-slate-600">
             {comparisonTitle}:{' '}
-            <strong className="font-mono text-slate-800">{prevRangeDisplay}</strong>
+            <strong className="tabular-nums text-slate-800">{prevRangeDisplay}</strong>
           </span>
         )}
       </div>

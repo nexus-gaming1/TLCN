@@ -107,7 +107,11 @@ export const authService = {
    * Hoàn tất đăng ký lần đầu với Google (đặt username + password chơi tại máy trạm)
    */
   async completeGoogleRegistration({ username, password, full_name }) {
-    const res = await apiClient.post('/auth/google/complete-registration', { username, password, full_name });
+    const res = await apiClient.post('/auth/google/complete-registration', {
+      username,
+      password,
+      full_name,
+    });
     if (res.data && (res.data.accessToken || res.data.token)) {
       const accessToken = res.data.accessToken || res.data.token;
       apiClient.setToken(accessToken);

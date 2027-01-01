@@ -1,4 +1,13 @@
-import { CheckCircle, Loader2, AlertCircle, ShieldAlert, LogIn, RefreshCw, Save, X } from 'lucide-react';
+import {
+  CheckCircle,
+  Loader2,
+  AlertCircle,
+  ShieldAlert,
+  LogIn,
+  RefreshCw,
+  Save,
+  X,
+} from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useCustomerProfile } from './hooks/useCustomerProfile';
 import ProfileIdentityHeader from './components/ProfileIdentityHeader';
@@ -35,7 +44,7 @@ export default function CustomerProfileView({ user, memberId }) {
     handleSaveProfile,
     handleRequestEmailOtp,
     handleVerifyEmailOtp,
-    handleChangePassword
+    handleChangePassword,
   } = useCustomerProfile(effectiveMemberId);
 
   // 1. Missing Authentication / Member ID Error State
@@ -46,13 +55,16 @@ export default function CustomerProfileView({ user, memberId }) {
           <ShieldAlert className="w-8 h-8" />
         </div>
         <div className="flex flex-col gap-1">
-          <h3 className="text-lg font-bold text-slate-800 font-sans">Xác Thực Nguồn Gốc Hồ Sơ Thất Bại</h3>
+          <h3 className="text-lg font-bold text-slate-800 font-sans">
+            Xác Thực Nguồn Gốc Hồ Sơ Thất Bại
+          </h3>
           <p className="text-xs text-slate-500">
             Hệ thống NEXUS Cyber OS không thể trích xuất định danh tài khoản từ phiên làm việc.
           </p>
         </div>
         <p className="text-sm text-slate-600 font-sans">
-          Để ngăn chặn truy cập trái phép và bảo vệ thông tin cá nhân, vui lòng đăng nhập lại tài khoản của bạn.
+          Để ngăn chặn truy cập trái phép và bảo vệ thông tin cá nhân, vui lòng đăng nhập lại tài
+          khoản của bạn.
         </p>
         <div className="flex items-center gap-3 mt-2">
           <button
@@ -86,7 +98,9 @@ export default function CustomerProfileView({ user, memberId }) {
           <AlertCircle className="w-8 h-8" />
         </div>
         <div className="flex flex-col gap-1">
-          <h3 className="text-lg font-bold text-slate-800 font-sans">Không Thể Tải Hồ Sơ Cá Nhân</h3>
+          <h3 className="text-lg font-bold text-slate-800 font-sans">
+            Không Thể Tải Hồ Sơ Cá Nhân
+          </h3>
           <p className="text-xs text-rose-600 font-semibold">{error}</p>
         </div>
         <p className="text-sm text-slate-600 font-sans">
@@ -140,7 +154,10 @@ export default function CustomerProfileView({ user, memberId }) {
           />
 
           {/* Account Details Form Card */}
-          <form onSubmit={handleSaveProfile} className="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-6 flex flex-col gap-6">
+          <form
+            onSubmit={handleSaveProfile}
+            className="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-6 flex flex-col gap-6"
+          >
             <ProfileAccountForm
               formData={formData}
               errors={fieldErrors}

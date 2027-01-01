@@ -6,7 +6,7 @@ import {
   YAxis,
   CartesianGrid,
   Tooltip,
-  Legend
+  Legend,
 } from 'recharts';
 import { Loader2 } from 'lucide-react';
 
@@ -18,7 +18,7 @@ const SERIES_META = [
     color: '#0284c7',
     dotClass: 'bg-sky-500',
     textClass: 'text-sky-300',
-    gradientId: 'colorWalletSession'
+    gradientId: 'colorWalletSession',
   },
   {
     key: 'walletServiceRevenue',
@@ -27,7 +27,7 @@ const SERIES_META = [
     color: '#d97706',
     dotClass: 'bg-amber-500',
     textClass: 'text-amber-300',
-    gradientId: 'colorWalletService'
+    gradientId: 'colorWalletService',
   },
   {
     key: 'walletComboRevenue',
@@ -36,14 +36,14 @@ const SERIES_META = [
     color: '#4f46e5',
     dotClass: 'bg-indigo-500',
     textClass: 'text-indigo-300',
-    gradientId: 'colorWalletCombo'
-  }
+    gradientId: 'colorWalletCombo',
+  },
 ];
 
 const LEGEND_MAP = Object.freeze({
   sessionWalletRevenue: 'Tiền sử dụng máy',
   walletServiceRevenue: 'Tiền mua hàng',
-  walletComboRevenue: 'Tiền mua combo'
+  walletComboRevenue: 'Tiền mua combo',
 });
 
 const formatCompactVND = (value) => {
@@ -69,12 +69,12 @@ function WalletTooltip({ active, payload, label, granularity }) {
   const amountMap = {
     sessionWalletRevenue: sessionAmt,
     walletServiceRevenue: serviceAmt,
-    walletComboRevenue: comboAmt
+    walletComboRevenue: comboAmt,
   };
 
   return (
     <div className="bg-slate-900 text-white p-3 rounded-xl shadow-xl border border-slate-700 text-xs max-w-[300px]">
-      <p className="font-mono text-slate-200 font-bold mb-2 pb-1.5 border-b border-slate-700">
+      <p className="tabular-nums text-slate-200 font-bold mb-2 pb-1.5 border-b border-slate-700">
         {headingText}
       </p>
       <div className="space-y-2">
@@ -85,7 +85,7 @@ function WalletTooltip({ active, payload, label, granularity }) {
                 <span className={`w-2 h-2 rounded-full ${item.dotClass}`} />
                 {item.label}:
               </span>
-              <span className="font-mono font-bold whitespace-nowrap">
+              <span className="tabular-nums font-bold whitespace-nowrap">
                 {amountMap[item.key].toLocaleString('vi-VN')} ₫
               </span>
             </div>
@@ -94,7 +94,9 @@ function WalletTooltip({ active, payload, label, granularity }) {
         ))}
         <div className="pt-2 mt-1 border-t border-slate-700 flex items-center justify-between gap-3 font-extrabold text-white">
           <span>Tổng tiêu thụ qua ví:</span>
-          <span className="font-mono text-sm whitespace-nowrap">{total.toLocaleString('vi-VN')} ₫</span>
+          <span className="tabular-nums text-sm whitespace-nowrap">
+            {total.toLocaleString('vi-VN')} ₫
+          </span>
         </div>
       </div>
     </div>
@@ -106,7 +108,7 @@ function WalletChartBody({ data, granularity, loading }) {
     return (
       <div className="w-full h-72 flex flex-col items-center justify-center gap-2 text-slate-700">
         <Loader2 className="w-6 h-6 text-cyan-600 animate-spin" />
-        <span className="font-mono text-xs">Đang tổng hợp doanh thu tiêu thụ qua ví...</span>
+        <span className="tabular-nums text-xs">Đang tổng hợp doanh thu tiêu thụ qua ví...</span>
       </div>
     );
   }
@@ -126,7 +128,14 @@ function WalletChartBody({ data, granularity, loading }) {
         <AreaChart data={data} margin={{ top: 10, right: 16, left: 0, bottom: 0 }}>
           <defs>
             {SERIES_META.map((item) => (
-              <linearGradient key={item.gradientId} id={item.gradientId} x1="0" y1="0" x2="0" y2="1">
+              <linearGradient
+                key={item.gradientId}
+                id={item.gradientId}
+                x1="0"
+                y1="0"
+                x2="0"
+                y2="1"
+              >
                 <stop offset="5%" stopColor={item.color} stopOpacity={0.3} />
                 <stop offset="95%" stopColor={item.color} stopOpacity={0} />
               </linearGradient>
@@ -143,7 +152,7 @@ function WalletChartBody({ data, granularity, loading }) {
             tickFormatter={formatCompactVND}
             tickLine={false}
             axisLine={false}
-            tick={{ fill: '#334155', fontSize: 12, fontFamily: 'monospace' }}
+            tick={{ fill: '#334155', fontSize: 12, fontFamily: 'Inter, sans-serif' }}
           />
           <Tooltip content={<WalletTooltip granularity={granularity} />} />
           <Legend
@@ -151,7 +160,9 @@ function WalletChartBody({ data, granularity, loading }) {
             align="right"
             iconType="circle"
             wrapperStyle={{ paddingBottom: '12px', fontSize: '12px', fontWeight: 700 }}
-            formatter={(val) => <span className="text-slate-700 ml-1">{LEGEND_MAP[val] || val}</span>}
+            formatter={(val) => (
+              <span className="text-slate-700 ml-1">{LEGEND_MAP[val] || val}</span>
+            )}
           />
           {SERIES_META.map((item) => (
             <Area
@@ -172,7 +183,12 @@ function WalletChartBody({ data, granularity, loading }) {
   );
 }
 
-export default function WalletConsumptionChart({ data = [], granularity = 'daily', rangeLabel = '', loading = false }) {
+export default function WalletConsumptionChart({
+  data = [],
+  granularity = 'daily',
+  rangeLabel = '',
+  loading = false,
+}) {
   const unitBadge = granularity === 'hourly' ? '6 khung giờ' : `${data.length} ngày`;
 
   return (

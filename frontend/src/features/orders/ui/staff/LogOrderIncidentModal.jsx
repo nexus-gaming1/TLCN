@@ -103,7 +103,10 @@ export default function LogOrderIncidentModal({ order, submitting = false, onSub
 
         <form onSubmit={handleFormSubmit} className="space-y-3.5">
           <div>
-            <label htmlFor="incident-description" className="block text-xs font-bold text-slate-700 mb-1">
+            <label
+              htmlFor="incident-description"
+              className="block text-xs font-bold text-slate-700 mb-1"
+            >
               Mô tả sự cố khách báo <span className="text-slate-400 font-normal">(Tùy chọn)</span>
             </label>
             <textarea
@@ -117,7 +120,10 @@ export default function LogOrderIncidentModal({ order, submitting = false, onSub
           </div>
 
           <div>
-            <label htmlFor="incident-resolution-note" className="block text-xs font-bold text-slate-700 mb-1">
+            <label
+              htmlFor="incident-resolution-note"
+              className="block text-xs font-bold text-slate-700 mb-1"
+            >
               Cách nhân viên đã xử lý <span className="text-rose-500">*</span>
             </label>
             <textarea

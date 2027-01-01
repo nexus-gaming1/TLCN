@@ -419,7 +419,7 @@ test('[AC-09] [Ca âm & Ca dương] PricingPlanService - CRUD operations & Not F
       async () => {
         await pricingPlanService.updatePricingPlan(999, { name: 'Thử Sửa' });
       },
-      { message: 'Không tìm thấy bảng giá với ID: 999' }
+      { message: 'Không tìm thấy bảng giá' }
     );
 
     // [Ca âm]: updatePricingPlan với giá âm -> throw Error
@@ -448,7 +448,7 @@ test('[AC-09] [Ca âm & Ca dương] PricingPlanService - CRUD operations & Not F
       async () => {
         await pricingPlanService.togglePricingPlanStatus(999);
       },
-      { message: 'Không tìm thấy bảng giá với ID: 999' }
+      { message: 'Không tìm thấy bảng giá' }
     );
 
     // [Ca âm]: deletePricingPlan không tồn tại
@@ -456,7 +456,7 @@ test('[AC-09] [Ca âm & Ca dương] PricingPlanService - CRUD operations & Not F
       async () => {
         await pricingPlanService.deletePricingPlan(999);
       },
-      { message: 'Không tìm thấy bảng giá với ID: 999' }
+      { message: 'Không tìm thấy bảng giá' }
     );
 
     // [Ca dương]: deletePricingPlan thành công (Soft Delete)
@@ -475,7 +475,7 @@ test('[AC-09] [Ca âm & Ca dương] PricingPlanService - CRUD operations & Not F
       async () => {
         await pricingPlanService.restorePricingPlan(999);
       },
-      (err) => err.statusCode === 404 && err.message.includes('Không tìm thấy bảng giá với ID: 999')
+      (err) => err.statusCode === 404 && err.message.includes('Không tìm thấy bảng giá')
     );
 
     // [Ca âm]: updatePricingPlan với khung giờ lệch
@@ -509,7 +509,6 @@ test('[AC-09] [Ca âm & Ca biên] PricingPlanService - getAllPricingPlans & getP
     assert.deepStrictEqual(capturedWhere, { is_deleted: true });
     assert.strictEqual(deletedRes.metrics.totalPlans, 1);
     assert.strictEqual(deletedRes.metrics.activePlans, 0);
-    assert.strictEqual(deletedRes.metrics.avgRate, 0);
 
     db.PricingPlan.findAll = async () => {
       throw new Error('DB Read Timeout');

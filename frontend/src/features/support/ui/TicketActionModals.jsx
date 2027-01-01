@@ -29,9 +29,12 @@ export function RejectTicketModal({ ticket, reason, onReasonChange, onSubmit, on
               <XCircle className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-sm font-black text-slate-900">Từ Chối Phiếu #{ticket.request_id}</h3>
+              <h3 className="text-sm font-black text-slate-900">
+                Từ Chối Phiếu #{ticket.request_id}
+              </h3>
               <p className="text-[11px] text-slate-400 font-mono">
-                {ticket.computer?.computer_name || 'Tại quầy'} • @{ticket.member?.userInfo?.username || 'hoivien'}
+                {ticket.computer?.computer_name || 'Tại quầy'} • @
+                {ticket.member?.userInfo?.username || 'hoivien'}
               </p>
             </div>
           </div>
@@ -47,7 +50,10 @@ export function RejectTicketModal({ ticket, reason, onReasonChange, onSubmit, on
 
         <form onSubmit={onSubmit} className="space-y-4">
           <div>
-            <label htmlFor="ticket-reject-reason" className="block text-xs font-bold text-slate-700 mb-1">
+            <label
+              htmlFor="ticket-reject-reason"
+              className="block text-xs font-bold text-slate-700 mb-1"
+            >
               Lý do từ chối khiếu nại <span className="text-rose-500">*</span>:
             </label>
             <textarea
@@ -121,8 +127,10 @@ export function RefundTicketModal({
               <RotateCcw className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-sm font-black text-slate-900">Duyệt Hoàn Tiền Đơn #{ticket.order_id}</h3>
-              <p className="text-[11px] text-slate-400 font-mono">
+              <h3 className="text-sm font-black text-slate-900">
+                Duyệt Hoàn Tiền Đơn #{ticket.order_id}
+              </h3>
+              <p className="text-[11px] text-slate-400 tabular-nums">
                 Phiếu #{ticket.request_id} • @{ticket.member?.userInfo?.username || 'hoivien'}
               </p>
             </div>
@@ -140,23 +148,27 @@ export function RefundTicketModal({
         <div className="p-3.5 rounded-2xl bg-amber-50/60 border border-amber-200 text-xs text-slate-700 space-y-1">
           <div className="flex justify-between">
             <span>Giá trị gốc của đơn:</span>
-            <strong className="font-mono text-slate-900">
+            <strong className="tabular-nums text-slate-900">
               {refundInfo.orderTotal.toLocaleString('vi-VN')}đ
             </strong>
           </div>
           {refundInfo.alreadyRefunded > 0 && (
             <div className="flex justify-between text-rose-600">
               <span>Đã hoàn trước đó:</span>
-              <strong className="font-mono">-{refundInfo.alreadyRefunded.toLocaleString('vi-VN')}đ</strong>
+              <strong className="tabular-nums">
+                -{refundInfo.alreadyRefunded.toLocaleString('vi-VN')}đ
+              </strong>
             </div>
           )}
           <div className="flex justify-between pt-1 border-t border-amber-200/80 font-bold text-amber-900">
             <span>Còn lại có thể hoàn:</span>
-            <span className="font-mono">{refundInfo.remainingRefundable.toLocaleString('vi-VN')}đ</span>
+            <span className="tabular-nums">
+              {refundInfo.remainingRefundable.toLocaleString('vi-VN')}đ
+            </span>
           </div>
           <p className="text-[11px] text-amber-800/90 pt-1 italic">
-            Tiền hoàn sẽ được ghi sổ cái và hoàn trả theo phương thức thanh toán gốc (Ví hội viên nếu trả bằng Ví, hoặc
-            xuất quỹ Tiền mặt nếu trả tiền mặt).
+            Tiền hoàn sẽ được ghi sổ cái và hoàn trả theo phương thức thanh toán gốc (Ví hội viên
+            nếu trả bằng Ví, hoặc xuất quỹ Tiền mặt nếu trả tiền mặt).
           </p>
         </div>
 
@@ -165,8 +177,8 @@ export function RefundTicketModal({
             <div className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-xs text-rose-700 font-bold flex items-start gap-2">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
               <span>
-                Đơn hàng này đã được hoàn đủ 100% trước đó (có thể đã hoàn tại mục Đơn hàng Dịch vụ). Vui lòng dùng nút
-                Hoàn tất hoặc Từ chối để đóng phiếu.
+                Đơn hàng này đã được hoàn đủ 100% trước đó (có thể đã hoàn tại mục Đơn hàng Dịch
+                vụ). Vui lòng dùng nút Hoàn tất hoặc Từ chối để đóng phiếu.
               </span>
             </div>
             <div className="flex justify-end">
@@ -189,7 +201,10 @@ export function RefundTicketModal({
             )}
 
             <div>
-              <label htmlFor="ticket-refund-amount" className="block text-xs font-bold text-slate-700 mb-1">
+              <label
+                htmlFor="ticket-refund-amount"
+                className="block text-xs font-bold text-slate-700 mb-1"
+              >
                 Số tiền hoàn (VNĐ) <span className="text-rose-500">*</span>
               </label>
               <input
@@ -201,12 +216,15 @@ export function RefundTicketModal({
                 value={refundAmount}
                 onChange={(e) => onAmountChange(e.target.value)}
                 placeholder="Nhập số tiền cần hoàn..."
-                className="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono font-bold outline-hidden focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20"
+                className="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs tabular-nums font-bold outline-hidden focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20"
               />
             </div>
 
             <div>
-              <label htmlFor="ticket-refund-note" className="block text-xs font-bold text-slate-700 mb-1">
+              <label
+                htmlFor="ticket-refund-note"
+                className="block text-xs font-bold text-slate-700 mb-1"
+              >
                 Lý do / Ghi chú hoàn tiền <span className="text-rose-500">*</span>
               </label>
               <textarea
@@ -274,10 +292,13 @@ export function ResolveTicketModal({ ticket, note, onNoteChange, onSubmit, onClo
             </div>
             <div>
               <h3 className="text-sm font-black text-slate-900">
-                {isDispute ? `Hoàn Tất Khiếu Nại #${ticket.request_id}` : `Hoàn Thành Hỗ Trợ #${ticket.request_id}`}
+                {isDispute
+                  ? `Hoàn Tất Khiếu Nại #${ticket.request_id}`
+                  : `Hoàn Thành Hỗ Trợ #${ticket.request_id}`}
               </h3>
               <p className="text-[11px] text-slate-400 font-mono">
-                {ticket.computer?.computer_name || 'Tại quầy'} • @{ticket.member?.userInfo?.username || 'hoivien'}
+                {ticket.computer?.computer_name || 'Tại quầy'} • @
+                {ticket.member?.userInfo?.username || 'hoivien'}
                 {ticket.order_id ? ` • Đơn #${ticket.order_id}` : ''}
               </p>
             </div>
@@ -294,7 +315,10 @@ export function ResolveTicketModal({ ticket, note, onNoteChange, onSubmit, onClo
 
         <form onSubmit={onSubmit} className="space-y-4">
           <div>
-            <label htmlFor="ticket-resolve-note" className="block text-xs font-bold text-slate-700 mb-1">
+            <label
+              htmlFor="ticket-resolve-note"
+              className="block text-xs font-bold text-slate-700 mb-1"
+            >
               Ghi chú xử lý <span className="text-slate-400 font-normal">(Tùy chọn)</span>:
             </label>
             <textarea

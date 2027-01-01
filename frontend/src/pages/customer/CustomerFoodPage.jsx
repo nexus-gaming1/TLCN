@@ -1,12 +1,5 @@
 import CustomerLayout from '../../widgets/layouts/customer/CustomerLayout';
-import {
-  UtensilsCrossed,
-  Search,
-  RefreshCw,
-  AlertTriangle,
-  Monitor,
-  Sparkles,
-} from 'lucide-react';
+import { UtensilsCrossed, Search, RefreshCw, AlertTriangle, Monitor, Sparkles } from 'lucide-react';
 import FloatingToast from '../../shared/ui/FloatingToast';
 import PageHeader from '../../shared/ui/PageHeader';
 import { useCustomerFoodOrders } from '../../features/orders/model/useCustomerFoodOrders';
@@ -20,13 +13,7 @@ function getStationDisplayLabel(sessionInfo) {
   return sessionInfo?.can_order ? 'Máy trạm' : 'Chưa có máy';
 }
 
-function CustomerMenuGrid({
-  loadingMenu,
-  filteredMenu,
-  cart,
-  onAddToCart,
-  onUpdateQuantity,
-}) {
+function CustomerMenuGrid({ loadingMenu, filteredMenu, cart, onAddToCart, onUpdateQuantity }) {
   if (loadingMenu) {
     return (
       <div className="p-16 text-center text-slate-400 text-xs bg-white rounded-2xl border border-slate-200">
@@ -102,7 +89,7 @@ export default function CustomerFoodPage({ user, onLogout }) {
   return (
     <CustomerLayout user={user} onLogout={onLogout} activeTab="orders">
       <div className="max-w-7xl mx-auto space-y-6">
-      {/* Banner tiêu đề trang + Trạng thái máy trạm */}
+        {/* Banner tiêu đề trang + Trạng thái máy trạm */}
         <PageHeader
           icon={UtensilsCrossed}
           title="Đặt Đơn Hàng"
@@ -112,8 +99,10 @@ export default function CustomerFoodPage({ user, onLogout }) {
               <div className="px-4 py-2 rounded-xl bg-slate-50 border border-slate-200 flex items-center gap-2">
                 <Monitor className="w-4 h-4 text-cyan-600" />
                 <div className="text-left text-xs">
-                  <span className="text-[10px] text-slate-400 font-semibold block">VỊ TRÍ PHỤC VỤ</span>
-                  <span className="font-extrabold text-slate-800 font-mono">
+                  <span className="text-[10px] text-slate-400 font-semibold block">
+                    VỊ TRÍ PHỤC VỤ
+                  </span>
+                  <span className="font-extrabold text-slate-800 tabular-nums">
                     {getStationDisplayLabel(sessionInfo)}
                   </span>
                 </div>
@@ -123,7 +112,7 @@ export default function CustomerFoodPage({ user, onLogout }) {
                 <Sparkles className="w-4 h-4 text-amber-500" />
                 <div className="text-left text-xs">
                   <span className="text-[10px] text-slate-400 font-semibold block">SỐ DƯ VÍ</span>
-                  <span className="font-black text-emerald-600 font-mono">
+                  <span className="font-black text-emerald-600 tabular-nums">
                     {walletBalance.toLocaleString('vi-VN')} đ
                   </span>
                 </div>
@@ -160,10 +149,11 @@ export default function CustomerFoodPage({ user, onLogout }) {
                     key={cat}
                     type="button"
                     onClick={() => setSelectedCategory(cat)}
-                    className={`px-3 py-1.5 rounded-xl font-bold text-xs transition-all whitespace-nowrap cursor-pointer ${selectedCategory === cat
+                    className={`px-3 py-1.5 rounded-xl font-bold text-xs transition-all whitespace-nowrap cursor-pointer ${
+                      selectedCategory === cat
                         ? 'bg-cyan-600 text-white shadow-xs'
                         : 'bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900'
-                      }`}
+                    }`}
                   >
                     {cat === 'ALL' ? 'Tất Cả Món' : cat}
                   </button>

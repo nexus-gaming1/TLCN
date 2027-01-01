@@ -409,7 +409,7 @@ test('[API / Route Testing Suite] Hành vi HTTP End-to-End, mã lỗi RESTful & 
 
     // 2. Ca lỗi 404: Không tìm thấy game theo ID
     gameService.getGameById = async (id) => {
-      const err = new Error(`Không tìm thấy game với ID: ${id}`);
+      const err = new Error('Không tìm thấy game');
       err.statusCode = 404;
       throw err;
     };
@@ -418,7 +418,7 @@ test('[API / Route Testing Suite] Hành vi HTTP End-to-End, mã lỗi RESTful & 
     assert.strictEqual(resNotFound.status, 404, 'Truy vấn tài nguyên không tồn tại phải trả về HTTP 404');
     const jsonNotFound = await resNotFound.json();
     assert.strictEqual(jsonNotFound.status, 'error');
-    assert.ok(jsonNotFound.message.includes('Không tìm thấy game với ID: 9999'));
+    assert.ok(jsonNotFound.message.includes('Không tìm thấy game'));
   });
 });
 

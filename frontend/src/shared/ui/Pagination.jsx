@@ -1,7 +1,6 @@
 import { useMemo } from 'react';
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react';
 
-
 export default function Pagination({
   currentPage = 1,
   totalItems = 0,
@@ -11,7 +10,7 @@ export default function Pagination({
   onPageSizeChange,
   itemLabel = 'mục',
   selectedCount = 0,
-  className = ''
+  className = '',
 }) {
   const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
   const validCurrentPage = Math.min(Math.max(1, currentPage), totalPages);
@@ -30,15 +29,7 @@ export default function Pagination({
     }
 
     if (validCurrentPage >= totalPages - 3) {
-      return [
-        1,
-        '...',
-        totalPages - 4,
-        totalPages - 3,
-        totalPages - 2,
-        totalPages - 1,
-        totalPages
-      ];
+      return [1, '...', totalPages - 4, totalPages - 3, totalPages - 2, totalPages - 1, totalPages];
     }
 
     return [
@@ -48,7 +39,7 @@ export default function Pagination({
       validCurrentPage,
       validCurrentPage + 1,
       '...',
-      totalPages
+      totalPages,
     ];
   }, [totalPages, validCurrentPage]);
 
@@ -71,9 +62,7 @@ export default function Pagination({
               {startItem} - {endItem}
             </strong>{' '}
             trên tổng số{' '}
-            <strong className="font-bold text-slate-900">
-              {totalItems.toLocaleString()}
-            </strong>{' '}
+            <strong className="font-bold text-slate-900">{totalItems.toLocaleString()}</strong>{' '}
             {itemLabel}
           </span>
 
@@ -131,7 +120,7 @@ export default function Pagination({
         {pageNumbers.map((p, idx) => {
           if (p === '...') {
             return (
-              <span key={`dots-${idx}`} className="px-1 text-slate-400 font-mono text-xs">
+              <span key={`dots-${idx}`} className="px-1 text-slate-400 tabular-nums text-xs">
                 ...
               </span>
             );
@@ -143,10 +132,11 @@ export default function Pagination({
               key={`page-${p}`}
               type="button"
               onClick={() => handlePageClick(p)}
-              className={`w-7 h-7 rounded-md font-mono text-xs font-bold flex items-center justify-center transition-all cursor-pointer ${isActive
+              className={`w-7 h-7 rounded-md tabular-nums text-xs font-bold flex items-center justify-center transition-all cursor-pointer ${
+                isActive
                   ? 'bg-sky-600 text-white shadow-xs border border-sky-600'
                   : 'bg-white text-slate-700 hover:bg-slate-50 hover:text-slate-900 border border-gray-200 hover:border-gray-300 shadow-xs'
-                }`}
+              }`}
             >
               {p}
             </button>

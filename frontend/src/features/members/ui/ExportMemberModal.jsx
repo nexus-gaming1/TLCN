@@ -1,12 +1,12 @@
 import { useState, useMemo, useRef, useEffect } from 'react';
-import { 
-  FileSpreadsheet, 
-  FileText, 
-  Download, 
-  CheckCircle2, 
-  Layers, 
-  ListFilter, 
-  Calendar
+import {
+  FileSpreadsheet,
+  FileText,
+  Download,
+  CheckCircle2,
+  Layers,
+  ListFilter,
+  Calendar,
 } from 'lucide-react';
 import { exportMemberExcel } from '../utils/exportMemberExcel';
 
@@ -20,16 +20,16 @@ export default function ExportMemberModal({
   onClose,
   members = [],
   filteredMembers = [],
-  onExportPDF
+  onExportPDF,
 }) {
   const [reportType, setReportType] = useState('detailed'); // 'overview' | 'detailed'
   const [dataScope, setDataScope] = useState('current_filter'); // 'current_filter' | 'all'
-  
+
   // Quản lý lọc Tháng & Năm
   const [dateRangeMode, setDateRangeMode] = useState('all'); // 'all' | 'this_month' | 'this_year' | 'custom'
   const [selectedMonth, setSelectedMonth] = useState(String(CURRENT_MONTH_NUM)); // 'all' | '1'..'12'
   const [selectedYear, setSelectedYear] = useState(String(CURRENT_YEAR_NUM)); // '2026', '2025',...
-  
+
   const [format, setFormat] = useState('excel'); // 'excel' | 'pdf'
   const [isExporting, setIsExporting] = useState(false);
   const [exportSuccess, setExportSuccess] = useState(false);
@@ -98,7 +98,7 @@ export default function ExportMemberModal({
           reportType,
           dateRangeMode,
           selectedMonth,
-          selectedYear
+          selectedYear,
         });
         setIsExporting(false);
         setExportSuccess(true);
@@ -109,18 +109,19 @@ export default function ExportMemberModal({
       } else {
         // Định dạng PDF: Đóng modal và chuyển hướng sang chế độ In chuyên biệt
         setIsExporting(false);
-        const periodLabel = dateRangeMode === 'all' 
-          ? 'Tất cả thời gian' 
-          : selectedMonth === 'all' 
-          ? `Cả năm ${selectedYear}` 
-          : `Tháng ${selectedMonth}/${selectedYear}`;
+        const periodLabel =
+          dateRangeMode === 'all'
+            ? 'Tất cả thời gian'
+            : selectedMonth === 'all'
+              ? `Cả năm ${selectedYear}`
+              : `Tháng ${selectedMonth}/${selectedYear}`;
 
         onClose();
         if (typeof onExportPDF === 'function') {
           onExportPDF({
             members: targetMembers,
             reportType,
-            periodLabel
+            periodLabel,
           });
         } else {
           window.print();
@@ -135,7 +136,6 @@ export default function ExportMemberModal({
   return (
     <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 print:hidden">
       <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 animate-in fade-in zoom-in duration-150 max-h-[92vh] overflow-y-auto">
-        
         {/* Header */}
         <div className="flex items-start justify-between border-b border-slate-100 pb-4">
           <div className="flex items-center gap-3">
@@ -153,7 +153,6 @@ export default function ExportMemberModal({
 
         {/* Modal Form Body */}
         <div className="py-4 space-y-4">
-          
           {/* Section 1: Loại báo cáo */}
           <div>
             <label className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2 flex items-center gap-1.5">
@@ -218,9 +217,13 @@ export default function ExportMemberModal({
               <span>Phạm vi dữ liệu</span>
             </label>
             <div className="space-y-2">
-              <label className={`flex items-center justify-between p-2.5 rounded-xl border cursor-pointer transition ${
-                dataScope === 'current_filter' ? 'border-sky-500 bg-sky-50/50' : 'border-slate-200 hover:bg-slate-50'
-              }`}>
+              <label
+                className={`flex items-center justify-between p-2.5 rounded-xl border cursor-pointer transition ${
+                  dataScope === 'current_filter'
+                    ? 'border-sky-500 bg-sky-50/50'
+                    : 'border-slate-200 hover:bg-slate-50'
+                }`}
+              >
                 <div className="flex items-center gap-2.5">
                   <input
                     type="radio"
@@ -232,14 +235,18 @@ export default function ExportMemberModal({
                   />
                   <span className="text-xs font-bold text-slate-800">Theo bộ lọc hiện tại</span>
                 </div>
-                <span className="text-[11px] font-mono font-semibold px-2 py-0.5 bg-slate-100 text-slate-600 rounded-md">
+                <span className="text-[11px] tabular-nums font-semibold px-2 py-0.5 bg-slate-100 text-slate-600 rounded-md">
                   {currentFilterCount} hội viên
                 </span>
               </label>
 
-              <label className={`flex items-center justify-between p-2.5 rounded-xl border cursor-pointer transition ${
-                dataScope === 'all' ? 'border-sky-500 bg-sky-50/50' : 'border-slate-200 hover:bg-slate-50'
-              }`}>
+              <label
+                className={`flex items-center justify-between p-2.5 rounded-xl border cursor-pointer transition ${
+                  dataScope === 'all'
+                    ? 'border-sky-500 bg-sky-50/50'
+                    : 'border-slate-200 hover:bg-slate-50'
+                }`}
+              >
                 <div className="flex items-center gap-2.5">
                   <input
                     type="radio"
@@ -251,7 +258,7 @@ export default function ExportMemberModal({
                   />
                   <span className="text-xs font-bold text-slate-800">Toàn bộ hội viên</span>
                 </div>
-                <span className="text-[11px] font-mono font-semibold px-2 py-0.5 bg-slate-100 text-slate-600 rounded-md">
+                <span className="text-[11px] tabular-nums font-semibold px-2 py-0.5 bg-slate-100 text-slate-600 rounded-md">
                   {totalCount} hội viên
                 </span>
               </label>
@@ -276,7 +283,7 @@ export default function ExportMemberModal({
                 { id: 'all', label: 'Tất cả' },
                 { id: 'this_month', label: `Tháng ${CURRENT_MONTH_NUM}` },
                 { id: 'this_year', label: `Năm ${CURRENT_YEAR_NUM}` },
-                { id: 'custom', label: 'Tùy chọn' }
+                { id: 'custom', label: 'Tùy chọn' },
               ].map((item) => (
                 <button
                   key={item.id}
@@ -303,9 +310,13 @@ export default function ExportMemberModal({
             </div>
 
             {/* Month & Year Selectors */}
-            <div className={`grid grid-cols-2 gap-2.5 p-2.5 rounded-xl border ${
-              dateRangeMode === 'all' ? 'bg-slate-50/50 border-slate-200 opacity-60' : 'bg-sky-50/40 border-sky-200'
-            }`}>
+            <div
+              className={`grid grid-cols-2 gap-2.5 p-2.5 rounded-xl border ${
+                dateRangeMode === 'all'
+                  ? 'bg-slate-50/50 border-slate-200 opacity-60'
+                  : 'bg-sky-50/40 border-sky-200'
+              }`}
+            >
               {/* Chọn Tháng */}
               <div>
                 <label className="text-[10px] font-bold text-slate-600 uppercase block mb-1">
@@ -343,7 +354,13 @@ export default function ExportMemberModal({
                   }}
                   className="w-full text-xs font-semibold bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-sky-500 text-slate-800 disabled:bg-slate-100 disabled:cursor-not-allowed"
                 >
-                  {[CURRENT_YEAR_NUM + 1, CURRENT_YEAR_NUM, CURRENT_YEAR_NUM - 1, CURRENT_YEAR_NUM - 2, CURRENT_YEAR_NUM - 3].map((y) => (
+                  {[
+                    CURRENT_YEAR_NUM + 1,
+                    CURRENT_YEAR_NUM,
+                    CURRENT_YEAR_NUM - 1,
+                    CURRENT_YEAR_NUM - 2,
+                    CURRENT_YEAR_NUM - 3,
+                  ].map((y) => (
                     <option key={y} value={String(y)}>
                       Năm {y}
                     </option>
@@ -374,7 +391,9 @@ export default function ExportMemberModal({
                 </div>
                 <div>
                   <span className="font-bold text-xs text-slate-900 block">Excel (.xlsx)</span>
-                  <span className="text-[10px] text-slate-500">Chuẩn .xlsx, tự căn cột & số tiền</span>
+                  <span className="text-[10px] text-slate-500">
+                    Chuẩn .xlsx, tự căn cột & số tiền
+                  </span>
                 </div>
               </button>
 
@@ -397,7 +416,6 @@ export default function ExportMemberModal({
               </button>
             </div>
           </div>
-
         </div>
 
         {/* Modal Footer */}
@@ -435,7 +453,6 @@ export default function ExportMemberModal({
             )}
           </button>
         </div>
-
       </div>
     </div>
   );

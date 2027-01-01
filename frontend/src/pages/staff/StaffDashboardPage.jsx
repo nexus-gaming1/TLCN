@@ -97,58 +97,58 @@ export default function StaffDashboardPage({ user, onLogout }) {
               actions={<ConnectionStatusBadge isConnected={isSocketConnected} />}
             />
 
-          <StaffQuickToolbar
-            onOpenCounterOrder={() => setIsCreateCounterModalOpen(true)}
-            onOpenTopUp={() => setIsTopUpModalOpen(true)}
-          />
-
-          <div className="p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs space-y-4">
-            <StaffSectionHeader
-              isTicketsTab={isTicketsTab}
-              isRefreshing={loadingOrders || loadingTickets}
-              tabs={tabs}
-              activeTab={activeTab}
-              onOpenHistory={() => setIsTicketHistoryOpen(true)}
-              onOpenOrderHistory={() => setIsOrderHistoryOpen(true)}
-              onRefresh={handleRefreshList}
-              onSelectTab={handleSelectTab}
+            <StaffQuickToolbar
+              onOpenCounterOrder={() => setIsCreateCounterModalOpen(true)}
+              onOpenTopUp={() => setIsTopUpModalOpen(true)}
             />
 
-            {activeTab === 'COMPLETED' && (
-              <CompletedOrdersSearchBar
-                query={historySearchQuery}
-                onChange={setHistorySearchQuery}
-                onClear={() => setHistorySearchQuery('')}
-                displayedCount={displayedOrders.length}
-                totalCount={orders.length}
+            <div className="p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs space-y-4">
+              <StaffSectionHeader
+                isTicketsTab={isTicketsTab}
+                isRefreshing={loadingOrders || loadingTickets}
+                tabs={tabs}
+                activeTab={activeTab}
+                onOpenHistory={() => setIsTicketHistoryOpen(true)}
                 onOpenOrderHistory={() => setIsOrderHistoryOpen(true)}
+                onRefresh={handleRefreshList}
+                onSelectTab={handleSelectTab}
               />
-            )}
 
-            {isTicketsTab ? (
-              <StaffSupportTicketSection
-                tickets={supportTickets}
-                loading={loadingTickets}
-                onProcessTicket={handleProcessTicket}
-                isHistoryOpen={isTicketHistoryOpen}
-                onCloseHistory={() => setIsTicketHistoryOpen(false)}
-              />
-            ) : (
-              <OrdersContentGrid
-                loadingOrders={loadingOrders}
-                orders={orders}
-                displayedOrders={displayedOrders}
-                searchQuery={historySearchQuery}
-                onClearSearch={() => setHistorySearchQuery('')}
-                actionLoadingId={actionLoadingId}
-                onConfirmCash={handleConfirmCash}
-                onStartCooking={handleStartCooking}
-                onCompleteOrder={handleCompleteOrder}
-                onOpenCancelModal={handleOpenCancelModal}
-                onOpenRefundModal={setRefundModalOrder}
-                onOpenIncidentModal={setIncidentModalOrder}
-              />
-            )}
+              {activeTab === 'COMPLETED' && (
+                <CompletedOrdersSearchBar
+                  query={historySearchQuery}
+                  onChange={setHistorySearchQuery}
+                  onClear={() => setHistorySearchQuery('')}
+                  displayedCount={displayedOrders.length}
+                  totalCount={orders.length}
+                  onOpenOrderHistory={() => setIsOrderHistoryOpen(true)}
+                />
+              )}
+
+              {isTicketsTab ? (
+                <StaffSupportTicketSection
+                  tickets={supportTickets}
+                  loading={loadingTickets}
+                  onProcessTicket={handleProcessTicket}
+                  isHistoryOpen={isTicketHistoryOpen}
+                  onCloseHistory={() => setIsTicketHistoryOpen(false)}
+                />
+              ) : (
+                <OrdersContentGrid
+                  loadingOrders={loadingOrders}
+                  orders={orders}
+                  displayedOrders={displayedOrders}
+                  searchQuery={historySearchQuery}
+                  onClearSearch={() => setHistorySearchQuery('')}
+                  actionLoadingId={actionLoadingId}
+                  onConfirmCash={handleConfirmCash}
+                  onStartCooking={handleStartCooking}
+                  onCompleteOrder={handleCompleteOrder}
+                  onOpenCancelModal={handleOpenCancelModal}
+                  onOpenRefundModal={setRefundModalOrder}
+                  onOpenIncidentModal={setIncidentModalOrder}
+                />
+              )}
             </div>
           </div>
         </main>

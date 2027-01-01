@@ -7,7 +7,7 @@ const TELEMETRY_SPEC_ROWS = [
     icon: Cpu,
     iconColor: 'text-sky-600',
     getValue: (hw) => hw.cpu?.model || 'Chưa thiết lập',
-    valueClass: 'font-bold text-slate-900'
+    valueClass: 'font-bold text-slate-900',
   },
   {
     key: 'gpu',
@@ -15,7 +15,7 @@ const TELEMETRY_SPEC_ROWS = [
     icon: Gamepad2,
     iconColor: 'text-indigo-600',
     getValue: (hw) => hw.gpu?.model || 'Chưa thiết lập',
-    valueClass: 'font-bold text-slate-900'
+    valueClass: 'font-bold text-slate-900',
   },
   {
     key: 'ram',
@@ -23,7 +23,7 @@ const TELEMETRY_SPEC_ROWS = [
     icon: MemoryStick,
     iconColor: 'text-purple-600',
     getValue: (hw) => hw.ram?.capacity || 'Chưa thiết lập',
-    valueClass: 'font-bold text-slate-900'
+    valueClass: 'font-bold text-slate-900',
   },
   {
     key: 'sanPing',
@@ -31,8 +31,8 @@ const TELEMETRY_SPEC_ROWS = [
     icon: HardDrive,
     iconColor: 'text-emerald-600',
     getValue: (hw) => hw.telemetry?.sanPing ?? '0ms',
-    valueClass: 'font-mono font-bold text-emerald-700'
-  }
+    valueClass: 'tabular-nums font-bold text-emerald-700',
+  },
 ];
 
 export default function HardwareTelemetryModal({ isOpen, onClose, hardware }) {
@@ -52,8 +52,10 @@ export default function HardwareTelemetryModal({ isOpen, onClose, hardware }) {
             </div>
             <div className="min-w-0">
               <h3 className="text-sm sm:text-base font-extrabold text-slate-900 flex flex-wrap items-center gap-2">
-                <span className="truncate">Chi Tiết Telemetry {hardware.profileName || hardware.id}</span>
-                <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 uppercase shrink-0">
+                <span className="truncate">
+                  Chi Tiết Telemetry {hardware.profileName || hardware.id}
+                </span>
+                <span className="text-[10px] tabular-nums font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 uppercase shrink-0">
                   Live Sync
                 </span>
               </h3>
@@ -77,16 +79,24 @@ export default function HardwareTelemetryModal({ isOpen, onClose, hardware }) {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-200/80 flex items-center justify-between">
               <div>
-                <span className="text-[11px] font-mono font-bold text-slate-500 block uppercase">Nhiệt Độ CPU</span>
-                <span className="text-xl font-mono font-extrabold text-slate-900">{cpuTemp}°C</span>
+                <span className="text-[11px] tabular-nums font-bold text-slate-500 block uppercase">
+                  Nhiệt Độ CPU
+                </span>
+                <span className="text-xl tabular-nums font-extrabold text-slate-900">
+                  {cpuTemp}°C
+                </span>
               </div>
               <Thermometer className="w-6 h-6 text-sky-600 shrink-0" />
             </div>
 
             <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-200/80 flex items-center justify-between">
               <div>
-                <span className="text-[11px] font-mono font-bold text-slate-500 block uppercase">Nhiệt Độ GPU</span>
-                <span className="text-xl font-mono font-extrabold text-slate-900">{gpuTemp}°C</span>
+                <span className="text-[11px] tabular-nums font-bold text-slate-500 block uppercase">
+                  Nhiệt Độ GPU
+                </span>
+                <span className="text-xl tabular-nums font-extrabold text-slate-900">
+                  {gpuTemp}°C
+                </span>
               </div>
               <Thermometer className="w-6 h-6 text-indigo-600 shrink-0" />
             </div>

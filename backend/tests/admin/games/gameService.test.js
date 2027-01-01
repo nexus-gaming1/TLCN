@@ -281,7 +281,7 @@ test('[TC-02] [Ca biên & Dữ liệu dị] getGameById - Kiểm tra đầu vào
   // 2. ID hợp lệ nhưng không tồn tại trong DB -> 404
   await assert.rejects(
     async () => await service.getGameById(9999),
-    { statusCode: 404, message: 'Không tìm thấy game với ID: 9999' }
+    { statusCode: 404, message: 'Không tìm thấy game' }
   );
 
   // 3. Ca biên: Chuỗi chữ cái không phải số -> 400

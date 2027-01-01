@@ -37,18 +37,20 @@ class ProfileService {
     }
   }
 
-
   /**
    * Update avatar image URL
    */
   async updateAvatar(memberId, avatarUrl) {
     if (!memberId) throw new Error('Thiếu mã thành viên khi cập nhật ảnh đại diện');
     try {
-      const response = await apiClient.post(`/profile/${memberId}/avatar`, { avatar_url: avatarUrl });
+      const response = await apiClient.post(`/profile/${memberId}/avatar`, {
+        avatar_url: avatarUrl,
+      });
       return response;
     } catch (error) {
       console.error('Lỗi khi cập nhật ảnh đại diện:', error);
-      const apiError = error.response?.data?.message || error.message || 'Lỗi khi cập nhật ảnh đại diện';
+      const apiError =
+        error.response?.data?.message || error.message || 'Lỗi khi cập nhật ảnh đại diện';
       throw new Error(apiError);
     }
   }
@@ -63,7 +65,8 @@ class ProfileService {
       return response;
     } catch (error) {
       console.error('Lỗi khi khôi phục ảnh đại diện:', error);
-      const apiError = error.response?.data?.message || error.message || 'Lỗi khi khôi phục ảnh đại diện';
+      const apiError =
+        error.response?.data?.message || error.message || 'Lỗi khi khôi phục ảnh đại diện';
       throw new Error(apiError);
     }
   }
@@ -101,4 +104,3 @@ class ProfileService {
 }
 
 export default new ProfileService();
-

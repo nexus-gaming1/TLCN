@@ -10,24 +10,28 @@ const ZONE_ICON_MAP = Object.freeze({
   2: 'hotel_class',
   3: 'dns',
   4: 'videocam',
-  5: 'cloud_sync'
+  5: 'cloud_sync',
 });
 
 // Computer Status Mapping Dictionary (aligned 100% with backend ComputerStatus enum)
 const STATUS_CONFIG_MAP = Object.freeze({
   ONLINE: { status: 'ONLINE', statusLabel: 'Online (Sẵn sàng)', cleanStatus: 'Chưa có phiên chơi' },
   IN_USE: { status: 'IN_USE', statusLabel: 'Đang sử dụng', cleanStatus: 'Khách đang hoạt động' },
-  MAINTENANCE: { status: 'MAINTENANCE', statusLabel: 'Bảo trì', cleanStatus: 'Đang kiểm tra phần cứng' },
+  MAINTENANCE: {
+    status: 'MAINTENANCE',
+    statusLabel: 'Bảo trì',
+    cleanStatus: 'Đang kiểm tra phần cứng',
+  },
   OFFLINE: { status: 'OFFLINE', statusLabel: 'Offline', cleanStatus: 'Tắt nguồn' },
   LOCKED: { status: 'LOCKED', statusLabel: 'Tạm khóa', cleanStatus: 'Trạm bị khóa' },
   PAUSE: { status: 'LOCKED', statusLabel: 'Tạm dừng', cleanStatus: 'Phiên bị tạm dừng' },
-  REMOTE: { status: 'REMOTE', statusLabel: 'Cloud Remote', cleanStatus: 'Trạm kết nối từ xa' }
+  REMOTE: { status: 'REMOTE', statusLabel: 'Cloud Remote', cleanStatus: 'Trạm kết nối từ xa' },
 });
 
 const DEFAULT_STATUS_CONFIG = Object.freeze({
   status: 'OFFLINE',
   statusLabel: 'Offline',
-  cleanStatus: 'Tắt nguồn'
+  cleanStatus: 'Tắt nguồn',
 });
 
 /**
@@ -49,9 +53,13 @@ export function mapComputerToMachineDTO(c) {
 
   // Lấy đơn giá thực tế từ bảng giá (PricingPlan) liên kết với Phân khu trong MySQL
   const pricingPlans = c.ComputerZone?.PricingPlans || [];
-  const activePlan = pricingPlans.find(
-    (p) => p.is_active && (c.is_remote_enabled ? p.plan_type === 'REMOTE' : p.plan_type === 'LOCAL')
-  ) || pricingPlans.find((p) => p.is_active) || pricingPlans[0];
+  const activePlan =
+    pricingPlans.find(
+      (p) =>
+        p.is_active && (c.is_remote_enabled ? p.plan_type === 'REMOTE' : p.plan_type === 'LOCAL')
+    ) ||
+    pricingPlans.find((p) => p.is_active) ||
+    pricingPlans[0];
   const pricePerHour = Number(c.price_per_hour || activePlan?.price_per_hour || 0);
 
   // 2. Thông số phần cứng thực tế (HardwareProfile từ MySQL)
@@ -67,17 +75,24 @@ export function mapComputerToMachineDTO(c) {
   // 3. Thông tin người dùng & phiên chơi từ ComputerStatusLogs / RentalSessions
   const latestLog = c.ComputerStatusLogs?.[0] || c.RentalSessions?.[0];
   const memberObj = latestLog?.Member || c.Member;
-  const userName = memberObj?.userInfo?.full_name
-    || memberObj?.userInfo?.username
-    || c.currentUsername
-    || c.user
-    || null;
+  const userName =
+    memberObj?.userInfo?.full_name ||
+    memberObj?.userInfo?.username ||
+    c.currentUsername ||
+    c.user ||
+    null;
 
   const userInitials = userName
-    ? userName.split(' ').map((n) => n[0]).join('').slice(0, 2).toUpperCase()
+    ? userName
+        .split(' ')
+        .map((n) => n[0])
+        .join('')
+        .slice(0, 2)
+        .toUpperCase()
     : null;
 
-  const currentGame = latestLog?.notes || c.game || (c.status === 'IN_USE' ? 'Phiên chơi hoạt động' : null);
+  const currentGame =
+    latestLog?.notes || c.game || (c.status === 'IN_USE' ? 'Phiên chơi hoạt động' : null);
 
   let type = 'ready';
   if (c.status === 'IN_USE') type = c.is_remote_enabled ? 'cloud' : 'local';
@@ -92,7 +107,8 @@ export function mapComputerToMachineDTO(c) {
     numericId: String(c.computer_id || c.computerId || 1).padStart(2, '0'),
     ip: c.ip_address || c.ipAddress || '--',
     mac_address: c.mac_address || c.macAddress || '--',
-    port: c.port || (c.computer_id || c.computerId ? `Cổng #${c.computer_id || c.computerId}` : '--'),
+    port:
+      c.port || (c.computer_id || c.computerId ? `Cổng #${c.computer_id || c.computerId}` : '--'),
     zoneId: `zone-${zoneId}`,
     zone_id: zoneId,
     zoneName,
@@ -126,6 +142,6 @@ export function mapComputerToMachineDTO(c) {
     cleanStatus: statusConfig.cleanStatus,
     status: statusConfig.status,
     statusLabel: statusConfig.statusLabel,
-    type
+    type,
   };
 }

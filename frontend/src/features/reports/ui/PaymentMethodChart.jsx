@@ -3,12 +3,12 @@ import { CreditCard } from 'lucide-react';
 
 const METHOD_COLORS = Object.freeze({
   CASH: '#047857',
-  VIETQR: '#0284c7'
+  VIETQR: '#0284c7',
 });
 
 const METHOD_LABELS = Object.freeze({
   CASH: 'Tiền mặt tại quầy',
-  VIETQR: 'Chuyển khoản VietQR'
+  VIETQR: 'Chuyển khoản VietQR',
 });
 
 const CustomPieTooltip = ({ active, payload, totalAmount }) => {
@@ -21,7 +21,7 @@ const CustomPieTooltip = ({ active, payload, totalAmount }) => {
   return (
     <div className="bg-slate-900 text-white px-3 py-2 rounded-xl shadow-xl border border-slate-700 text-xs">
       <span className="font-bold block text-slate-200">{name}</span>
-      <span className="font-mono text-sm font-black text-emerald-300 mt-0.5 block">
+      <span className="tabular-nums text-sm font-black text-emerald-300 mt-0.5 block">
         {total.toLocaleString('vi-VN')} ₫ ({pct}%)
       </span>
     </div>
@@ -41,7 +41,9 @@ export default function PaymentMethodChart({ data = [] }) {
           <CreditCard className="w-5 h-5" />
         </div>
         <h3 className="text-sm font-black text-slate-900">Tỷ Trọng Kênh Thu Tiền Thật</h3>
-        <p className="text-xs text-slate-600 mt-1">Chưa phát sinh thu Tiền mặt hoặc VietQR trong kỳ này.</p>
+        <p className="text-xs text-slate-600 mt-1">
+          Chưa phát sinh thu Tiền mặt hoặc VietQR trong kỳ này.
+        </p>
       </div>
     );
   }
@@ -51,7 +53,9 @@ export default function PaymentMethodChart({ data = [] }) {
       <div className="flex items-start gap-2 border-b border-slate-100 pb-3 mb-2">
         <CreditCard className="w-4 h-4 text-slate-500 shrink-0 mt-0.5" />
         <div className="min-w-0">
-          <h3 className="text-sm font-black text-slate-900 leading-tight">Tỷ Trọng Kênh Thu Tiền Thật</h3>
+          <h3 className="text-sm font-black text-slate-900 leading-tight">
+            Tỷ Trọng Kênh Thu Tiền Thật
+          </h3>
           <p className="text-xs text-slate-600 font-medium">
             Dòng tiền mới thu vào quán (Tiền mặt và VietQR), không gồm chi tiêu từ Ví hội viên.
           </p>
@@ -89,13 +93,18 @@ export default function PaymentMethodChart({ data = [] }) {
           return (
             <div key={entry.method} className="flex items-center justify-between gap-2 text-xs">
               <div className="flex items-center gap-2 min-w-0">
-                <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: color }} />
+                <span
+                  className="w-2.5 h-2.5 rounded-full shrink-0"
+                  style={{ backgroundColor: color }}
+                />
                 <span className="font-bold text-slate-800 truncate">
                   {METHOD_LABELS[entry.method] || entry.method}
                 </span>
               </div>
-              <div className="flex items-center gap-1.5 font-mono shrink-0">
-                <span className="font-black text-slate-900">{amount.toLocaleString('vi-VN')} ₫</span>
+              <div className="flex items-center gap-1.5 tabular-nums shrink-0">
+                <span className="font-black text-slate-900">
+                  {amount.toLocaleString('vi-VN')} ₫
+                </span>
                 <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-bold text-xs">
                   {pct}%
                 </span>

@@ -11,7 +11,7 @@ const VALID_DATE_PRESETS = new Set([
   'this_month',
   '7d',
   '30d',
-  'custom'
+  'custom',
 ]);
 const ISO_DATE_OR_DATETIME_RE = /^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2})?)?$/;
 
@@ -20,11 +20,11 @@ const INITIAL_PAGINATION = Object.freeze({
   comboOrdersPage: 1,
   supportPage: 1,
   feedbackPage: 1,
-  refundPage: 1
+  refundPage: 1,
 });
 
 const INITIAL_FILTERS = Object.freeze({
-  supportType: 'INCIDENTS'
+  supportType: 'INCIDENTS',
 });
 
 function isValidReportDateString(val) {
@@ -56,7 +56,7 @@ function parseSavedReportState(parsed, fallback) {
     activeTab,
     activePreset,
     startDate: parsed.startDate.trim(),
-    endDate: parsed.endDate.trim()
+    endDate: parsed.endDate.trim(),
   };
 }
 
@@ -66,7 +66,7 @@ function loadSavedReportState() {
     activeTab: 'overview',
     activePreset: 'today',
     startDate: defaultRange.startDate,
-    endDate: defaultRange.endDate
+    endDate: defaultRange.endDate,
   };
 
   try {
@@ -97,7 +97,13 @@ function triggerBlobDownload(blob, filename) {
   globalThis.URL.revokeObjectURL(downloadUrl);
 }
 
-async function fetchReportPreviewSummary(startDate, endDate, preset, setPreviewData, setLoadingPreview) {
+async function fetchReportPreviewSummary(
+  startDate,
+  endDate,
+  preset,
+  setPreviewData,
+  setLoadingPreview
+) {
   setLoadingPreview(true);
   try {
     const data = await reportService.getDetailedReport({
@@ -105,7 +111,7 @@ async function fetchReportPreviewSummary(startDate, endDate, preset, setPreviewD
       preset,
       startDate,
       endDate,
-      limit: 5
+      limit: 5,
     });
     setPreviewData(data);
   } catch {
@@ -123,7 +129,7 @@ async function executeExcelDownload({
   controller,
   onSuccess,
   onError,
-  onFinish
+  onFinish,
 }) {
   try {
     const { blob, filename } = await reportService.exportRevenueExcel(
@@ -231,7 +237,7 @@ export default function useRevenueReport() {
           tab: 'overview',
           preset: activePreset,
           startDate,
-          endDate
+          endDate,
         });
         if (!ignore && res) {
           setOverviewData(res.overview || null);
@@ -239,7 +245,9 @@ export default function useRevenueReport() {
         }
       } catch (err) {
         if (!ignore) {
-          setFilterError(err.response?.data?.message || err.message || 'Không thể tải báo cáo tổng quan.');
+          setFilterError(
+            err.response?.data?.message || err.message || 'Không thể tải báo cáo tổng quan.'
+          );
         }
       } finally {
         if (!ignore) setLoadingOverview(false);
@@ -292,7 +300,7 @@ export default function useRevenueReport() {
           limit: 20,
           orderKind: 'SERVICE',
           ordersPage: paging.ordersPage,
-          comboOrdersPage: paging.comboOrdersPage
+          comboOrdersPage: paging.comboOrdersPage,
         });
 
         if (!ignore && revRes?.revenue) {
@@ -300,7 +308,9 @@ export default function useRevenueReport() {
         }
       } catch (err) {
         if (!ignore) {
-          setFilterError(err.response?.data?.message || err.message || 'Không thể tải dữ liệu Hàng hóa và Kho.');
+          setFilterError(
+            err.response?.data?.message || err.message || 'Không thể tải dữ liệu Hàng hóa và Kho.'
+          );
         }
       } finally {
         if (!ignore) setLoadingTier3(false);
@@ -311,14 +321,7 @@ export default function useRevenueReport() {
     return () => {
       ignore = true;
     };
-  }, [
-    tier3Activated,
-    startDate,
-    endDate,
-    paging.ordersPage,
-    paging.comboOrdersPage,
-    refreshKey
-  ]);
+  }, [tier3Activated, startDate, endDate, paging.ordersPage, paging.comboOrdersPage, refreshKey]);
 
   // Nhịp 2B: Tải Tầng 4 (CSAT, Khiếu nại & Đối soát hoàn tiền)
   useEffect(() => {
@@ -336,14 +339,18 @@ export default function useRevenueReport() {
           supportType: filters.supportType,
           supportPage: paging.supportPage,
           feedbackPage: paging.feedbackPage,
-          refundPage: paging.refundPage
+          refundPage: paging.refundPage,
         });
         if (!ignore && res?.operations) {
           setOperationsData(res.operations);
         }
       } catch (err) {
         if (!ignore) {
-          setFilterError(err.response?.data?.message || err.message || 'Không thể tải dữ liệu Chất lượng và Sự cố.');
+          setFilterError(
+            err.response?.data?.message ||
+              err.message ||
+              'Không thể tải dữ liệu Chất lượng và Sự cố.'
+          );
         }
       } finally {
         if (!ignore) setLoadingTier4(false);
@@ -362,7 +369,7 @@ export default function useRevenueReport() {
     paging.supportPage,
     paging.feedbackPage,
     paging.refundPage,
-    refreshKey
+    refreshKey,
   ]);
 
   const handleNavigateTier = (tierId) => {
@@ -383,7 +390,13 @@ export default function useRevenueReport() {
     }
     setExportPreviewData(null);
     setIsExportModalOpen(true);
-    void fetchReportPreviewSummary(startDate, endDate, activePreset, setExportPreviewData, setLoadingExportPreview);
+    void fetchReportPreviewSummary(
+      startDate,
+      endDate,
+      activePreset,
+      setExportPreviewData,
+      setLoadingExportPreview
+    );
   };
 
   const handleConfirmExport = async (selectedSections) => {
@@ -402,7 +415,7 @@ export default function useRevenueReport() {
       controller,
       onSuccess: () => setIsExportModalOpen(false),
       onError: setFilterError,
-      onFinish: () => setIsExporting(false)
+      onFinish: () => setIsExporting(false),
     });
   };
 
@@ -448,6 +461,6 @@ export default function useRevenueReport() {
     handleOpenExportModal,
     handleConfirmExport,
     handleUpdatePage,
-    handleUpdateSupportFilter
+    handleUpdateSupportFilter,
   };
 }

@@ -114,9 +114,24 @@ function filterCompletedOrders(orders, activeTab, searchQuery) {
 
 function buildStaffTabs(orderCounts, pendingTicketsCount) {
   return [
-    { id: 'PENDING', label: 'Chờ tiếp nhận', badge: orderCounts.pending, badgeCls: 'bg-amber-500 text-white' },
-    { id: 'PREPARING', label: 'Đang chuẩn bị', badge: orderCounts.preparing, badgeCls: 'bg-sky-600 text-white' },
-    { id: 'UNPAID', label: 'Chưa thu tiền', badge: orderCounts.unpaid, badgeCls: 'bg-rose-600 text-white' },
+    {
+      id: 'PENDING',
+      label: 'Chờ tiếp nhận',
+      badge: orderCounts.pending,
+      badgeCls: 'bg-amber-500 text-white',
+    },
+    {
+      id: 'PREPARING',
+      label: 'Đang chuẩn bị',
+      badge: orderCounts.preparing,
+      badgeCls: 'bg-sky-600 text-white',
+    },
+    {
+      id: 'UNPAID',
+      label: 'Chưa thu tiền',
+      badge: orderCounts.unpaid,
+      badgeCls: 'bg-rose-600 text-white',
+    },
     { id: 'COMPLETED', label: 'Đã giao' },
     {
       id: 'TICKETS',
@@ -163,7 +178,14 @@ function updateTabQueryParam(searchParams, setSearchParams, tabId) {
   setSearchParams(nextParams, { replace: true });
 }
 
-async function runOrderMutation({ orderId, setActionLoadingId, setToast, fetchOrders, task, successToast }) {
+async function runOrderMutation({
+  orderId,
+  setActionLoadingId,
+  setToast,
+  fetchOrders,
+  task,
+  successToast,
+}) {
   setActionLoadingId(orderId);
   try {
     await task();
@@ -221,7 +243,11 @@ async function runCancelOrderTask({
   if (!cancelModalOrder || !cancelReason.trim()) return;
   setCancelSubmitting(true);
   try {
-    await orderService.staffCancelOrder(cancelModalOrder.order_id, cancelReason.trim(), refundMethod);
+    await orderService.staffCancelOrder(
+      cancelModalOrder.order_id,
+      cancelReason.trim(),
+      refundMethod
+    );
     setToast({
       type: 'warning',
       title: 'Đã hủy đơn dịch vụ',
@@ -341,7 +367,11 @@ async function runProcessTicketTask({
   try {
     const payload = buildTicketProcessPayload(action, refundAmountVal, note, ticketType);
     await supportService.processRequest(ticketId, payload);
-    setToast({ type: 'success', title: 'Thành công', message: 'Đã cập nhật trạng thái phiếu yêu cầu.' });
+    setToast({
+      type: 'success',
+      title: 'Thành công',
+      message: 'Đã cập nhật trạng thái phiếu yêu cầu.',
+    });
     fetchSupportTickets();
     if (action === 'REFUND') fetchOrders(true);
   } catch (err) {
@@ -370,7 +400,13 @@ function buildNewOrderCreatedToast(newOrder) {
   };
 }
 
-function useStaffSocketSync({ fetchOrders, fetchSupportTickets, setToast, setIsSocketConnected, audioCtxRef }) {
+function useStaffSocketSync({
+  fetchOrders,
+  fetchSupportTickets,
+  setToast,
+  setIsSocketConnected,
+  audioCtxRef,
+}) {
   useEffect(() => {
     let isActive = true;
     connectSocket();
@@ -389,7 +425,7 @@ function useStaffSocketSync({ fetchOrders, fetchSupportTickets, setToast, setIsS
       setToast(buildNewOrderCreatedToast(newOrder));
       void fetchOrders(true);
     };
-    
+
     const handleOrderUpdated = () => {
       if (isActive) fetchOrders(true);
     };
@@ -483,28 +519,31 @@ export function useStaffOrdersBoard() {
     };
   }, []);
 
-  const fetchOrders = useCallback(async (isSilent = false) => {
-    const shouldToggleLoading = !isSilent && activeTab !== 'TICKETS';
-    if (shouldToggleLoading) setLoadingOrders(true);
-    try {
-      const res = await orderService.getStaffPendingOrders(getStaffOrdersQueryParams(activeTab));
-      if (!isMountedRef.current) return;
-      setOrderCounts(res.counts || { pending: 0, preparing: 0, unpaid: 0 });
-      if (activeTab !== 'TICKETS') {
-        setOrders(Array.isArray(res.orders) ? res.orders : []);
+  const fetchOrders = useCallback(
+    async (isSilent = false) => {
+      const shouldToggleLoading = !isSilent && activeTab !== 'TICKETS';
+      if (shouldToggleLoading) setLoadingOrders(true);
+      try {
+        const res = await orderService.getStaffPendingOrders(getStaffOrdersQueryParams(activeTab));
+        if (!isMountedRef.current) return;
+        setOrderCounts(res.counts || { pending: 0, preparing: 0, unpaid: 0 });
+        if (activeTab !== 'TICKETS') {
+          setOrders(Array.isArray(res.orders) ? res.orders : []);
+        }
+      } catch (error) {
+        if (isMountedRef.current && activeTab !== 'TICKETS') {
+          setToast({
+            type: 'error',
+            title: 'Lỗi tải đơn dịch vụ',
+            message: error.message || 'Không thể lấy danh sách đơn từ máy chủ',
+          });
+        }
+      } finally {
+        if (isMountedRef.current && shouldToggleLoading) setLoadingOrders(false);
       }
-    } catch (error) {
-      if (isMountedRef.current && activeTab !== 'TICKETS') {
-        setToast({
-          type: 'error',
-          title: 'Lỗi tải đơn dịch vụ',
-          message: error.message || 'Không thể lấy danh sách đơn từ máy chủ',
-        });
-      }
-    } finally {
-      if (isMountedRef.current && shouldToggleLoading) setLoadingOrders(false);
-    }
-  }, [activeTab]);
+    },
+    [activeTab]
+  );
 
   const fetchSupportTickets = useCallback(async () => {
     setLoadingTickets(true);
@@ -532,14 +571,26 @@ export function useStaffOrdersBoard() {
     }
   }, [searchParams, activeTab]);
 
-    useEffect(() => {
+  useEffect(() => {
     void fetchOrders();
     void fetchSupportTickets();
-    }, [fetchOrders, fetchSupportTickets]);
+  }, [fetchOrders, fetchSupportTickets]);
 
-  useStaffSocketSync({ fetchOrders, fetchSupportTickets, setToast, setIsSocketConnected, audioCtxRef });
+  useStaffSocketSync({
+    fetchOrders,
+    fetchSupportTickets,
+    setToast,
+    setIsSocketConnected,
+    audioCtxRef,
+  });
 
-  const handleProcessTicket = (ticketId, action, refundAmountVal = null, note = '', ticketType = null) =>
+  const handleProcessTicket = (
+    ticketId,
+    action,
+    refundAmountVal = null,
+    note = '',
+    ticketType = null
+  ) =>
     runProcessTicketTask({
       ticketId,
       action,
@@ -574,7 +625,11 @@ export function useStaffOrdersBoard() {
       setToast,
       fetchOrders,
       task: () => orderService.updateOrderStatus(orderId, 'PREPARING'),
-      successToast: { type: 'success', title: 'Đã tiếp nhận đơn', message: `Đơn #${orderId} đang được chuẩn bị.` },
+      successToast: {
+        type: 'success',
+        title: 'Đã tiếp nhận đơn',
+        message: `Đơn #${orderId} đang được chuẩn bị.`,
+      },
     });
 
   const handleCompleteOrder = (orderId) =>
@@ -584,7 +639,11 @@ export function useStaffOrdersBoard() {
       setToast,
       fetchOrders,
       task: () => orderService.updateOrderStatus(orderId, 'COMPLETED'),
-      successToast: { type: 'success', title: 'Đã giao đơn', message: `Đơn #${orderId} đã giao hoàn tất.` },
+      successToast: {
+        type: 'success',
+        title: 'Đã giao đơn',
+        message: `Đơn #${orderId} đã giao hoàn tất.`,
+      },
     });
 
   const handleConfirmCancelSubmit = (e, refundMethod = null) => {

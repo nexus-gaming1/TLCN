@@ -12,7 +12,7 @@ import {
   ShieldCheck,
   FileText,
   Package,
-  Hash
+  Hash,
 } from 'lucide-react';
 import { printTransactionReceipt } from '../utils/receiptPrinter';
 
@@ -25,13 +25,13 @@ const CATEGORY_LABELS = Object.freeze({
   BONUS_WITHDRAW: 'Thu hồi tiền khuyến mãi',
   REFUND: 'Hoàn tiền đơn hàng',
   REFUND_REVERSAL: 'Thu hồi hoàn đơn hàng',
-  OTHER: 'Giao dịch khác'
+  OTHER: 'Giao dịch khác',
 });
 
 const PAYMENT_METHOD_LABELS = Object.freeze({
   CASH: 'Tiền mặt tại quầy',
   VIETQR: 'Chuyển khoản VietQR',
-  WALLET: 'Ví hội viên'
+  WALLET: 'Ví hội viên',
 });
 
 const REFUND_CATEGORIES = new Set(['REFUND', 'REFUND_REVERSAL']);
@@ -45,7 +45,7 @@ function formatTransactionDate(rawDate) {
     second: '2-digit',
     day: '2-digit',
     month: '2-digit',
-    year: 'numeric'
+    year: 'numeric',
   });
 }
 
@@ -55,9 +55,13 @@ function buildDetailRows(transaction, categoryUpper, methodUpper, orderId, forma
       key: 'member',
       label: 'Hội Viên / KH:',
       icon: User,
-      value: transaction.memberName || transaction.member_name || transaction.customer_name || 'Khách Vãng Lai',
-      valueClass: 'font-semibold text-slate-900'
-    }
+      value:
+        transaction.memberName ||
+        transaction.member_name ||
+        transaction.customer_name ||
+        'Khách Vãng Lai',
+      valueClass: 'font-semibold text-slate-900',
+    },
   ];
 
   const phone = transaction.phone || transaction.member_phone;
@@ -66,7 +70,7 @@ function buildDetailRows(transaction, categoryUpper, methodUpper, orderId, forma
       key: 'phone',
       label: 'Số Điện Thoại:',
       value: phone,
-      valueClass: 'font-mono font-medium text-slate-800'
+      valueClass: 'tabular-nums font-medium text-slate-800',
     });
   }
 
@@ -76,7 +80,7 @@ function buildDetailRows(transaction, categoryUpper, methodUpper, orderId, forma
       label: 'Mã Đơn Hàng:',
       icon: Hash,
       value: `#${orderId}`,
-      valueClass: 'font-mono font-bold text-cyan-700'
+      valueClass: 'tabular-nums font-bold text-cyan-700',
     });
   }
 
@@ -86,33 +90,37 @@ function buildDetailRows(transaction, categoryUpper, methodUpper, orderId, forma
       label: 'Trạm Máy:',
       icon: Monitor,
       value: transaction.computerName || transaction.computer_name || 'Quầy Thu Ngân POS',
-      valueClass: 'font-mono font-bold text-sky-700'
+      valueClass: 'font-mono font-bold text-sky-700',
     },
     {
       key: 'date',
       label: 'Thời Gian:',
       icon: Calendar,
       value: formattedDate,
-      valueClass: 'font-mono text-slate-800'
+      valueClass: 'tabular-nums text-slate-800',
     },
     {
       key: 'category',
       label: 'Khoản Mục:',
       value: CATEGORY_LABELS[categoryUpper] || transaction.category || 'Khác',
-      valueClass: 'font-semibold text-slate-900'
+      valueClass: 'font-semibold text-slate-900',
     },
     {
       key: 'method',
       label: 'Phương Thức:',
-      value: PAYMENT_METHOD_LABELS[methodUpper] || transaction.paymentMethod || transaction.payment_method || '—',
-      valueClass: 'font-semibold text-slate-900'
+      value:
+        PAYMENT_METHOD_LABELS[methodUpper] ||
+        transaction.paymentMethod ||
+        transaction.payment_method ||
+        '—',
+      valueClass: 'font-semibold text-slate-900',
     },
     {
       key: 'staff',
       label: 'Nhân Viên Thực Hiện:',
       icon: ShieldCheck,
       value: transaction.staffName || transaction.staff_name || 'Thu Ngân Quầy',
-      valueClass: 'font-medium text-slate-800'
+      valueClass: 'font-medium text-slate-800',
     }
   );
 
@@ -163,7 +171,7 @@ function RefundAuditSection({ transaction, categoryUpper, orderId }) {
         {orderId && (
           <div className="flex items-center justify-between gap-3">
             <span className="text-slate-500 shrink-0">Mã đơn gốc:</span>
-            <span className="font-mono font-bold text-slate-900">Đơn #{orderId}</span>
+            <span className="tabular-nums font-bold text-slate-900">Đơn #{orderId}</span>
           </div>
         )}
 
@@ -214,7 +222,11 @@ function resolveDrawerStatusMeta(statusUpper) {
   if (statusUpper === 'FAILED' || statusUpper === 'THẤT BẠI') {
     return { icon: XCircle, iconClass: 'text-rose-600', label: 'Giao dịch thất bại' };
   }
-  return { icon: CheckCircle2, iconClass: 'text-emerald-600', label: 'Đã xác nhận & ghi sổ kế toán' };
+  return {
+    icon: CheckCircle2,
+    iconClass: 'text-emerald-600',
+    label: 'Đã xác nhận & ghi sổ kế toán',
+  };
 }
 
 export default function TransactionDetailDrawer({ transaction, onClose, onRefund }) {
@@ -229,7 +241,9 @@ export default function TransactionDetailDrawer({ transaction, onClose, onRefund
   );
   const statusUpper = String(transaction.status || '').toUpperCase();
   const categoryUpper = String(transaction.category || '').toUpperCase();
-  const methodUpper = String(transaction.paymentMethod || transaction.payment_method || '').toUpperCase();
+  const methodUpper = String(
+    transaction.paymentMethod || transaction.payment_method || ''
+  ).toUpperCase();
   const typeUpper = String(transaction.type || '').toUpperCase();
   const orderId = transaction.orderId ?? transaction.order_id ?? null;
 
@@ -245,7 +259,13 @@ export default function TransactionDetailDrawer({ transaction, onClose, onRefund
   const canRefund = statusUpper === 'COMPLETED' && categoryUpper === 'MEMBER_TOPUP';
 
   const formattedDate = formatTransactionDate(transaction.createdAt || transaction.created_at);
-  const detailRows = buildDetailRows(transaction, categoryUpper, methodUpper, orderId, formattedDate);
+  const detailRows = buildDetailRows(
+    transaction,
+    categoryUpper,
+    methodUpper,
+    orderId,
+    formattedDate
+  );
   return (
     <div
       className="fixed inset-0 z-50 flex justify-end"
@@ -269,7 +289,9 @@ export default function TransactionDetailDrawer({ transaction, onClose, onRefund
               <Receipt className="w-5 h-5" />
             </div>
             <div className="flex flex-col min-w-0">
-              <span className="font-mono text-base font-bold text-slate-900 truncate">{txnCode}</span>
+              <span className="font-mono text-base font-bold text-slate-900 truncate">
+                {txnCode}
+              </span>
               <span className="text-xs text-slate-500">Chi Tiết Hóa Đơn Điện Tử</span>
             </div>
           </div>
@@ -287,10 +309,12 @@ export default function TransactionDetailDrawer({ transaction, onClose, onRefund
         <div className="p-4 sm:p-6 overflow-y-auto space-y-5 flex-1 text-sm">
           {/* Amount Header Banner */}
           <div className="p-4 bg-sky-50 rounded-xl border border-sky-100 text-center flex flex-col items-center gap-1">
-            <span className="text-xs text-sky-800 uppercase font-mono tracking-wider font-semibold">
+            <span className="text-xs text-sky-800 uppercase tabular-nums tracking-wider font-semibold">
               Tổng Giá Trị Giao Dịch
             </span>
-            <span className={`font-mono text-2xl sm:text-3xl font-extrabold ${amountStyle.colorClass}`}>
+            <span
+              className={`tabular-nums text-2xl sm:text-3xl font-extrabold ${amountStyle.colorClass}`}
+            >
               {amountStyle.prefix}
               {amountStr}
             </span>

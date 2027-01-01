@@ -10,7 +10,7 @@ import {
   CheckCircle2,
   Loader2,
   RefreshCw,
-  WifiOff
+  WifiOff,
 } from 'lucide-react';
 import { formatCurrency } from '../../shared/utils/pricing';
 import { WIDGET_STATUS } from './useActiveRentalSession';
@@ -37,7 +37,7 @@ function formatDateTime(isoString) {
     minute: '2-digit',
     day: '2-digit',
     month: '2-digit',
-    year: 'numeric'
+    year: 'numeric',
   });
 }
 
@@ -48,7 +48,7 @@ export default function RentalWidgetContent({
   logoutFeedback,
   isSocketConnected,
   onRetry,
-  onDismissEnded
+  onDismissEnded,
 }) {
   if (widgetStatus === WIDGET_STATUS.LOADING && !session) {
     return (
@@ -116,7 +116,8 @@ export default function RentalWidgetContent({
 
   const isRemote = session.rental_type === 'REMOTE';
   const remainingMinutes = session.remaining_minutes;
-  const isLowTime = remainingMinutes !== null && remainingMinutes !== undefined && remainingMinutes <= 10;
+  const isLowTime =
+    remainingMinutes !== null && remainingMinutes !== undefined && remainingMinutes <= 10;
 
   return (
     <div className="space-y-3">
@@ -146,9 +147,7 @@ export default function RentalWidgetContent({
             <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
               Máy đang thuê
             </p>
-            <p className="text-sm font-black text-slate-900 truncate">
-              {session.computer_name}
-            </p>
+            <p className="text-sm font-black text-slate-900 truncate">{session.computer_name}</p>
             {session.zone_name && (
               <p className="text-[11px] text-slate-500 truncate">{session.zone_name}</p>
             )}
@@ -182,7 +181,7 @@ export default function RentalWidgetContent({
             <Wallet className="w-3 h-3 text-emerald-600" />
             <span>Số dư còn lại</span>
           </div>
-          <p className="mt-1 text-xs font-extrabold text-slate-900 font-mono">
+          <p className="mt-1 text-xs font-extrabold text-slate-900 tabular-nums">
             {formatCurrency(session.total_balance ?? 0)}
           </p>
         </div>
@@ -195,7 +194,7 @@ export default function RentalWidgetContent({
             <Calendar className="w-3.5 h-3.5 text-slate-400" />
             Bắt đầu thuê
           </span>
-          <span className="font-mono font-bold text-slate-800 text-[11px]">
+          <span className="tabular-nums font-bold text-slate-800 text-[11px]">
             {formatDateTime(session.started_at)}
           </span>
         </div>

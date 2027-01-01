@@ -7,6 +7,10 @@
     scrollbar-gutter: stable;
   }
 
+  body {
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+  }
+
   /* Ẩn icon con mắt mặc định của trình duyệt (Edge/Windows) để không bị trùng với nút custom */
   input[type='password']::-ms-reveal,
   input[type='password']::-ms-clear {
@@ -39,8 +43,15 @@
 @layer utilities {
   /* Subtle breathing glow animation */
   @keyframes subtle-pulse {
-    0%, 100% { opacity: 0.6; transform: scale(1); }
-    50% { opacity: 0.9; transform: scale(1.03); }
+    0%,
+    100% {
+      opacity: 0.6;
+      transform: scale(1);
+    }
+    50% {
+      opacity: 0.9;
+      transform: scale(1.03);
+    }
   }
 
   .animate-pulse-glow {

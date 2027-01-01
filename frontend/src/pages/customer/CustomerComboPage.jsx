@@ -13,7 +13,7 @@ import {
   Coffee,
   RefreshCw,
   History,
-  Timer
+  Timer,
 } from 'lucide-react';
 import comboService from '../../shared/api/combo.service';
 import profileService from '../../shared/api/profile.service';
@@ -22,7 +22,7 @@ import PageHeader from '../../shared/ui/PageHeader';
 import { socket, connectSocket } from '../../shared/socket/socket';
 import {
   notifyCustomerWalletSync,
-  subscribeCustomerWalletSync
+  subscribeCustomerWalletSync,
 } from '../../shared/utils/customerWalletEvents';
 import PurchaseComboModal from '../../features/combos/ui/PurchaseComboModal';
 import ActivateComboModal from '../../features/combos/ui/ActivateComboModal';
@@ -121,7 +121,9 @@ export default function CustomerComboPage({ user, onLogout }) {
         memberId ? comboService.getActiveCombo(memberId) : Promise.resolve(null),
         memberId ? comboService.getComboHistory(memberId) : Promise.resolve([]),
         memberId ? profileService.getProfile(memberId).catch(() => null) : Promise.resolve(null),
-        memberId ? machineService.getMyActiveSession().catch(() => ({ hasActiveSession: false })) : Promise.resolve({ hasActiveSession: false })
+        memberId
+          ? machineService.getMyActiveSession().catch(() => ({ hasActiveSession: false }))
+          : Promise.resolve({ hasActiveSession: false }),
       ]);
 
       setAvailableCombos(combosList || []);
@@ -142,7 +144,7 @@ export default function CustomerComboPage({ user, onLogout }) {
   }, [memberId]);
 
   useComboWalletBalanceSync(memberId, setUserProfile);
-  
+
   // Real-time countdown timer for active session
   useEffect(() => {
     if (!activeCombo || activeCombo.status !== 'ACTIVE' || !activeCombo.end_time) {
@@ -190,9 +192,9 @@ export default function CustomerComboPage({ user, onLogout }) {
     if (!activeCombo) return;
     const confirmed = window.confirm(
       'CẢNH BÁO: Bạn có chắc chắn muốn kết thúc phiên chơi sớm?\n\n' +
-      '• Toàn bộ thời gian còn lại sẽ bị hủy ngay lập tức.\n' +
-      '• Tiền combo sẽ KHÔNG ĐƯỢC HOÀN LẠI dưới mọi hình thức.\n' +
-      '• Máy trạm sẽ tự động khóa lại.'
+        '• Toàn bộ thời gian còn lại sẽ bị hủy ngay lập tức.\n' +
+        '• Tiền combo sẽ KHÔNG ĐƯỢC HOÀN LẠI dưới mọi hình thức.\n' +
+        '• Máy trạm sẽ tự động khóa lại.'
     );
 
     if (!confirmed) return;
@@ -200,7 +202,7 @@ export default function CustomerComboPage({ user, onLogout }) {
     try {
       const res = await comboService.endSessionEarly({
         combo_time_id: activeCombo.combo_time_id,
-        member_id: memberId
+        member_id: memberId,
       });
       showToast(res?.message || 'Đã kết thúc phiên chơi');
       await loadData();
@@ -209,7 +211,9 @@ export default function CustomerComboPage({ user, onLogout }) {
     }
   };
 
-  const realBalance = Number(userProfile?.balances?.real_balance ?? user?.memberProfile?.real_balance ?? 0);
+  const realBalance = Number(
+    userProfile?.balances?.real_balance ?? user?.memberProfile?.real_balance ?? 0
+  );
 
   return (
     <CustomerLayout user={user} onLogout={onLogout} activeTab="combos">
@@ -217,8 +221,11 @@ export default function CustomerComboPage({ user, onLogout }) {
         {/* Toast */}
         {toast && (
           <div
-            className={`fixed bottom-6 right-6 z-50 p-4 rounded-2xl shadow-xl border flex items-center gap-3 animate-in fade-in slide-in-from-bottom-3 duration-200 ${toast.isError ? 'bg-rose-50 border-rose-200 text-rose-800' : 'bg-emerald-50 border-emerald-200 text-emerald-800'
-              }`}
+            className={`fixed bottom-6 right-6 z-50 p-4 rounded-2xl shadow-xl border flex items-center gap-3 animate-in fade-in slide-in-from-bottom-3 duration-200 ${
+              toast.isError
+                ? 'bg-rose-50 border-rose-200 text-rose-800'
+                : 'bg-emerald-50 border-emerald-200 text-emerald-800'
+            }`}
           >
             {toast.isError ? (
               <AlertCircle className="w-5 h-5 text-rose-600 shrink-0" />
@@ -269,8 +276,10 @@ export default function CustomerComboPage({ user, onLogout }) {
 
                 {/* PC and Zone badges */}
                 <div className="flex items-center gap-2">
-                  <span className="px-3 py-1 rounded-xl bg-indigo-500/20 text-indigo-300 font-mono font-black text-sm border border-indigo-500/30">
-                    Máy: {activeCombo.computer?.computer_name || (activeCombo.computer_id ? `PC-${activeCombo.computer_id}` : 'Chưa chọn máy')}
+                  <span className="px-3 py-1 rounded-xl bg-indigo-500/20 text-indigo-300 font-black text-sm border border-indigo-500/30">
+                    Máy:{' '}
+                    {activeCombo.computer?.computer_name ||
+                      (activeCombo.computer_id ? `PC-${activeCombo.computer_id}` : 'Chưa chọn máy')}
                   </span>
                   <span className="px-3 py-1 rounded-xl bg-amber-500/20 text-amber-300 font-bold text-xs border border-amber-500/30">
                     Zone Cấp ≤ {activeCombo.allowed_tier || 1}
@@ -286,10 +295,12 @@ export default function CustomerComboPage({ user, onLogout }) {
                       <Timer className="w-4 h-4 text-emerald-400" />
                       Thời Gian Còn Lại (Đang chạy liên tục)
                     </span>
-                    <span className="font-mono text-emerald-400 font-extrabold">{progressPercent.toFixed(0)}%</span>
+                    <span className="tabular-nums text-emerald-400 font-extrabold">
+                      {progressPercent.toFixed(0)}%
+                    </span>
                   </div>
 
-                  <div className="font-mono text-4xl sm:text-5xl font-black text-white tracking-wider my-1">
+                  <div className="tabular-nums text-4xl sm:text-5xl font-black text-white tracking-wider my-1">
                     {countdownText || 'Đang tính...'}
                   </div>
 
@@ -301,12 +312,18 @@ export default function CustomerComboPage({ user, onLogout }) {
                     />
                   </div>
 
-                  <div className="flex items-center justify-between text-[11px] text-slate-400 font-mono mt-1">
+                  <div className="flex items-center justify-between text-[11px] text-slate-400 tabular-nums mt-1">
                     <span>
-                      Bắt đầu: {activeCombo.start_time ? new Date(activeCombo.start_time).toLocaleTimeString('vi-VN') : '--:--'}
+                      Bắt đầu:{' '}
+                      {activeCombo.start_time
+                        ? new Date(activeCombo.start_time).toLocaleTimeString('vi-VN')
+                        : '--:--'}
                     </span>
                     <span>
-                      Hết hạn: {activeCombo.end_time ? new Date(activeCombo.end_time).toLocaleTimeString('vi-VN') : '--:--'}
+                      Hết hạn:{' '}
+                      {activeCombo.end_time
+                        ? new Date(activeCombo.end_time).toLocaleTimeString('vi-VN')
+                        : '--:--'}
                     </span>
                   </div>
                 </div>
@@ -375,7 +392,8 @@ export default function CustomerComboPage({ user, onLogout }) {
                   ĐÃ MUA — CHỜ CHỌN MÁY TRẠM
                 </span>
                 <h3 className="text-base font-extrabold text-slate-900 mt-1">
-                  {activeCombo.comboPackage?.name || 'Gói Combo Time'} ({activeCombo.duration_minutes} phút)
+                  {activeCombo.comboPackage?.name || 'Gói Combo Time'} (
+                  {activeCombo.duration_minutes} phút)
                 </h3>
                 <p className="text-xs text-slate-600 mt-0.5">
                   Gói Combo đã sẵn sàng. Hãy chọn một máy trạm phù hợp để bắt đầu phiên chơi ngay.
@@ -396,7 +414,6 @@ export default function CustomerComboPage({ user, onLogout }) {
 
         {/* SECTION 3: AVAILABLE PACKAGES TO PURCHASE */}
         <div className="space-y-4">
-
           {availableCombos.length === 0 ? (
             <div className="py-12 text-center bg-white rounded-2xl border border-dashed border-slate-300 p-6 text-slate-400 text-xs">
               Hiện tại quán chưa mở bán gói combo nào.
@@ -420,7 +437,7 @@ export default function CustomerComboPage({ user, onLogout }) {
                         <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
                           Zone Cấp ≤ {combo.allowed_tier || 1}
                         </span>
-                        <span className="font-mono text-lg font-black text-emerald-600">
+                        <span className="tabular-nums text-lg font-black text-emerald-600">
                           {price.toLocaleString('vi-VN')}đ
                         </span>
                       </div>
@@ -429,7 +446,9 @@ export default function CustomerComboPage({ user, onLogout }) {
                       <h3 className="text-base font-extrabold text-slate-900 mt-2">{combo.name}</h3>
 
                       {combo.description && (
-                        <p className="text-xs text-slate-500 mt-1 line-clamp-2">{combo.description}</p>
+                        <p className="text-xs text-slate-500 mt-1 line-clamp-2">
+                          {combo.description}
+                        </p>
                       )}
 
                       {/* Specs */}
@@ -437,8 +456,10 @@ export default function CustomerComboPage({ user, onLogout }) {
                         <div className="p-2 rounded-xl bg-slate-50 border border-slate-100 flex items-center gap-2">
                           <Clock className="w-4 h-4 text-amber-500 shrink-0" />
                           <div>
-                            <span className="text-[10px] text-slate-400 font-bold uppercase block">Thời lượng</span>
-                            <span className="font-extrabold font-mono text-slate-800">
+                            <span className="text-[10px] text-slate-400 font-bold uppercase block">
+                              Thời lượng
+                            </span>
+                            <span className="font-extrabold tabular-nums text-slate-800">
                               {durationMins} phút ({hours}h)
                             </span>
                           </div>
@@ -447,7 +468,9 @@ export default function CustomerComboPage({ user, onLogout }) {
                         <div className="p-2 rounded-xl bg-slate-50 border border-slate-100 flex items-center gap-2">
                           <Layers className="w-4 h-4 text-sky-500 shrink-0" />
                           <div>
-                            <span className="text-[10px] text-slate-400 font-bold uppercase block">Khung Giờ</span>
+                            <span className="text-[10px] text-slate-400 font-bold uppercase block">
+                              Khung Giờ
+                            </span>
                             <span className="font-extrabold text-slate-800 text-[11px]">
                               {combo.start_time && combo.end_time
                                 ? `${combo.start_time.slice(0, 5)} - ${combo.end_time.slice(0, 5)}`
@@ -474,7 +497,7 @@ export default function CustomerComboPage({ user, onLogout }) {
                                 className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-amber-50/80 border border-amber-200 text-amber-900 text-xs font-semibold"
                               >
                                 <span>{it.serviceItem?.name || `Món #${it.service_item_id}`}</span>
-                                <span className="font-mono font-bold text-amber-700 bg-amber-100 px-1 rounded text-[10px]">
+                                <span className="tabular-nums font-bold text-amber-700 bg-amber-100 px-1 rounded text-[10px]">
                                   x{it.quantity}
                                 </span>
                               </span>
@@ -529,28 +552,31 @@ export default function CustomerComboPage({ user, onLogout }) {
                         <td className="py-3 px-4 font-bold text-slate-900">
                           {item.comboPackage?.name || 'Combo Time'}
                         </td>
-                        <td className="py-3 px-4 font-mono">{item.duration_minutes} phút</td>
+                        <td className="py-3 px-4 tabular-nums">{item.duration_minutes} phút</td>
                         <td className="py-3 px-4 font-mono">
                           {item.computer?.computer_name ||
                             item.rentalSessions?.[0]?.computer?.computer_name ||
                             (item.computer_id ? `PC-${item.computer_id}` : '--')}
                         </td>
-                        <td className="py-3 px-4 font-mono text-[11px] text-slate-500">
-                          {item.start_time ? new Date(item.start_time).toLocaleString('vi-VN') : 'Chưa kích hoạt'}
+                        <td className="py-3 px-4 tabular-nums text-[11px] text-slate-500">
+                          {item.start_time
+                            ? new Date(item.start_time).toLocaleString('vi-VN')
+                            : 'Chưa kích hoạt'}
                         </td>
-                        <td className="py-3 px-4 font-mono text-[11px] text-slate-500">
+                        <td className="py-3 px-4 tabular-nums text-[11px] text-slate-500">
                           {item.end_time ? new Date(item.end_time).toLocaleString('vi-VN') : '--'}
                         </td>
                         <td className="py-3 px-4 text-right">
                           <span
-                            className={`px-2 py-0.5 rounded text-[10px] font-extrabold uppercase border ${item.status === 'ACTIVE'
-                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                              : item.status === 'PENDING'
-                                ? 'bg-amber-50 text-amber-700 border-amber-200'
-                                : item.status === 'CANCELLED'
-                                  ? 'bg-rose-50 text-rose-700 border-rose-200'
-                                  : 'bg-slate-100 text-slate-500 border-slate-200'
-                              }`}
+                            className={`px-2 py-0.5 rounded text-[10px] font-extrabold uppercase border ${
+                              item.status === 'ACTIVE'
+                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                : item.status === 'PENDING'
+                                  ? 'bg-amber-50 text-amber-700 border-amber-200'
+                                  : item.status === 'CANCELLED'
+                                    ? 'bg-rose-50 text-rose-700 border-rose-200'
+                                    : 'bg-slate-100 text-slate-500 border-slate-200'
+                            }`}
                           >
                             {item.status}
                           </span>
@@ -589,7 +615,6 @@ export default function CustomerComboPage({ user, onLogout }) {
           void loadData();
         }}
       />
-
     </CustomerLayout>
   );
 }

@@ -53,11 +53,8 @@ export function toVietnameseWords(value) {
     else if (hundreds > 0 && ones > 0) res += ' lẻ';
 
     if (ones > 0) {
-      const oneText = (ones === 1 && tens > 1)
-        ? 'mốt'
-        : (ones === 5 && tens > 0)
-          ? 'lăm'
-          : digits[ones];
+      const oneText =
+        ones === 1 && tens > 1 ? 'mốt' : ones === 5 && tens > 0 ? 'lăm' : digits[ones];
       res += ` ${oneText}`;
     }
     return res.trim();

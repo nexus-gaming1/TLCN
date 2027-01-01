@@ -94,16 +94,16 @@ export function MenuItemButton({ item, selectedQty, onAdd }) {
               {item.name}
             </p>
             {selectedQty > 0 && (
-              <span className="px-1.5 py-0.5 rounded bg-cyan-700 text-white font-mono text-xs font-bold leading-none shrink-0">
+              <span className="px-1.5 py-0.5 rounded bg-cyan-700 text-white tabular-nums text-xs font-bold leading-none shrink-0">
                 {selectedQty}
               </span>
             )}
           </div>
-          <p className={`text-xs font-mono ${subtitleCls}`}>{subtitle}</p>
+          <p className={`text-xs tabular-nums ${subtitleCls}`}>{subtitle}</p>
         </div>
       </div>
 
-      <span className="font-mono text-sm font-bold text-slate-900">
+      <span className="tabular-nums text-sm font-bold text-slate-900">
         {Number.parseFloat(item.price || 0).toLocaleString('vi-VN')}đ
       </span>
     </button>
@@ -117,7 +117,7 @@ export function SelectedOrderItemRow({ item, onUpdateQuantity }) {
     <div className="py-2 flex items-center justify-between text-xs gap-2">
       <div className="min-w-0 pr-1">
         <p className="font-semibold text-slate-800 truncate">{item.name}</p>
-        <p className="text-xs font-mono text-slate-500">
+        <p className="text-xs tabular-nums text-slate-500">
           {(Number.parseFloat(item.price || 0) * item.quantity).toLocaleString('vi-VN')}đ
           {item.track_inventory && (
             <span className="ml-1.5 text-slate-400">(tồn: {item.stock_quantity})</span>
@@ -133,7 +133,7 @@ export function SelectedOrderItemRow({ item, onUpdateQuantity }) {
         >
           <Minus className="w-3 h-3" />
         </button>
-        <span className="px-2 font-mono font-bold text-xs text-slate-900">{item.quantity}</span>
+        <span className="px-2 tabular-nums font-bold text-xs text-slate-900">{item.quantity}</span>
         <button
           type="button"
           aria-label={`Tăng số lượng ${item.name}`}
@@ -161,7 +161,7 @@ export function LockedOrderMemberCard({ member }) {
     <div className="px-3 py-2 rounded-lg bg-white border border-slate-200 flex items-center justify-between gap-2.5">
       <div className="min-w-0 space-y-0.5">
         <p className="text-xs font-bold text-slate-900 truncate">{displayName}</p>
-        <div className="flex items-center gap-3 flex-wrap text-xs font-mono text-slate-600">
+        <div className="flex items-center gap-3 flex-wrap text-xs tabular-nums text-slate-600">
           <span>
             Ví chính: <strong className="text-slate-900">{realBal.toLocaleString('vi-VN')}đ</strong>
           </span>
@@ -226,7 +226,8 @@ function WalletPaymentNotice({
           <p className="leading-snug">
             <strong>Ví chính không đủ</strong> ({activeRealBalance.toLocaleString('vi-VN')}đ &lt;{' '}
             {totalAmount.toLocaleString('vi-VN')}đ, thiếu{' '}
-            <strong className="font-mono">{shortage.toLocaleString('vi-VN')}đ</strong>). Vui lòng đổi sang phương thức khác hoặc nạp thêm tiền cho khách.
+            <strong className="tabular-nums">{shortage.toLocaleString('vi-VN')}đ</strong>). Vui lòng
+            đổi sang phương thức khác hoặc nạp thêm tiền cho khách.
           </p>
         </div>
         <div className="flex items-center gap-1.5 flex-wrap">
@@ -260,7 +261,7 @@ function WalletPaymentNotice({
             </p>
             <p>
               Sau khi trừ đơn này, <strong>Ví chính</strong> chỉ còn{' '}
-              <strong className="font-mono text-rose-700">
+              <strong className="tabular-nums text-rose-700">
                 {remainingRealBalance.toLocaleString('vi-VN')}đ
               </strong>
               {activeBonusBalance > 0

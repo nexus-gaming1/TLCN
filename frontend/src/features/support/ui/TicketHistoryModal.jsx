@@ -37,13 +37,15 @@ function TicketHistoryList({ loading, rows }) {
             <span className="px-2 py-0.5 rounded-md bg-slate-900 text-cyan-400 font-mono text-[11px] font-black">
               {item.computer?.computer_name || 'Tại quầy'}
             </span>
-            <span className="font-mono text-xs font-bold text-slate-500">#{item.request_id}</span>
+            <span className="tabular-nums text-xs font-bold text-slate-500">
+              #{item.request_id}
+            </span>
             {item.type === 'ORDER_DISPUTE' && item.order_id && (
-              <span className="px-2 py-0.5 rounded-md bg-rose-100 text-rose-800 text-[10px] font-black font-mono">
+              <span className="px-2 py-0.5 rounded-md bg-rose-100 text-rose-800 text-[10px] font-black tabular-nums">
                 Đơn #{item.order_id}
               </span>
             )}
-            <span className="text-[11px] text-slate-500 font-mono">
+            <span className="text-[11px] text-slate-500 tabular-nums">
               @{item.member?.userInfo?.username || 'hoivien'}
             </span>
           </div>
@@ -62,7 +64,7 @@ function TicketHistoryList({ loading, rows }) {
             <strong className="text-slate-900">Ghi chú xử lý:</strong> {item.resolution_note}
           </p>
         )}
-        <div className="flex items-center justify-between text-[10px] text-slate-400 font-mono pt-0.5">
+        <div className="flex items-center justify-between text-[10px] text-slate-400 tabular-nums pt-0.5">
           <span>Người xử lý: {item.resolver?.full_name || 'Nhân viên quầy'}</span>
           <span>{new Date(item.updated_at || item.created_at).toLocaleString('vi-VN')}</span>
         </div>
@@ -143,7 +145,9 @@ export default function TicketHistoryModal({
                 type="button"
                 onClick={() => onSelectFilter(f.id)}
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                  filter === f.id ? `${f.activeCls} shadow-xs` : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                  filter === f.id
+                    ? `${f.activeCls} shadow-xs`
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                 }`}
               >
                 {f.label}
@@ -168,7 +172,8 @@ export default function TicketHistoryModal({
 
         <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
           <span className="text-slate-500 font-medium">
-            Trang <strong className="text-slate-900">{page}</strong> / {totalPages} ({totalCount} phiếu)
+            Trang <strong className="text-slate-900">{page}</strong> / {totalPages} ({totalCount}{' '}
+            phiếu)
           </span>
           <div className="flex items-center gap-2">
             <button

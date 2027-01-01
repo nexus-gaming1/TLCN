@@ -18,7 +18,8 @@ export default function GoogleSetupModal({ isOpen, onClose, onSuccess }) {
     setLoadingProfile(true);
     setErrorMsg('');
 
-    void authService.getPendingGoogleSignup()
+    void authService
+      .getPendingGoogleSignup()
       .then((data) => {
         if (!isMounted) return;
         setGoogleEmail(data.email || '');
@@ -32,7 +33,9 @@ export default function GoogleSetupModal({ isOpen, onClose, onSuccess }) {
         if (isMounted) setLoadingProfile(false);
       });
 
-    return () => { isMounted = false; };
+    return () => {
+      isMounted = false;
+    };
   }, [isOpen]);
 
   useEffect(() => {
@@ -81,8 +84,20 @@ export default function GoogleSetupModal({ isOpen, onClose, onSuccess }) {
     'w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-cyan-500/30 focus:border-cyan-600';
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="google-setup-title">
-      <button type="button" tabIndex={-1} aria-label="Đóng hộp thoại hoàn tất tài khoản" disabled={submitting} onClick={onClose} className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs cursor-default" />
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="google-setup-title"
+    >
+      <button
+        type="button"
+        tabIndex={-1}
+        aria-label="Đóng hộp thoại hoàn tất tài khoản"
+        disabled={submitting}
+        onClick={onClose}
+        className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs cursor-default"
+      />
       <div className="relative z-10 w-full max-w-md bg-white rounded-2xl border border-slate-200 shadow-2xl p-6 flex flex-col gap-4">
         <div className="flex items-center justify-between border-b border-slate-100 pb-3">
           <div className="flex items-center gap-2.5">
@@ -90,17 +105,26 @@ export default function GoogleSetupModal({ isOpen, onClose, onSuccess }) {
               <ShieldCheck className="w-4 h-4" />
             </div>
             <div>
-              <h3 id="google-setup-title" className="text-base font-bold text-slate-900">Hoàn tất tài khoản hội viên</h3>
-              <p className="text-[11px] text-slate-500 font-mono">{googleEmail}</p>
+              <h3 id="google-setup-title" className="text-base font-bold text-slate-900">
+                Hoàn tất tài khoản hội viên
+              </h3>
+              <p className="text-[11px] text-slate-500 tabular-nums">{googleEmail}</p>
             </div>
           </div>
-          <button type="button" onClick={onClose} disabled={submitting} aria-label="Đóng" className="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center cursor-pointer">
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={submitting}
+            aria-label="Đóng"
+            className="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center cursor-pointer"
+          >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         <p className="text-xs text-slate-600 bg-cyan-50/70 border border-cyan-100 rounded-xl p-3 leading-relaxed">
-          Tạo tên đăng nhập &amp; mật khẩu để bạn có thể đăng nhập trực tiếp tại máy trạm ở quán (NetClient).
+          Tạo tên đăng nhập &amp; mật khẩu để bạn có thể đăng nhập trực tiếp tại máy trạm ở quán
+          (NetClient).
         </p>
 
         {errorMsg && (
@@ -121,26 +145,71 @@ export default function GoogleSetupModal({ isOpen, onClose, onSuccess }) {
               <label htmlFor="gg-username" className="block text-xs font-bold text-slate-700 mb-1">
                 Tên đăng nhập <span className="text-rose-500">*</span>
               </label>
-              <input id="gg-username" type="text" value={username} onChange={(e) => setUsername(e.target.value)} required disabled={submitting} className={inputCls} />
+              <input
+                id="gg-username"
+                type="text"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                required
+                disabled={submitting}
+                className={inputCls}
+              />
             </div>
             <div>
               <label htmlFor="gg-password" className="block text-xs font-bold text-slate-700 mb-1">
                 Mật khẩu <span className="text-rose-500">*</span>
               </label>
-              <input id="gg-password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Tối thiểu 6 ký tự" required disabled={submitting} className={inputCls} />
+              <input
+                id="gg-password"
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Tối thiểu 6 ký tự"
+                required
+                disabled={submitting}
+                className={inputCls}
+              />
             </div>
             <div>
-              <label htmlFor="gg-confirm-password" className="block text-xs font-bold text-slate-700 mb-1">
+              <label
+                htmlFor="gg-confirm-password"
+                className="block text-xs font-bold text-slate-700 mb-1"
+              >
                 Xác nhận mật khẩu <span className="text-rose-500">*</span>
               </label>
-              <input id="gg-confirm-password" type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} placeholder="Nhập lại mật khẩu" required disabled={submitting} className={inputCls} />
+              <input
+                id="gg-confirm-password"
+                type="password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                placeholder="Nhập lại mật khẩu"
+                required
+                disabled={submitting}
+                className={inputCls}
+              />
             </div>
             <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-100">
-              <button type="button" onClick={onClose} disabled={submitting} className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs cursor-pointer">
+              <button
+                type="button"
+                onClick={onClose}
+                disabled={submitting}
+                className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs cursor-pointer"
+              >
                 Hủy
               </button>
-              <button type="submit" disabled={submitting || !googleEmail} className="px-5 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white font-extrabold text-xs flex items-center gap-2 cursor-pointer disabled:opacity-60">
-                {submitting ? <><Loader2 className="w-4 h-4 animate-spin" /><span>Đang lưu...</span></> : <span>Hoàn tất &amp; Đăng nhập</span>}
+              <button
+                type="submit"
+                disabled={submitting || !googleEmail}
+                className="px-5 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white font-extrabold text-xs flex items-center gap-2 cursor-pointer disabled:opacity-60"
+              >
+                {submitting ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>Đang lưu...</span>
+                  </>
+                ) : (
+                  <span>Hoàn tất &amp; Đăng nhập</span>
+                )}
               </button>
             </div>
           </form>

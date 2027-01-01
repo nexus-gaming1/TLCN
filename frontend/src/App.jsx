@@ -32,7 +32,7 @@ const ProtectedRoute = ({ children, allowedRoles }) => {
       <div className="min-h-screen bg-slate-900 flex items-center justify-center text-white font-sans">
         <div className="flex flex-col items-center gap-3">
           <div className="w-8 h-8 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin"></div>
-          <p className="text-xs text-slate-400 font-mono tracking-wide">
+          <p className="text-xs text-slate-400 tabular-nums tracking-wide">
             Đang khởi tạo hệ thống NEXUS Cloud Cyber OS...
           </p>
         </div>
@@ -81,7 +81,8 @@ const LoginWrapper = () => {
   }
 
   const handleLoginSuccess = async (user) => {
-    const userRole = user?.role === 'EMPLOYEE' ? 'STAFF' : user?.role === 'MEMBER' ? 'CUSTOMER' : user?.role;
+    const userRole =
+      user?.role === 'EMPLOYEE' ? 'STAFF' : user?.role === 'MEMBER' ? 'CUSTOMER' : user?.role;
     if (userRole === 'ADMIN') void navigate('/admin');
     else if (userRole === 'STAFF') void navigate('/staff');
     else void navigate('/customer');
@@ -276,7 +277,7 @@ function App() {
           <Route
             path="/staff/*"
             element={
-              <ProtectedRoute allowedRoles={['ADMIN','STAFF']}>
+              <ProtectedRoute allowedRoles={['ADMIN', 'STAFF']}>
                 <StaffWrapper />
               </ProtectedRoute>
             }
@@ -351,7 +352,7 @@ function App() {
                 <CustomerRemoteRentalWrapper />
               </ProtectedRoute>
             }
-          />  
+          />
 
           {/* Root & Catch-all Redirect */}
           <Route path="/" element={<RoleRedirect />} />

@@ -7,7 +7,7 @@ export default function RentalLogoutConfirm({
   isRemote,
   isLoggingOut,
   onConfirm,
-  onCancel
+  onCancel,
 }) {
   if (!isOpen) return null;
 
@@ -28,8 +28,11 @@ export default function RentalLogoutConfirm({
             Xác nhận kết thúc phiên thuê?
           </h4>
           <p className="text-xs text-slate-600 mt-1.5 leading-relaxed">
-            Thao tác này sẽ <strong className="text-slate-800">kết thúc phiên thuê hiện tại</strong> trên máy{' '}
-            <span className="font-mono font-bold text-cyan-700">{computerName || 'đang sử dụng'}</span>{' '}
+            Thao tác này sẽ <strong className="text-slate-800">kết thúc phiên thuê hiện tại</strong>{' '}
+            trên máy{' '}
+            <span className="font-mono font-bold text-cyan-700">
+              {computerName || 'đang sử dụng'}
+            </span>{' '}
             và đăng xuất khỏi máy trạm
             {isRemote ? ' (bao gồm ngắt kết nối truyền phát từ xa).' : '.'}
           </p>

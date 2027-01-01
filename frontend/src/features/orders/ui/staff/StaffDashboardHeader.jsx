@@ -17,7 +17,9 @@ export function ConnectionStatusBadge({ isConnected }) {
     : 'bg-rose-50 text-rose-700 border-rose-200 animate-pulse';
 
   return (
-    <span className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold border ${badgeClass}`}>
+    <span
+      className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold border ${badgeClass}`}
+    >
       {isConnected ? <Wifi className="w-3.5 h-3.5" /> : <WifiOff className="w-3.5 h-3.5" />}
       <span>{isConnected ? 'Đang kết nối' : 'Mất kết nối'}</span>
     </span>
@@ -117,7 +119,7 @@ export function StaffSectionHeader({
                 <span>{tab.label}</span>
                 {tab.badge > 0 && (
                   <span
-                    className={`px-1.5 py-0.5 rounded-full text-[10px] leading-none font-mono font-black ${
+                    className={`px-1.5 py-0.5 rounded-full text-[10px] leading-none tabular-nums font-black ${
                       tab.badgeCls || 'bg-rose-600 text-white'
                     }`}
                   >
@@ -168,7 +170,7 @@ export function CompletedOrdersSearchBar({
       <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-slate-500 shrink-0">
         <span className="font-medium">
           Hiển thị{' '}
-          <strong className="font-mono font-bold text-slate-800">{displayedCount}</strong> /{' '}
+          <strong className="tabular-nums font-bold text-slate-800">{displayedCount}</strong> /{' '}
           {totalCount} đơn đã giao trong 24 giờ gần nhất
         </span>
         {onOpenOrderHistory && (

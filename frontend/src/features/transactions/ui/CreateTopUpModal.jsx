@@ -120,11 +120,13 @@ function LockedMemberBanner({ member }) {
   return (
     <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
       <div className="min-w-0">
-        <span className="text-[11px] font-semibold text-slate-500 block">Hội viên thực hiện giao dịch</span>
+        <span className="text-[11px] font-semibold text-slate-500 block">
+          Hội viên thực hiện giao dịch
+        </span>
         <div className="flex items-center gap-1.5 flex-wrap mt-0.5">
           <span className="text-sm font-extrabold text-slate-900 truncate">{displayName}</span>
           {showUsernameTag && (
-            <span className="text-xs font-mono text-slate-500">@{member.username}</span>
+            <span className="text-xs tabular-nums text-slate-500">@{member.username}</span>
           )}
         </div>
       </div>
@@ -141,7 +143,13 @@ function LockedMemberBanner({ member }) {
 /**
  * Hiển thị 2 thẻ số dư hiện tại và khung "Dự kiến sau giao dịch"
  */
-function MemberBalancePreview({ realBalance, bonusBalance, loadingBalance, actionType, numericAmount }) {
+function MemberBalancePreview({
+  realBalance,
+  bonusBalance,
+  loadingBalance,
+  actionType,
+  numericAmount,
+}) {
   const isPromoAction = actionType === 'BONUS_ADD' || actionType === 'BONUS_DEDUCT';
   const isAddAction = actionType === 'TOPUP' || actionType === 'BONUS_ADD';
   const safeAmount = Number.isFinite(numericAmount) && numericAmount > 0 ? numericAmount : 0;
@@ -160,20 +168,24 @@ function MemberBalancePreview({ realBalance, bonusBalance, loadingBalance, actio
     <div className="space-y-2">
       <div className="grid grid-cols-2 gap-2.5">
         <div className="p-2.5 rounded-xl bg-cyan-50/60 border border-cyan-200/80">
-          <span className="text-[10px] font-bold text-cyan-800 uppercase block">Số dư tài khoản</span>
-          <span className="font-mono text-sm font-extrabold text-slate-900 mt-0.5 block">
+          <span className="text-[10px] font-bold text-cyan-800 uppercase block">
+            Số dư tài khoản
+          </span>
+          <span className="tabular-nums text-sm font-extrabold text-slate-900 mt-0.5 block">
             {loadingBalance ? 'Đang tải...' : `${realBalance.toLocaleString('vi-VN')}đ`}
           </span>
         </div>
         <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-          <span className="text-[10px] font-bold text-slate-600 uppercase block">Tiền khuyến mãi</span>
-          <span className="font-mono text-sm font-extrabold text-cyan-700 mt-0.5 block">
+          <span className="text-[10px] font-bold text-slate-600 uppercase block">
+            Tiền khuyến mãi
+          </span>
+          <span className="tabular-nums text-sm font-extrabold text-cyan-700 mt-0.5 block">
             {loadingBalance ? 'Đang tải...' : `${bonusBalance.toLocaleString('vi-VN')}đ`}
           </span>
         </div>
       </div>
 
-      <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1 text-[11px] font-mono">
+      <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1 text-[11px] tabular-nums">
         <span className="text-[10px] font-extrabold uppercase text-slate-400 block">
           Dự kiến sau giao dịch
         </span>
@@ -334,7 +346,7 @@ export default function CreateTopUpModal({
 
   if (!isOpen) return null;
 
-  const activeMember = lockedMember ? (freshLockedMember || lockedMember) : selectedMember;
+  const activeMember = lockedMember ? freshLockedMember || lockedMember : selectedMember;
   const realBalance = Number.parseFloat(activeMember?.real_balance || 0);
   const bonusBalance = Number.parseFloat(activeMember?.bonus_balance || 0);
 
@@ -385,7 +397,9 @@ export default function CreateTopUpModal({
       setNotes('');
       onClose();
     } catch (err) {
-      setErrorMsg(err?.response?.data?.message || err?.message || 'Lỗi khi ghi nhận giao dịch tại quầy.');
+      setErrorMsg(
+        err?.response?.data?.message || err?.message || 'Lỗi khi ghi nhận giao dịch tại quầy.'
+      );
     } finally {
       setSubmitting(false);
     }
@@ -430,7 +444,9 @@ export default function CreateTopUpModal({
         </div>
 
         {/* Dải tab chọn thao tác ví */}
-        <div className={`grid ${tabGridCols} gap-1 p-1 bg-slate-100 rounded-xl border border-slate-200/70`}>
+        <div
+          className={`grid ${tabGridCols} gap-1 p-1 bg-slate-100 rounded-xl border border-slate-200/70`}
+        >
           {visibleTabs.map((tab) => {
             const isActive = actionType === tab.id;
             const tabBtnCls = isActive
@@ -456,7 +472,8 @@ export default function CreateTopUpModal({
           <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 text-xs font-semibold flex items-center gap-2">
             <Wallet className="w-4 h-4 text-cyan-600 shrink-0" />
             <span>
-              Tiền khuyến mãi chỉ dùng để chơi game và hưởng ưu đãi, <strong>không tính vào Tổng doanh thu</strong>.
+              Tiền khuyến mãi chỉ dùng để chơi game và hưởng ưu đãi,{' '}
+              <strong>không tính vào Tổng doanh thu</strong>.
             </span>
           </div>
         )}
@@ -466,10 +483,12 @@ export default function CreateTopUpModal({
             <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
             <div className="space-y-0.5">
               <p>
-                Chỉ dùng để điều chỉnh sửa sai (ví dụ: nạp nhầm số tiền) — quán không hỗ trợ rút tiền tự do từ ví.
+                Chỉ dùng để điều chỉnh sửa sai (ví dụ: nạp nhầm số tiền) — quán không hỗ trợ rút
+                tiền tự do từ ví.
               </p>
               <p className="text-[11px] font-medium text-rose-700">
-                Thao tác này sẽ trừ điểm tích lũy tương ứng (1.000đ = 1 điểm) và tự cập nhật lại hạng hội viên nếu dưới ngưỡng.
+                Thao tác này sẽ trừ điểm tích lũy tương ứng (1.000đ = 1 điểm) và tự cập nhật lại
+                hạng hội viên nếu dưới ngưỡng.
               </p>
             </div>
           </div>
@@ -546,7 +565,7 @@ export default function CreateTopUpModal({
                 setErrorMsg(null);
               }}
               required
-              className="w-full px-3.5 py-2.5 bg-slate-50 rounded-lg text-slate-900 font-mono text-xl font-bold focus:bg-white focus:outline-none border border-slate-200"
+              className="w-full px-3.5 py-2.5 bg-slate-50 rounded-lg text-slate-900 tabular-nums text-xl font-bold focus:bg-white focus:outline-none border border-slate-200"
             />
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 mt-0.5">
               {QUICK_AMOUNTS.map((val) => (
@@ -554,7 +573,7 @@ export default function CreateTopUpModal({
                   key={val}
                   type="button"
                   onClick={() => handleQuickAmount(val)}
-                  className="py-1.5 rounded bg-slate-100 hover:bg-cyan-600 hover:text-white text-slate-700 text-xs font-mono font-semibold transition-colors border border-slate-200 cursor-pointer"
+                  className="py-1.5 rounded bg-slate-100 hover:bg-cyan-600 hover:text-white text-slate-700 text-xs tabular-nums font-semibold transition-colors border border-slate-200 cursor-pointer"
                 >
                   +{val.toLocaleString('en-US')}
                 </button>
